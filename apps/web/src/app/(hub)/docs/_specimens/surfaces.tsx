@@ -9,6 +9,7 @@ import { Alert, AlertDescription, AlertTitle } from "@pbgo/ui/platform/alert"
 import { Avatar, AvatarBadge, AvatarCount, AvatarFallback } from "@pbgo/ui/platform/avatar"
 import { Button } from "@pbgo/ui/platform/button"
 import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@pbgo/ui/platform/card"
+import { DesertScene } from "@pbgo/ui/platform/desert-scene"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@pbgo/ui/platform/empty"
 import { GameCard, GameCardVisual } from "@pbgo/ui/platform/game-card"
 import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@pbgo/ui/platform/item"
@@ -307,6 +308,23 @@ function SeparatorHorizontalAndVertical() {
   )
 }
 
+function EmptyDesert() {
+  return (
+    <Frame code={`<EmptyMedia>
+  <DesertScene />
+</EmptyMedia>`}>
+      <Empty className="border">
+        <EmptyHeader>
+          <EmptyMedia>
+            <DesertScene />
+          </EmptyMedia>
+          <EmptyTitle>No tables to join</EmptyTitle>
+        </EmptyHeader>
+      </Empty>
+    </Frame>
+  )
+}
+
 function EmptyIconMessageAndAction() {
   return (
     <Frame code={`<Empty className="border">
@@ -465,6 +483,7 @@ export const surfacesSpecimens: Specimens = {
   "progress-skeleton": ProgressSkeleton,
   "separator-horizontal-and-vertical": SeparatorHorizontalAndVertical,
   "empty-icon-message-and-action": EmptyIconMessageAndAction,
+  "empty-desert": EmptyDesert,
   "item-sizes": ItemSizes,
   "table-scoreboard": TableScoreboard,
   "pager-pages-and-dots": PagerPagesAndDots,

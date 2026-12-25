@@ -7,7 +7,8 @@ import type { CardState } from "../card/states"
 import type { Spot } from "../layout"
 import type { Pose } from "../pose"
 import { HandShadow } from "./hand-shadow"
-import { heldKeysFor, leftEndIsFirst, NO_KEYS } from "./held-hand-keys"
+import { useTableRound } from "../table/round-context"
+import { heldKeysAnew, heldKeysFor, leftEndIsFirst, NO_KEYS } from "./held-hand-keys"
 import { Zone } from "./zone"
 
 export type HeldHandProps = {
@@ -37,12 +38,18 @@ export type HeldHandProps = {
 export function HeldHand({ count, frame, layout, size, back, enter, stagger, shadow, state }: HeldHandProps) {
   // The names of the cards, kept from one render to the next and worked out from the count
   const [held, setHeld] = useState(NO_KEYS)
-  const now = heldKeysFor(held, count, leftEndIsFirst(frame, layout))
+  // A new round is dealt anew: the cards that were left in the hand go with the others of the table
+  const round = useTableRound()
+  const [dealt, setDealt] = useState(round)
+  const anew = round !== dealt
+  if (anew) setDealt(round)
+  const now = (anew ? heldKeysAnew : heldKeysFor)(held, count, leftEndIsFirst(frame, layout))
   if (now !== held) setHeld(now)
+  const cards = <Zone frame={frame} layout={layout(count)} size={size} enter={enter} stagger={stagger} cards={now.keys.map((key) => ({ key, front: back, back, ...(state ? { state } : {}) }))} />
+  if (!shadow) return cards
   return (
-    <>
-      {shadow && count > 0 && <HandShadow at={frame} radius={shadow.radius(count)} {...(shadow.opacity === undefined ? {} : { opacity: shadow.opacity })} />}
-      <Zone frame={frame} layout={layout(count)} size={size} enter={enter} stagger={stagger} cards={now.keys.map((key) => ({ key, front: back, back, ...(state ? { state } : {}) }))} />
-    </>
+    <HandShadow at={frame} radius={shadow.radius(count)} opacity={shadow.opacity}>
+      {cards}
+    </HandShadow>
   )
 }

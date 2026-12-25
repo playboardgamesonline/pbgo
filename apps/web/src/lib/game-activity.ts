@@ -412,7 +412,7 @@ export async function getExpansions(slug: string): Promise<Expansion[]> {
     const max = expansion.playersMax ?? base?.players?.max ?? null
     return {
       id: expansion.slug,
-      name: expansion.name,
+      name: expansion.names[locale] ?? expansion.name,
       description: pickLocalized(expansion.descriptions, locale),
       players: base?.players && min !== null && (min !== base.players.min || max !== base.players.max) ? { min, max } : null,
       duration: expansion.duration !== null && expansion.duration !== (base?.duration ?? null) ? expansion.duration : null,

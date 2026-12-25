@@ -10,13 +10,23 @@ import { ApiClientError, type GameApi } from "../../lib/api"
 import { ApiOverrideProvider, useBinding } from "../../lib/binding-context"
 import type { PublicGame, SavedState } from "../../lib/game-types"
 import { NO_RANK_CHANGE } from "../../lib/rank-change"
-import { type SandboxAnswer, type SandboxRequest, type SandboxSetup, type SandboxTable, SANDBOX_TURNS, sandboxSearch } from "../../lib/sandbox"
+import { SANDBOX_MOMENTS, type SandboxAnswer, type SandboxMoment, type SandboxPlayedMessage, type SandboxPlayMessage, type SandboxRequest, type SandboxSetup, SANDBOX_SEARCH, type SandboxTable, SANDBOX_TURNS, sandboxSearch } from "../../lib/sandbox"
 import { ContinueProvider } from "./continue-context"
+import { momentProbe } from "./info-moment"
 import { BoardEntry } from "./ready-screen"
 import { useBoardBusy } from "./use-move-clock"
 
 /** How long a made-up player takes to play once the board has played the last move out (`useBoardBusy`), in milliseconds */
 const BOT_DELAY_MS = 1400
+
+/** The same after a move that the player looked from can take back: long enough to try the button, which a move of anybody else puts away */
+const BOT_DELAY_TAKE_BACK_MS = 3500
+
+/** How long the last cards of a round are looked at before the move that ends it, in milliseconds */
+const LAST_LOOK_MS = 1200
+
+/** How long the board that is drawn again is left to load and settle before it plays the move that was looked for, in milliseconds */
+const SETTLE_MS = 2200
 
 /** A debug command's name as a label: `princessInHand` → "Princess in hand" */
 const labelOf = (command: string) => {
@@ -39,19 +49,33 @@ export function SandboxClient({ initial, setup: initialSetup, data, bare }: { in
   // A new deal or another seat draws the board again from nothing, as a page that opens on it
   const [generation, setGeneration] = useState(0)
   const [error, setError] = useState<string | null>(null)
+  // A deal that opens as a game that begins does: the table is shown as one that is starting until its board is loaded
+  const [starting, setStarting] = useState(false)
+  // A move to show is being looked for: the made-up players wait
+  const [searching, setSearching] = useState(false)
+  // The version of the table at the last move before its round ends, when that is asked: the next move ends it, the clock's between two rounds or this page's
+  const [lastMove, setLastMove] = useState<number | null>(null)
+  const ending = lastMove === game.version
   const table = useRef<SandboxTable>(initial.table)
   // The seat looked from, for the calls of the API, which are made once: changed with `viewer`, by `deal` and `lookFrom`
   const viewerRef = useRef(viewer)
   // One request at a time, in order: a move of the viewer and a made-up player's turn never cross
   const queue = useRef<Promise<unknown>>(Promise.resolve())
 
+  const ask = useCallback(
+    async (body: SandboxRequest): Promise<SandboxAnswer> => {
+      const response = await fetch(`/gamemaster/api/${SLUG}/sandbox`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), cache: "no-store" })
+      const answer = (await response.json().catch(() => ({ error: "SERVER_ERROR" }))) as SandboxAnswer & { error?: string }
+      if (!response.ok) throw new ApiClientError(answer.error ?? "SERVER_ERROR")
+      return answer
+    },
+    [SLUG],
+  )
+
   const send = useCallback(
     (request: SandboxRequest): Promise<PublicGame> => {
       const run = queue.current.then(async () => {
-        const body = request.op === "new" ? request : { ...request, table: table.current, viewer: viewerRef.current }
-        const response = await fetch(`/gamemaster/api/${SLUG}/sandbox`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), cache: "no-store" })
-        const answer = (await response.json().catch(() => ({ error: "SERVER_ERROR" }))) as SandboxAnswer & { error?: string }
-        if (!response.ok) throw new ApiClientError(answer.error ?? "SERVER_ERROR")
+        const answer = await ask(request.op === "new" ? request : { ...request, table: table.current, viewer: viewerRef.current })
         table.current = answer.table
         setGame(answer.game)
         setReceivedAt(performance.now())
@@ -61,7 +85,7 @@ export function SandboxClient({ initial, setup: initialSetup, data, bare }: { in
       queue.current = run.catch(() => {})
       return run
     },
-    [SLUG],
+    [ask],
   )
 
   const apply = useCallback((next: PublicGame) => {
@@ -80,6 +104,7 @@ export function SandboxClient({ initial, setup: initialSetup, data, bare }: { in
       start: current,
       ready: current,
       action: (_code, action) => send({ op: "action", action } as SandboxRequest),
+      takeBack: () => send({ op: "takeBack" } as SandboxRequest),
       tick: () => send({ op: "tick" } as SandboxRequest),
       replay: () => send({ op: "debug", command: "start" } as SandboxRequest),
       rank: async () => ({ ...NO_RANK_CHANGE, recorded: true }),
@@ -98,15 +123,16 @@ export function SandboxClient({ initial, setup: initialSetup, data, bare }: { in
   const othersKey = others.join(",")
   // a made-up player waits for the board to play the last move out, a reveal read to its end, as a person would
   const boardBusy = useBoardBusy()
+  const offered = game.takeBack?.state === "open"
   useEffect(() => {
-    if (!bots || !othersKey || boardBusy) return
-    const timer = setTimeout(() => void send({ op: "playFor", ids: othersKey.split(",") } as SandboxRequest).catch((e: Error) => setError(e.message)), BOT_DELAY_MS)
+    if (!bots || searching || starting || ending || !othersKey || boardBusy) return
+    const timer = setTimeout(() => void send({ op: "playFor", ids: othersKey.split(",") } as SandboxRequest).catch((e: Error) => setError(e.message)), offered ? BOT_DELAY_TAKE_BACK_MS : BOT_DELAY_MS)
     return () => clearTimeout(timer)
-  }, [bots, othersKey, boardBusy, game.version, send])
+  }, [bots, searching, starting, ending, othersKey, boardBusy, game.version, offered, send])
 
   /** A new table for this setup; the address says it, so that it opens again as it is */
   const deal = useCallback(
-    async (next: SandboxSetup) => {
+    async (next: SandboxSetup, opens = false) => {
       try {
         const answer = await send({ op: "new", setup: next })
         const seed = table.current.seed
@@ -114,6 +140,8 @@ export function SandboxClient({ initial, setup: initialSetup, data, bare }: { in
         setSetup({ ...next, seed })
         viewerRef.current = seat
         setViewer(seat)
+        setStarting(opens)
+        setLastMove(null)
         setGeneration((g) => g + 1)
         window.history.replaceState(null, "", `${window.location.pathname}${sandboxSearch({ ...next, seed })}`)
         return answer
@@ -137,13 +165,109 @@ export function SandboxClient({ initial, setup: initialSetup, data, bare }: { in
     [send, setup],
   )
 
+  /**
+   * The move of another player that `is` looks for, played on the table as it would be in a game: the moves are tried behind the screen first, from this table and then from new deals, and the board is drawn as it stood before the move, then plays it. The
+   * made-up players wait meanwhile
+   */
+  const search = useCallback(
+    (is: (before: PublicGame, after: PublicGame) => boolean): Promise<boolean> => {
+      const run = queue.current.then(async () => {
+        const viewer = viewerRef.current
+        let from = await ask({ op: "view", table: table.current, viewer })
+        for (let deal = 0; deal < SANDBOX_SEARCH.deals; deal++) {
+          if (deal > 0 || from.table.over) {
+            const dealt = await ask({ op: "new", setup: { ...initialSetup, seed: null } })
+            from = await ask({ op: "view", table: dealt.table, viewer })
+          }
+          for (let move = 0; move < SANDBOX_SEARCH.moves && !from.table.over; move++) {
+            const next = await ask({ op: "next", table: from.table, viewer })
+            if (is(from.game, next.game)) {
+              // the board opens again on the table from before the move, with no animation of the moves that led to it
+              table.current = from.table
+              setGame(from.game)
+              setReceivedAt(performance.now())
+              setGeneration((g) => g + 1)
+              await new Promise((done) => setTimeout(done, SETTLE_MS))
+              table.current = next.table
+              setGame(next.game)
+              setReceivedAt(performance.now())
+              return true
+            }
+            from = next
+          }
+        }
+        return false
+      })
+      queue.current = run.catch(() => {})
+      return run
+    },
+    [ask, initialSetup],
+  )
+
+  // The round that is asked to end does once the board has played its last cards out
+  useEffect(() => {
+    if (!ending || boardBusy) return
+    const timer = setTimeout(() => {
+      void send({ op: "next" } as SandboxRequest).catch((e: Error) => {
+        setError(e.message)
+        setLastMove(null)
+      })
+    }, LAST_LOOK_MS)
+    return () => clearTimeout(timer)
+  }, [ending, boardBusy, game.version, send])
+
+  const play = useCallback(
+    async (moment: SandboxMoment) => {
+      if (moment === "turn" || moment === "told") {
+        const waits = (one: PublicGame) => !!one.meId && one.waitingFor.length === 1 && one.waitingFor[0] === one.meId
+        const says = momentProbe.says
+        let found = false
+        setSearching(true)
+        try {
+          found = moment === "turn" ? await search((before, after) => !waits(before) && waits(after)) : !!says && (await search((before, after) => says(after.log, before.version)))
+        } catch (e) {
+          setError((e as Error).message)
+        }
+        setSearching(false)
+        const answer: SandboxPlayedMessage = { type: "pbgo:played", moment, found }
+        return window.parent.postMessage(answer, window.location.origin)
+      }
+      const fresh = { ...setup, turns: 0, scenario: null }
+      if (moment === "opening") return void (await deal(fresh, true))
+      // A game that is over ends again from the table it was opened with
+      if (table.current.over) await deal(initialSetup)
+      try {
+        const next = await send((moment === "roundEnd" ? { op: "roundEnd" } : { op: "debug", command: "over" }) as SandboxRequest)
+        setLastMove(moment === "roundEnd" ? next.version : null)
+      } catch (e) {
+        setError((e as Error).message)
+      }
+    },
+    [deal, search, send, setup, initialSetup],
+  )
+
+  // The moments are asked by the page of this site that frames the table (the transitions lab), and by nobody else
+  useEffect(() => {
+    if (window.parent === window) return
+    const hear = (event: MessageEvent<Partial<SandboxPlayMessage> | null>) => {
+      if (event.origin !== window.location.origin || event.source !== window.parent || event.data?.type !== "pbgo:play") return
+      const moment = SANDBOX_MOMENTS.find((one) => one === event.data?.moment)
+      if (moment) void play(moment)
+    }
+    window.addEventListener("message", hear)
+    return () => window.removeEventListener("message", hear)
+  }, [play])
+
+  const begin = useCallback(() => setStarting(false), [])
+  const shown = useMemo<PublicGame>(() => (starting ? { ...game, status: "starting", ready: game.players.map((player) => player.id), readyInMs: null } : game), [game, starting])
+
   const scenarios = Object.keys(GAME?.debug ?? {})
   if (!Game) return null
 
   return (
     <ApiOverrideProvider api={api}>
       <ContinueProvider value={() => void deal({ ...setup, seed: null, scenario: null, turns: SANDBOX_TURNS })}>
-        <BoardEntry key={generation} game={game} receivedAt={receivedAt} reload={() => void send({ op: "view" } as SandboxRequest)} data={data} onUpdate={apply} onLeave={() => void deal({ ...setup, seed: null })} />
+        <BoardEntry key={generation} game={shown} receivedAt={receivedAt} reload={() => void send({ op: "view" } as SandboxRequest)} data={data} onUpdate={apply} onLeave={() => void deal({ ...setup, seed: null })} onBoardLoaded={begin} />
       </ContinueProvider>
       {!bare && (
         <SandboxBar

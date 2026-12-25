@@ -49,10 +49,6 @@ const NAMED_TYPES = NAMED_CATEGORIES.map((category) => CATEGORIES[category].type
 const OWN_TYPES = [...CARD_TYPES, "game"]
 /** The image fields of the shared types that an art slot fills: the logo is the same field in every game. */
 const SHARED_IMAGE_FIELDS = ["settings.logo"]
-/** What the seed leaves empty on purpose: the Spanish and the German of the eight names, which no source gives. */
-const GAPS = seedDocs()
-  .filter((doc) => NAMED_TYPES.includes(doc._type))
-  .flatMap((doc) => ["name", "effect"].flatMap((field) => ["es", "de"].map((language) => `${doc._id}.${field}.${language}`)))
 
 function typeOf(name: string): TypeDef {
   const type = types.get(name)
@@ -127,16 +123,11 @@ describe("the seed documents", () => {
     expect(problems).toEqual([])
   })
 
-  it.each(OWN_TYPES)("of the type %s fill every field of the Studio form, the images apart, but the Spanish and German gaps", (type) => {
+  it.each(OWN_TYPES)("of the type %s fill every field of the Studio form in the four languages, the images apart", (type) => {
     const empty = seedDocs()
       .filter((doc) => doc._type === type)
       .flatMap((doc) => emptyFields(doc, typeOf(type), doc._id, types))
-    expect([...empty].sort()).toEqual(GAPS.filter((gap) => gap.startsWith(`${type.replace(/Card$/, "")}-card-`)).sort())
-  })
-
-  it("leave 32 gaps on purpose: the Spanish and the German of the eight names and of their effects", () => {
-    expect(GAPS).toHaveLength(32)
-    expect(GAPS.slice(0, 4)).toEqual(["special-card-zero.name.es", "special-card-zero.name.de", "special-card-zero.effect.es", "special-card-zero.effect.de"])
+    expect(empty).toEqual([])
   })
 
   it("read the validation rules of the real fields, which is what makes the checks above bite", () => {
@@ -230,11 +221,11 @@ describe("the forms of the cards", () => {
     ])
   })
 
-  it.each(CARD_TYPES)("of the type %s start with the game key and its place, end with the visual, and the quantity comes right before it", (type) => {
+  it.each(CARD_TYPES)("of the type %s start with the game key and its place, end with the French visual and the English one, and the quantity comes right before them", (type) => {
     expect(fieldNames(type).slice(0, 2)).toEqual(["key", "order"])
-    expect(fieldNames(type).at(-1)).toBe("image")
+    expect(fieldNames(type).slice(-3)).toEqual(["quantity", "image", "imageEn"])
     expect(fieldOf(type, "image").type).toBe("image")
-    expect(fieldNames(type).at(-2)).toBe("quantity")
+    expect(fieldOf(type, "imageEn").type).toBe("image")
   })
 
   it.each(CARD_TYPES)("of the type %s have an English game key", (type) => {

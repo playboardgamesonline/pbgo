@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest"
 import { conformanceProblems, type ConformanceOptions, deepEqual, deepFreeze, jsonProblems, reorderKeys } from "./conformance"
-import type { AnyGameDefinition, GameDefinition, Results, Standing } from "./contract"
+import type { AnyGameDefinition, GameDefinition, Results, SharedScore, Standing } from "./contract"
 import { isSystemAction, systemAction } from "./deadline"
 import { EngineError } from "./errors"
 import type { LogEntry, Step } from "./log"
 import { normalizeOptions, type OptionDefinitions } from "./options"
 import { assertPlayers } from "./players"
-import { createSaveableRng, restoreRng } from "./rng"
+import { createRng, createSaveableRng, restoreRng, sideSeed, type RngPosition } from "./rng"
 import { leaders, ranks } from "./rounds"
 
 // A small game that keeps the contract (a race to a target, one roll after the other, with a secret for each seat), then the same game broken one rule at a time: the suite must say which.
@@ -19,14 +19,14 @@ type State = {
   target: number
   mode: string
   rush: boolean
-  rng: number
+  rng: RngPosition
   secrets: string[]
   over: boolean
   /** The time the step ends at, for the game with a clock */
   deadline?: number | null
 }
 type Roll = { type: "roll"; playerId: string; at?: number }
-type View = { scores: { id: string; points: number }[]; turn: string | null; me: { secret: string } | null; results: Results | null; standings?: Standing[] }
+type View = { scores: { id: string; points: number }[]; turn: string | null; me: { secret: string } | null; results: Results | null; standings?: Standing[]; sharedScores?: SharedScore[] }
 
 const OPTIONS: OptionDefinitions = {
   target: { type: "number", defaultValue: 12, min: 6, max: 30 },
@@ -48,7 +48,7 @@ function makeSetup(check: boolean): GameDefinition<State, Roll, View>["setup"] {
       mode: values.mode as string,
       rush: values.rush as boolean,
       rng: createSaveableRng(seed).save(),
-      secrets: ids.map((_, i) => `secret-${seed}-${i}`),
+      secrets: ids.map((_, i) => `secret-${i}-${Math.floor(createRng(sideSeed(seed, i))() * 2 ** 32)}`),
       over: false,
     }
   }
@@ -282,6 +282,16 @@ describe("views", () => {
     expect(said(dash, { secretsFor: hidden })).toBe("")
   })
 
+  it("says when a view tells what a hidden card is without giving its id", () => {
+    // Four cards, each known by its place in `ids`: the first two are hidden, and the view must be the same whichever of them is which
+    const ids = [4000000001, 4000000002, 4000000003, 4000000004]
+    const setup = (args: Parameters<typeof dash.setup>[0]) => ({ ...dash.setup(args), ids: [...ids] })
+    const hidden = () => ids.slice(0, 2)
+    expect(said(broken({ setup }), { secretsFor: hidden })).toBe("")
+    const telling = broken({ setup, view: (s, v) => ({ ...dash.view(s, v), kind: (s as State & { ids: number[] }).ids.indexOf(ids[0]!) }) as View })
+    expect(said(telling, { secretsFor: hidden })).toContain("a view changes with a hidden card")
+  })
+
   it("must not show what their viewer must not know", () => {
     expect(said(broken({ view: (s, v) => ({ ...dash.view(s, v), leak: s.secrets }) as View }))).toContain("a view shows what its viewer must not know")
   })
@@ -355,6 +365,28 @@ describe("standings", () => {
   it("are there for every viewer, and the same for each", () => {
     expect(said(withStandings((standings, viewer) => (viewer === null ? undefined : standings)))).toContain("the view carries standings for some viewers and not for others")
     expect(said(withStandings((standings, viewer) => standings.map((standing) => ({ ...standing, score: standing.score + (viewer === standing.playerId ? 1 : 0) }))))).toContain("the standings are not the same for every viewer")
+  })
+})
+
+describe("shared scores", () => {
+  const withShared = (change: (state: State, viewer: string | null) => unknown) => broken({ view: (s, v) => ({ ...dash.view(s, v), sharedScores: change(s, v) as SharedScore[] }) })
+
+  it("have nothing said about them for a table that shares one score, or for teams", () => {
+    expect(said(withShared((s) => [{ players: s.seats, score: 3, of: 25 }]))).toBe("")
+    expect(said(withShared((s) => [{ players: s.seats.filter((_, i) => i % 2 === 0), score: 3 }, { players: s.seats.filter((_, i) => i % 2 === 1), score: 1 }]))).toBe("")
+  })
+
+  it("name players of the table, in seat order, nobody twice", () => {
+    expect(said(withShared(() => [{ players: [], score: 3 }]))).toContain("a shared score names no player")
+    expect(said(withShared((s) => [{ players: [...s.seats].reverse(), score: 3 }]))).toContain("not players of the table in seat order")
+    expect(said(withShared(() => [{ players: ["nobody"], score: 3 }]))).toContain("not players of the table in seat order")
+    expect(said(withShared((s) => [{ players: s.seats, score: 3 }, { players: s.seats.slice(0, 1), score: 1 }]))).toContain("a player is in two shared scores")
+  })
+
+  it("are finite, there for every viewer, and the same for each: a team told to its own players alone would be a leak", () => {
+    expect(said(withShared((s) => [{ players: s.seats, score: "3" }]))).toContain("a shared score is not a finite number")
+    expect(said(withShared((s, viewer) => (viewer === null ? undefined : [{ players: s.seats, score: 3 }])))).toContain("shared scores for some viewers and not for others")
+    expect(said(withShared((s, viewer) => [{ players: s.seats, score: viewer === s.seats[0] ? 1 : 3 }]))).toContain("the shared scores are not the same for every viewer")
   })
 })
 
@@ -652,5 +684,17 @@ describe("the clock", () => {
 
   it("must refuse a system action from a seat", () => {
     expect(() => timed.apply(timed.setup({ players: [{ id: "a", nickname: "A" }, { id: "b", nickname: "B" }], options: {}, seed: 1 }), { type: "timeout", playerId: "a" })).toThrow(EngineError)
+  })
+})
+
+describe("the seed of the server", () => {
+  it("is said when a view holds the position of a stream", () => {
+    const leaking = { ...dash, view: (state: State, viewer: string | null) => ({ ...dash.view(state, viewer), next: state.rng }) }
+    expect(said(leaking as typeof dash)).toContain("a view holds the seed or the position of a stream")
+  })
+
+  it("is said when the engine reads it as a number, and deals every table the same game", () => {
+    const numeric = { ...dash, setup: (args: Parameters<typeof dash.setup>[0]) => dash.setup({ ...args, seed: Number(args.seed) >>> 0 }) }
+    expect(said(numeric)).toContain("two secret seeds give the same game")
   })
 })

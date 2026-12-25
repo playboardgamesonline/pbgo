@@ -12,11 +12,12 @@ Flip 7 is a press-your-luck card game played in rounds up to a target score. Its
 | `scoring.ts` | What a line of cards is worth: `lineScore`, `isFlip7`, `numberValues` |
 | `machine.ts` | `open` and `close` of a step, the readers of a state, `waitingFor`, `isOver`, `totalsOf`, `rulesOf` |
 | `round.ts` | How a round goes: `run`, `receive`, `giveCard`, `endRound`, `startRound` |
-| `actions.ts` | `hit`, `stay`, `chooseTarget`, `dealRound`, `perform` and `step`, the one entry point |
+| `actions.ts` | `hit`, `stay`, `chooseTarget`, `dealRound`, and `perform`, which plays one action |
 | `setup.ts` | `setupGame`, `MIN_PLAYERS`, `MAX_PLAYERS` |
 | `results.ts` | `results`, the ranking of a finished game |
 | `view.ts` | `playerView` |
-| `autoplay.ts` | `autoPlay` and `autoPlayFor` |
+| `autoplay.ts` | `autoPlay` |
+| `flow.ts` | `FLOW`, the moves on the flow of the kit: `step`, `apply`, `autoPlayStep`, `autoPlayFor`, `nextDeadline` |
 | `debug.ts` | `debugCommands` |
 | `game.ts` | `GAME` |
 | `index.ts` | The exports, the kit's too |
@@ -39,7 +40,7 @@ export type Frame =
 export type State = {
   seats: string[]
   ids: number[]
-  rng: number
+  rng: RngPosition
   deck: number[]
   stack: Frame[]
   // …
@@ -48,15 +49,7 @@ export type State = {
 
 ## The step and who it waits for
 
-- `step` opens a private copy of the state, checks and plays the action on it ([Two kinds of errors](../01-the-game/05-actions.md#two-kinds-of-errors)) and closes it with the stream saved back; it returns the state and the events of the move (`Flip7Step`); `GAME.apply` keeps the state and `GAME.step` hands the events to the platform ([Events and the log](../01-the-game/12-events-and-the-log.md)). From `games/flip-7/packages/engine/src/actions.ts`:
-
-```ts
-export function step(state: State, action: Action): Flip7Step {
-  const ctx = open(state)
-  perform(ctx, action)
-  return close(ctx)
-}
-```
+- `step` opens a private copy of the state, checks and plays the action on it ([Two kinds of errors](../01-the-game/05-actions.md#two-kinds-of-errors)) and closes it with the stream saved back; it returns the state and the events of the move (`Flip7Step`); `GAME.apply` keeps the state and `GAME.step` hands the events to the platform ([Events and the log](../01-the-game/12-events-and-the-log.md)). All of it is the kit's `defineFlow`, to which `flow.ts` gives the rules ([The flow of a move](../01-the-game/15-the-flow.md)).
 
 - `waitingFor` is one player or nobody, read from the top of the stack, in `games/flip-7/packages/engine/src/machine.ts`:
 
@@ -69,7 +62,7 @@ export function waitingFor(s: State): string[] {
 }
 ```
 
-- `autoPlayFor` plays the simplest legal step, the same for the same state, and throws `NOT_WAITING` for anybody else; the platform calls it through `playFor` ([Turns](../01-the-game/03-turns.md)).
+- `autoPlayFor` plays the simplest legal step, the same for the same state, and the flow throws `NOT_WAITING` for anybody else; the platform calls it through `playFor` ([Turns](../01-the-game/03-turns.md)).
 
 ## Options, results and tests
 

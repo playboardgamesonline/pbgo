@@ -39,7 +39,7 @@ export const structure: StructureResolver = (S) =>
           S.list()
             .title("Editorial")
             .items([
-              S.documentTypeListItem("article").title("Articles"),
+              S.documentTypeListItem("article").title("News"),
               S.documentTypeListItem("changelogEntry").title("Changelog"),
               S.documentTypeListItem("announcement").title("Announcements"),
             ]),

@@ -3,7 +3,7 @@ import type { SiteLocale } from "./locales"
 // The words of the sign-in and the sign-up (`/login`, `/signup`, and `/fr/login`…), in each language of the hub: the two cards, the step of the code that confirms the address, the second step of the
 // sign-in (an authenticator app's code) and the row of the providers. The frame of the page (the legal links and the fine print of its foot) is the footer's, `CHROME_TEXTS`. What the server answers
 // when a sign-in or a sign-up is refused (a wrong password, an address that is not valid) comes from `@pbgo/accounts`, in English for now, and so does the sentence of the newsletter's box, which is kept
-// with the consent as it was agreed to (`NEWSLETTER_CONSENT`). A sentence that holds a link is three parts: what comes before the link, the link's words and what comes after.
+// with the consent as it was agreed to (`NEWSLETTER_CONSENTS`). A sentence that holds a link is three parts: what comes before the link, the link's words and what comes after.
 
 /** A sentence around a link: the words before it, the link's own and the words after it. */
 export type AroundLink = readonly [before: string, link: string, after: string]
@@ -749,57 +749,44 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
 
 /** The words of the Tables and Tournaments tabs that the hub's words (`HUB_TEXTS`: their empty states) and the navbar's (`CHROME_TEXTS`: their titles) do not have. */
 export type ListTexts = {
-  tables: { search: string; placeholder: string; noMatch: string; tryHint: string; pickGame: string }
-  tournaments: { search: string; placeholder: string }
+  tables: { search: string; placeholder: string; noMatch: string; tryHint: string; pickGame: string; mode: string; freeSeats: string; show: (n: number) => string }
 }
 
 export const LIST_TEXTS: Record<SiteLocale, ListTexts> = {
   en: {
-    tables: { search: "Search tables", placeholder: "Search tables...", noMatch: "No table matches", tryHint: "Try the name of a game or of a host.", pickGame: "Pick a game" },
-    tournaments: { search: "Search tournaments", placeholder: "Search tournaments..." },
+    tables: { search: "Search tables", placeholder: "Search tables...", noMatch: "No table matches", tryHint: "Try the name of a game or of a host.", pickGame: "Pick a game", mode: "Type", freeSeats: "Free seats", show: (n) => `Show ${n} ${n === 1 ? "table" : "tables"}` },
   },
   fr: {
-    tables: { search: "Rechercher des tables", placeholder: "Rechercher des tables...", noMatch: "Aucune table ne correspond", tryHint: "Essaie le nom d'un jeu ou d'un hôte.", pickGame: "Choisir un jeu" },
-    tournaments: { search: "Rechercher des tournois", placeholder: "Rechercher des tournois..." },
+    tables: { search: "Rechercher des tables", placeholder: "Rechercher des tables...", noMatch: "Aucune table ne correspond", tryHint: "Essaie le nom d'un jeu ou d'un hôte.", pickGame: "Choisir un jeu", mode: "Type", freeSeats: "Places libres", show: (n) => `Voir ${n} ${n <= 1 ? "table" : "tables"}` },
   },
   es: {
-    tables: { search: "Buscar mesas", placeholder: "Buscar mesas...", noMatch: "Ninguna mesa coincide", tryHint: "Prueba con el nombre de un juego o de un anfitrión.", pickGame: "Elegir un juego" },
-    tournaments: { search: "Buscar torneos", placeholder: "Buscar torneos..." },
+    tables: { search: "Buscar mesas", placeholder: "Buscar mesas...", noMatch: "Ninguna mesa coincide", tryHint: "Prueba con el nombre de un juego o de un anfitrión.", pickGame: "Elegir un juego", mode: "Tipo", freeSeats: "Asientos libres", show: (n) => `Ver ${n} ${n === 1 ? "mesa" : "mesas"}` },
   },
   de: {
-    tables: { search: "Tische suchen", placeholder: "Tische suchen...", noMatch: "Kein Tisch passt", tryHint: "Versuch es mit dem Namen eines Spiels oder eines Gastgebers.", pickGame: "Spiel auswählen" },
-    tournaments: { search: "Turniere suchen", placeholder: "Turniere suchen..." },
+    tables: { search: "Tische suchen", placeholder: "Tische suchen...", noMatch: "Kein Tisch passt", tryHint: "Versuch es mit dem Namen eines Spiels oder eines Gastgebers.", pickGame: "Spiel auswählen", mode: "Art", freeSeats: "Freie Plätze", show: (n) => `${n} ${n === 1 ? "Tisch" : "Tische"} anzeigen` },
   },
   zh: {
-    tables: { search: "搜索牌桌", placeholder: "搜索牌桌...", noMatch: "没有匹配的牌桌", tryHint: "试试游戏名或房主的名字。", pickGame: "选择游戏" },
-    tournaments: { search: "搜索锦标赛", placeholder: "搜索锦标赛..." },
+    tables: { search: "搜索牌桌", placeholder: "搜索牌桌...", noMatch: "没有匹配的牌桌", tryHint: "试试游戏名或房主的名字。", pickGame: "选择游戏", mode: "类型", freeSeats: "空位", show: (n) => `查看 ${n} 张牌桌` },
   },
   ja: {
-    tables: { search: "テーブルを検索", placeholder: "テーブルを検索...", noMatch: "一致するテーブルはありません", tryHint: "ゲーム名やホストの名前で探してみてください。", pickGame: "ゲームを選ぶ" },
-    tournaments: { search: "トーナメントを検索", placeholder: "トーナメントを検索..." },
+    tables: { search: "テーブルを検索", placeholder: "テーブルを検索...", noMatch: "一致するテーブルはありません", tryHint: "ゲーム名やホストの名前で探してみてください。", pickGame: "ゲームを選ぶ", mode: "種類", freeSeats: "空席", show: (n) => `${n}件のテーブルを見る` },
   },
   ru: {
-    tables: { search: "Поиск столов", placeholder: "Поиск столов...", noMatch: "Подходящих столов нет", tryHint: "Попробуй название игры или имя хозяина.", pickGame: "Выбрать игру" },
-    tournaments: { search: "Поиск турниров", placeholder: "Поиск турниров..." },
+    tables: { search: "Поиск столов", placeholder: "Поиск столов...", noMatch: "Подходящих столов нет", tryHint: "Попробуй название игры или имя хозяина.", pickGame: "Выбрать игру", mode: "Тип", freeSeats: "Свободные места", show: (n) => `Показать столы: ${n}` },
   },
   ar: {
-    tables: { search: "ابحث عن الطاولات", placeholder: "ابحث عن الطاولات...", noMatch: "لا توجد طاولة مطابقة", tryHint: "جرّب اسم لعبة أو اسم مضيف.", pickGame: "اختر لعبة" },
-    tournaments: { search: "ابحث عن البطولات", placeholder: "ابحث عن البطولات..." },
+    tables: { search: "ابحث عن الطاولات", placeholder: "ابحث عن الطاولات...", noMatch: "لا توجد طاولة مطابقة", tryHint: "جرّب اسم لعبة أو اسم مضيف.", pickGame: "اختر لعبة", mode: "النوع", freeSeats: "مقاعد شاغرة", show: (n) => `عرض الطاولات (${n})` },
   },
   bn: {
-    tables: { search: "টেবিল খোঁজো", placeholder: "টেবিল খোঁজো...", noMatch: "কোনো টেবিল মেলেনি", tryHint: "কোনো খেলার বা হোস্টের নাম দিয়ে চেষ্টা করো।", pickGame: "একটি খেলা বেছে নাও" },
-    tournaments: { search: "টুর্নামেন্ট খোঁজো", placeholder: "টুর্নামেন্ট খোঁজো..." },
+    tables: { search: "টেবিল খোঁজো", placeholder: "টেবিল খোঁজো...", noMatch: "কোনো টেবিল মেলেনি", tryHint: "কোনো খেলার বা হোস্টের নাম দিয়ে চেষ্টা করো।", pickGame: "একটি খেলা বেছে নাও", mode: "ধরন", freeSeats: "খালি আসন", show: (n) => `${n}টি টেবিল দেখো` },
   },
   hi: {
-    tables: { search: "टेबल खोजो", placeholder: "टेबल खोजो...", noMatch: "कोई टेबल मेल नहीं खाती", tryHint: "किसी गेम या होस्ट का नाम आज़माओ।", pickGame: "गेम चुनो" },
-    tournaments: { search: "टूर्नामेंट खोजो", placeholder: "टूर्नामेंट खोजो..." },
+    tables: { search: "टेबल खोजो", placeholder: "टेबल खोजो...", noMatch: "कोई टेबल मेल नहीं खाती", tryHint: "किसी गेम या होस्ट का नाम आज़माओ।", pickGame: "गेम चुनो", mode: "प्रकार", freeSeats: "खाली सीटें", show: (n) => `${n} टेबल देखो` },
   },
   pt: {
-    tables: { search: "Buscar mesas", placeholder: "Buscar mesas...", noMatch: "Nenhuma mesa corresponde", tryHint: "Tente o nome de um jogo ou de um anfitrião.", pickGame: "Escolher um jogo" },
-    tournaments: { search: "Buscar torneios", placeholder: "Buscar torneios..." },
+    tables: { search: "Buscar mesas", placeholder: "Buscar mesas...", noMatch: "Nenhuma mesa corresponde", tryHint: "Tente o nome de um jogo ou de um anfitrião.", pickGame: "Escolher um jogo", mode: "Tipo", freeSeats: "Lugares livres", show: (n) => `Ver ${n} ${n === 1 ? "mesa" : "mesas"}` },
   },
   ko: {
-    tables: { search: "테이블 검색", placeholder: "테이블 검색...", noMatch: "일치하는 테이블이 없습니다", tryHint: "게임 이름이나 호스트 이름으로 찾아보세요.", pickGame: "게임 고르기" },
-    tournaments: { search: "토너먼트 검색", placeholder: "토너먼트 검색..." },
+    tables: { search: "테이블 검색", placeholder: "테이블 검색...", noMatch: "일치하는 테이블이 없습니다", tryHint: "게임 이름이나 호스트 이름으로 찾아보세요.", pickGame: "게임 고르기", mode: "유형", freeSeats: "빈자리", show: (n) => `테이블 ${n}개 보기` },
   },
 }

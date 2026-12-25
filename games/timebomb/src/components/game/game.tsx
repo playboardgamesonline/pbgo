@@ -11,7 +11,8 @@ import { useDebugFolder } from "@pbgo/core/components/game/debug-folders"
 import { GameOver } from "@pbgo/core/components/game/game-over"
 import { GameHud, groupTurns, Ticker, TurnInfo, useAnnouncements } from "@pbgo/core/components/game/hud"
 import { useInfoMoments } from "@pbgo/core/components/game/info-moment"
-import { useMoveClock } from "@pbgo/core/components/game/use-move-clock"
+import { useMoveClock, useToldLog } from "@pbgo/core/components/game/use-move-clock"
+import { useMoves } from "@pbgo/core/components/game/use-moves"
 import { StalledTurn } from "@pbgo/core/components/game/stalled-turn"
 import { useSkin, useText } from "@pbgo/core/components/skin-provider"
 import type { ClientDebugCommand } from "@pbgo/core/lib/api"
@@ -63,8 +64,8 @@ function RoundStatus({ catalog }: { catalog: ClientCatalog }) {
   const left = view.players.length - view.cutThisRound
   return (
     <>
-      <TurnInfo icon="round" text={words.round} values={{ number: view.round, rounds: ROUNDS }} />
-      <TurnInfo icon="turns" text={words.cutsLeft} values={{ count: left }} />
+      <TurnInfo text={words.round} values={{ number: view.round, rounds: ROUNDS }} />
+      <TurnInfo text={words.cutsLeft} values={{ count: left }} />
       {view.me && <TurnInfo label={words.yourWires} value={fill(words.wireCounts, { safe: view.me.left.safe, defusing: view.me.left.defusing, bomb: view.me.left.bomb })} />}
     </>
   )
@@ -97,7 +98,7 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
   const watching = playing && timeline.v > mountedAt
   const settings = useAnnouncementSettings()
   const { announce, element: announcement, current } = useAnnouncements(settings, { paused: busy })
-  const [sending, setSending] = useState(false)
+  const { send, sending } = useMoves<{ type: string } & Record<string, unknown>>(game, onUpdate)
   const previous = useRef<{ round: number; holder: string; phase: string } | null>(null)
 
   const meId = view.me?.id ?? null
@@ -179,21 +180,10 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
     }),
   })
 
-  /** What the viewer does: a wire cut. One move at a time: nothing can be pressed until the answer comes, and a refusal is a toast */
-  async function send(action: { type: string } & Record<string, unknown>) {
-    if (sending) return
-    setSending(true)
-    try {
-      onUpdate(await api.action(game.code, action))
-    } catch (e) {
-      toast.error((e as Error).message)
-    } finally {
-      setSending(false)
-    }
-  }
-
+  // The history says each line once the table has shown it
+  const told = useToldLog(log, timeline, busy, held)
   const history = useMemo(() => {
-    const events = log.map((line) => line.event)
+    const events = told.map((line) => line.event)
     const actors = actorsOf(events)
     const context = { words: catalog.words, teams: catalog.teams, wireNames: catalog.wireNames, nickname }
     return groupTurns(
@@ -201,7 +191,7 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
       { actor: (entry) => entry.actor, render: (entry) => sentenceOf(entry.event, context) },
     )
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the history follows the log and the catalog; `nickname` is a new function on every render and says the same thing
-  }, [log, catalog])
+  }, [told, catalog])
 
   // What another player did to the viewer, said on their screen alone (the kit's moments of information): a wire of their hand cut, which the table turns over
   const moments = useInfoMoments<TimeBombEvent>({

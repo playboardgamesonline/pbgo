@@ -1,7 +1,7 @@
 import type { SiteLocale } from "./locales"
 
-// The words of a signed-in member's home (`/home`), in each language of the hub: the play zone (`HomePlay`) with what stops a group from playing (`@pbgo/core/lib/play-eligibility`, whose
-// reasons are written here again by their code), and the column at its right (`HomeAside`, `HomeTournaments`). The words that the shared parts of `@pbgo/ui` draw (the places of the players, the
+// The words of a signed-in member's home (`/play`), in each language of the hub: the play zone (`HomePlay`) with what stops a group from playing (`@pbgo/core/lib/play-eligibility`, whose
+// reasons are written here again by their code), and the column at its right (`HomeAside`, `HomeLists`). The words that the shared parts of `@pbgo/ui` draw (the places of the players, the
 // search, the settings of a game) are `UiWords`. The home is in the language the member picked (`memberLocale`), at its one address.
 
 export type HomeTexts = {
@@ -41,7 +41,7 @@ export type HomeTexts = {
     groupSearch: string
     tooSmall: (min: number, missing: number) => string
   }
-  aside: { whatsNew: string; readMore: string; nothingNew: string; openTournaments: string; seeAll: string; noTournament: string }
+  aside: { whatsNew: string; readMore: string; nothingNew: string; openTables: string; noTable: string; openTournaments: string; seeAll: string; noTournament: string }
 }
 
 export const HOME_TEXTS: Record<SiteLocale, HomeTexts> = {
@@ -80,7 +80,7 @@ export const HOME_TEXTS: Record<SiteLocale, HomeTexts> = {
       groupSearch: "A group can't search together. Leave the group to search alone.",
       tooSmall: (min, missing) => `This game needs at least ${min} players. Invite ${missing === 1 ? "a friend" : "friends"} first.`,
     },
-    aside: { whatsNew: "What's new", readMore: "Read more", nothingNew: "Nothing new yet", openTournaments: "Open tournaments", seeAll: "See all", noTournament: "No tournament is open" },
+    aside: { whatsNew: "What's new", readMore: "Read more", nothingNew: "Nothing new yet", openTables: "Open tables", noTable: "No table is open", openTournaments: "Open tournaments", seeAll: "See all", noTournament: "No tournament is open" },
   },
   fr: {
     title: "Accueil",
@@ -117,7 +117,7 @@ export const HOME_TEXTS: Record<SiteLocale, HomeTexts> = {
       groupSearch: "Un groupe ne peut pas chercher ensemble. Quitte le groupe pour chercher seul.",
       tooSmall: (min, missing) => `Ce jeu demande au moins ${min} joueurs. Invite d'abord ${missing === 1 ? "un ami" : "des amis"}.`,
     },
-    aside: { whatsNew: "Nouveautés", readMore: "Lire la suite", nothingNew: "Rien de nouveau pour l'instant", openTournaments: "Tournois ouverts", seeAll: "Tout voir", noTournament: "Aucun tournoi ouvert" },
+    aside: { whatsNew: "Nouveautés", readMore: "Lire la suite", nothingNew: "Rien de nouveau pour l'instant", openTables: "Tables ouvertes", noTable: "Aucune table ouverte", openTournaments: "Tournois ouverts", seeAll: "Tout voir", noTournament: "Aucun tournoi ouvert" },
   },
   es: {
     title: "Inicio",
@@ -154,7 +154,7 @@ export const HOME_TEXTS: Record<SiteLocale, HomeTexts> = {
       groupSearch: "Un grupo no puede buscar junto. Sal del grupo para buscar solo.",
       tooSmall: (min, missing) => `Este juego necesita al menos ${min} jugadores. Primero invita ${missing === 1 ? "a un amigo" : "a amigos"}.`,
     },
-    aside: { whatsNew: "Novedades", readMore: "Leer más", nothingNew: "Nada nuevo por ahora", openTournaments: "Torneos abiertos", seeAll: "Ver todo", noTournament: "No hay torneos abiertos" },
+    aside: { whatsNew: "Novedades", readMore: "Leer más", nothingNew: "Nada nuevo por ahora", openTables: "Mesas abiertas", noTable: "No hay mesas abiertas", openTournaments: "Torneos abiertos", seeAll: "Ver todo", noTournament: "No hay torneos abiertos" },
   },
   de: {
     title: "Start",
@@ -191,7 +191,7 @@ export const HOME_TEXTS: Record<SiteLocale, HomeTexts> = {
       groupSearch: "Eine Gruppe kann nicht gemeinsam suchen. Verlass die Gruppe, um allein zu suchen.",
       tooSmall: (min, missing) => `Dieses Spiel braucht mindestens ${min} Spieler. Lade zuerst ${missing === 1 ? "einen Freund" : "Freunde"} ein.`,
     },
-    aside: { whatsNew: "Neuigkeiten", readMore: "Weiterlesen", nothingNew: "Noch nichts Neues", openTournaments: "Offene Turniere", seeAll: "Alle ansehen", noTournament: "Kein Turnier ist offen" },
+    aside: { whatsNew: "Neuigkeiten", readMore: "Weiterlesen", nothingNew: "Noch nichts Neues", openTables: "Offene Tische", noTable: "Kein Tisch ist offen", openTournaments: "Offene Turniere", seeAll: "Alle ansehen", noTournament: "Kein Turnier ist offen" },
   },
   zh: {
     title: "首页",
@@ -228,7 +228,7 @@ export const HOME_TEXTS: Record<SiteLocale, HomeTexts> = {
       groupSearch: "小组无法一起搜索。退出小组即可单独搜索。",
       tooSmall: (min) => `此游戏至少需要 ${min} 名玩家。请先邀请好友。`,
     },
-    aside: { whatsNew: "最新动态", readMore: "阅读全文", nothingNew: "暂无新内容", openTournaments: "开放的锦标赛", seeAll: "查看全部", noTournament: "暂无开放的锦标赛" },
+    aside: { whatsNew: "最新动态", readMore: "阅读全文", nothingNew: "暂无新内容", openTables: "开放的牌桌", noTable: "暂无开放的牌桌", openTournaments: "开放的锦标赛", seeAll: "查看全部", noTournament: "暂无开放的锦标赛" },
   },
   ja: {
     title: "ホーム",
@@ -265,7 +265,7 @@ export const HOME_TEXTS: Record<SiteLocale, HomeTexts> = {
       groupSearch: "グループでは一緒に検索できません。ひとりで探すにはグループを抜けてください。",
       tooSmall: (min) => `このゲームには ${min} 人以上必要です。先にフレンドを招待してください。`,
     },
-    aside: { whatsNew: "新着情報", readMore: "続きを読む", nothingNew: "まだ新着はありません", openTournaments: "参加受付中のトーナメント", seeAll: "すべて見る", noTournament: "受付中のトーナメントはありません" },
+    aside: { whatsNew: "新着情報", readMore: "続きを読む", nothingNew: "まだ新着はありません", openTables: "参加受付中のテーブル", noTable: "受付中のテーブルはありません", openTournaments: "参加受付中のトーナメント", seeAll: "すべて見る", noTournament: "受付中のトーナメントはありません" },
   },
   ru: {
     title: "Главная",
@@ -302,7 +302,7 @@ export const HOME_TEXTS: Record<SiteLocale, HomeTexts> = {
       groupSearch: "Группа не может искать вместе. Покинь группу, чтобы искать одному.",
       tooSmall: (min, missing) => `В этой игре нужно не меньше ${min} игроков. Сначала пригласи ${missing === 1 ? "друга" : "друзей"}.`,
     },
-    aside: { whatsNew: "Что нового", readMore: "Читать дальше", nothingNew: "Пока ничего нового", openTournaments: "Открытые турниры", seeAll: "Все", noTournament: "Открытых турниров нет" },
+    aside: { whatsNew: "Что нового", readMore: "Читать дальше", nothingNew: "Пока ничего нового", openTables: "Открытые столы", noTable: "Открытых столов нет", openTournaments: "Открытые турниры", seeAll: "Все", noTournament: "Открытых турниров нет" },
   },
   ar: {
     title: "الرئيسية",
@@ -339,7 +339,7 @@ export const HOME_TEXTS: Record<SiteLocale, HomeTexts> = {
       groupSearch: "لا يمكن للمجموعة البحث معًا. غادر المجموعة لتبحث وحدك.",
       tooSmall: (min) => `تحتاج هذه اللعبة إلى ${min} لاعبين على الأقل. ادعُ أصدقاء أولًا.`,
     },
-    aside: { whatsNew: "الجديد", readMore: "اقرأ المزيد", nothingNew: "لا جديد بعد", openTournaments: "بطولات مفتوحة", seeAll: "عرض الكل", noTournament: "لا توجد بطولة مفتوحة" },
+    aside: { whatsNew: "الجديد", readMore: "اقرأ المزيد", nothingNew: "لا جديد بعد", openTables: "طاولات مفتوحة", noTable: "لا توجد طاولة مفتوحة", openTournaments: "بطولات مفتوحة", seeAll: "عرض الكل", noTournament: "لا توجد بطولة مفتوحة" },
   },
   bn: {
     title: "হোম",
@@ -376,7 +376,7 @@ export const HOME_TEXTS: Record<SiteLocale, HomeTexts> = {
       groupSearch: "দল একসাথে খুঁজতে পারে না। একা খুঁজতে দল ছেড়ে দাও।",
       tooSmall: (min) => `এই খেলায় অন্তত ${min} জন লাগে। আগে বন্ধুদের আমন্ত্রণ জানাও।`,
     },
-    aside: { whatsNew: "নতুন কী", readMore: "আরও পড়ো", nothingNew: "এখনো নতুন কিছু নেই", openTournaments: "খোলা টুর্নামেন্ট", seeAll: "সব দেখো", noTournament: "কোনো খোলা টুর্নামেন্ট নেই" },
+    aside: { whatsNew: "নতুন কী", readMore: "আরও পড়ো", nothingNew: "এখনো নতুন কিছু নেই", openTables: "খোলা টেবিল", noTable: "কোনো খোলা টেবিল নেই", openTournaments: "খোলা টুর্নামেন্ট", seeAll: "সব দেখো", noTournament: "কোনো খোলা টুর্নামেন্ট নেই" },
   },
   hi: {
     title: "होम",
@@ -413,7 +413,7 @@ export const HOME_TEXTS: Record<SiteLocale, HomeTexts> = {
       groupSearch: "ग्रुप साथ में नहीं खोज सकता। अकेले खोजने के लिए ग्रुप छोड़ो।",
       tooSmall: (min) => `इस गेम के लिए कम से कम ${min} खिलाड़ी चाहिए। पहले दोस्तों को बुलाओ।`,
     },
-    aside: { whatsNew: "नया क्या है", readMore: "और पढ़ो", nothingNew: "अभी कुछ नया नहीं", openTournaments: "खुले टूर्नामेंट", seeAll: "सब देखो", noTournament: "कोई टूर्नामेंट खुला नहीं है" },
+    aside: { whatsNew: "नया क्या है", readMore: "और पढ़ो", nothingNew: "अभी कुछ नया नहीं", openTables: "खुली टेबलें", noTable: "कोई टेबल खुली नहीं है", openTournaments: "खुले टूर्नामेंट", seeAll: "सब देखो", noTournament: "कोई टूर्नामेंट खुला नहीं है" },
   },
   pt: {
     title: "Início",
@@ -450,7 +450,7 @@ export const HOME_TEXTS: Record<SiteLocale, HomeTexts> = {
       groupSearch: "Um grupo não pode buscar junto. Saia do grupo para buscar sozinho.",
       tooSmall: (min, missing) => `Este jogo precisa de pelo menos ${min} jogadores. Convide ${missing === 1 ? "um amigo" : "amigos"} primeiro.`,
     },
-    aside: { whatsNew: "Novidades", readMore: "Ler mais", nothingNew: "Nada de novo ainda", openTournaments: "Torneios abertos", seeAll: "Ver tudo", noTournament: "Nenhum torneio aberto" },
+    aside: { whatsNew: "Novidades", readMore: "Ler mais", nothingNew: "Nada de novo ainda", openTables: "Mesas abertas", noTable: "Nenhuma mesa aberta", openTournaments: "Torneios abertos", seeAll: "Ver tudo", noTournament: "Nenhum torneio aberto" },
   },
   ko: {
     title: "홈",
@@ -487,6 +487,6 @@ export const HOME_TEXTS: Record<SiteLocale, HomeTexts> = {
       groupSearch: "그룹은 함께 검색할 수 없습니다. 혼자 찾으려면 그룹을 나가세요.",
       tooSmall: (min) => `이 게임은 최소 ${min}명이 필요합니다. 먼저 친구를 초대하세요.`,
     },
-    aside: { whatsNew: "새 소식", readMore: "더 읽기", nothingNew: "아직 새 소식이 없습니다", openTournaments: "참가 가능한 토너먼트", seeAll: "모두 보기", noTournament: "열린 토너먼트가 없습니다" },
+    aside: { whatsNew: "새 소식", readMore: "더 읽기", nothingNew: "아직 새 소식이 없습니다", openTables: "참가 가능한 테이블", noTable: "열린 테이블이 없습니다", openTournaments: "참가 가능한 토너먼트", seeAll: "모두 보기", noTournament: "열린 토너먼트가 없습니다" },
   },
 }

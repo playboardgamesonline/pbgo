@@ -10,6 +10,8 @@ export const STATE_FILE = "pipeline.json"
 export const SCOUT_FILE = "scout.json"
 /** The rulebook of the game, next to its scout file: the one the scout found (`pnpm game-flow rulebook` fetches it) or one the owner put there. The rules spec is read from it. */
 export const RULES_PDF = "rules.pdf"
+/** The study of the table of the game, next to its scout file: what the game looks like in play and the files its board needs. */
+export const TABLE_STUDY = "table.md"
 /** The folder of the pictures of the game for the platform's catalog entry, next to the scout file: the files are named `game-<slug>-<picture>` (the seed's art step reads them there). */
 export const PICTURES_DIR = "platform"
 

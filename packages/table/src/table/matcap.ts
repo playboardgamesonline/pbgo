@@ -1,6 +1,6 @@
 import { CanvasTexture, DataTexture, LinearFilter, LinearMipmapLinearFilter, NoColorSpace, RepeatWrapping, RGBAFormat, SRGBColorSpace, type Texture } from "three"
 import type { MatSource } from "./mat"
-import { type MatcapPaint, matcapPixels, normalPixels, reliefHeights } from "./matcap-field"
+import { type MatcapPaint, matcapPixels, normalPixels, type ReliefKind, reliefHeights } from "./matcap-field"
 
 // A table drawn as a material: a matcap (a sphere that shows how the material looks for every way it faces the eye) and the relief of a cloth (a normal map), both painted in code from the table's own colour, or a matcap a game brings. The numbers behind
 // them are pure and tested in `matcap-field.ts`; the textures are made in the browser only, once for each table.
@@ -25,8 +25,8 @@ export type SurfaceMatcap = {
   soft?: number
   /** The seed of the relief: another seed is another cloth of the same kind */
   seed?: number
-  /** What the relief is: `grain`, matted fibres (a felt, or a velvet when soft), or `weave`, the threads of a plain weave going over and under one another */
-  cloth?: "grain" | "weave"
+  /** What the relief is (`metal`, a brushed plate with a few dents, and `planks`, thick boards in step with the `wood` layer of `PLANKS`, are hard tables): `grain`, matted fibres (a felt, or a velvet when soft), or `weave`, the threads of a plain weave going over and under one another */
+  cloth?: ReliefKind
   /** Threads across one repeat of the relief, for a `weave` */
   threads?: number
   /** The sphere painted in a neutral white instead of the table's colour, so that the colour, and the motif, come from the baked layers alone and the material only lights them: the colour on screen stays the settings' */
@@ -53,6 +53,9 @@ export const MATCAP_SIZE = 256
 
 /** Pixels across one repeat of the relief */
 export const RELIEF_SIZE = 512
+
+/** The same for a hard table, whose repeat covers a good part of the board */
+const HARD_SIZE = 1024
 
 /** How steep the relief is baked: the material's `normalScale`, which is `relief`, scales it after */
 const RELIEF_DEPTH = 3
@@ -91,9 +94,10 @@ export function matcapTexture(own: MatSource | undefined, paint: MatcapPaint): T
 }
 
 /** The relief of a cloth as a normal map that repeats with no seam, `repeats` times across the plane it is laid on. The caller disposes of it */
-export function reliefTexture(seed: number, soft: number, repeats: number, cloth: "grain" | "weave" = "grain", threads = 32): DataTexture {
-  const pixels = fromBottom(normalPixels(reliefHeights(RELIEF_SIZE, seed, soft, cloth, threads), RELIEF_SIZE, RELIEF_DEPTH), RELIEF_SIZE)
-  const texture = new DataTexture(pixels, RELIEF_SIZE, RELIEF_SIZE, RGBAFormat)
+export function reliefTexture(seed: number, soft: number, repeats: number, cloth: ReliefKind = "grain", threads = 32): DataTexture {
+  const size = cloth === "metal" || cloth === "planks" ? HARD_SIZE : RELIEF_SIZE
+  const pixels = fromBottom(normalPixels(reliefHeights(size, seed, soft, cloth, threads), size, RELIEF_DEPTH), size)
+  const texture = new DataTexture(pixels, size, size, RGBAFormat)
   texture.colorSpace = NoColorSpace
   texture.wrapS = texture.wrapT = RepeatWrapping
   texture.generateMipmaps = true

@@ -1,8 +1,13 @@
+import { isDemoAccount } from "@pbgo/accounts/demo"
 import { getAccount } from "@pbgo/accounts/server"
+import { getCatalog } from "@pbgo/catalog/server"
 import { LiveRefresh } from "@/components/live-refresh"
 import { PublicTables } from "@/components/public-tables"
 import { SiteFooter } from "@/components/site-footer"
+import { demoTableRows } from "@/lib/demo-data"
+import { gameThumb } from "@/lib/game-thumb"
 import type { SiteLocale } from "@/lib/i18n/locales"
+import { uiWordsOf } from "@/lib/i18n/ui-words"
 import { publicTableRows } from "@/lib/public-table-rows"
 
 /**
@@ -11,7 +16,12 @@ import { publicTableRows } from "@/lib/public-table-rows"
  * language (`PublicTables` reads it in the browser); the games' names and the hosts' are their own.
  */
 export async function TablesView({ locale }: { locale: SiteLocale }) {
-  const [rows, account] = await Promise.all([publicTableRows(), getAccount()])
+  const account = await getAccount()
+  // The demo account of development has the made-up tables of its home, so that the page can be looked at with something in it
+  const rows =
+    account && isDemoAccount(account)
+      ? demoTableRows((await getCatalog()).entries.filter((entry) => entry.live).map((entry) => ({ slug: entry.slug, name: entry.game.name, ...gameThumb(entry.game) })), uiWordsOf(locale))
+      : await publicTableRows({ locale })
   return (
     <div className="flex min-h-svh flex-col">
       <main className="flex-1">

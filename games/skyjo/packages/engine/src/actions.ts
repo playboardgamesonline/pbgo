@@ -1,8 +1,8 @@
-import { EngineError, type PlayerAction, closeStep, isNextRound, noteEvent, playerAt, seatOf, startBreak } from "@pbgo/engine-kit"
-import { type Ctx, faceOf, gridOf, isOver, open, refuse, revealedCount, waitingFor } from "./machine"
+import { type SentAction, EngineError, noteEvent, playerAt, seatOf, refusal } from "@pbgo/engine-kit"
+import { type Ctx, faceOf, gridOf, revealedCount } from "./machine"
 import { afterOpening, dropColumn, drawCard, endTurn, startRound } from "./round"
 import { columnOf, isPosition } from "./scoring"
-import { type Action, CLIENT_ACTIONS, COUNT_SECONDS, type Cell, OPENING_FLIPS, type SkyjoStep, type State } from "./types"
+import { type Action, type Cell, type State, OPENING_FLIPS } from "./types"
 
 /**
  * What a player does, one function per action. Every one of them checks what it is given before it changes anything and throws an
@@ -26,7 +26,7 @@ function hiddenCell(s: State, seat: number, position: unknown): { cell: NonNulla
 /** `by` turns a card of their grid over to open the round. */
 export function reveal(ctx: Ctx, by: string, position: unknown): void {
   const { s } = ctx
-  if (s.stage.kind !== "reveal") throw refuse("turn a card over to open the round")
+  if (s.stage.kind !== "reveal") throw refusal("turn a card over to open the round")
   const seat = seatOf(s.seats, by)
   if (revealedCount(s, seat) >= OPENING_FLIPS) throw new EngineError("NOT_YOUR_TURN", "You have turned your two cards over")
   const found = hiddenCell(s, seat, position)
@@ -37,8 +37,8 @@ export function reveal(ctx: Ctx, by: string, position: unknown): void {
 
 function stageOf<K extends "choose" | "place" | "flip">(s: State, by: string, kind: K, what: string): Extract<State["stage"], { kind: K }> & { seat: number } {
   const { stage } = s
-  if (stage.kind !== kind) throw refuse(what)
-  if (playerAt(s.seats, (stage as { seat: number }).seat) !== by) throw refuse(what)
+  if (stage.kind !== kind) throw refusal(what)
+  if (playerAt(s.seats, (stage as { seat: number }).seat) !== by) throw refusal(what)
   return stage as Extract<State["stage"], { kind: K }> & { seat: number }
 }
 
@@ -104,72 +104,36 @@ function finish(ctx: Ctx, seat: number, position: number): void {
 /** The dealer deals the next round: for a round that ended with no clock. */
 export function dealRound(ctx: Ctx, by: string): void {
   const { s } = ctx
-  if (s.stage.kind !== "between" || s.stage.break || playerAt(s.seats, s.dealer) !== by) throw refuse("deal")
+  if (s.stage.kind !== "between" || s.stage.break || playerAt(s.seats, s.dealer) !== by) throw refusal("deal")
   startRound(ctx)
 }
 
-/** The break is over: the clock deals the next round. */
-function nextRound(ctx: Ctx): void {
-  const { s } = ctx
-  if (isOver(s)) throw new EngineError("GAME_OVER", "The game is over")
-  if (s.stage.kind !== "between") throw refuse("deal")
-  startRound(ctx)
-}
-
-/**
- * A step that ended a round at the time `at` starts the clock of the break: the count the board plays, then the time to read it (`startBreak`). Nothing when the game is over, when the time is not known, and for a break that runs already.
- */
-export function rest(ctx: Ctx, at: number | undefined): void {
-  const { stage } = ctx.s
-  if (stage.kind !== "between" || stage.break || isOver(ctx.s)) return
-  const timer = startBreak(at, COUNT_SECONDS)
-  if (timer) stage.break = timer
-}
-
-function isActionType(type: string): type is Action["type"] {
-  return (CLIENT_ACTIONS as readonly string[]).includes(type)
-}
-
-/**
- * Checks, in this order: the game is not over; the action is well formed; the game waits for the player; the action belongs to what
- * the game waits for; then the action's own rules.
- */
-export function perform(ctx: Ctx, input: unknown): void {
-  const { s } = ctx
-  if (isOver(s)) throw new EngineError("GAME_OVER", "The game is over")
-  if (typeof input !== "object" || input === null) throw new EngineError("INVALID_ACTION", "Not an action")
-  const raw = input as Record<string, unknown>
-  const { playerId: by, type } = raw
-  if (typeof by !== "string" || typeof type !== "string" || !isActionType(type)) throw new EngineError("INVALID_ACTION", "Not an action")
-  if (!waitingFor(s).includes(by)) throw new EngineError("NOT_YOUR_TURN", "It is not your move")
+/** The rules of an action. The flow of the kit (`flow.ts`) has checked that the game is not over, that the action is well formed, and that the game waits for its player. */
+export function perform(ctx: Ctx, action: SentAction<Action["type"]>): void {
+  const { playerId: by, type } = action
   switch (type) {
     case "reveal":
-      return reveal(ctx, by, raw.position)
+      return reveal(ctx, by, action.position)
     case "take":
       return take(ctx, by)
     case "draw":
       return draw(ctx, by)
     case "place":
-      return place(ctx, by, raw.position)
+      return place(ctx, by, action.position)
     case "discard":
       return discard(ctx, by)
     case "flip":
-      return flip(ctx, by, raw.position)
+      return flip(ctx, by, action.position)
     case "deal":
       return dealRound(ctx, by)
   }
 }
 
 /**
- * Plays one action on `state`. Gives the new state and what happened (the events a log is made of). `state` is never touched. Throws an
- * `EngineError` when the action is refused.
+ * The discard taken, the drawn card thrown away and a card placed on one that was face up may be taken back while the round goes on. A card drawn, turned over or placed on a hidden one showed its player something.
  */
-export function step(state: State, action: Action): SkyjoStep {
-  const ctx = open(state)
-  // What a client sends is not checked yet: `perform` refuses what is not an action
-  const sent = action as PlayerAction | null
-  if (typeof sent === "object" && sent !== null && isNextRound(sent)) nextRound(ctx)
-  else perform(ctx, action)
-  rest(ctx, typeof sent === "object" && sent !== null ? sent.at : undefined)
-  return closeStep(ctx)
+export function takeBack(before: State, action: Action, after: State): boolean {
+  if (after.stage.kind === "between") return false
+  if (action.type === "take" || action.type === "discard") return true
+  return action.type === "place" && before.stage.kind === "place" && gridOf(before, before.stage.seat)[action.position]?.up === true
 }

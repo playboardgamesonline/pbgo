@@ -13,5 +13,5 @@ export default createStandaloneStudioConfig({
   structure,
   defaultDocumentNode,
   // The catalog is translated field by field, in the languages of the platform (PLT-104)
-  plugins: [fieldTranslations({ fieldTypes: TRANSLATED_FIELD_TYPES, documentTypes: Object.keys(TRANSLATED_FIELDS) })],
+  plugins: [fieldTranslations({ fieldTypes: TRANSLATED_FIELD_TYPES, documentTypes: Object.keys(TRANSLATED_FIELDS).filter((type) => !type.startsWith("news")) })],
 })

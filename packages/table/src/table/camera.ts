@@ -19,7 +19,7 @@ export type CameraIntro = { enabled: boolean; duration: number; zoom: number; ro
 /** The defaults of the entrance. Copy it for a game's own knobs: the camera reads the object it is given on every frame */
 export const CAMERA_INTRO: CameraIntro = { enabled: true, duration: 2.6, zoom: 1.45, rotate: 22, tilt: 12 }
 
-/** The knobs a debug panel offers for a `CameraSettings`: the table's camera, and the camera of the share photo */
+/** The knobs a debug panel offers for a `CameraSettings` */
 export const CAMERA_FIELDS = {
   tilt: ["tilt °", 0, 85, 0.5],
   yaw: ["yaw °", -180, 180, 1],
@@ -80,6 +80,25 @@ export function placeCamera(camera: PerspectiveCamera, settings: CameraSettings,
     camera.fov = settings.fov
     camera.updateProjectionMatrix()
   }
+}
+
+/**
+ * Makes the middle of a picture `width` wide that of its first `board` pixels: the camera is that of a picture `board` wide, and sees more of the table at its right (an offset view). The pointer, the hand held on the screen and the overlays read the
+ * camera's own projection, so they follow. With no column (`board` as wide as the picture) the view is the plain one.
+ */
+export function centreInBoard(camera: PerspectiveCamera, board: number, width: number, height: number) {
+  const view = camera.view
+  if (board >= width) {
+    if (view?.enabled) {
+      camera.clearViewOffset()
+      camera.aspect = width / height
+      camera.updateProjectionMatrix()
+    }
+    return
+  }
+  // The canvas gives the camera its own proportions again when it is resized: the aspect is checked with the view
+  if (view?.enabled && view.fullWidth === board && view.fullHeight === height && view.width === width && Math.abs(camera.aspect - board / height) < 1e-6) return
+  camera.setViewOffset(board, height, 0, 0, width, height)
 }
 
 /** Where the eye of the camera stands once its entrance is over, in the world, for a window of `aspect` (its width over its height): what `placeCamera` gives the live camera, for a board that follows a line of sight without the camera itself (`seenBoxOfPoses`) */

@@ -1,4 +1,4 @@
-import { type PlayerInfo, assertPlayers, createSaveableRng, deal, issueIds, normalizeOptions, randomSeed, shuffle, sideSeed } from "@pbgo/engine-kit"
+import { type PlayerInfo, assertPlayers, createSaveableRng, deal, issueIds, normalizeOptions, randomSeed, shuffle, sideSeed, type Seed } from "@pbgo/engine-kit"
 import { CATALOGUE, dealOf } from "./catalogue"
 import { sortHand } from "./machine"
 import { OPTIONS } from "./options"
@@ -17,7 +17,7 @@ const IDS_STREAM = 1
  * the seed (the reading validated for "the player who ate avocado the most recently"); play then goes clockwise, in the order of the seats. Everything comes
  * from `seed` (drawn when missing): the same seed and the same options deal the same game. The log opens with who plays first.
  */
-export function setupStep(args: { players: readonly PlayerInfo[]; options?: unknown; seed?: number }): TrioStep {
+export function setupStep(args: { players: readonly PlayerInfo[]; options?: unknown; seed?: Seed }): TrioStep {
   const { players } = args
   assertPlayers(players, { min: MIN_PLAYERS, max: MAX_PLAYERS })
   const n = players.length
@@ -47,6 +47,6 @@ export function setupStep(args: { players: readonly PlayerInfo[]; options?: unkn
 }
 
 /** A new game: the state of `setupStep`. */
-export function setupGame(args: { players: readonly PlayerInfo[]; options?: unknown; seed?: number }): State {
+export function setupGame(args: { players: readonly PlayerInfo[]; options?: unknown; seed?: Seed }): State {
   return setupStep(args).state
 }

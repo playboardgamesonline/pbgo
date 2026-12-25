@@ -1,9 +1,10 @@
 import "server-only"
-import { beginOf, deadlineIn, normalizeOptions, progressOf, setupOf, waitingPlayers, type OptionValues } from "@pbgo/engine-kit"
+import { beginOf, deadlineIn, normalizeOptions, progressOf, randomSeed, setupOf, waitingPlayers, type OptionValues } from "@pbgo/engine-kit"
 import type { GameEntry, PlayableGame } from "../lib/binding"
 import { type PublicGame, type PublicPlayer, type GameStatus, UPDATE_EVENT, gameChannel } from "../lib/game-types"
 import { DEFAULT_LOCALE, type Locale } from "../lib/i18n"
 import type { TableSettings } from "../lib/table-settings"
+import { publicTakeBack, type TakeBackRecord } from "../lib/take-back"
 import { sanityClient } from "../sanity/client"
 import { trackAnonymously } from "./analytics"
 import { ApiError } from "./api"
@@ -13,6 +14,7 @@ import { type LoggedStep, type LogWrite, readLog, viewLogged, writeLog } from ".
 import { expirePatch, readyExpired, readyIds, readyLeft } from "./ready"
 import { supabaseAdmin } from "./supabase"
 import { isSeated, seatedPlayers } from "./table-rules"
+import { readTakeBack } from "./take-back"
 import { publicTakeover } from "./takeover"
 
 /** A table, as stored in `games` (one table per game and code: `(game, code)` is the key). */
@@ -231,22 +233,13 @@ export async function loadGameData(game: PlayableGame, locale: Locale = DEFAULT_
   return game.binding.loadGameData?.({ game, locale, sanity: sanityClient(game) })
 }
 
-/**
- * Seed of a new game (crypto random, an integer below 2^52): the engine derives the whole game from it, which
- * keeps games reproducible. `createRng` only uses the low 32 bits; engines may use the high ones for side streams.
- * Staying below 2^52 leaves room for engines that add small offsets to it.
- */
-export function newSeed(): number {
-  const [high, low] = crypto.getRandomValues(new Uint32Array(2))
-  return (high! & 0xfffff) * 2 ** 32 + low!
-}
-
 export function newGame(game: PlayableGame, row: GameRow, data?: unknown, now = Date.now()): Pick<GameRow, "status" | "state" | "replay" | "takeover_votes"> & { log?: LogWrite } {
   const { GAME } = game.binding
   const options = normalizeOptions(GAME.options, row.options, { playerCount: row.players.length })
   // The engine is given `PlayerInfo` and nothing more: a picture of an account is for the seat labels, never for the state
   const players = row.players.map(({ id, nickname }) => ({ id, nickname }))
-  const opened = setupOf(GAME, { players, options, seed: newSeed(), data })
+  // A secret seed: the whole game comes from it, so the state alone holds it and it never leaves the server
+  const opened = setupOf(GAME, { players, options, seed: randomSeed(), data })
   // A new game on the table starts a new log, when the game keeps one, and the log opens with what the setup said (the first round dealt). A game that says nothing never touches `game_log`
   // The clock of the first step starts when the game is live: here for a table that is played at once, and again when the last player of a ready check is ready
   return { status: "playing", state: beginOf(GAME, opened.state, now), replay: [], takeover_votes: [], ...(GAME.step ? { log: { reset: true, entries: opened.events } } : {}) }
@@ -256,7 +249,7 @@ export function newGame(game: PlayableGame, row: GameRow, data?: unknown, now = 
  * The table as `playerId` sees it. `waitingFor`, `present` and `takeovers` are public information, identical for every viewer
  * except that the viewer counts as present (their request is being served right now; `markSeen` records it after the response).
  */
-export function publicGame(game: PlayableGame, row: GameRow, playerId: string | null, now = Date.now(), steps: readonly LoggedStep[] = []): PublicGame {
+export function publicGame(game: PlayableGame, row: GameRow, playerId: string | null, now = Date.now(), steps: readonly LoggedStep[] = [], lastMove: TakeBackRecord | null = null): PublicGame {
   const { GAME } = game.binding
   // A player who left the game is no longer a member of the table: they see it as anybody does, and they are not present for the takeover (PLT-120)
   const member = isSeated(row, playerId)
@@ -285,6 +278,7 @@ export function publicGame(game: PlayableGame, row: GameRow, playerId: string | 
     waitingFor,
     present,
     takeovers,
+    takeBack: playing ? publicTakeBack(lastMove, row.version, member ? playerId : null, now) : null,
     version: row.version,
     progress: row.state ? progressOf(GAME, row.state) : null,
     updatedAt: row.updated_at ?? null,
@@ -295,10 +289,11 @@ export function publicGame(game: PlayableGame, row: GameRow, playerId: string | 
 }
 
 /**
- * The table as `playerId` sees it, with its log: `publicGame` after a read of the log of the table. Every route that answers a player with the table goes through it. A game that says nothing of what its moves did, and a table with no
+ * The table as `playerId` sees it, with its log and the move that can be taken back: `publicGame` after a read of the log of the table, and, just after a move in a game that lets one be taken back, of that move (`readTakeBack`). Every route that answers a player with the table goes through it. A game that says nothing of what its moves did, and a table with no
  * game in it yet, have no log and cost no read.
  */
 export async function servedGame(game: PlayableGame, row: GameRow, playerId: string | null, now = Date.now()): Promise<PublicGame> {
-  const steps = game.binding.GAME.step && row.state ? await readLog(game.slug, row.code) : []
-  return publicGame(game, row, playerId, now, steps)
+  const { GAME } = game.binding
+  const [steps, lastMove] = await Promise.all([GAME.step && row.state ? readLog(game.slug, row.code) : [], GAME.takeBack ? readTakeBack(game.slug, row, now) : null])
+  return publicGame(game, row, playerId, now, steps, lastMove)
 }

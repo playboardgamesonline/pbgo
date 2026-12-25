@@ -10,7 +10,8 @@
     "./rules-spec": "./src/rules-spec.ts",
     "./runtime": "./src/runtime.tsx",
     "./scout": "./src/scout.ts",
-    "./slug": "./src/slug.ts"
+    "./slug": "./src/slug.ts",
+    "./table-study": "./src/table-study.ts"
   },
   "scripts": {
     "test": "vitest run",
@@ -46,6 +47,7 @@
     "react": "catalog:"
   },
   "devDependencies": {
+    "@pbgo/engine-kit": "workspace:*",
     "@pbgo/tsconfig": "workspace:*",
     "@types/node": "catalog:",
     "@types/react": "catalog:",

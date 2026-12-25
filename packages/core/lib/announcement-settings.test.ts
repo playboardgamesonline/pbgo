@@ -10,6 +10,8 @@ import {
   fontSize,
   heroSeatSize,
   lineGap,
+  NOTICE_SHADE,
+  noticeShade,
   ruleStyles,
   textStyle,
   veilStyle,
@@ -105,16 +107,16 @@ describe("the shared presets", () => {
     for (const kind of ["round", "victory", "defeat"] as const) expect(announcementSettings(ANNOUNCEMENT_PRESETS[kind]).shown).toBe(true)
   })
 
-  it("round is a short line over the table: smaller, shorter, no veil and no hairlines", () => {
+  it("round is a short line over the table: smaller, shorter, on the shade of the notices and with no hairlines", () => {
     const start = announcementSettings(ANNOUNCEMENT_PRESETS.start)
     const round = announcementSettings(ANNOUNCEMENT_PRESETS.round)
     expect(round.duration).toBeLessThan(start.duration)
     expect(round.size).toBeLessThan(start.size)
-    expect(round).toMatchObject({ overlay: 0, lines: false })
+    expect(round).toMatchObject({ ...NOTICE_SHADE, above: true, lines: false })
   })
 
-  it("the end of a game is centred and reads from the top down: the small line, the medallion, the winner", () => {
-    expect(announcementSettings(ANNOUNCEMENT_PRESETS.victory)).toMatchObject({ kicker: true, offsetY: 0, lines: false, seat: "hero" })
+  it("the end of a game is centred, a little above the middle, and reads from the top down: the small line, the medallion, the winner", () => {
+    expect(announcementSettings(ANNOUNCEMENT_PRESETS.victory)).toMatchObject({ kicker: true, offsetY: -4, lines: false, seat: "hero" })
     expect(announcementSettings(ANNOUNCEMENT_PRESETS.defeat)).toMatchObject({ kicker: false, offsetY: 0 })
   })
 
@@ -195,6 +197,12 @@ describe("textStyle", () => {
 describe("veilStyle", () => {
   it("covers the screen with the veil colour", () => {
     expect(veilStyle(ANNOUNCEMENT_DEFAULTS)).toEqual({ backgroundColor: "#000000" })
+  })
+
+  it("gives a notice one shade: from the top edge, or a band around a line in the middle", () => {
+    const theme = { veil: "#14110d" }
+    expect(noticeShade(theme)).toEqual({ ...veilStyle(announcementSettings(ANNOUNCEMENT_PRESETS.turn, theme)), opacity: NOTICE_SHADE.overlay })
+    expect(noticeShade(theme, 0.5)).toEqual({ background: "linear-gradient(to bottom, transparent 33%, #14110d 50%, transparent 67%)", opacity: NOTICE_SHADE.overlay })
   })
 
   it("fades out downwards when asked for a gradient", () => {

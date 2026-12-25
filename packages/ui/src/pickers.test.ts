@@ -71,6 +71,16 @@ describe("MultiSelect", () => {
     expect(field({ value: ["a"] })).not.toMatch(/<button[^>]*disabled=""[^>]*>(<[^>]*>)*Add a game/)
   })
 
+  it("suggests what is not picked yet, six at the most, and nothing once the field is full", () => {
+    const options = ["a", "b", "c", "d", "e", "f", "g", "h"].map((value) => ({ value, label: `Game ${value}` }))
+    const suggestions = options.map(({ value }) => ({ value }))
+    const html = field({ options, suggestions, suggestionsLabel: "Ideas", value: ["b"] })
+    const line = html.slice(html.indexOf('aria-label="Ideas"'))
+    expect([...line.matchAll(/Game (\w)/g)].map((match) => match[1])).toEqual(["a", "c", "d", "e", "f", "g"])
+    expect(field({ options, suggestions: [...suggestions, { value: "gone" }], suggestionsLabel: "Ideas", value: ["a", "b", "c", "d", "e"] })).not.toContain("Ideas")
+    expect(field({ suggestions: [{ value: "gone" }], suggestionsLabel: "Ideas" })).not.toContain("Ideas")
+  })
+
   it("names a pick that is not among the options by what it is", () => {
     expect(field({ value: ["gone-game"] })).toContain("gone-game")
   })

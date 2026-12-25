@@ -2,13 +2,16 @@
 
 import { CARDS, COLORS, type Face, type PlayerView, type PublicSeat } from "@odin/engine"
 import {
-  gameCloth,
-  TABLE_VIGNETTE,
+  CARD_BODY,
+  CARD_MOTION,
+  CardLook,
   type CardState,
+  chairsOf,
   effectiveState,
+  gameCloth,
   HandAction,
-  HELD_FAN_FIELDS,
   HELD_FAN_SETTINGS,
+  HELD_HAND_FIELDS,
   HeldHand,
   Hotspot,
   inFrame,
@@ -16,47 +19,44 @@ import {
   LightPool,
   NO_TOUCH,
   onTable,
-  CARD_BODY,
-  CARD_MOTION,
-  CardLook,
-  rectShape,
-  useDragState,
-  useDropZones,
-  useHandDrag,
-  TABLE_ICONS,
   Pile,
   PlayerSeat,
+  type Pose,
+  rectShape,
   SCREEN_HAND_FIELDS,
   ScreenHand,
   screenHandLayout,
   type ScreenHandView,
+  sortHand,
   Table,
-  type Pose,
+  TABLE_ICONS,
+  TABLE_VIGNETTE,
   type Touch,
+  useDragState,
+  useDropZones,
+  useHandDrag,
   useLettering,
   useSettings,
+  useUnplayable,
   useViewport,
   Zone,
   type ZoneCard,
-  useUnplayable,
-  sortHand,
 } from "@pbgo/table"
+import { tableLight } from "@pbgo/table/table-lights"
 import { useDeferredValue, useMemo, useState } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
 import { fill } from "../../lib/words"
-import { cameraFor, PHOTO } from "./camera"
-import { CARD, cardScaleOf, plateSettingsOf, chairsOf, dealtFrom, HAND_MAX, HAND_SETTINGS, heldFrom, heldLayout, heldShadowOf, LAYOUT_FIELDS, LAYOUT_SETTINGS, lines, matPlace, MIDDLE, middlePoses, pilePlaces, rowGap, type SeatSpot } from "./layout"
+import { cameraFor } from "./camera"
+import { CARD, cardScaleOf, plateSettingsOf, dealtFrom, HAND_MAX, HAND_SETTINGS, heldFrom, heldLayout, heldShadowOf, LAYOUT_FIELDS, LAYOUT_SETTINGS, lines, matPlace, MIDDLE, middlePoses, pilePlaces, rowGap, type SeatSpot } from "./layout"
 import { type Arrival, type Departure, PACE_FIELDS, PACE_SETTINGS } from "./pacing"
 import { CARD_SIZE, useFaces } from "./textures"
 import { cardName, type Choice, type ClientAction, handState, NO_CHOICE, type Press, pressHand, pressMiddle, type Step } from "./turn"
 
-/**
- * The table, the owner's (2026-12-13, the mockup he kept): the sky blue of its box, a little deeper and calmer (#43a6b9: the sky of the box front, #7cd2e3, at 72 % of its lightness and saturation; the owner, 2026-12-15: "la couleur de la boîte", then "pas aussi clair et pétillant"), flat, with targets laid tone on tone in a quincunx, the felt and the wear of every game's table (`gameCloth`) and the screen vignette
- */
-const ODIN_SURFACE = gameCloth("#43a6b9", { kind: "rings", line: "#5fb8c9", across: 10, width: 5, opacity: 0.13 }, "felt")
+/** The light of the table (`TABLE_LOOKS` of the kit) */
+const LIGHT = tableLight("odin")
 
-/** The knobs of the Held hands folder but the size of a card, which is the table's (`cardScaleOf` of the layout) and not the folder's */
-const HELD_HAND_FIELDS = Object.fromEntries(Object.entries(HELD_FAN_FIELDS).filter(([key]) => key !== "scale"))
+/** The table: the thick boards of a long house in a warm oak, laid away from the viewer so that they run with the table (the owner, 2026-12-23), and the screen vignette */
+const ODIN_SURFACE = { ...gameCloth("#bd854a", null, "planks"), turn: 90 }
 
 export type SceneProps = {
   view: PlayerView
@@ -314,7 +314,7 @@ export function Scene(props: SceneProps) {
     return onTable(discard.x, discard.z, { face: "down", y: 0.2, scale: cardScaleOf(chairs) })
   }, [chairs])
   return (
-    <Table round={props.view.deal} camera={camera} photo={PHOTO} surface={ODIN_SURFACE} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo} sweepTo={sweepTo}>
+    <Table round={props.view.deal} camera={camera} ambience={LIGHT} surface={ODIN_SURFACE} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo} sweepTo={sweepTo}>
       <CardLook body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>

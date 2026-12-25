@@ -14,6 +14,8 @@ export type Pace = {
   v: number
   /** Seconds until that move has played out: the last thing has had its time and the last card has landed */
   settle: number
+  /** The second each line of that move is over, in the order of the log: a history says it then, not before the table has shown it (`toldLines`). None when nothing waits */
+  told?: readonly number[]
 }
 
 export type PaceRules<E> = {
@@ -51,6 +53,7 @@ export function paceOf<E>(lines: readonly LogLine<E>[], { beat, landing, instant
   if (instant || v === 0) return { v, settle: 0 }
   let at = 0
   let landed = 0
+  const told: number[] = []
   const cursor: MoveCursor = {
     get at() {
       return at
@@ -67,8 +70,15 @@ export function paceOf<E>(lines: readonly LogLine<E>[], { beat, landing, instant
     if (line.v !== v) continue
     visit(line.event, cursor)
     at += beat(line.event)
+    told.push(at)
   }
-  return { v, settle: Math.max(at, landed) }
+  return { v, settle: Math.max(at, landed), told }
+}
+
+/** The log as far as the table has shown it: every line of the older moves, and the first `count` lines of the move `v` that is playing out */
+export function toldLines<E>(lines: readonly LogLine<E>[], v: number, count: number): LogLine<E>[] {
+  let left = count
+  return lines.filter((line) => line.v < v || left-- > 0)
 }
 
 export type MoveClockOptions = {

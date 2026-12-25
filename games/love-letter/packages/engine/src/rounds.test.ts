@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { step } from "./actions"
+import { step } from "./flow"
 import { CATALOGUE } from "./catalogue"
 import { GAME } from "./game"
 import { tokensToWin } from "./options"
@@ -244,15 +244,25 @@ describe("the end of the game (p. 7)", () => {
 })
 
 describe("the results of a finished game", () => {
-  it("rank the winners first and every other player after them, with no places among them (p. 7: the booklet gives none)", () => {
+  it("rank the winners first and the others by their favor tokens", () => {
     const { state } = lastTurn({ players: 4, hands: { ana: ["countess", "princess"] }, won: { ana: 3, bob: 2, cleo: 1 } })
     const results = GAME.view(state, null).results!
     expect(results.winners).toEqual(["ana"])
     expect(results.players.map(({ playerId, rank, total }) => [playerId, rank, total])).toEqual([
       ["ana", 1, 4],
       ["bob", 2, 2],
-      ["cleo", 2, 1],
-      ["dan", 2, 0],
+      ["cleo", 3, 1],
+      ["dan", 4, 0],
+    ])
+  })
+
+  it("share a place between players who hold as many tokens", () => {
+    const { state } = lastTurn({ players: 4, hands: { ana: ["countess", "princess"] }, won: { ana: 3, bob: 1, cleo: 1 } })
+    expect(GAME.view(state, null).results!.players.map(({ playerId, rank }) => [playerId, rank])).toEqual([
+      ["ana", 1],
+      ["bob", 2],
+      ["cleo", 2],
+      ["dan", 4],
     ])
   })
 

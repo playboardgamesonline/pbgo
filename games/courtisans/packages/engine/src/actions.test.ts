@@ -1,8 +1,8 @@
 import { deepFreeze } from "@pbgo/engine-kit/testing"
 import { describe, expect, it } from "vitest"
-import { step } from "./actions"
+import { step } from "./flow"
 import { activePlayerId, isOver, phaseOf, waitingFor } from "./machine"
-import { card, domainOfPlayer, handOfPlayer, kinds, layout, newState, PLAYER_IDS } from "./test-utils"
+import { card, domainOfPlayer, handOfPlayer, kinds, layout, newState } from "./test-utils"
 import type { Action, State, Target } from "./types"
 import { playerView } from "./view"
 
@@ -29,50 +29,28 @@ const table = (level: "up" | "down"): Target => ({ zone: "table", level })
 const domain = (playerId: string): Target => ({ zone: "domain", playerId })
 
 describe("readMissions", () => {
-  it("starts in the missions phase: nobody is up yet, but the first player is known", () => {
+  it("is never waited for: the first player is up from the start", () => {
     const state = newState(3)
-    expect(phaseOf(state)).toBe("missions")
-    expect(state.read.every((flag) => !flag)).toBe(true)
-    expect(activePlayerId(state)).toBeNull()
-    const view = playerView(state, "ana")
-    expect(view.activePlayerId).toBeNull()
-    expect(view.firstPlayerId).toBe(state.seats[state.active])
-  })
-
-  it.each([2, 3, 4, 5])("starts the banquet only once the %i players have read their missions, whatever the order", (n) => {
-    let state = newState(n)
-    const order = state.seats.slice().reverse()
-    order.forEach((id, i) => {
-      state = read(state, id)
-      expect(state.read.filter(Boolean)).toHaveLength(i + 1)
-      expect(phaseOf(state)).toBe(i === n - 1 ? "playing" : "missions")
-    })
-    expect(activePlayerId(state)).toBe(state.seats[state.active])
-  })
-
-  it("counts each player once: reading twice does not start the banquet", () => {
-    let state = newState(3)
-    state = read(state, "ana")
-    state = read(state, "ana")
-    state = read(state, "bob")
-    expect(phaseOf(state)).toBe("missions")
-    expect(playerView(state, "cleo").players.map((player) => player.missionsRead)).toEqual([true, true, false])
-  })
-
-  it("changes nothing when the missions are read again once the banquet has started", () => {
-    const state = layout({ hands: { ana: [card("hare")], bob: [card("stag")], cleo: [card("carp")] } })
-    expect(read(state, "ana")).toEqual(state)
-  })
-
-  it("does not let anyone play before the banquet starts, not even when only one player is missing", () => {
-    let state = newState(3)
     const first = state.seats[state.active]!
-    const hand = handOfPlayer(state, first)
-    expect(refusal(() => play(state, first, hand[0]!, table("up")))).toBe("INVALID_PHASE")
-    state = read(read(state, "ana"), "bob")
-    expect(refusal(() => play(state, first, hand[0]!, table("up")))).toBe("INVALID_PHASE")
-    state = read(state, "cleo")
-    expect(play(state, first, hand[0]!, table("up")).table).toHaveLength(1)
+    expect(phaseOf(state)).toBe("playing")
+    expect(activePlayerId(state)).toBe(first)
+    expect(waitingFor(state)).toEqual([first])
+    expect(play(state, first, handOfPlayer(state, first)[0]!, table("up")).table).toHaveLength(1)
+  })
+
+  it("is said by anybody at any time, once, and changes nothing else", () => {
+    const state = newState(3)
+    const once = read(state, "bob")
+    expect(playerView(once, "cleo").players.map((player) => player.missionsRead)).toEqual([false, true, false])
+    expect(once).toEqual({ ...state, read: [false, true, false] })
+    expect(read(once, "bob")).toEqual(once)
+  })
+
+  it("is said by playing a card too", () => {
+    const state = newState(3)
+    const first = state.seats[state.active]!
+    const played = play(state, first, handOfPlayer(state, first)[0]!, table("up"))
+    expect(played.read).toEqual(state.seats.map((id) => id === first))
   })
 
   it("refuses an unknown player and leaves the state it was given untouched", () => {
@@ -83,22 +61,6 @@ describe("readMissions", () => {
 })
 
 describe("waitingFor", () => {
-  it("waits for every player to read their missions, in seat order", () => {
-    expect(waitingFor(newState(4))).toEqual(["ana", "bob", "cleo", "dan"])
-  })
-
-  it("stops waiting for a player once their missions are read, whatever the order of the readings", () => {
-    const state = read(read(newState(4), "cleo"), "ana")
-    expect(waitingFor(state)).toEqual(["bob", "dan"])
-    expect(waitingFor(read(state, "dan"))).toEqual(["bob"])
-  })
-
-  it("waits for the player of the turn alone once the last missions are read", () => {
-    const started = PLAYER_IDS.slice(0, 3).reduce(read, newState(3))
-    expect(phaseOf(started)).toBe("playing")
-    expect(waitingFor(started)).toEqual([started.seats[started.active]])
-  })
-
   it("waits for nobody once the game is over", () => {
     expect(waitingFor(layout({ hands: {} }))).toEqual([])
   })

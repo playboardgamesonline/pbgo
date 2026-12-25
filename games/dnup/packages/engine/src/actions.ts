@@ -1,8 +1,8 @@
-import { EngineError, type PlayerAction, isNextRound, startBreak, noteEvent, playerAt, removeFrom, seatOf } from "@pbgo/engine-kit"
-import { type Ctx, areasOf, close, dealerOf, faceOf, facesOf, handOf, intoHand, isOver, isRoundOver, open, refuse, rotateCard, setAt, setValue, valueOf, waitingFor } from "./machine"
+import { type SentAction, EngineError, noteEvent, playerAt, removeFrom, seatOf, refusal } from "@pbgo/engine-kit"
+import { type Ctx, areasOf, dealerOf, faceOf, facesOf, handOf, intoHand, isRoundOver, rotateCard, setAt, setValue, valueOf } from "./machine"
 import { standing } from "./moves"
 import { beat, endTurn, startRound } from "./round"
-import { type Action, CLIENT_ACTIONS, COUNT_SECONDS, type DnupStep, type Place, type State } from "./types"
+import type { Action, Place, State } from "./types"
 
 /**
  * What a player does, one function per action. Every one of them checks what it is given before it changes anything and throws an `EngineError` (the codes
@@ -52,7 +52,7 @@ function fromHand(ctx: Ctx, seat: number, ids: readonly number[]): void {
  */
 export function play(ctx: Ctx, by: string, fields: { cards?: unknown }): void {
   const { s } = ctx
-  if (isRoundOver(s)) throw refuse("play a set")
+  if (isRoundOver(s)) throw refusal("play a set")
   const ids = cardIds(fields.cards)
   const seat = s.turn.seat
   fromHand(ctx, seat, ids)
@@ -76,7 +76,7 @@ export function play(ctx: Ctx, by: string, fields: { cards?: unknown }): void {
  */
 export function add(ctx: Ctx, by: string, fields: { card?: unknown; target?: unknown; area?: unknown }): void {
   const { s } = ctx
-  if (isRoundOver(s)) throw refuse("add a card")
+  if (isRoundOver(s)) throw refusal("add a card")
   const card = cardId(fields.card)
   const aim = aimedAt(s, fields)
   const seat = s.turn.seat
@@ -100,7 +100,7 @@ export function add(ctx: Ctx, by: string, fields: { card?: unknown; target?: unk
  */
 export function take(ctx: Ctx, by: string, fields: { target?: unknown; area?: unknown }): void {
   const { s } = ctx
-  if (isRoundOver(s)) throw refuse("take a set")
+  if (isRoundOver(s)) throw refusal("take a set")
   const aim = aimedAt(s, fields)
   const seat = s.turn.seat
   const place = opponentSet(s, seat, aim)
@@ -116,7 +116,7 @@ export function take(ctx: Ctx, by: string, fields: { target?: unknown; area?: un
 /** D, rotate the hand (p. 2): every card of the hand of `by` turns half a turn, its active and inactive values swapped. */
 export function rotate(ctx: Ctx, by: string): void {
   const { s } = ctx
-  if (isRoundOver(s)) throw refuse("rotate your hand")
+  if (isRoundOver(s)) throw refusal("rotate your hand")
   for (const id of handOf(s, s.turn.seat)) rotateCard(s, id)
   noteEvent(ctx, { kind: "rotate", by })
   endTurn(ctx)
@@ -125,51 +125,20 @@ export function rotate(ctx: Ctx, by: string): void {
 /** Between two rounds, the winner of the round deals the next one (the reading taken with the plan, 8). */
 export function dealRound(ctx: Ctx, by: string): void {
   const { s } = ctx
-  if (!isRoundOver(s) || s.break || playerAt(s.seats, dealerOf(s)) !== by) throw refuse("deal")
+  if (!isRoundOver(s) || s.break || playerAt(s.seats, dealerOf(s)) !== by) throw refusal("deal")
   startRound(ctx)
 }
 
-/** The break is over: the clock deals the next round. */
-function nextRound(ctx: Ctx): void {
-  const { s } = ctx
-  if (isOver(s)) throw new EngineError("GAME_OVER", "The game is over")
-  if (!isRoundOver(s)) throw refuse("deal")
-  startRound(ctx)
-}
-
-/**
- * A step that ended a round at the time `at` starts the clock of the break: the count the board plays, then the time to read it (`startBreak`). Nothing when the game is over, when the time is not known, and for a break that runs already.
- */
-export function rest(ctx: Ctx, at: number | undefined): void {
-  const { s } = ctx
-  if (!isRoundOver(s) || s.break || isOver(s)) return
-  const timer = startBreak(at, COUNT_SECONDS)
-  if (timer) s.break = timer
-}
-
-function isActionType(type: string): type is Action["type"] {
-  return (CLIENT_ACTIONS as readonly string[]).includes(type)
-}
-
-/**
- * Checks, in this order: the game is not over; the action is well formed; the game waits for the player; the moment takes the action; then the action's own
- * rules.
- */
-export function perform(ctx: Ctx, input: unknown): void {
-  const { s } = ctx
-  if (isOver(s)) throw new EngineError("GAME_OVER", "The game is over")
-  if (typeof input !== "object" || input === null) throw new EngineError("INVALID_ACTION", "Not an action")
-  const raw = input as Record<string, unknown>
-  const { playerId: by, type } = raw
-  if (typeof by !== "string" || typeof type !== "string" || !isActionType(type)) throw new EngineError("INVALID_ACTION", "Not an action")
-  if (!waitingFor(s).includes(by)) throw new EngineError("NOT_YOUR_TURN", "It is not your move")
+/** The rules of an action. The flow of the kit (`flow.ts`) has checked that the game is not over, that the action is well formed, and that the game waits for its player. */
+export function perform(ctx: Ctx, action: SentAction<Action["type"]>): void {
+  const { playerId: by, type } = action
   switch (type) {
     case "play":
-      return play(ctx, by, raw)
+      return play(ctx, by, { cards: action.cards })
     case "add":
-      return add(ctx, by, raw)
+      return add(ctx, by, { card: action.card, target: action.target, area: action.area })
     case "take":
-      return take(ctx, by, raw)
+      return take(ctx, by, { target: action.target, area: action.area })
     case "rotate":
       return rotate(ctx, by)
     case "deal":
@@ -177,16 +146,7 @@ export function perform(ctx: Ctx, input: unknown): void {
   }
 }
 
-/**
- * Plays one action on `state`. Gives the new state and what happened (the events a log is made of). `state` is never touched. Throws an `EngineError` when
- * the action is refused.
- */
-export function step(state: State, action: Action): DnupStep {
-  const ctx = open(state)
-  // What a client sends is not checked yet: `perform` refuses what is not an action
-  const sent = action as PlayerAction | null
-  if (typeof sent === "object" && sent !== null && isNextRound(sent)) nextRound(ctx)
-  else perform(ctx, action)
-  rest(ctx, typeof sent === "object" && sent !== null ? sent.at : undefined)
-  return close(ctx)
+/** Every action of a turn may be taken back while the round goes on: all the cards are dealt, and those that change hands lay face up. */
+export function takeBack(_before: State, action: Action, after: State): boolean {
+  return action.type !== "deal" && action.type !== "nextRound" && !isRoundOver(after)
 }

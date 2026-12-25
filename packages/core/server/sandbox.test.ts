@@ -1,7 +1,7 @@
 import type { AnyGameDefinition } from "@pbgo/engine-kit"
 import { describe, expect, it, vi } from "vitest"
 import type { PlayableGame } from "../lib/binding"
-import { sandboxAction, sandboxDebug, sandboxLoad, sandboxNew, sandboxPlayFor, sandboxTableOf, sandboxView } from "./sandbox"
+import { sandboxAction, sandboxDebug, sandboxLoad, sandboxNew, sandboxNext, sandboxPlayFor, sandboxRoundEnd, sandboxTableOf, sandboxTakeBack, sandboxView } from "./sandbox"
 
 vi.mock("server-only", () => ({}))
 vi.mock("./admin", () => ({ isAdmin: async () => false }))
@@ -48,6 +48,33 @@ describe("a made-up table", () => {
     expect((sandboxNew(game, { ...setup, turns: 2, scenario: "jump" }, options).state as State).count).toBe(5)
     // A situation the game does not have is no situation
     expect((sandboxNew(game, { ...setup, scenario: "nothing" }, options).state as State).count).toBe(0)
+  })
+
+  it("stops one move before the round ends, which the next move does", () => {
+    // A round of two moves
+    const kind = { slug: "race", binding: { GAME: { ...GAME, view: (s: State) => ({ round: 1 + Math.floor(s.count / 2) }) } } } as unknown as PlayableGame
+    const last = sandboxRoundEnd(kind, sandboxNew(kind, setup, options))
+    expect((last.state as State).count).toBe(1)
+    expect((sandboxNext(kind, last).state as State).count).toBe(2)
+    // A game of one round stops one move before its end
+    const end = sandboxRoundEnd(game, sandboxNew(game, setup, options))
+    expect(end.over).toBe(false)
+    expect(sandboxNext(game, end).over).toBe(true)
+  })
+
+  it("takes a move back, once, as the route of a real table does", () => {
+    const kind = { slug: "race", binding: { GAME: { ...GAME, takeBack: () => true } } } as unknown as PlayableGame
+    const table = sandboxNew(kind, setup, options)
+    const played = sandboxAction(kind, table, "preview-1", { type: "add", by: 2 })
+    expect(sandboxView(kind, played, "preview-1").takeBack).toMatchObject({ playerId: "preview-1", state: "open" })
+    expect(() => sandboxTakeBack(kind, played, "preview-2")).toThrow("NOTHING_TO_TAKE_BACK")
+    const back = sandboxTakeBack(kind, played, "preview-1")
+    expect(back.state).toEqual(table.state)
+    expect(back.steps).toEqual(table.steps)
+    expect(sandboxView(kind, back, "preview-2").takeBack).toMatchObject({ playerId: "preview-1", state: "taken" })
+    expect(() => sandboxTakeBack(kind, sandboxAction(kind, back, "preview-1", { type: "add", by: 1 }), "preview-1")).toThrow("NOTHING_TO_TAKE_BACK")
+    // A game that says nothing offers nothing
+    expect(sandboxAction(game, table, "preview-1", { type: "add", by: 2 }).lastMove).toBeUndefined()
   })
 
   it("plays a move of the seat looked from, as the action route does, and keeps what it said", () => {

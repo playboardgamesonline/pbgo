@@ -20,7 +20,6 @@ scene-table
 | `onEmptyPress` | A press on the table where nothing answers, for a board that lets go of what is picked when the visitor presses elsewhere. A plane under everything takes it, so what lies on the table and takes its own press (a card, a zone, a button) keeps it. The plane is there with or without it: it also tells the cards that can be chosen to swell once ([Cards](04-cards.md)) |
 | `surface` | The table the cards lie on, as `SurfaceProps`. Required: it has no end, the canvas is never transparent and the page behind it never shows through |
 | `lights` | `true` for `DEFAULT_LIGHTS`, or a `LightsProps` that overrides the fields it names; without it, no light |
-| `photo` | The `CameraSettings` of the share photo; without it the share image is the pixels of the canvas |
 | `id` | The DOM id of the canvas's wrapper; `TABLE_CANVAS_ID` of core when not given, which is the id the share image looks for: leave it at its default |
 | `near`, `far` | How close and how far the camera sees; read once, when the canvas is created |
 | `children` | What lies on the table: cards, seats |
@@ -34,18 +33,22 @@ scene-table
 - Children are three.js objects drawn by react-three-fiber. DOM belongs to the HUD around the canvas, never inside the `Table`.
 - A game splits its scene in two, the component that renders `Table` and the one that renders what lies on it, so hooks like `useFrame` run under the canvas.
 
-From `template/src/components/board/scene.tsx`, where `World` is what lies on the table and the surface is a colour, a lattice laid over it and a pool of light:
+From `template/src/components/board/scene.tsx`, where `World` is what lies on the table and the surface is the game's cloth with the vignette of every table:
 
 ```tsx
 export function Scene(props: SceneProps) {
-  useCameraSettings()
+  const camera = useMemo(() => cameraFor(players, viewport, seated), [players, viewport, seated])
+  const { theme } = useSiteSettings()
+  const surface = useMemo(() => gameCloth(theme.surface), [theme.surface])
   return (
-    <Table camera={CAMERA} photo={PHOTO} surface={{ color: MAT_COLOR, layers: MAT_LAYERS, resolution: MAT_RESOLUTION, light: MAT_LIGHT }} held={props.held} onLoaded={props.onLoaded}>
+    <Table round={props.view.round} camera={camera} surface={surface} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded}>
       <World {...props} />
     </Table>
   )
 }
 ```
+
+The canvas looks after itself: one that lost its graphics for good is replaced and draws the table as it is, with no entrance the second time, and one that draws too slowly goes down from two pixels for each CSS pixel to one, a step at a time (`FRAME_BUDGET`, `frame-budget.ts`).
 
 ## Lights
 
@@ -102,7 +105,7 @@ A layer says what it is with its `kind`. The table starts as its colour, and eac
 | `velvet` | `strength`, `patches`, `seed` | A velvet: the pile catches the light in broad soft patches and goes dark between them, with no grain. A fine `felt` over it gives the pile seen up close |
 | `weave` | `strength`, `threads`, `seed` | A woven cloth: a plain weave of round threads that go over and under one another, as a linen. Bake it at 1024 pixels or more |
 
-The fabric of every game's table is a fine, even weave of the table's own colour, with no wear, no fingerprints, no rings and no hairs: `TABLE_WEAVE`, which `gameCloth(color, motif, fabric)` lays under the game's motif by default; a game whose world calls for another picks it from `TABLE_FABRICS`: `weave`, a fine linen baked under the motif; `felt`, `velvet` and `glass`, materials lit as they are (a `neutral` matcap, a white sphere that lights the baked colour and motif without tinting them, with the relief of the cloth as a normal map, none for glass, whose tight sheen is the material); `wood`, clean boards baked under the motif (`TABLE_WOOD`, the `wood` layer: planks with staggered joints, growth lines and fibres, a thin seam, no knot or stain) under a soft varnish; and `FELT_MAT`, the same weave for a board that lays its own pool of light (`{ color, ...FELT_MAT, light }`). The `felt`, `grain` and `wear` layers stay in the kit, but no table of the platform lays them. The cards of those tables take `CARD_BODY` and `CARD_MOTION` in their `CardLook`: an edge that is seen, a soft bounce where a card lands and a hop as it is turned over.
+The fabric of every game's table is a fine, even weave of the table's own colour, with no wear, no fingerprints, no rings and no hairs: `TABLE_WEAVE`, which `gameCloth(color, motif, fabric)` lays under the game's motif by default; a game whose world calls for another picks it from `TABLE_FABRICS`: `weave`, a fine linen baked under the motif; `felt`, `velvet` and `glass`, materials lit as they are (a `neutral` matcap, a white sphere that lights the baked colour and motif without tinting them, with the relief of the cloth as a normal map, none for glass, whose tight sheen is the material); `wood`, clean boards baked under the motif (`TABLE_WOOD`, the `wood` layer: planks with staggered joints, growth lines and fibres, a thin seam, no knot or stain) under a soft varnish; `planks`, the same wood in long boards of a hall's table, with the joints and the grain in relief; `metal`, a dark brushed sheet with a few shallow dents; and `FELT_MAT`, the same weave for a board that lays its own pool of light (`{ color, ...FELT_MAT, light }`). The `felt`, `grain` and `wear` layers stay in the kit, but no table of the platform lays them. The cards of those tables take `CARD_BODY` and `CARD_MOTION` in their `CardLook`: an edge that is seen, a soft bounce where a card lands and a hop as it is turned over.
 
 Every layer takes an `opacity`, 0 to 1 (default 1): the share of it that is laid, or for a mosaic and a grain how strong the effect is. A `fill`, a `lattice` and a `picture` take a `blend`, how they are laid over what is below: `normal` covers it, `multiply` darkens it by the layer, `screen` lightens it, `overlay`, `soft-light` and `hard-light` deepen its darks and its lights by the layer's, `lighten` and `darken` keep the lighter or the darker of the two (`BLENDS`, the names of CSS's `mix-blend-mode`, which a canvas knows by the same names). Wood or leather over a pattern with `multiply` leaves the pattern showing through the grain of the picture; with `normal` it covers it.
 
@@ -139,7 +142,7 @@ Both are painted in code from the table's own `color`, so the colours stay the g
 | `weave` | World units one repeat of the relief covers (1.5) |
 | `soft` | Pixels a fibre is softened over (1): 0 is a fine sand, 2 or 3 a thick felt |
 | `seed` | Another seed is another cloth of the same kind (11) |
-| `cloth` | What the relief is: `grain`, matted fibres (a felt, or a velvet when `soft`), or `weave`, a plain weave (`grain`) |
+| `cloth` | What the relief is: `grain`, matted fibres (a felt, or a velvet when `soft`), `weave`, a plain weave, `metal`, a brushed sheet with a few shallow dents, or `planks`, boards with their joints and their grain (`grain`) |
 | `threads` | Threads across one repeat of the relief, for a `weave` (32) |
 | `neutral` | The sphere painted white instead of the table's colour, so that the colour and the motif come from the baked layers and stay the settings' (false; true in `TABLE_FABRICS`) |
 
@@ -179,13 +182,12 @@ scene-playmat
 
 ## Share photo
 
-At the game over, the share dialog makes an image of the finished table; the panel itself is the shared UI's ([Game over](../../design/04-in-game/07-game-over.md)). With a `photo` camera, `Table` registers a capture function (`setPhotoCapture` of core) that renders the scene once from that camera, at the size the dialog asks for. Shared: `packages/table/src/table/share-photo.tsx`; the component `SharePhoto` is internal.
+At the game over, the share dialog makes an image of the finished table; the panel itself is the shared UI's ([Game over](../../design/04-in-game/07-game-over.md)). `Table` registers a capture function (`setPhotoCapture` of core) that renders the scene once from where the board's camera stands, at the size the dialog asks for: the photo is what the players had in front of them, in its light. A game sets nothing. Shared: `packages/table/src/table/share-photo.tsx`; the component `SharePhoto` is internal.
 
-- `photo` is a `CameraSettings` ([Camera](02-camera.md)), usually farther away than the live camera so the whole table is in the picture. The template keeps it in `PHOTO` of `board/camera.ts`. It is read when the photo is taken, so a game can change it live; the capture registers again when the object itself is replaced, and is unregistered when the table unmounts.
-- The photo has a camera of its own, placed by `placeCamera` with no entrance and no backing off: it does not depend on where the live camera stands or on the shape of the screen. It sees as near and as far as the live camera.
-- An object with `userData.hiddenInPhoto` set is left out of the picture: use it for what is not part of the table itself, such as a veil laid over the screen. Only objects visible at that moment are hidden, and they come back right after.
+- The photo has a camera of its own, placed by `placeCamera` from the `camera` of the table, with no entrance, and backed off by `aspectScale` for the shape of the photo: neither the entrance nor the move toward the winners changes it. It sees as near and as far as the live camera.
+- An object with `userData.hiddenInPhoto` set is left out of the picture: use it for what is not part of the table itself. The hand held on the screen and the dark that falls around the winners are. Only objects visible at that moment are hidden, and they come back right after.
 - The render goes through the live renderer, sized for the photo and not for the screen. The renderer's size, pixel ratio and live view are restored afterwards, even if the render throws.
-- The Share Photo folder of the table's debug panel edits the camera of the photo, and has a "Download test photo" button that calls `captureGamePhoto` ([Tuning](../04-build-a-game/08-tuning.md)).
+- The Share Photo folder of the table's debug panel has a "Download test photo" button that calls `captureGamePhoto` ([Tuning](../04-build-a-game/08-tuning.md)).
 
 ## Debug tools
 

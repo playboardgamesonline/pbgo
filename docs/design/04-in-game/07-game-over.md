@@ -1,6 +1,6 @@
 # Game over
 
-The end screen of every game, `GameOverCard`: a card centered on the screen, over a veil that dims the board. It is the table's own, so it wears the game's look, drawn here in two games. Every state of it can be picked above the cards.
+The end screen of every game, `GameOverCard`: a card centered on the screen, over a veil that dims the board. Its type and its corners are the platform's, the same in every game; its colours and its background are the game's. It is drawn here in two games. Every state of it can be picked above the cards.
 
 ```specimen
 game-over
@@ -16,15 +16,15 @@ game-over
 
 ## The head
 
-- The card is set in the game's own fonts (its body and display fonts, as the HUD): the card is the table's. Nothing is in capitals, and the tracking is a little tight (-0.01em).
+- The card is set in the platform's type (`brand-type`: Geist, semibold, a tracking of -0.01em), never in the fonts of the game. Nothing is in capitals.
 - The edge of the card is a thin line of white at 10%, a touch lighter than the card, never the theme's bright line.
-- Behind the whole card, the cloth of the game's own table (`useTableCloth`, the picture the table bakes for its surface and registers with `setTableCloth`): its motif made plain (`liftMotif`: every pixel pushed away from the cloth's mean colour, a faint motif harder than a marked one) is strong at the top and fades out, on an eased curve, by three quarters of the card's height, so that its foot is the plain colour of the cloth; the table's own texture (its felt, grain, wear, velvet or weave: `CLOTH_LEAVES_OUT`, baked apart by `clothPictures` at the motif's scale) lies under the motif in the same layer, made plain by `liftMotif` too and drawn near the scale it has on the table (800px tiles), so that the two are one background picture that fades into the plain colour together. A second gradient lies over it, of light (`CARD_LIGHT`): the top of the card is lit and its foot in shade. A board with no baked cloth gets the faint pattern of the theme instead. The name of the game sits at the top in a small dark pill, and the cross that closes the card in its corner.
-- Under it, high on the card, the winner: the crown, flat in the accent, over their picture, big (5rem; 4rem for two, 3rem for more). Players who share the first place stand side by side: a tie, the members of a team, whose names are written under them. Nobody is crowned at a table where nobody won.
-- Then how the game ended for the visitor, in bold at 2.25rem with a tight tracking (-0.035em): a win ("You won", "Victory") in the accent of the theme, anything else in the ink of the card.
+- Behind the card, a picture of the game's own table with nothing on it (`useTableCapture`): the table is photographed straight from above, from as far as the board's camera stands, without its cards, plates and pieces, so that the card has its real motif, fabric, pool of light and vignette, the lit middle of the table lying near the top of the card; a dark table is exposed longer, so that the top of every card is lit and its motif reads. The `Surface` registers what takes it (`TablePhoto`, `setTableCapture`), and it is taken when the game ends, then again when the table's look or the window's size changes. It is clear at the top and goes down into the card's own dark colour (`TABLE_FADE`). A mat that a game draws itself is not in the picture unless its mesh carries `userData={TABLE_ITSELF}`. A screen with no board gets the faint pattern of the theme instead. The name of the game sits at the top in a small dark pill, and the cross that closes the card in its corner.
+- Under it, high on the card, the winner: the crown of the table, in 3D and still, over their picture, big (5rem; 4rem for two, 3rem for more). Players who share the first place stand side by side: a tie, the members of a team, whose names are written under them. Nobody is crowned at a table where nobody won. When nobody comes after them (a table that plays together), the head has the whole page: it stands in the middle of it, the pictures at 6rem (4.5rem from four players), the names under them, the title at 3.75rem.
+- Then how the game ended for the visitor, at 2.25rem in the weight and the tracking of the platform's titles (720, -0.048em): a win ("You won", "Victory") in the accent of the theme, anything else in the ink of the card.
 - A place is told at a table of more than two ("3rd place"), but for a game that counts no points and whose losers all share one place, the members of a team that lost (`twoSided`): they are told that they lost, never "4th place".
-- Under the title, one line names who won (`resultLine`), since the title only says how it ended for the visitor: "Ben wins with 9 pts", "Ana and Ben win", "Red team wins". The visitor who won alone reads where that puts them, "First of 4 with 9 pts". A table that plays together has no such line.
+- Under the title, one line names who won (`resultLine`), since the title only says how it ended for the visitor: "Ben wins with 9 pts", "Ana and Ben win", "Red team wins". The visitor who won alone reads where that puts them, "First of 4 with 9 pts". A table that plays together reads its score alone, "25 pts", or no line when the game counts no points.
 - A score is written only for a game that counts points, here and everywhere on the card, and so is it in the announcement of the end (`winnerAnnouncement`).
-- No glow and no blur: the cloth and the flat surface of the card are the only light.
+- No glow and no blur: the picture of the table is the only light.
 
 ## The views
 
@@ -49,7 +49,7 @@ game-over
 
 ## The rewards
 
-- What the game gave the visitor is on the result's page, under its places, after a thin line with no label, each in a box of its own: a round mark and the value in the title font, which counts up from zero (+1, +2, … +18) in about a second, at once under reduced motion.
+- What the game gave the visitor is on the result's page, under its places, after a thin line with no label, each in a box of its own: a round mark and the value, which counts up from zero (+1, +2, … +18) in about a second, at once under reduced motion.
 - The experience comes first, "+31 XP", in the accent, with nothing under it: the value says what it is. A member earns it in any mode.
 - The rank points follow for a game that counted for the rank: "+18" in the accent, "−11" in a quieter ink, with the emblem of the rank the member has now in place of the round mark and the name of that rank under the points ("Gold II"). The emblem is the platform's picture of the tier (`RankEmblem`), the same on every screen. "Ranked" alone when the game counted and gave this player nothing.
 - A guest earns neither and has no such row. A member has it once the game is written down, a moment after the card is on the screen: the row opens, so that the card grows without a jump.
@@ -73,7 +73,7 @@ game-over
 - Continue is the main button: round, 3.5rem, solid in the accent, with a big arrow and no word.
 - Rematch is the second: wide (at least 14rem, 3.5rem tall, round ends), its word centred, in the card's own surface with a thin line of its ink.
 - The share is a small photo of the table, tilted, in the top left corner of the card, with the share arrow over it: a press shares the picture. The photo is the whole table as the game left it, seen from the visitor's side by the board's photo camera (`photo` of `Table`, never the live camera with its zoom), taken a little after the end (`SHOT_DELAY`) so that what lands at the end is in it; the screen hand, the HUD and the card are not in it.
-- A guest (a visitor with no account) is invited to make one over the foot (`SignUpInvite`): "Sign up to track your progress", what an account keeps (ranks, history, achievements) and a "Sign up" link to `/signup`, which brings them back to the page of the game. A member never sees it.
+- A guest (a visitor with no account) is invited to sign in over the foot (`SignInInvite`): one line, "Sign in to save your progress", and a "Sign in" link to `/login` (which leads to the sign-up too), which brings them back to the page of the game. A member never sees it.
 - A vote that was sent shows the sheen of a button that waits for the others.
 - Continue leaves the finished table and goes on to the platform: a member's home, a guest's public home. Where it leads is decided in one place (`continuePath`), and it is never worded as a way back.
 - Rematch is a vote. It counts the players still at the table who agreed, and is off once the visitor has agreed, while the vote is sent, and when too few players are left.
@@ -93,10 +93,10 @@ Now and then, the end of a game asks the player how much they enjoyed it (`Sessi
 
 ## The game's look
 
-- The card takes the game's surface, line, corners and ink from `UI_THEME.gameOver`, over the defaults of its skin: the colour of the middle of its table (`--surface`) made darker with black, so the card is of the table and still the darkest thing on the screen, and a faint line of its ink, never a line in the accent. The accent of the theme colours the crown, the title of a win and the rewards; the corners are 2rem by default.
+- The card takes the game's surface and ink from `UI_THEME.gameOver`, over the defaults of its skin: the colour of the middle of its table (`--surface`) made darker with black, so the card is of the table and still the darkest thing on the screen. The accent of the theme colours the crown, the title of a win and the rewards.
 - Every box inside it (the steps, the rows, the rewards, the switch) is a tint of the card's own ink, so any surface a game picks works, light or dark.
-- The fonts are the game's: its title font for the title, the numbers and the buttons, its body font for the names and the lines.
-- The crown is the host icon of the skin, or a plain crown, flat in the accent: no glow around it. The faint pattern behind the card is the skin's.
+- The type and the corners are not the game's: `brand-type` (`packages/ui/src/styles/platform.css`) gives the card, the "Results" button, the rating and the rematch request the platform's Geist, its weights, its line-heights and its smoothed corners, without its colours. The initials in the pictures and the lines a game draws itself (`renderDetail`, `history`) are in Geist too, since the font variables of the game are set to it inside the card. The corners of the card are 2rem.
+- The crown is the host icon of the skin, or the crown of the table (`TurnCrown` of `@pbgo/ui/game`, still): no glow around it. The faint pattern behind the card is the skin's.
 - A game never restyles the card. What it asks for is a field of `UI_THEME`, and what it adds is `renderDetail`, for score lines that are more than chips, its `history`, and the ranks and names it gives its players and teams.
 
 ## Rules

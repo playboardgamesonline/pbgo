@@ -16,15 +16,18 @@ export type EndingState = {
   pile: number
   /** The missions of every player are shown, with their sign */
   missions: boolean
-  /** The aura of the winners */
+  /** Every point is counted: the winners are known, the camera of the table goes to them, it rains, and their domains have an aura */
   spotlight: boolean
-  /** The victory announcement, and the button to skip */
+  /** The victory announcement */
   text: boolean
   /** The score table: the sequence is over */
   scoreboard: boolean
 }
 
 export const TABLE_FAMILY_COUNT = 6
+
+/** The end of the end, in milliseconds from the moment the last point is counted: when the winners are named, and when the end screen comes */
+const WINNER = { named: 2600, card: 7500 }
 
 const START: EndingState = {
   tableSpies: "cache",
@@ -62,8 +65,9 @@ export function endingSteps(piles: number): SequenceStep<EndingState>[] {
   t += piles * 750 + 400
   steps.push([t, { missions: true }])
   steps.push([t + 3000, { spotlight: true }])
-  steps.push([t + 4000, { text: true }])
-  steps.push([t + 8500, { scoreboard: true }])
+  // the camera has turned to the winners by the time they are named (`TRANSITIONS.end`)
+  steps.push([t + 3000 + WINNER.named, { text: true }])
+  steps.push([t + 3000 + WINNER.card, { scoreboard: true }])
   return steps
 }
 

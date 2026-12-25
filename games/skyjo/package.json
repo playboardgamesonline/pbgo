@@ -19,6 +19,8 @@
     "deploy:studio": "pnpm --filter skyjo-studio run deploy"
   },
   "dependencies": {
+    "@fontsource-variable/crimson-pro": "catalog:",
+    "@fontsource/caudex": "catalog:",
     "@pbgo/core": "workspace:*",
     "@pbgo/table": "workspace:*",
     "@pbgo/ui": "workspace:*",

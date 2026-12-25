@@ -1,7 +1,7 @@
 // The live specimens of the social pages of the design docs (`docs/design`): one component for each piece the markdown shows, registered by name below. The words around them are the page's.
 
 import type { Specimens } from "@pbgo/docs/markdown"
-import { BarListSpecimen, BarSpecimen, ChatSpecimen, DockSpecimen, FriendPickerSpecimen, InvitationsSpecimen, InvitePickerSpecimen, PlayerSlotsSpecimen, PresenceLegend, SocialSpecimen } from "./friends-specimen"
+import { BarListSpecimen, BarSpecimen, ChatSpecimen, DockSpecimen, FriendPickerSpecimen, FriendsButtonSpecimen, InvitationsSpecimen, InvitePickerSpecimen, PlayerSlotsSpecimen, PresenceLegend, SocialSpecimen } from "./friends-specimen"
 import { Frame } from "./text"
 
 function PresenceDotsFrame() {
@@ -180,10 +180,19 @@ function PlayerSlotsFrame() {
   )
 }
 
+function FriendsButtonFrame() {
+  return (
+    <Frame code={`<FriendsButton friends={friends} waiting={unread + requests} onClick={openPanel} />`}>
+      <FriendsButtonSpecimen />
+    </Frame>
+  )
+}
+
 export const socialSpecimens: Specimens = {
   "presence-dots": PresenceDotsFrame,
   "friends-bar": FriendsBarFrame,
   "friends-bar-panel": FriendsBarPanelFrame,
+  "friends-button": FriendsButtonFrame,
   "social-dock": SocialDockFrame,
   "social-tabs": SocialTabsFrame,
   "invitations-card": InvitationsCardFrame,

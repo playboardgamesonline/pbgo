@@ -85,19 +85,19 @@ export function missionRestPose(zone: { center: Vector3; width: number; labelPos
   const local = new Vector3(zone.width / 2 + MISSION_REST.gap + w / 2, 0.05 + index * 0.02, 0.25 + h / 2 + index * (h + MISSION_REST.spacing)).applyQuaternion(yaw)
   return {
     position: zone.labelPos.clone().add(local).setY(0.05 + index * 0.02),
-    quaternion: yaw.multiply(lean(`${key}:${index}`, 0.06)).multiply(faceUp ? FACE_UP : FACE_DOWN),
+    quaternion: yaw.multiply(lean(`${key}:${index}`)).multiply(faceUp ? FACE_UP : FACE_DOWN),
     scale: MISSION_SCALE,
   }
 }
 
 export const DRAW_PILE = new Vector3(MAT_W / 2 + 1.2, 0, 0)
 export const deckTopPose = (n: number) =>
-  onTable(DRAW_PILE.x, DRAW_PILE.z, { y: RESTING_HEIGHT + Math.min(n, 60) * LAYOUT_SETTINGS.deckSpacing, face: "down", lean: `pioche${n}`, leanAmplitude: 0.04, scale: CARD_SCALE })
+  onTable(DRAW_PILE.x, DRAW_PILE.z, { y: RESTING_HEIGHT + Math.min(n, 60) * LAYOUT_SETTINGS.deckSpacing, face: "down", lean: `pioche${n}`, scale: CARD_SCALE })
 
 /** Pile of missions, face down, left of the board (mirror of the draw pile); missions are dealt from it after the cards of the draw pile. */
 export const MISSION_PILE = { x: -(MAT_W / 2 + 1.2), z: 0, size: 8, spacing: 0.022 }
 export const missionPilePose = (n: number): Pose =>
-  onTable(MISSION_PILE.x, MISSION_PILE.z, { y: RESTING_HEIGHT + n * MISSION_PILE.spacing, face: "down", lean: `mission-pile${n}`, leanAmplitude: 0.05, scale: MISSION_SCALE })
+  onTable(MISSION_PILE.x, MISSION_PILE.z, { y: RESTING_HEIGHT + n * MISSION_PILE.spacing, face: "down", lean: `mission-pile${n}`, scale: MISSION_SCALE })
 
 const FAMILY_ORDER: Family[] = [...FAMILIES]
 const GAP = 0.35
@@ -131,7 +131,7 @@ export const DOMAIN_EXTRA = 2 * OFFSET + 0.16
  * meet the ones across in the corners
  */
 const ACROSS = -9.4
-const SIDE = 13
+const SIDE = 12.2
 const SIDE_Z = -1.5
 const FRONT = 5.4
 

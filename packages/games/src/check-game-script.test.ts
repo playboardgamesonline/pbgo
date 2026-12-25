@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process"
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -131,7 +131,9 @@ describe("pnpm check:game on the games of the repository", () => {
     const run = spawnSync(process.execPath, ["scripts/check-game.mjs", slug, ...args], { cwd: REPO, encoding: "utf8", timeout: 60_000 })
     return { status: run.status, out: run.stdout }
   }
-  const withBoard = ["template", ...readdirSync(join(REPO, "games")).filter((slug) => existsSync(join(REPO, "games", slug, BOARD_DIR)))]
+  // A game that `pnpm new-game` has just made carries the board of the template and its stand-in colours (`template-look`): it is at the stage of its engine, and its own board is judged once it has one
+  const isStandIn = (slug: string) => readFileSync(join(REPO, "games", slug, "src", "index.ts"), "utf8").includes("template-look")
+  const withBoard = ["template", ...readdirSync(join(REPO, "games")).filter((slug) => existsSync(join(REPO, "games", slug, BOARD_DIR)) && !isStandIn(slug))]
 
   it("says what a board is built on and that it draws nothing with three.js outside the kit", () => {
     const run = game("skyjo", "--only", "board")
@@ -159,7 +161,9 @@ describe("pnpm check:game on the games of the repository", () => {
     // Courtisans keeps its points secret until the end and says so where it builds its view; Flip 7 carries `standings`
     expect(game("courtisans", "--only", "engine").out).not.toContain("no `standings` in the view")
     expect(game("flip-7", "--only", "engine").out).not.toContain("no `standings` in the view")
-    expect(game("template", "--only", "engine").out).toContain("no `step` in the definition")
+    // the players of Hanabi share the score of the table
+    expect(game("hanabi", "--only", "engine").out).not.toContain("no `standings` in the view")
+    expect(game("template", "--only", "engine").out).toContain("not on the flow of the kit")
   })
 })
 

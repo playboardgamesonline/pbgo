@@ -129,7 +129,7 @@ export function DeleteAccountRow({ email, demo, available }: { email: string | n
               </ul>
               <p className="text-sm text-muted-foreground">
                 {a.deletion.policy[0]}
-                <Link href="/legal/privacy" className="text-foreground underline underline-offset-4">
+                <Link href="/privacy" className="text-foreground underline underline-offset-4">
                   {a.deletion.policy[1]}
                 </Link>
                 {a.deletion.policy[2]}

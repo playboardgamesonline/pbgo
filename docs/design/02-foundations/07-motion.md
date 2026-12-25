@@ -1,6 +1,6 @@
 # Motion
 
-Three durations (`fast`, `base`, `slow`), one easing (`ease-standard`, quick to leave and slow to settle) and one spring. The durations and the easing are tokens of `platform.css`; the spring is only in JavaScript. Plain `transition` and `transition-colors` already use the base duration and the standard easing, so most components write neither. What CSS cannot do (a layout animation, a sequence) is done with `motion/react`, which reads the same numbers.
+Three durations (`fast`, `base`, `slow`), one easing (`ease-standard`, quick to leave and slow to settle) and two springs. The durations and the easing are tokens of `platform.css`; the springs are only in JavaScript. Plain `transition` and `transition-colors` already use the base duration and the standard easing, so most components write neither. What CSS cannot do (a layout animation, a sequence) is done with `motion/react`, which reads the same numbers.
 
 ## Durations
 
@@ -24,7 +24,7 @@ token-table
 motion-javascript
 ```
 
-`SPRING_TRAVEL` is for something that moves to a place it was not and must feel attached to the hand that asked, like the fill that glides between the tabs of the navbar: stiff, with no visible overshoot.
+`SPRING_TRAVEL` is for something that moves to a place it was not and must feel attached to the hand that asked, like the fill that glides between the tabs of the navbar: stiff, with no visible overshoot. `SPRING_SHEET` is for a sheet that comes up from the foot of a phone's screen and leaves the way it came (`BottomSheet`), and for a view that comes from its right edge (`SideView`): softer, with no overshoot at all.
 
 ## When to move
 

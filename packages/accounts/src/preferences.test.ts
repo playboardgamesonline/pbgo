@@ -20,7 +20,7 @@ describe("preferencesOf", () => {
   })
 
   it("reads what the member set, preference by preference", () => {
-    expect(preferencesOf({ user_metadata: { pbgo_notify_turn: false, pbgo_hide_history: true } })).toEqual({ ...DEFAULT_PREFERENCES, notifyTurn: false, hideHistory: true })
+    expect(preferencesOf({ user_metadata: { pbgo_notify_turn: false, pbgo_hide_history: true, pbgo_private_profile: true } })).toEqual({ ...DEFAULT_PREFERENCES, notifyTurn: false, hideHistory: true, privateProfile: true })
   })
 
   it("reads a choice of words as the member set it: how the time is written, and whether the motion is reduced", () => {

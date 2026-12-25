@@ -1,5 +1,5 @@
 import { type PlayerInfo, type Rng, cardOf, createRng, keyOfId, seatOf } from "@pbgo/engine-kit"
-import { step } from "./actions"
+import { step } from "./flow"
 import { ROLE_CARDS, ROUNDS, TEAM_KEYS, type TeamKey, WIRE_CARDS, WIRE_KEYS, type WireCounts, type WireKey, WIRES_PER_PLAYER, roleCardsOf, rolesAt, setAsideAt, wiresAt, wiresInPlay } from "./catalogue"
 import { GAME } from "./game"
 import { setupGame } from "./setup"

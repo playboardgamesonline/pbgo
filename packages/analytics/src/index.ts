@@ -42,6 +42,8 @@ export type {
   FriendRequestSource,
   GameOrder,
   GameRoute,
+  InstallPlatform,
+  InstallWayKey,
   Language,
   Locale,
   SearchedList,

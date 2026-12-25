@@ -1,8 +1,11 @@
 // The numbers behind a table of wooden boards: pure, so that they are tested without a canvas.
 import { seeded } from "./grain-field"
 
-/** How the boards of a `wood` layer are cut: `planks` rows across one repeat (default 5), each cut into `boards` boards along its length (default 2, their joints staggered from row to row), `rings` growth lines across a board (default 9) */
-export type WoodOptions = { planks?: number; boards?: number; rings?: number }
+/** The seed of the boards of a table, unless a layer gives its own */
+export const WOOD_SEED = 13
+
+/** How the boards of a `wood` layer are cut: `planks` rows across one repeat (default 5), each cut into `boards` boards along its length (default 2, their joints staggered from row to row), `rings` growth lines across a board (default 9), and `wave` how far they bend (default 1: 0 is ruled) */
+export type WoodOptions = { planks?: number; boards?: number; rings?: number; wave?: number }
 
 /** Smooth random values between -1 and 1 on a grid of `across` by `down` cells that wraps both ways, read anywhere in [0, 1): stretched along the boards, so that it bends the grain without blotting it */
 function stretched(across: number, down: number, seed: number): (x: number, y: number) => number {
@@ -28,7 +31,7 @@ const SEAM = 1.6
  * the next, with its own growth lines (`rings` across it, bent slowly along its length) and fine fibres along it, and a thin dark seam between two boards. The boards are clean: no knot, no stain, no scratch. It repeats with no seam: the rows and the
  * joints are whole numbers of the square
  */
-export function woodField(size: number, seed: number, { planks = 5, boards = 2, rings = 9 }: WoodOptions = {}): Float32Array {
+export function woodField(size: number, seed: number, { planks = 5, boards = 2, rings = 9, wave = 1 }: WoodOptions = {}): Float32Array {
   const rows = Math.max(1, Math.round(planks))
   const cuts = Math.max(1, Math.round(boards))
   const random = seeded(seed)
@@ -54,7 +57,7 @@ export function woodField(size: number, seed: number, { planks = 5, boards = 2, 
       const board = row * cuts + cut
       // The growth lines: thin darker bands across the board, bent along its length, sharper on one side as late wood is
       const count = counts[board]!
-      const line = 0.5 + 0.5 * Math.sin(2 * Math.PI * (across * count + bend(u, v) * 1.6 + ripple(u, v) * 0.35 + phases[board]! * count))
+      const line = 0.5 + 0.5 * Math.sin(2 * Math.PI * (across * count + (bend(u, v) * 1.6 + ripple(u, v) * 0.35) * wave + phases[board]! * count))
       const grain = line ** 6 * 2 - 0.25
       let value = tones[board]! * 0.4 - grain * 0.45 + fibre(u, v) * 0.45
       // The seams: a fine dark line along each plank and at each joint

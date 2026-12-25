@@ -156,6 +156,7 @@ export type Texts = {
     feedbackTypeOther?: LocaleString;
     feedbackPlaceholder?: LocaleString;
     feedbackEmail?: LocaleString;
+    feedbackNotifyFixed?: LocaleString;
     feedbackScreenshotAdd?: LocaleString;
     feedbackScreenshotRemove?: LocaleString;
     feedbackSend?: LocaleString;
@@ -187,6 +188,20 @@ export type Texts = {
     gameSettingsNone?: LocaleString;
     gameSettingsOn?: LocaleString;
     gameSettingsOff?: LocaleString;
+    aidsMenu?: LocaleString;
+    aidsHelp?: LocaleString;
+    aidCardPowers?: LocaleString;
+    aidCardPowersHelp?: LocaleString;
+    aidClueNotes?: LocaleString;
+    aidClueNotesHelp?: LocaleString;
+    aidGuessHints?: LocaleString;
+    aidGuessHintsHelp?: LocaleString;
+    aidDiscard?: LocaleString;
+    aidDiscardHelp?: LocaleString;
+    aidUnplayable?: LocaleString;
+    aidUnplayableHelp?: LocaleString;
+    aidDiscardTitle?: LocaleString;
+    aidTableOff?: LocaleString;
     cookiesMenu?: LocaleString;
     cookiesBody?: LocaleString;
     legalMenu?: LocaleString;
@@ -217,6 +232,8 @@ export type Texts = {
     unitOver?: LocaleString;
     gameOver?: LocaleString;
     leave?: LocaleString;
+    takeBack?: LocaleString;
+    tookBack?: LocaleString;
     takeoverPrompt?: LocaleString;
     takeoverButton?: LocaleString;
     replay?: LocaleString;
@@ -226,6 +243,9 @@ export type Texts = {
     scoreboard?: LocaleString;
     shareResult?: LocaleString;
     desktopOnly?: LocaleString;
+    fullscreenOffer?: LocaleString;
+    installAppHint?: LocaleString;
+    fullscreenLater?: LocaleString;
     chat?: LocaleString;
     chatPlaceholder?: LocaleString;
     chatSend?: LocaleString;
@@ -248,9 +268,7 @@ export type Texts = {
     copyFailed?: LocaleString;
     shareFailed?: LocaleString;
     missionsWaiting?: LocaleString;
-    missionsSkipPrompt?: LocaleString;
-    missionsSkipButton?: LocaleString;
-    winsWith?: LocaleString;
+        winsWith?: LocaleString;
     shareHeadline?: LocaleString;
     defeatTitle?: LocaleString;
     shareHeadlineDefeat?: LocaleString;
@@ -267,6 +285,92 @@ export type Texts = {
     reportPlayer?: LocaleString;
     viewProfile?: LocaleString;
     guest?: LocaleString;
+    readyAskTitle?: LocaleString;
+    readyAskButton?: LocaleString;
+    readySettingUp?: LocaleString;
+    readyWaitingTitle?: LocaleString;
+    readyWaitingButton?: LocaleString;
+    readySubtitle?: LocaleString;
+    readyCount?: LocaleString;
+    loadingTable?: LocaleString;
+    loading?: LocaleString;
+    leavingTable?: LocaleString;
+    boardStoppedTitle?: LocaleString;
+    boardStoppedText?: LocaleString;
+    reloadBoard?: LocaleString;
+    notStartedTitle?: LocaleString;
+    notStartedNobody?: LocaleString;
+    notStartedSome?: LocaleString;
+    backToGame?: LocaleString;
+    backToTable?: LocaleString;
+    tableClosedTitle?: LocaleString;
+    tableClosedText?: LocaleString;
+    youName?: LocaleString;
+    leaveGameTitle?: LocaleString;
+    leaveGameText?: LocaleString;
+    leaveGameConfirm?: LocaleString;
+    leaveTableTitle?: LocaleString;
+    leaveTableText?: LocaleString;
+    leaveTableConfirm?: LocaleString;
+    stay?: LocaleString;
+    somethingWrong?: LocaleString;
+    cancel?: LocaleString;
+    close?: LocaleString;
+    ratingQuestion?: LocaleString;
+    ratingComment?: LocaleString;
+    ratingLow?: LocaleString;
+    ratingHigh?: LocaleString;
+    ratingThanks?: LocaleString;
+    rematch?: LocaleString;
+    rematchAsks?: LocaleString;
+    rematchNotEnough?: LocaleString;
+    rematchWaitingFor?: LocaleString;
+    rematchWantsOne?: LocaleString;
+    rematchWantsMany?: LocaleString;
+    leftTableOne?: LocaleString;
+    leftTableMany?: LocaleString;
+    nameListLast?: LocaleString;
+    victoryTitle?: LocaleString;
+    youWon?: LocaleString;
+    youLost?: LocaleString;
+    drawTitle?: LocaleString;
+    placeTitle?: LocaleString;
+    firstOf?: LocaleString;
+    winsOne?: LocaleString;
+    winsMany?: LocaleString;
+    winsWithYou?: LocaleString;
+    youWin?: LocaleString;
+    wonOne?: LocaleString;
+    wonMany?: LocaleString;
+    wonWithYou?: LocaleString;
+    withScore?: LocaleString;
+    byMargin?: LocaleString;
+    wonTogether?: LocaleString;
+    lostTogether?: LocaleString;
+    pointShort?: LocaleString;
+    turnsOne?: LocaleString;
+    turnsMany?: LocaleString;
+    rankedTag?: LocaleString;
+    rankedGame?: LocaleString;
+    rankPoints?: LocaleString;
+    rankPointsOf?: LocaleString;
+    rewards?: LocaleString;
+    results?: LocaleString;
+    signInToSave?: LocaleString;
+    signIn?: LocaleString;
+    firstPlace?: LocaleString;
+    yourPlace?: LocaleString;
+    closeResult?: LocaleString;
+    howItWent?: LocaleString;
+    winningScore?: LocaleString;
+    viewResult?: LocaleString;
+    viewScores?: LocaleString;
+    resultViews?: LocaleString;
+    finalRanking?: LocaleString;
+    gameHistory?: LocaleString;
+    winner?: LocaleString;
+    continue?: LocaleString;
+    otherPlaces?: LocaleString;
   };
   errorMessages?: Array<{
     code?: string;
@@ -290,6 +394,7 @@ export type Texts = {
   playCard?: LocaleString;
   followSuit?: LocaleString;
   bidStatus?: LocaleString;
+  tricksStatus?: LocaleString;
   roundPoints?: LocaleString;
   tigressHint?: LocaleString;
   asPirate?: LocaleString;
@@ -592,6 +697,44 @@ export type Settings = {
   publisherUrl?: string;
 };
 
+export type SanityReleaseMetadata = {
+  _type: "sanity.releaseMetadata";
+  title?: string;
+  description?: string;
+  releaseType?: "asap" | "scheduled" | "undecided";
+  intendedPublishAt?: string;
+  cardinality?: "many" | "one";
+};
+
+export type SystemRelease = {
+  _id: string;
+  _type: "system.release";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  name?: string;
+  state?:
+    | "active"
+    | "archiving"
+    | "unarchiving"
+    | "archived"
+    | "published"
+    | "publishing"
+    | "scheduled"
+    | "scheduling";
+  error?: {
+    message?: string;
+  };
+  publishAt?: string;
+  publishedAt?: string;
+  metadata?: SanityReleaseMetadata;
+  finalDocumentStates?: Array<{
+    id?: string;
+    _key: string;
+  }>;
+  userId?: string;
+};
+
 export type SanityImagePaletteSwatch = {
   _type: "sanity.imagePaletteSwatch";
   background?: string;
@@ -712,6 +855,8 @@ export type AllSanitySchemaTypes =
   | Audio
   | Interface
   | Settings
+  | SanityReleaseMetadata
+  | SystemRelease
   | SanityImagePaletteSwatch
   | SanityImagePalette
   | SanityImageDimensions
@@ -724,7 +869,7 @@ export type AllSanitySchemaTypes =
 
 // Source: ../../src/sanity/queries.ts
 // Variable: CATALOG_QUERY
-// Query: {  "game": *[_id == "game"][0]{ cardBack, bidCardLow, bidCardHigh, bidCardBack },  "texts": *[_id == "texts"][0]{ start, roundNumber, extraRound, bidsShown, roundOf, bidPick, bidChange, playCard, followSuit, bidStatus, roundPoints, tigressHint, asPirate, asEscape, bidNumber, playNamed, cardName, ghost, eventRound, eventBid, eventBidHidden, eventBids, eventPlay, eventTigressPirate, eventTigressEscape, eventGhostPlay, eventTrick, eventGhostTrick, eventScored, eventTie, eventOver },  "suits": *[_type == "suit"]{ key, name, pictogram },  "suited": *[_type == "suitedCard"]{ suit, number, image },  "specials": *[_type == "specialCard"]{ key, name, effect, image }}
+// Query: {  "game": *[_id == "game"][0]{ cardBack, bidCardLow, bidCardHigh, bidCardBack },  "texts": *[_id == "texts"][0]{ start, roundNumber, extraRound, bidsShown, roundOf, bidPick, bidChange, playCard, followSuit, bidStatus, tricksStatus, roundPoints, tigressHint, asPirate, asEscape, bidNumber, playNamed, cardName, ghost, eventRound, eventBid, eventBidHidden, eventBids, eventPlay, eventTigressPirate, eventTigressEscape, eventGhostPlay, eventTrick, eventGhostTrick, eventScored, eventTie, eventOver },  "suits": *[_type == "suit"]{ key, name, pictogram },  "suited": *[_type == "suitedCard"]{ suit, number, image },  "specials": *[_type == "specialCard"]{ key, name, effect, image }}
 export type CATALOG_QUERY_RESULT = {
   game:
     | {
@@ -776,6 +921,7 @@ export type CATALOG_QUERY_RESULT = {
         playCard: null;
         followSuit: null;
         bidStatus: null;
+        tricksStatus: null;
         roundPoints: null;
         tigressHint: null;
         asPirate: null;
@@ -809,6 +955,7 @@ export type CATALOG_QUERY_RESULT = {
         playCard: LocaleString | null;
         followSuit: LocaleString | null;
         bidStatus: LocaleString | null;
+        tricksStatus: LocaleString | null;
         roundPoints: LocaleString | null;
         tigressHint: LocaleString | null;
         asPirate: LocaleString | null;
@@ -882,7 +1029,7 @@ export type CATALOG_QUERY_RESULT = {
 // Query TypeMap
 declare global {
   interface SanityQueries {
-    '{\n  "game": *[_id == "game"][0]{ cardBack, bidCardLow, bidCardHigh, bidCardBack },\n  "texts": *[_id == "texts"][0]{ start, roundNumber, extraRound, bidsShown, roundOf, bidPick, bidChange, playCard, followSuit, bidStatus, roundPoints, tigressHint, asPirate, asEscape, bidNumber, playNamed, cardName, ghost, eventRound, eventBid, eventBidHidden, eventBids, eventPlay, eventTigressPirate, eventTigressEscape, eventGhostPlay, eventTrick, eventGhostTrick, eventScored, eventTie, eventOver },\n  "suits": *[_type == "suit"]{ key, name, pictogram },\n  "suited": *[_type == "suitedCard"]{ suit, number, image },\n  "specials": *[_type == "specialCard"]{ key, name, effect, image }\n}': CATALOG_QUERY_RESULT;
+    '{\n  "game": *[_id == "game"][0]{ cardBack, bidCardLow, bidCardHigh, bidCardBack },\n  "texts": *[_id == "texts"][0]{ start, roundNumber, extraRound, bidsShown, roundOf, bidPick, bidChange, playCard, followSuit, bidStatus, tricksStatus, roundPoints, tigressHint, asPirate, asEscape, bidNumber, playNamed, cardName, ghost, eventRound, eventBid, eventBidHidden, eventBids, eventPlay, eventTigressPirate, eventTigressEscape, eventGhostPlay, eventTrick, eventGhostTrick, eventScored, eventTie, eventOver },\n  "suits": *[_type == "suit"]{ key, name, pictogram },\n  "suited": *[_type == "suitedCard"]{ suit, number, image },\n  "specials": *[_type == "specialCard"]{ key, name, effect, image }\n}': CATALOG_QUERY_RESULT;
   }
 }
 // Lets @sanity/client releases that predate the global registry read it too

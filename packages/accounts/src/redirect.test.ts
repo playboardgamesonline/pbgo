@@ -3,7 +3,7 @@ import { AFTER_SIGN_IN, safeNext } from "./redirect"
 
 describe("safeNext", () => {
   it("goes back to a path of this site, query and fragment kept", () => {
-    expect(safeNext("/me/career?game=hanabi")).toBe("/me/career?game=hanabi")
+    expect(safeNext("/career?game=hanabi")).toBe("/career?game=hanabi")
     expect(safeNext("/games?category=Cards&players=5")).toBe("/games?category=Cards&players=5")
     expect(safeNext("/game/courtisans#rules")).toBe("/game/courtisans#rules")
     expect(safeNext("/")).toBe("/")

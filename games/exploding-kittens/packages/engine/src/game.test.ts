@@ -1,6 +1,6 @@
 import { type OptionValues, canPlayFor, defaultOptions, isEngineError, playFor, playOn, playStepFor, stepOf, waitingPlayers } from "@pbgo/engine-kit"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { step } from "./actions"
+import { step } from "./flow"
 import { GAME, createGame } from "./game"
 import { OPTIONS } from "./options"
 import { ORIGINAL_RULES } from "./rules"
@@ -184,7 +184,7 @@ describe("setup", () => {
   })
 
   it("draws a seed when it is not given, and it is the only thing that is random", () => {
-    const random = vi.spyOn(Math, "random").mockReturnValue(0.25)
+    const random = vi.spyOn(crypto, "getRandomValues").mockImplementation((array) => array)
     const first = GAME.setup({ players: players(3), options: {} })
     expect(random).toHaveBeenCalled()
     expect(GAME.setup({ players: players(3), options: {} })).toStrictEqual(first)

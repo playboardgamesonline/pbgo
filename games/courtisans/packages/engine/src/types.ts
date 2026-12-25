@@ -1,4 +1,4 @@
-import type { LogEntry, PlayerResult, Results, Step } from "@pbgo/engine-kit"
+import type { LogEntry, PlayerResult, Results, Step, RngPosition } from "@pbgo/engine-kit"
 import type { Family, Role } from "./catalogue"
 
 /**
@@ -58,8 +58,8 @@ export type Mission = {
 /** A card of the Queen's table: its id and the side of the mat it lies on. */
 export type TableCard = { card: number; level: Level }
 
-/** What the game is at: the missions are read (a simultaneous step), then the banquet is played, then it is over. Never stored: it is read from the state (`phaseOf`). */
-export type Phase = "missions" | "playing" | "over"
+/** What the game is at: the banquet is played, then it is over. Never stored: it is read from the state (`phaseOf`). */
+export type Phase = "playing" | "over"
 
 /**
  * The state holds ids and numbers only. Every order comes from an array (`seats`, the piles, the hands), never from the keys of an object: the state is stored as `jsonb`, which does not keep them.
@@ -72,7 +72,7 @@ export type State = {
   /** `ids[card]` is the id the card at index `card` of the catalogue holds. */
   ids: number[]
   /** Saved position of the stream of the shuffles, which the automatic moves draw from too. */
-  rng: number
+  rng: RngPosition
   /** The draw pile, top first. Hidden. */
   deck: number[]
   /** The cards put aside at the start, face down: nobody looks at them and they never come back. Hidden. */
@@ -87,9 +87,9 @@ export type State = {
   table: TableCard[]
   /** By seat: the ids of the two missions the player was dealt, the white one then the blue one (`MISSIONS`). Hidden until the end. */
   missions: string[][]
-  /** By seat: the player has read their missions. The banquet starts once every player has. */
+  /** By seat: the player has read their missions, which a board opens on. The game does not wait for it. */
   read: boolean[]
-  /** The seat that plays: while the missions are read, the one that will begin the banquet. */
+  /** The seat that plays. */
   active: number
   /** The zones the player of the turn has played a card in, in the order they were. A turn ends at three zones, or when the hand is empty. */
   zones: PlayZone[]
@@ -97,7 +97,7 @@ export type State = {
 
 /**
  * What a player can do.
- * - `readMissions`: before the banquet, say that you have read your missions. Once is enough; saying it again changes nothing.
+ * - `readMissions`: at any time, say that you have read your missions, which the game does not wait for. Once is enough; saying it again changes nothing, and playing a card says it too.
  * - `playCard`: on your turn, play the card `cardId` of your hand in a zone you have not played in yet this turn. `target` says where: the Queen's table above or below the mat, or the domain of a player
  *   (yours, or another one's). An assassin may eliminate a card of the zone it is played in, named by `victimId`: a card of that player's domain, or of the table, that is not a guard.
  */
@@ -111,7 +111,7 @@ export const CLIENT_ACTIONS = ["readMissions", "playCard"] as const satisfies re
 
 /**
  * What the engine refuses with an `EngineError`, by code. The board turns them into messages (the game's own ones are listed in `ERROR_CODES` of the binding and written in Sanity); the platform already
- * words the shared ones (`NOT_YOUR_TURN`, `NOT_WAITING`, `INVALID_PHASE`…).
+ * words the shared ones (`NOT_YOUR_TURN`, `NOT_WAITING`…).
  */
 export const COURTISANS_ERROR_CODES = [
   "INVALID_PLAYERS", // the table is not 2 to 5 different players
@@ -119,7 +119,6 @@ export const COURTISANS_ERROR_CODES = [
   "NOT_YOUR_TURN", // the action belongs to another player (or to nobody)
   "NOT_WAITING", // the game does not wait for this player (a takeover asked for somebody it does not wait for)
   "INVALID_ACTION", // malformed
-  "INVALID_PHASE", // a card played while the missions are still being read
   "UNKNOWN_PLAYER", // the player is not at the table
   "UNKNOWN_CARD", // the card is not in the player's hand
   "INVALID_TARGET", // the domain a card is played in is not one of a player at the table
@@ -191,10 +190,8 @@ export type PlayerView = {
   table: { card: VisibleCard; level: Level }[]
   /** The deck: its size. Its cards are hidden. */
   deckCount: number
-  /** Whose turn it is, once the banquet has started. */
+  /** Whose turn it is, null once the game is over. */
   activePlayerId: string | null
-  /** Who begins the banquet: the player whose turn it is, or will be. Known from the start. */
-  firstPlayerId: string | null
   /** The zones where the player of the turn has not played a card yet. */
   availableZones: PlayZone[]
   phase: Phase

@@ -1,19 +1,10 @@
-import type { SettingsDefaults } from "@pbgo/core/lib/binding"
-import type { ThemeColors } from "@pbgo/core/lib/settings"
 import type { GameSkinDefaults } from "@pbgo/core/lib/skin"
 
-/** Paper & ink: the table is warm black, the text paper, the accent vermilion (see `ui-theme.ts` for the in-game UI) */
-const THEME: ThemeColors = { background: "#17140f", foreground: "#f3ead7", accent: "#e5543a", surface: "#231e17", surfaceDark: "#0f0d0a" }
-
-/** Default settings (when the Sanity document "settings" is empty), replaced field by field by what is saved in the gamemaster (Visual). */
-export const SETTINGS_DEFAULTS: SettingsDefaults = {
-  theme: THEME,
-}
-
 /**
- * Default skin, replaced field by field by Sanity (`interface`): the player colours and the behaviour, never a text or an image. Seat colors in printing inks, one per seat of a 6-player
- * table, none of them the vermilion of the accent: mustard, jade, blue, plum, olive, rose. The initial on a seat badge picks its own ink.
+ * Default skin, replaced field by field by Sanity (`interface`): the player colours and the behaviour, never a text or an image. One colour for each of the 8 seats a table of Pili Pili can have, every one of them a colour of the publisher's files (the measured
+ * pixel of the file named), light enough to be read on the charcoal table with the plate's shadow, and none of them the chili red of the accent: the sky blue, the orange, the green, the yellow and the teal of the number cards (`n-11`, `n-41`, `n-22`, `n-33`,
+ * `n-16`), the white of the box's logo (`BOX_01.jpg`), the deep blue and the lime of the cards (`n-5`, `n-28`), these last two the pair nearest in look, so they meet only at a table of seven or eight.
  */
 export const DEFAULT_SKIN: GameSkinDefaults = {
-  playerColors: ["#e0a43a", "#3e9a86", "#4d7fc7", "#a85c9c", "#8c9a3e", "#d9798f"],
+  playerColors: ["#48c0f3", "#eb6f05", "#66b52d", "#ffef03", "#5ebba2", "#e9eaef", "#007bc3", "#cad601"],
 }

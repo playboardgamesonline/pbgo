@@ -2,6 +2,8 @@
 
 An action label is the word that says what pressing an object does: "Draw" over the draw pile, "Take the discard" over the discard. It floats above the object, centred over it as the camera sees it, facing the camera, with a small arrow under it that points down at the object and bobs toward it. It is pressed like the object: a click on the word does what a click on the object does, the object lights when the word is under the pointer, and the word when the object is. It is not a button: a button is for an action that has no object ([Floor buttons](25-floor-buttons.md)). It is not a sentence either: what to do now is a sentence, and the ticker says it, in the `prompt` under whose turn it is ([Whose turn it is](03-seats.md#whose-turn-it-is)); a label names one action, in one word or two, at the object that does it. Every label is the same size, whatever its word and its language, and a quiet one: light letters, nearly white and a little see-through, so that it reads as a hint beside the object and not as a title over it. The table's side is `packages/table/src/floor/`: `action-label.tsx` draws it, `label-look.ts` holds what is pure (where its parts stand, its colours, how its arrow moves, its outline) and `label-look.test.ts` tests it.
 
+A label is not drawn while nobody may play ([Transitions](38-transitions.md)): the table opens, puts a round away or deals the next one, and the word comes when the play opens. A board has nothing to say for it.
+
 Move the pointer over a word, or over its pile, and the other lights with it; press either. Switch the player off to see the words go and the piles lie as they are.
 
 ```specimen
@@ -13,12 +15,12 @@ scene-action-label
 | Part | What it is | Where it comes from |
 | --- | --- | --- |
 | Lettering | The word, painted white once, in a light weight and with a soft shadow, and tinted by its material, so a change of state never paints it again. It is the same size for every label: words that are wider than the room break at their spaces onto a second line, evened out and centred, and the label grows upward; only a single word that is wider than the room by itself is set smaller | `label`, `room`, `labelHeight`, `LABEL_WEIGHT`, and the table's display font (`useLettering`) |
-| Arrow | A small triangle with rounded corners under the word, pointing at the object. At rest it bobs toward the object and back; as the label lifts it settles toward it, as if leaning on it | `arrowOutline`, `arrowOffset` |
+| Arrow | A small, discreet triangle with rounded corners under the word, pointing at the object, a little more see-through than the word (`ARROW_OPACITY`). At rest the arrow and the word bob together, slightly and slowly, toward the object and back; as the label lifts they settle toward it, as if leaning on it | `arrowOutline`, `arrowOffset` |
 | Hit area | An invisible box round the arrow and the word. It stops short of the object, which takes the pointer itself | `labelPlan` |
 | Billboard | The whole label turns to face the camera, so it reads the same from every angle and a seat's frame never turns it | `Billboard` of drei |
 | Place | The tip of the arrow stands up the screen from the middle of the object, as far as the object reaches up the screen and a gap more: centred over the object as the camera sees it, and clear of its far edge | `over`, `reachAlong`, `LABEL_GAP` |
 | Colour | Nearly white, with only a tint of the colour of the `interactive` bloom of a card (`UI_THEME.card`); the `hover` one, a little lighter, as the label lifts; a dim grey when disabled | the game's theme, `labelColour` |
-| Opacity | A little see-through at rest, so that the label stays in the background of the table; opaque as it lifts; dim when disabled. The arrow has the same | `labelOpacity`, `LABEL_OPACITY` |
+| Opacity | A little see-through at rest, so that the label stays in the background of the table; opaque as it lifts; dim when disabled. The arrow keeps a share of it (`ARROW_OPACITY`) | `labelOpacity`, `LABEL_OPACITY` |
 
 ## On the table
 

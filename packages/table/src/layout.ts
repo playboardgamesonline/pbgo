@@ -98,7 +98,8 @@ export type PileOptions = {
 }
 
 /** The height between two cards of a pile when none is given: a thin stack, with a gap the eye does not see */
-const PILE_STEP = 0.02
+/** How much higher each card of a pile lies than the one under it */
+export const PILE_STEP = 0.02
 
 /** `n` cards stacked at x = 0, z = 0, the bottom one first */
 export function pile(n: number, { y = RESTING_HEIGHT, step = PILE_STEP, face = "down", topFace = face, lean, leanAmplitude, scale = 1 }: PileOptions = {}): Pose[] {
@@ -184,6 +185,9 @@ export function seatOnRect(angle: number, halfX: number, halfZ: number): Require
  * Give it as `first` to `seats`; a table that leaves it out keeps the default (`margin`)
  */
 export const SEAT_ARCS: Readonly<Record<number, number>> = { 2: 180, 3: 120, 4: 90, 5: 75, 6: 60, 7: 45, 8: 45, 9: 40, 10: 36, 11: 360 / 11, 12: 30 }
+
+/** The chairs of a table: its players, and one more for a spectator (`seated` false), who has none in front: the ring of `seats` is then that of the table with one more player */
+export const chairsOf = (players: number, seated = true): number => (seated ? players : players + 1)
 
 export type SeatsOptions = {
   /** Half the width of the ring the seats stand on: a number, or its half-width at the fewest players and at the most (`players`), which it goes between in steps as the table fills. A table of two and a table of eight cannot share a ring */

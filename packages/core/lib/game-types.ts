@@ -1,5 +1,6 @@
 import type { OptionValues, PlayerInfo } from "@pbgo/engine-kit"
 import type { CoreView } from "./binding"
+import type { PublicTakeBack } from "./take-back"
 
 /** `starting`: the host has started the table and the boards have not all loaded yet (PLT-107); the game is set up, and each board is drawn behind the start screen */
 export type GameStatus = "lobby" | "starting" | "playing" | "over"
@@ -65,6 +66,8 @@ export type PublicGame<View = CoreView, Event = unknown> = {
   present: string[]
   /** Takeover of each waiting player: who has to agree to play for them, who already did. Empty outside a game in progress. */
   takeovers: TakeoverStatus[]
+  /** The viewer's last move while they can take it back, or, for everybody, that a player has just taken theirs back (`lib/take-back.ts`). Null the rest of the time */
+  takeBack: PublicTakeBack | null
   version: number
   /** How far the game has come, from 0 to 100 (`GAME.progress`, read through `progressOf`): the bar of the HUD. Null for a game that does not say, and for a table that has no game in it any more */
   progress: number | null

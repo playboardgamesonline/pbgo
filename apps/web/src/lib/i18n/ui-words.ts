@@ -8,7 +8,7 @@ import { SOCIAL_WORDS } from "./ui-words-social"
 const fr: UiWords = {
   paces: { none: "Sans minuteur", slow: "Lent", normal: "Normal", fast: "Rapide", async: "Asynchrone" },
   modes: { ranked: "Classée", normal: "Normale" },
-  modeHints: { ranked: "Compte pour ton rang. Sans aides.", normal: "Ne change pas ton rang." },
+  modeHints: { ranked: "Monte en rang en compétitif.", normal: "Joue pour le fun, en casual.", custom: "Fixe ta table et tes règles." },
   minutes: (n) => `${n} min`,
   hoursMinutes: (h, m) => `${h} h ${m}`,
   days: (n) => `${n} j`,
@@ -157,7 +157,7 @@ const fr: UiWords = {
 const es: UiWords = {
   paces: { none: "Sin temporizador", slow: "Lento", normal: "Normal", fast: "Rápido", async: "Asíncrono" },
   modes: { ranked: "Clasificatoria", normal: "Normal" },
-  modeHints: { ranked: "Cuenta para tu rango. Sin ayudas.", normal: "No cambia tu rango." },
+  modeHints: { ranked: "Compite y sube de rango.", normal: "Juega por diversión, sin más.", custom: "Pon tu mesa y tus reglas." },
   minutes: (n) => `${n} min`,
   hoursMinutes: (h, m) => `${h} h ${m}`,
   days: (n) => `${n} d`,
@@ -306,7 +306,7 @@ const es: UiWords = {
 const de: UiWords = {
   paces: { none: "Ohne Timer", slow: "Langsam", normal: "Normal", fast: "Schnell", async: "Asynchron" },
   modes: { ranked: "Gewertet", normal: "Normal" },
-  modeHints: { ranked: "Zählt für deinen Rang. Ohne Hilfen.", normal: "Ändert deinen Rang nicht." },
+  modeHints: { ranked: "Kämpfe um einen höheren Rang.", normal: "Spiel locker, nur zum Spaß.", custom: "Bestimme Tisch und Regeln." },
   minutes: (n) => `${n} Min.`,
   hoursMinutes: (h, m) => `${h} Std. ${m}`,
   days: (n) => `${n} T.`,
@@ -455,7 +455,7 @@ const de: UiWords = {
 const zh: UiWords = {
   paces: { none: "不计时", slow: "慢速", normal: "标准", fast: "快速", async: "异步" },
   modes: { ranked: "排位", normal: "普通" },
-  modeHints: { ranked: "计入你的段位。不能使用辅助。", normal: "不影响你的段位。" },
+  modeHints: { ranked: "参加竞技，提升段位。", normal: "休闲对局，轻松玩。", custom: "自己定牌桌，自己定规则。" },
   minutes: (n) => `${n} 分钟`,
   hoursMinutes: (h, m) => `${h} 小时 ${m} 分`,
   days: (n) => `${n} 天`,
@@ -604,7 +604,7 @@ const zh: UiWords = {
 const ja: UiWords = {
   paces: { none: "タイマーなし", slow: "ゆっくり", normal: "ふつう", fast: "速い", async: "非同期" },
   modes: { ranked: "ランク", normal: "ノーマル" },
-  modeHints: { ranked: "ランクに反映されます。補助なし。", normal: "ランクは変わりません。" },
+  modeHints: { ranked: "競い合ってランクを上げよう。", normal: "カジュアルに楽しもう。", custom: "卓もルールも自分で決めよう。" },
   minutes: (n) => `${n}分`,
   hoursMinutes: (h, m) => `${h}時間${m}分`,
   days: (n) => `${n}日`,
@@ -753,7 +753,7 @@ const ja: UiWords = {
 const ru: UiWords = {
   paces: { none: "Без таймера", slow: "Медленно", normal: "Обычно", fast: "Быстро", async: "Асинхронно" },
   modes: { ranked: "Рейтинговая", normal: "Обычная" },
-  modeHints: { ranked: "Влияет на твой ранг. Без подсказок.", normal: "Не меняет твой ранг." },
+  modeHints: { ranked: "Соревнуйся и повышай ранг.", normal: "Играй в своё удовольствие.", custom: "Задай свой стол и правила." },
   minutes: (n) => `${n} мин`,
   hoursMinutes: (h, m) => `${h} ч ${m}`,
   days: (n) => `${n} д`,
@@ -903,7 +903,7 @@ const ru: UiWords = {
 const ar: UiWords = {
   paces: { none: "بدون مؤقت", slow: "بطيء", normal: "عادي", fast: "سريع", async: "غير متزامن" },
   modes: { ranked: "مصنّفة", normal: "عادية" },
-  modeHints: { ranked: "تُحتسب في رتبتك. بدون مساعدات.", normal: "لا تغيّر رتبتك." },
+  modeHints: { ranked: "نافس وارفع رتبتك.", normal: "العب للمتعة فقط.", custom: "حدّد طاولتك وقواعدك." },
   minutes: (n) => `${n} د`,
   hoursMinutes: (h, m) => `${h} س ${m}`,
   days: (n) => `${n} ي`,
@@ -1052,7 +1052,7 @@ const ar: UiWords = {
 const bn: UiWords = {
   paces: { none: "টাইমার ছাড়া", slow: "ধীর", normal: "স্বাভাবিক", fast: "দ্রুত", async: "অ্যাসিঙ্ক" },
   modes: { ranked: "র‍্যাঙ্কড", normal: "সাধারণ" },
-  modeHints: { ranked: "তোমার র‍্যাঙ্কে গোনা হয়। কোনো সহায়তা নেই।", normal: "তোমার র‍্যাঙ্ক বদলায় না।" },
+  modeHints: { ranked: "প্রতিযোগিতা করো, র‍্যাঙ্ক বাড়াও।", normal: "মজার জন্য খেলো।", custom: "নিজের টেবিল ও নিয়ম ঠিক করো।" },
   minutes: (n) => `${n} মিনিট`,
   hoursMinutes: (h, m) => `${h} ঘ ${m} মি`,
   days: (n) => `${n} দিন`,
@@ -1201,7 +1201,7 @@ const bn: UiWords = {
 const hi: UiWords = {
   paces: { none: "बिना टाइमर", slow: "धीमा", normal: "सामान्य", fast: "तेज़", async: "एसिंक" },
   modes: { ranked: "रैंक्ड", normal: "सामान्य" },
-  modeHints: { ranked: "तुम्हारी रैंक में गिना जाता है। कोई मदद नहीं।", normal: "तुम्हारी रैंक नहीं बदलती।" },
+  modeHints: { ranked: "मुक़ाबला करो, रैंक बढ़ाओ।", normal: "बस मज़े के लिए खेलो।", custom: "अपनी टेबल और नियम तय करो।" },
   minutes: (n) => `${n} मिनट`,
   hoursMinutes: (h, m) => `${h} घं ${m} मि`,
   days: (n) => `${n} दिन`,
@@ -1350,7 +1350,7 @@ const hi: UiWords = {
 const pt: UiWords = {
   paces: { none: "Sem cronômetro", slow: "Lento", normal: "Normal", fast: "Rápido", async: "Assíncrono" },
   modes: { ranked: "Ranqueada", normal: "Normal" },
-  modeHints: { ranked: "Conta para o seu rank. Sem ajudas.", normal: "Não muda o seu rank." },
+  modeHints: { ranked: "Compita e suba de rank.", normal: "Jogue por pura diversão.", custom: "Defina sua mesa e suas regras." },
   minutes: (n) => `${n} min`,
   hoursMinutes: (h, m) => `${h} h ${m}`,
   days: (n) => `${n} d`,
@@ -1499,7 +1499,7 @@ const pt: UiWords = {
 const ko: UiWords = {
   paces: { none: "타이머 없음", slow: "느리게", normal: "보통", fast: "빠르게", async: "비동기" },
   modes: { ranked: "랭크", normal: "일반" },
-  modeHints: { ranked: "랭크에 반영돼요. 도움 기능 없음.", normal: "랭크가 바뀌지 않아요." },
+  modeHints: { ranked: "경쟁하고 랭크를 올려요.", normal: "가볍게 재미로 즐겨요.", custom: "테이블과 규칙을 직접 정해요." },
   minutes: (n) => `${n}분`,
   hoursMinutes: (h, m) => `${h}시간 ${m}분`,
   days: (n) => `${n}일`,

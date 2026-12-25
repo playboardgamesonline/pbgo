@@ -38,6 +38,13 @@ export type ModifierCard = {
     crop?: SanityImageCrop;
     _type: "image";
   };
+  imageEn?: {
+    asset?: SanityImageAssetReference;
+    media?: unknown;
+    hotspot?: SanityImageHotspot;
+    crop?: SanityImageCrop;
+    _type: "image";
+  };
 };
 
 export type SanityImageCrop = {
@@ -68,6 +75,13 @@ export type ActionCard = {
   effect?: LocaleText;
   quantity?: number;
   image?: {
+    asset?: SanityImageAssetReference;
+    media?: unknown;
+    hotspot?: SanityImageHotspot;
+    crop?: SanityImageCrop;
+    _type: "image";
+  };
+  imageEn?: {
     asset?: SanityImageAssetReference;
     media?: unknown;
     hotspot?: SanityImageHotspot;
@@ -110,6 +124,13 @@ export type SpecialCard = {
     crop?: SanityImageCrop;
     _type: "image";
   };
+  imageEn?: {
+    asset?: SanityImageAssetReference;
+    media?: unknown;
+    hotspot?: SanityImageHotspot;
+    crop?: SanityImageCrop;
+    _type: "image";
+  };
 };
 
 export type NumberCard = {
@@ -135,6 +156,13 @@ export type NumberCard = {
   order?: number;
   quantity?: number;
   image?: {
+    asset?: SanityImageAssetReference;
+    media?: unknown;
+    hotspot?: SanityImageHotspot;
+    crop?: SanityImageCrop;
+    _type: "image";
+  };
+  imageEn?: {
     asset?: SanityImageAssetReference;
     media?: unknown;
     hotspot?: SanityImageHotspot;
@@ -240,6 +268,8 @@ export type Texts = {
     unitOver?: LocaleString;
     gameOver?: LocaleString;
     leave?: LocaleString;
+    takeBack?: LocaleString;
+    tookBack?: LocaleString;
     takeoverPrompt?: LocaleString;
     takeoverButton?: LocaleString;
     replay?: LocaleString;
@@ -249,6 +279,9 @@ export type Texts = {
     scoreboard?: LocaleString;
     shareResult?: LocaleString;
     desktopOnly?: LocaleString;
+    fullscreenOffer?: LocaleString;
+    installAppHint?: LocaleString;
+    fullscreenLater?: LocaleString;
     chat?: LocaleString;
     chatPlaceholder?: LocaleString;
     chatSend?: LocaleString;
@@ -271,9 +304,7 @@ export type Texts = {
     copyFailed?: LocaleString;
     shareFailed?: LocaleString;
     missionsWaiting?: LocaleString;
-    missionsSkipPrompt?: LocaleString;
-    missionsSkipButton?: LocaleString;
-    winsWith?: LocaleString;
+        winsWith?: LocaleString;
     shareHeadline?: LocaleString;
     defeatTitle?: LocaleString;
     shareHeadlineDefeat?: LocaleString;
@@ -290,6 +321,92 @@ export type Texts = {
     reportPlayer?: LocaleString;
     viewProfile?: LocaleString;
     guest?: LocaleString;
+    readyAskTitle?: LocaleString;
+    readyAskButton?: LocaleString;
+    readySettingUp?: LocaleString;
+    readyWaitingTitle?: LocaleString;
+    readyWaitingButton?: LocaleString;
+    readySubtitle?: LocaleString;
+    readyCount?: LocaleString;
+    loadingTable?: LocaleString;
+    loading?: LocaleString;
+    leavingTable?: LocaleString;
+    boardStoppedTitle?: LocaleString;
+    boardStoppedText?: LocaleString;
+    reloadBoard?: LocaleString;
+    notStartedTitle?: LocaleString;
+    notStartedNobody?: LocaleString;
+    notStartedSome?: LocaleString;
+    backToGame?: LocaleString;
+    backToTable?: LocaleString;
+    tableClosedTitle?: LocaleString;
+    tableClosedText?: LocaleString;
+    youName?: LocaleString;
+    leaveGameTitle?: LocaleString;
+    leaveGameText?: LocaleString;
+    leaveGameConfirm?: LocaleString;
+    leaveTableTitle?: LocaleString;
+    leaveTableText?: LocaleString;
+    leaveTableConfirm?: LocaleString;
+    stay?: LocaleString;
+    somethingWrong?: LocaleString;
+    cancel?: LocaleString;
+    close?: LocaleString;
+    ratingQuestion?: LocaleString;
+    ratingComment?: LocaleString;
+    ratingLow?: LocaleString;
+    ratingHigh?: LocaleString;
+    ratingThanks?: LocaleString;
+    rematch?: LocaleString;
+    rematchAsks?: LocaleString;
+    rematchNotEnough?: LocaleString;
+    rematchWaitingFor?: LocaleString;
+    rematchWantsOne?: LocaleString;
+    rematchWantsMany?: LocaleString;
+    leftTableOne?: LocaleString;
+    leftTableMany?: LocaleString;
+    nameListLast?: LocaleString;
+    victoryTitle?: LocaleString;
+    youWon?: LocaleString;
+    youLost?: LocaleString;
+    drawTitle?: LocaleString;
+    placeTitle?: LocaleString;
+    firstOf?: LocaleString;
+    winsOne?: LocaleString;
+    winsMany?: LocaleString;
+    winsWithYou?: LocaleString;
+    youWin?: LocaleString;
+    wonOne?: LocaleString;
+    wonMany?: LocaleString;
+    wonWithYou?: LocaleString;
+    withScore?: LocaleString;
+    byMargin?: LocaleString;
+    wonTogether?: LocaleString;
+    lostTogether?: LocaleString;
+    pointShort?: LocaleString;
+    turnsOne?: LocaleString;
+    turnsMany?: LocaleString;
+    rankedTag?: LocaleString;
+    rankedGame?: LocaleString;
+    rankPoints?: LocaleString;
+    rankPointsOf?: LocaleString;
+    rewards?: LocaleString;
+    results?: LocaleString;
+    signInToSave?: LocaleString;
+    signIn?: LocaleString;
+    firstPlace?: LocaleString;
+    yourPlace?: LocaleString;
+    closeResult?: LocaleString;
+    howItWent?: LocaleString;
+    winningScore?: LocaleString;
+    viewResult?: LocaleString;
+    viewScores?: LocaleString;
+    resultViews?: LocaleString;
+    finalRanking?: LocaleString;
+    gameHistory?: LocaleString;
+    winner?: LocaleString;
+    continue?: LocaleString;
+    otherPlaces?: LocaleString;
   };
   errorMessages?: Array<{
     code?: string;
@@ -631,6 +748,44 @@ export type Settings = {
   publisherUrl?: string;
 };
 
+export type SanityReleaseMetadata = {
+  _type: "sanity.releaseMetadata";
+  title?: string;
+  description?: string;
+  releaseType?: "asap" | "scheduled" | "undecided";
+  intendedPublishAt?: string;
+  cardinality?: "many" | "one";
+};
+
+export type SystemRelease = {
+  _id: string;
+  _type: "system.release";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  name?: string;
+  state?:
+    | "active"
+    | "archiving"
+    | "unarchiving"
+    | "archived"
+    | "published"
+    | "publishing"
+    | "scheduled"
+    | "scheduling";
+  error?: {
+    message?: string;
+  };
+  publishAt?: string;
+  publishedAt?: string;
+  metadata?: SanityReleaseMetadata;
+  finalDocumentStates?: Array<{
+    id?: string;
+    _key: string;
+  }>;
+  userId?: string;
+};
+
 export type SanityImagePaletteSwatch = {
   _type: "sanity.imagePaletteSwatch";
   background?: string;
@@ -751,6 +906,8 @@ export type AllSanitySchemaTypes =
   | Audio
   | Interface
   | Settings
+  | SanityReleaseMetadata
+  | SystemRelease
   | SanityImagePaletteSwatch
   | SanityImagePalette
   | SanityImageDimensions
@@ -763,7 +920,7 @@ export type AllSanitySchemaTypes =
 
 // Source: ../../src/sanity/queries.ts
 // Variable: CATALOG_QUERY
-// Query: {  "game": *[_id == "game"][0]{ cardBack, bust, bonus },  "texts": *[_id == "texts"][0]{    hit, stay, targetPlayer, targetCard, promptMustHit, promptSteal, promptSwap, promptSwapSecond, promptDiscard, stealCard, swapCard, discardCard,    round, firstTo, busted, stayed, start, flip7,    eventRound, eventDeal, eventHit, eventFlip, eventMore, eventStay, eventBust, eventPlay, eventKeep, eventSteal, eventSwap, eventRemove, eventUnlucky,    eventDiscarded, eventReshuffle, eventFlip7, eventEnd, eventOver, momentPlay, momentSteal, momentSwap, momentRemove  },  "numbers": *[_type == "numberCard"]{ key, image },  "specials": *[_type == "specialCard"]{ key, name, effect, image },  "actions": *[_type == "actionCard"]{ key, name, effect, image },  "modifiers": *[_type == "modifierCard"]{ key, image }}
+// Query: {  "game": *[_id == "game"][0]{ cardBack, bust, bonus },  "texts": *[_id == "texts"][0]{    hit, stay, targetPlayer, targetCard, promptMustHit, promptSteal, promptSwap, promptSwapSecond, promptDiscard, stealCard, swapCard, discardCard,    round, firstTo, busted, stayed, start, flip7,    eventRound, eventDeal, eventHit, eventFlip, eventMore, eventStay, eventBust, eventPlay, eventKeep, eventSteal, eventSwap, eventRemove, eventUnlucky,    eventDiscarded, eventReshuffle, eventFlip7, eventEnd, eventOver, momentPlay, momentSteal, momentSwap, momentRemove  },  "numbers": *[_type == "numberCard"]{ key, image, imageEn },  "specials": *[_type == "specialCard"]{ key, name, effect, image, imageEn },  "actions": *[_type == "actionCard"]{ key, name, effect, image, imageEn },  "modifiers": *[_type == "modifierCard"]{ key, image, imageEn }}
 export type CATALOG_QUERY_RESULT = {
   game:
     | {
@@ -904,6 +1061,13 @@ export type CATALOG_QUERY_RESULT = {
       crop?: SanityImageCrop;
       _type: "image";
     } | null;
+    imageEn: {
+      asset?: SanityImageAssetReference;
+      media?: unknown;
+      hotspot?: SanityImageHotspot;
+      crop?: SanityImageCrop;
+      _type: "image";
+    } | null;
   }>;
   specials: Array<{
     key: "lucky-13" | "unlucky-7" | "zero" | null;
@@ -916,12 +1080,26 @@ export type CATALOG_QUERY_RESULT = {
       crop?: SanityImageCrop;
       _type: "image";
     } | null;
+    imageEn: {
+      asset?: SanityImageAssetReference;
+      media?: unknown;
+      hotspot?: SanityImageHotspot;
+      crop?: SanityImageCrop;
+      _type: "image";
+    } | null;
   }>;
   actions: Array<{
     key: "discard" | "flip-four" | "just-one-more" | "steal" | "swap" | null;
     name: LocaleString | null;
     effect: LocaleText | null;
     image: {
+      asset?: SanityImageAssetReference;
+      media?: unknown;
+      hotspot?: SanityImageHotspot;
+      crop?: SanityImageCrop;
+      _type: "image";
+    } | null;
+    imageEn: {
       asset?: SanityImageAssetReference;
       media?: unknown;
       hotspot?: SanityImageHotspot;
@@ -945,13 +1123,20 @@ export type CATALOG_QUERY_RESULT = {
       crop?: SanityImageCrop;
       _type: "image";
     } | null;
+    imageEn: {
+      asset?: SanityImageAssetReference;
+      media?: unknown;
+      hotspot?: SanityImageHotspot;
+      crop?: SanityImageCrop;
+      _type: "image";
+    } | null;
   }>;
 };
 
 // Query TypeMap
 declare global {
   interface SanityQueries {
-    '{\n  "game": *[_id == "game"][0]{ cardBack, bust, bonus },\n  "texts": *[_id == "texts"][0]{\n    hit, stay, targetPlayer, targetCard, promptMustHit, promptSteal, promptSwap, promptSwapSecond, promptDiscard, stealCard, swapCard, discardCard,\n    round, firstTo, busted, stayed, start, flip7,\n    eventRound, eventDeal, eventHit, eventFlip, eventMore, eventStay, eventBust, eventPlay, eventKeep, eventSteal, eventSwap, eventRemove, eventUnlucky,\n    eventDiscarded, eventReshuffle, eventFlip7, eventEnd, eventOver, momentPlay, momentSteal, momentSwap, momentRemove\n  },\n  "numbers": *[_type == "numberCard"]{ key, image },\n  "specials": *[_type == "specialCard"]{ key, name, effect, image },\n  "actions": *[_type == "actionCard"]{ key, name, effect, image },\n  "modifiers": *[_type == "modifierCard"]{ key, image }\n}': CATALOG_QUERY_RESULT;
+    '{\n  "game": *[_id == "game"][0]{ cardBack, bust, bonus },\n  "texts": *[_id == "texts"][0]{\n    hit, stay, targetPlayer, targetCard, promptMustHit, promptSteal, promptSwap, promptSwapSecond, promptDiscard, stealCard, swapCard, discardCard,\n    round, firstTo, busted, stayed, start, flip7,\n    eventRound, eventDeal, eventHit, eventFlip, eventMore, eventStay, eventBust, eventPlay, eventKeep, eventSteal, eventSwap, eventRemove, eventUnlucky,\n    eventDiscarded, eventReshuffle, eventFlip7, eventEnd, eventOver, momentPlay, momentSteal, momentSwap, momentRemove\n  },\n  "numbers": *[_type == "numberCard"]{ key, image, imageEn },\n  "specials": *[_type == "specialCard"]{ key, name, effect, image, imageEn },\n  "actions": *[_type == "actionCard"]{ key, name, effect, image, imageEn },\n  "modifiers": *[_type == "modifierCard"]{ key, image, imageEn }\n}': CATALOG_QUERY_RESULT;
   }
 }
 // Lets @sanity/client releases that predate the global registry read it too

@@ -77,12 +77,12 @@ describe("gameOverTheme", () => {
   it("is the look the game over had before games could tune it", () => {
     expect(gameOverTheme()).toEqual(DEFAULT_GAME_OVER_THEME)
     expect(gameOverTheme({})).toEqual(DEFAULT_GAME_OVER_THEME)
-    expect(DEFAULT_GAME_OVER_THEME).toMatchObject({ surface: "color-mix(in oklab, var(--surface) 62%, black)", radius: "2rem", ink: "var(--foreground)", frame: "#f3ecd6" })
+    expect(DEFAULT_GAME_OVER_THEME).toMatchObject({ surface: "color-mix(in oklab, var(--surface) 62%, black)", ink: "var(--foreground)", frame: "#f3ecd6" })
   })
 
   it("lets a game override some fields and keeps the others", () => {
     expect(gameOverTheme({ surface: "#f4ecd8", ink: "#1b1b1b" })).toEqual({ ...DEFAULT_GAME_OVER_THEME, surface: "#f4ecd8", ink: "#1b1b1b" })
-    expect(gameOverTheme({ radius: "0.25rem", frame: "white" })).toEqual({ ...DEFAULT_GAME_OVER_THEME, radius: "0.25rem", frame: "white" })
+    expect(gameOverTheme({ frame: "white" })).toEqual({ ...DEFAULT_GAME_OVER_THEME, frame: "white" })
   })
 
   it("keeps the default of a field set to undefined", () => {
@@ -99,8 +99,8 @@ describe("gameOverTheme", () => {
 
 describe("gameOverStyle", () => {
   it("writes the theme as the panel's inline style", () => {
-    const style = gameOverStyle(gameOverTheme({ surface: "#f4ecd8", border: "#14110d", radius: "0.25rem", ink: "#14110d", accent: "#c8321e", frame: "#fff" }))
-    expect(style).toMatchObject({ background: "#f4ecd8", borderColor: "#14110d", borderRadius: "0.25rem", color: "#14110d" })
+    const style = gameOverStyle(gameOverTheme({ surface: "#f4ecd8", border: "#14110d", ink: "#14110d", accent: "#c8321e", frame: "#fff" }))
+    expect(style).toMatchObject({ background: "#f4ecd8", borderColor: "#14110d", color: "#14110d" })
   })
 
   it("hands the accent and the frame to the parts of the panel through two variables", () => {

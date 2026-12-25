@@ -1,6 +1,6 @@
 "use client"
 
-import type { PlayerView } from "@odin/engine"
+import type { ColorKey, PlayerView } from "@odin/engine"
 import dynamic from "next/dynamic"
 import type { OdinEvent } from "@odin/engine"
 import { useEffect, useMemo, useRef, useState } from "react"
@@ -11,9 +11,11 @@ import { DebugSlot } from "@pbgo/core/components/game/debug-controls"
 import { useDebugFolder } from "@pbgo/core/components/game/debug-folders"
 import { GameOver, winnerAnnouncement } from "@pbgo/core/components/game/game-over"
 import { GameHud, groupTurns, Ticker, TurnInfo, useAnnouncements } from "@pbgo/core/components/game/hud"
-import { useMoveClock } from "@pbgo/core/components/game/use-move-clock"
+import { useMoveClock, useToldLog } from "@pbgo/core/components/game/use-move-clock"
+import { useMoves } from "@pbgo/core/components/game/use-moves"
 import { StalledTurn } from "@pbgo/core/components/game/stalled-turn"
 import { useSkin, useText } from "@pbgo/core/components/skin-provider"
+import { pointsKey } from "@pbgo/core/lib/game-over"
 import type { ClientDebugCommand } from "@pbgo/core/lib/api"
 import { useApi } from "@pbgo/core/lib/binding-context"
 import type { PublicGame } from "@pbgo/core/lib/game-types"
@@ -54,18 +56,26 @@ export function Game(props: Props) {
   )
 }
 
-/** The names of colours in a list, in the order of the view: the colours out of the game at two players */
-const namesOf = (keys: readonly string[], catalog: ClientCatalog) => keys.map((key) => catalog.colors[key as keyof ClientCatalog["colors"]]).join(", ")
+/** A colour as its cards print it: the diamond and the rune of the corner of its 1, cut from the face; its name where the Studio has no face */
+function ColorMark({ color, catalog }: { color: ColorKey; catalog: ClientCatalog }) {
+  const face = catalog.faces[`card-${color}-1`]
+  const name = catalog.colors[color]
+  if (!face) return <>{name}</>
+  return <span role="img" aria-label={name} title={name} className="inline-block size-[1.6em] shrink-0 rounded-[0.18em]" style={{ backgroundImage: `url("${face}")`, backgroundSize: "5em auto", backgroundPosition: "-0.2em -0.35em" }} />
+}
 
-/** Under the main line of the ticker: the hand going on and the points that end the game, and at two players the two colours out of the game. */
+/** The information of the turn, on one line: the hand going on, then the points that end the game or, at two players, the two colours out of it, which count more. */
 function DealStatus({ catalog }: { catalog: ClientCatalog }) {
   const { view } = useGame<PlayerView>()
   const { words } = catalog
   return (
     <>
-      <TurnInfo icon="round" text={words.dealNumber} values={{ number: view.deal }} />
-      <TurnInfo icon="goal" text={words.target} values={{ count: view.target }} />
-      {view.out.length > 0 && <TurnInfo text={words.colorsOut} values={{ colors: namesOf(view.out, catalog) }} />}
+      <TurnInfo picture={catalog.backUrl} text={words.dealNumber} values={{ number: view.deal }} />
+      {view.out.length > 0 ? (
+        <TurnInfo text={words.colorsOut} values={{ colors: view.out.map((color) => <ColorMark key={color} color={color} catalog={catalog} />) }} />
+      ) : (
+        <TurnInfo text={words.target} values={{ count: view.target }} />
+      )}
     </>
   )
 }
@@ -90,7 +100,7 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
   const settings = useAnnouncementSettings()
   const { announce, element: announcement, current } = useAnnouncements(settings, { paused: busy })
   const previous = useRef<{ deal: number; turn: string | null; phase: string } | null>(null)
-  const [sending, setSending] = useState(false)
+  const { send: sendMove, sending } = useMoves<ClientAction>(game, onUpdate)
   // What the viewer has picked this turn (`turn.ts`): the table draws the cards for it and the ticker says what to do next, so it is held here, above both. A pick that no longer fits the view (a card left the hand, the turn passed) is dropped
   const [picked, setPicked] = useState<Choice>(NO_CHOICE)
   const choice = validChoice(view, picked)
@@ -112,7 +122,7 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
     previous.current = { deal: view.deal, turn, phase: phase.kind }
     if (phase.kind === "over") {
       if (before?.phase !== "over") {
-        const { phrase, detail, winners, kind } = winnerAnnouncement(game, view, [t("winnerTitle")], (points) => t("pointsShort", { points }), t("defeatTitle"))
+        const { phrase, detail, winners, kind } = winnerAnnouncement(game, view, [t("winnerTitle")], (points) => t(pointsKey(points), { points }), t("defeatTitle"))
         announce(phrase, kind, { subtitle: detail, sound: kind === "victory" ? "victory" : undefined, seats: seatsFor(winners) })
       }
       return
@@ -125,16 +135,7 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
 
   /** What the viewer does: a play, a pass, the next hand dealt. One move at a time: nothing can be pressed until the answer comes, and a refusal is a toast */
   async function send(action: ClientAction) {
-    if (sending) return
-    setSending(true)
-    try {
-      onUpdate(await api.action(game.code, action))
-      setPicked(NO_CHOICE)
-    } catch (e) {
-      toast.error((e as Error).message)
-    } finally {
-      setSending(false)
-    }
+    if (await sendMove(action)) setPicked(NO_CHOICE)
   }
 
   function runDebugCommand(command: ClientDebugCommand) {
@@ -187,8 +188,10 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
     }),
   })
 
+  // The history says each line once the table has shown it
+  const told = useToldLog(log, timeline, busy, held && opening)
   const history = useMemo(() => {
-    const events = log.map((line) => line.event)
+    const events = told.map((line) => line.event)
     const actors = actorsOf(events)
     const context = { words: catalog.words, colors: catalog.colors, specials: catalog.specials, nickname, seats: view.players.map((player) => player.id) }
     return groupTurns(
@@ -196,7 +199,7 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
       { actor: (entry) => entry.actor, render: (entry) => sentenceOf(entry.event, context) },
     )
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the history follows the log and the catalog; `nickname` is a new function on every render and says the same thing
-  }, [log, catalog])
+  }, [told, catalog])
 
   // What the viewer has to do is said by the ticker, the table writes no sentence
   const step = stepOf(view, choice)
@@ -228,7 +231,7 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
       <Scene
         view={view}
         catalog={catalog}
-        pointsText={(points) => t("pointsShort", { points })}
+        pointsText={(points) => t(pointsKey(points), { points })}
         onAction={(action) => void send(action)}
         busy={sending}
         choice={choice}

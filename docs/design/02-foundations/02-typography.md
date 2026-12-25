@@ -18,7 +18,7 @@ Everything is semibold. `font-normal`, `font-medium`, `font-semibold` and `font-
 type-weights
 ```
 
-Three things set a weight of their own: the finest print (`fine-print`, `font-regular`), the title of the home and a person's name at the head of a profile (`display-title`, `font-strong`), and the display faces of the logo's lettering (`display-*` in `platform.css`, the one weight each font is loaded in).
+Two things set a weight of their own: the title of the home and a person's name at the head of a profile (`display-title`, `font-strong`) and the display faces of the logo's lettering (`display-*` in `platform.css`, the one weight each font is loaded in).
 
 ## Geist
 

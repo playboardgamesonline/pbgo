@@ -5,7 +5,7 @@ import { centreOf, pointInFrame, type TableBox } from "../box"
 import type { CardState } from "../card/states"
 import type { Spot } from "../layout"
 import type { Pose } from "../pose"
-import { useTableHold } from "./held"
+import { type Near, useTableHold } from "./held"
 import { DRAG_SETTINGS } from "./settings"
 import { type DropShape, rectShape } from "./shapes"
 import type { DragSnapshot, ZoneId } from "./store"
@@ -40,8 +40,8 @@ export type HandDragCard = {
 export type HandDragProps = {
   draggable: boolean
   dropOn: readonly ZoneId[]
-  heldPose: (x: number, z: number, out: Pose, home: Pose) => Pose
-  carried: () => { x: number; z: number } | null
+  heldPose: (x: number, z: number, out: Pose, home: Pose, near?: Near | null) => Pose
+  carried: () => { x: number; z: number; near?: Near } | null
   onDragStart: () => void
   onDrop: (drop: { target: ZoneId | null }) => void
   onDragCancel: () => void
@@ -71,7 +71,7 @@ export function carriedOrder(hand: readonly Key[], group: readonly Key[], lead: 
  */
 export function useHandDrag(): (card: HandDragCard) => Partial<HandDragProps> {
   const hold = useTableHold()
-  const carry = useRef<{ lead: Key | null; at: { x: number; z: number } | null }>({ lead: null, at: null })
+  const carry = useRef<{ lead: Key | null; at: { x: number; z: number; near?: Near } | null }>({ lead: null, at: null })
   const end = useCallback(() => {
     carry.current = { lead: null, at: null }
   }, [])
@@ -87,10 +87,10 @@ export function useHandDrag(): (card: HandDragCard) => Partial<HandDragProps> {
         carry.current = { lead: key, at: null }
         card.onDragStart?.()
       },
-      heldPose: (x, z, out, home) => {
-        if (carry.current.lead === key) carry.current.at = { x, z }
+      heldPose: (x, z, out, home, near) => {
+        if (carry.current.lead === key) carry.current.at = near ? { x, z, near } : { x, z }
         const offset = group ? (carriedOffset(orderOf(), key, carry.current.lead, gap) ?? undefined) : undefined
-        return hold(key, { ...(local ? { local } : {}), ...(card.yaw ? { yaw: card.yaw } : {}), lift: DRAG_SETTINGS.lift, scale: scale * DRAG_SETTINGS.grow, ...(offset ? { offset } : {}) })(x, z, out, home)
+        return hold(key, { ...(local ? { local } : {}), ...(card.yaw ? { yaw: card.yaw } : {}), lift: DRAG_SETTINGS.lift, scale: scale * DRAG_SETTINGS.grow, ...(offset ? { offset } : {}) })(x, z, out, home, near)
       },
       carried: () => {
         const { lead, at } = carry.current

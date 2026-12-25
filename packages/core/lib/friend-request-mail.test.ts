@@ -4,7 +4,7 @@ import { composeFriendRequestMail, FRIEND_REQUEST_WORDS, friendRequestWords } fr
 import { escapeHtml } from "./mail-layout"
 
 const site = { siteName: "Play Board Games Online", contact: "hey@playboardgamesonline.app", from: "Play Board Games Online <no-reply@mail.playboardgamesonline.app>", origin: "https://playboardgamesonline.app" }
-const LINK = "https://playboardgamesonline.app/home"
+const LINK = "https://playboardgamesonline.app/play"
 const SETTINGS = "https://playboardgamesonline.app/me/settings/notifications"
 type Language = (typeof PLATFORM_LANGUAGES)[number]["id"]
 const mail = (name = "Marly", friend = "Alex#0042", language: Language = "en") => composeFriendRequestMail(site, { to: "marly@example.com", name, friend, language, link: LINK, settingsUrl: SETTINGS })

@@ -37,7 +37,7 @@ sameText("Éléphant!", "elephant")                  // true
 
 ## On the table
 
-A `TextField` is shared: `packages/table/src/text-field/text-field.tsx`. It is a piece of paper that lies on the table with a few words on it. The props are `TextFieldProps`:
+A `TextField` is shared: `packages/table/src/field/text-field.tsx`. It is a piece of paper that lies on the table with a few words on it. The props are `TextFieldProps`:
 
 | Prop | Role |
 | --- | --- |
@@ -94,6 +94,6 @@ const [clue, setClue] = useState("")
 
 ### Not built
 
-- Cells to write in, as on the score sheet of a roll-and-write game (Yahtzee's pad, Qwixx, Welcome To): a sheet of cells that are marked or filled is a board, and no tool draws one ([Not built yet](../03-not-built-yet.md)).
+- Cells to write in, as on the score sheet of a roll-and-write game (Yahtzee's pad, Qwixx, Welcome To): that is a [Sheet](23-sheets.md).
 - Drawing: a sheet that a player draws on with the pointer is a component of its own ([Drawing](21-drawing.md)).
 - A list of the words that may not be written, and a way to report a text: see the Privacy Policy and the moderation of the platform before a game with free text goes live.

@@ -1,10 +1,11 @@
 import type { Step } from "./log"
 import type { OptionDefinitions, OptionPreset, OptionValues } from "./options"
+import type { Seed } from "./rng"
 
 export type PlayerInfo = { id: string; nickname: string }
 
 /** What `setup` is given: the table, the options, the seed of the game and the data the server loaded for it. */
-export type SetupArgs<SetupData = undefined> = { players: PlayerInfo[]; options: OptionValues; seed?: number; data?: SetupData }
+export type SetupArgs<SetupData = undefined> = { players: PlayerInfo[]; options: OptionValues; seed?: Seed; data?: SetupData }
 
 export type PlayerAction = {
   type: string
@@ -51,6 +52,13 @@ export type Results = {
 export type Standing = { playerId: string; score: number }
 
 /**
+ * A score that several players have together, for the same list: the whole table in a game played on one side (Hanabi), or each team in a game of teams. The view carries `sharedScores` for every viewer, a player being
+ * in one of them at the most, `players` in seat order; the list then stands these players together with their one score, instead of the same number beside each. `of` is the most it can reach, when the game has one.
+ * Teams that are secret are never told here: only what everybody at the table knows.
+ */
+export type SharedScore = { players: string[]; score: number; of?: number }
+
+/**
  * `SetupData`: data loaded on the server before the game starts (e.g. missions from Sanity).
  * The game's server binding provides it through `loadSetupData`; without one it is `undefined`.
  *
@@ -90,6 +98,13 @@ export type GameDefinition<State, Action extends PlayerAction, View, SetupData =
    * Play an action through `stepOf()`, never through `apply` or `step` directly: it works for a game with or without a log.
    */
   step?: (state: State, action: Action) => Step<State, Event>
+  /**
+   * Whether the player who made `action` may take it back: the state goes back to `before`, as if nothing had been played. Optional: a game without it lets nobody take a move back.
+   * - Only a move that told nobody anything new: no card drawn, turned over or dealt, no secret choice shown, no round ended. Whoever takes a move back must not know more than before making it (`takeBackProblems` checks it in the tests of the game).
+   * - It looks at what the move did (`before`, `after`), not only at its type: the same card played may end a turn that draws three more.
+   * - The clock, who has played since and whether the table is ranked are the platform's to judge. A game that is over is never asked. Read it through `canTakeBack()`, never directly.
+   */
+  takeBack?(before: State, action: Action, after: State): boolean
   view: (state: State, playerId: string | null) => View
   isOver: (state: State) => boolean
   /**

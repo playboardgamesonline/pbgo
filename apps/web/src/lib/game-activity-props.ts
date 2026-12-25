@@ -4,7 +4,7 @@ import { SPOKEN_LANGUAGES } from "@pbgo/accounts/language"
 import { unmetCriteria, type Unmet, type Viewer } from "@pbgo/core/lib/table-settings"
 import type { LeaderboardRow } from "@pbgo/ui/leaderboard"
 import type { LobbyDetailProps } from "@pbgo/ui/platform/lobby-panel"
-import type { ExpansionFact, ExpansionOption, HelperOption } from "@pbgo/ui/platform/lobby-settings"
+import type { ExpansionFact, ExpansionOption, HelperOption, ModeOption } from "@pbgo/ui/platform/lobby-settings"
 import type { TableCardProps } from "@pbgo/ui/platform/table-card"
 import type { TableEntryProps } from "@pbgo/ui/platform/table-entry"
 import { ageOf, hostOf, nicknameOf, paceLabel, playerRange, seatCount, seatsOf, tableAction, tagOf, type TableSeat, type TableState } from "@pbgo/ui/tables"
@@ -12,6 +12,7 @@ import { categoryIcon } from "./category-icons"
 import { perTimeFormat } from "./time-format"
 import type { Expansion, GameTable, HistoryEntry, Standing, TurnTimer } from "./game-activity"
 import { durationLabel, playersLabel } from "./game-card-props"
+import { GAME_PAGE_TEXTS } from "./i18n/game-page"
 import { categoryName } from "./i18n/hub"
 import type { SiteLocale } from "./i18n/locales"
 import { uiWordsOf } from "./i18n/ui-words"
@@ -93,7 +94,8 @@ export function expansionOption(expansion: Expansion, locale: SiteLocale = "en")
     coverRatio,
     boxUrl,
     boxRatio,
-    ...(locked ? { locked } : {}),
+    // An expansion that cannot be played yet says so in the language of the page
+    ...(locked ? { locked: locked.kind === "not-played" ? { ...locked, reason: GAME_PAGE_TEXTS[locale].comingSoon } : locked } : {}),
   }
 }
 
@@ -211,7 +213,7 @@ export function tableDetailProps(
   helpers: readonly HelperOption[] = [],
   unmet: Unmet | null = null,
   locale: SiteLocale = "en",
-  modes: readonly HelperOption[] = [],
+  modes: readonly ModeOption[] = [],
 ): Omit<LobbyDetailProps, "onClose"> {
   const words = uiWordsOf(locale)
   const state: TableState = table.status === "lobby" ? "waiting" : "playing"

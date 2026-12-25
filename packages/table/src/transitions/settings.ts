@@ -1,7 +1,7 @@
 import type { Field } from "../debug/settings"
 
 /**
- * The transitions of every game, in one place: the opening of a table, the end of a round, the end of a game and a moment of the game told at the top of the screen. One object for all the games, which the boards read and never change: a game
+ * The transitions of every game, in one place: the opening of a table, the end of a round and the end of a game. One object for all the games, which the boards read and never change: a game
  * gives places (where its pack is, who won), never durations. The numbers keep the kit's motion language (`MOTION`, Supple: its travel curve, no bounce). Tuned on the transitions lab of the docs (`/docs/playground/transitions`).
  */
 export const CELEBRATIONS = ["confetti", "coins", "petals", "streamers", "fireworks", "none"] as const
@@ -37,24 +37,39 @@ export const TRANSITIONS = {
     /** Seconds between two cards of the deal */
     dealStep: 0.2,
   },
-  /** The end of a round: the cards land scattered in the middle, each turned a little, then square up into one pile, which rises and goes to the draw pile; the table breathes before the next deal (`packPlan`) */
+  /** The end of a round: the cards come closer in a loose heap, group into a pile, and the pile pours onto the draw pile; the table breathes before the next deal (`gatherPlan`) */
   roundEnd: {
     /** Seconds the table stays as it is when the round ends, to see how it ended (the scores count up on the plates meanwhile) */
     look: 2,
-    /** Seconds a card takes to reach the middle, the seconds between two that leave (on average: the gaps are random), and how widely they scatter there, in world units */
+    /** Seconds a card takes to its place in the heap, the seconds between two that leave, the most the last one waits, and the most the last one comes down after the first: a whole pack comes in about the time of a hand */
     gather: 0.9,
-    gatherStep: 0.05,
-    spread: 2.4,
-    /** How far a scattered card is turned, at most, in radians */
-    turn: 0.3,
-    /** Seconds the scatter lies still before the cards square up, the seconds a card takes to join the pile, and between two that join */
-    rest: 0.25,
-    stack: 0.4,
-    stackStep: 0.03,
-    /** How high the pile rises before it goes to the draw pile, in world units */
-    rise: 0.6,
+    gatherStep: 0.04,
+    gatherMost: 0.7,
+    landMost: 0.6,
+    /** How high a card rises on its way, in world units: it turns face down up there */
+    arch: 0.75,
+    /** Seconds it takes to turn face down: quick, whatever the length of its way (a card that is already near the middle would seem to turn slowly on the spot) */
+    flip: 0.2,
+    /** The heap: how wide it grows with the cards (a share of the width of one), the most its radius is, in world units, and the most a card is turned, in radians */
+    loose: 0.36,
+    spread: 2.2,
+    turn: 0.24,
+    /** Seconds the heap lies there */
+    rest: 0.15,
+    /** Seconds a card takes to the pile the heap closes into, and how much later the outermost one leaves */
+    group: 0.6,
+    groupMost: 0.22,
+    /** How far a card stands out of that pile, at most, in world units */
+    uneven: 0.05,
+    /** Seconds the pile takes to rise and go over the draw pile, and how high it stops above it */
+    away: 0.65,
+    rise: 0.9,
+    /** It pours onto the draw pile: the seconds a card falls, the seconds between two, and the most the last one waits */
+    fall: 0.26,
+    pourStep: 0.035,
+    pourMost: 0.6,
     /** Seconds the table breathes once the pack is made, before the next deal: time to talk about the round */
-    pause: 2.5,
+    pause: 1,
     /** The fewest cards that make a pack when a round ends (`round` of `Table`): fewer go their way with no pack */
     least: 3,
   },
@@ -76,14 +91,6 @@ export const TRANSITIONS = {
     duration: 6,
     /** Seconds the moment lasts before the end screen comes */
     hold: 7,
-  },
-  /** A moment of the game, told at the top of the screen in the line of "your turn" */
-  event: {
-    duration: 1.8,
-    /** The words it may have, at most */
-    words: 3,
-    /** It waits for the cards that are moving to land */
-    waitForCards: true,
   },
 }
 
@@ -110,14 +117,24 @@ export const TRANSITION_FIELDS = {
   roundEnd: {
     look: ["look at the end (s)", 0, 5, 0.1],
     least: ["fewest cards for a pack at a round end", 2, 40, 1],
-    gather: ["a card to the middle (s)", 0.3, 2.5, 0.05],
+    gather: ["a card to the heap (s)", 0.3, 2.5, 0.05],
     gatherStep: ["between two cards (s)", 0, 0.2, 0.005],
-    spread: ["scattered over", 0.5, 5, 0.1],
-    turn: ["turned at most (rad)", 0, 1.2, 0.01],
-    rest: ["scatter lies still (s)", 0, 2, 0.05],
-    stack: ["a card to the pile (s)", 0.15, 1.2, 0.01],
-    stackStep: ["between two cards (s)", 0, 0.15, 0.005],
-    rise: ["pile rises", 0, 2, 0.05],
+    gatherMost: ["last card waits at most (s)", 0, 4, 0.05],
+    landMost: ["last card comes down later at most (s)", 0, 3, 0.05],
+    arch: ["a card rises", 0, 3, 0.05],
+    flip: ["a card turns face down (s)", 0.05, 1, 0.01],
+    loose: ["heap: how loose (of a width)", 0.1, 1, 0.01],
+    spread: ["heap: radius at most", 0.5, 6, 0.1],
+    turn: ["heap: a card is turned (rad)", 0, 1.5, 0.01],
+    rest: ["heap lies there (s)", 0, 2, 0.02],
+    group: ["a card to the pile (s)", 0.2, 2, 0.05],
+    groupMost: ["outermost card leaves later (s)", 0, 1, 0.02],
+    uneven: ["edges of the pile", 0, 0.2, 0.005],
+    away: ["pile goes over the draw pile (s)", 0.2, 2, 0.05],
+    rise: ["pile stops above it", 0.2, 3, 0.05],
+    fall: ["pour: a card falls (s)", 0.1, 1, 0.02],
+    pourStep: ["pour: between two cards (s)", 0, 0.2, 0.005],
+    pourMost: ["pour: last card waits at most (s)", 0, 2, 0.05],
     pause: ["breathe (s)", 0, 6, 0.1],
   },
   end: {
@@ -130,10 +147,5 @@ export const TRANSITION_FIELDS = {
     count: ["pieces", 0, 400, 10],
     duration: ["falls for (s)", 1, 15, 0.5],
     hold: ["before the end screen (s)", 1, 15, 0.1],
-  },
-  event: {
-    duration: ["duration (s)", 0.6, 4, 0.1],
-    words: ["words at most", 1, 6, 1],
-    waitForCards: "waits for the cards",
   },
 } satisfies { [K in keyof typeof TRANSITIONS]: Partial<Record<keyof (typeof TRANSITIONS)[K], Field>> }

@@ -1,4 +1,4 @@
-import { type GameDefinition, type OptionDefinitions, type Results, EngineError, createRng, normalizeOptions, shuffle } from "@pbgo/engine-kit"
+import { type GameDefinition, type OptionDefinitions, type Results, EngineError, createSaveableRng, normalizeOptions, randomSeed, restoreRng, shuffle } from "@pbgo/engine-kit"
 import { type Action, type Card, CARD_COLORS, type State, type DemoOptions, MAX_VALUE, type PlayerView } from "./types"
 
 export const DEMO_OPTIONS: OptionDefinitions = {
@@ -10,11 +10,12 @@ export const DEMO_OPTIONS: OptionDefinitions = {
 const DECK: Card[] = CARD_COLORS.flatMap((color) => Array.from({ length: MAX_VALUE }, (_, i) => ({ id: `${color}-${i + 1}`, color, value: i + 1 })))
 
 function deal(state: State): State {
-  const rng = createRng(state.seed + state.round * 7919)
+  const rng = restoreRng(state.rng)
   const deck = shuffle(DECK, rng)
   const size = Math.min(state.options.handSize, Math.floor(DECK.length / state.players.length))
   return {
     ...state,
+    rng: rng.save(),
     players: state.players.map((j, i) => ({ ...j, hand: deck.slice(i * size, (i + 1) * size), pointsPerRound: [...j.pointsPerRound, 0] })),
     activePlayer: state.roundLeader,
     trick: [],
@@ -97,15 +98,17 @@ export const demo: GameDefinition<State, Action, PlayerView> = {
   clientActions: ["playCard"],
   activePlayer: (state) => (state.phase === "playing" ? (state.players[state.activePlayer]?.id ?? null) : null),
   autoPlay: autoMove,
-  setup: ({ players, options, seed = Math.floor(Math.random() * 2 ** 31) }) => {
+  setup: ({ players, options, seed = randomSeed() }) => {
     if (players.length < 2 || players.length > 6) throw new EngineError("INVALID_PLAYERS")
     const opts = normalizeOptions(DEMO_OPTIONS, options) as DemoOptions
+    const rng = createSaveableRng(seed)
+    const roundLeader = Math.floor(rng() * players.length)
     return deal({
-      seed,
+      rng: rng.save(),
       options: opts,
       players: players.map((j) => ({ id: j.id, nickname: j.nickname, hand: [], pointsPerRound: [] })),
       round: 1,
-      roundLeader: Math.floor(createRng(seed)() * players.length),
+      roundLeader,
       activePlayer: 0,
       trick: [],
       lastTrick: null,

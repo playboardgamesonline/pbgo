@@ -1,7 +1,7 @@
 import type { SiteLocale } from "./locales"
 
-// The words of a member's profile (their own, `/me/profile`, and anybody's, `/player/<handle>`) and of their career (`/me/career`), in each language of the hub. These pages have no
-// `/<lang>` address: they are in the language of the visitor's settings (`memberLocale`). The rank names, the pronouns and the names of the spoken languages stay as the platform writes them.
+// The words of a member's profile (their own, `/me/profile`, and anybody's, `/player/<handle>`) and of their career (`/career`), in each language of the hub. These pages have no
+// `/<lang>` address: they are in the language of the visitor's settings (`memberLocale`). The rank names and the pronouns stay as the platform writes them.
 
 export type ProfileTexts = {
   /** The `<title>` of a public profile (never the name: the analytics read the title). */
@@ -43,6 +43,9 @@ export type ProfileTexts = {
   avgPlace: string
   privateTitle: string
   privateText: string
+  closedTitle: string
+  closedText: string
+  closedNote: string
   hiddenNote: string
   hiddenLink: string
   noGameTitle: string
@@ -61,13 +64,22 @@ export type ProfileTexts = {
   history: string
   noFinishedTitle: string
   noFinishedText: string
-  rankPoints: (game: string) => string
   noRankTitle: string
   noRankText: string
   ranks: string
   stats: string
   ranksAndStats: string
-  stat: { played: string; ranked: string; wins: string; winRate: string; time: string; most: string }
+  stat: { played: string; time: string }
+  /** The career's own words: the calendar of the games played each day with its legend, the people the member plays with, their ranks, their longest run of wins and the table of their games. */
+  activity: string
+  activityNote: string
+  partners: string
+  partnersNote: string
+  rank: string
+  bestStreak: string
+  fewer: string
+  more: string
+  nobodyYet: string
 }
 
 const en: ProfileTexts = {
@@ -107,7 +119,10 @@ const en: ProfileTexts = {
   avgPlace: "Avg. place",
   privateTitle: "Games are private",
   privateText: "This player chose not to show their games.",
-  hiddenNote: "Your games are hidden from the other players: they see your name and your picture, and nothing else.",
+  closedTitle: "This profile is private",
+  closedText: "Only their friends can see it.",
+  closedNote: "Your profile is private: only your friends see it.",
+  hiddenNote: "Your activity is private: nobody else sees your games, your stats or who you play with.",
   hiddenLink: "Change it in Data & Privacy",
   noGameTitle: "No game yet",
   noGameOwn: "The games you finish while you are signed in are counted here, game by game.",
@@ -125,13 +140,21 @@ const en: ProfileTexts = {
   history: "History",
   noFinishedTitle: "No finished game yet",
   noFinishedText: "Once a game is over, its result, its rank and who you played against are kept here.",
-  rankPoints: (game) => `${game}: rank points`,
   noRankTitle: "No rank yet",
   noRankText: "Your rank on each game is shown here once you have played ranked.",
   ranks: "Ranks",
   stats: "Stats",
   ranksAndStats: "Ranks and stats",
-  stat: { played: "Games played", ranked: "Ranked games", wins: "Wins", winRate: "Win rate", time: "Time played", most: "Most played" },
+  stat: { played: "Games", time: "Time played" },
+  activity: "Activity",
+  activityNote: "Last 2 months",
+  partners: "Played with",
+  partnersNote: "Games finished together",
+  rank: "Rank",
+  bestStreak: "Best streak",
+  fewer: "Fewer",
+  more: "More",
+  nobodyYet: "Nobody yet",
 }
 
 const fr: ProfileTexts = {
@@ -171,7 +194,10 @@ const fr: ProfileTexts = {
   avgPlace: "Place moy.",
   privateTitle: "Parties privées",
   privateText: "Ce joueur a choisi de ne pas montrer ses parties.",
-  hiddenNote: "Tes parties sont cachées aux autres joueurs : ils voient ton nom et ta photo, rien d'autre.",
+  closedTitle: "Ce profil est privé",
+  closedText: "Seuls ses amis peuvent le voir.",
+  closedNote: "Ton profil est privé : seuls tes amis le voient.",
+  hiddenNote: "Ton activité est privée : personne d'autre ne voit tes parties, tes stats ni tes partenaires de jeu.",
   hiddenLink: "Le changer dans Données et confidentialité",
   noGameTitle: "Pas encore de partie",
   noGameOwn: "Les parties que tu termines connecté sont comptées ici, jeu par jeu.",
@@ -189,13 +215,21 @@ const fr: ProfileTexts = {
   history: "Historique",
   noFinishedTitle: "Pas encore de partie terminée",
   noFinishedText: "Quand une partie est finie, son résultat, ton rang et tes adversaires sont gardés ici.",
-  rankPoints: (game) => `${game} : points de rang`,
   noRankTitle: "Pas encore de rang",
   noRankText: "Ton rang dans chaque jeu s'affiche ici dès que tu as joué en classé.",
   ranks: "Rangs",
   stats: "Statistiques",
   ranksAndStats: "Rangs et statistiques",
-  stat: { played: "Parties jouées", ranked: "Parties classées", wins: "Victoires", winRate: "Taux de victoire", time: "Temps de jeu", most: "Le plus joué" },
+  stat: { played: "Parties", time: "Temps de jeu" },
+  activity: "Activité",
+  activityNote: "2 derniers mois",
+  partners: "Partenaires de jeu",
+  partnersNote: "Parties jouées ensemble",
+  rank: "Rang",
+  bestStreak: "Meilleure série",
+  fewer: "Moins",
+  more: "Plus",
+  nobodyYet: "Personne pour l'instant",
 }
 
 const es: ProfileTexts = {
@@ -235,7 +269,10 @@ const es: ProfileTexts = {
   avgPlace: "Puesto medio",
   privateTitle: "Partidas privadas",
   privateText: "Este jugador ha elegido no mostrar sus partidas.",
-  hiddenNote: "Tus partidas están ocultas para los demás jugadores: ven tu nombre y tu foto, nada más.",
+  closedTitle: "Este perfil es privado",
+  closedText: "Solo sus amigos pueden verlo.",
+  closedNote: "Tu perfil es privado: solo lo ven tus amigos.",
+  hiddenNote: "Tu actividad es privada: nadie más ve tus partidas, tus estadísticas ni con quién juegas.",
   hiddenLink: "Cambiarlo en Datos y privacidad",
   noGameTitle: "Aún no hay partidas",
   noGameOwn: "Las partidas que terminas con tu sesión iniciada se cuentan aquí, juego por juego.",
@@ -253,13 +290,21 @@ const es: ProfileTexts = {
   history: "Historial",
   noFinishedTitle: "Aún no hay partidas terminadas",
   noFinishedText: "Cuando una partida termina, su resultado, tu rango y tus rivales se guardan aquí.",
-  rankPoints: (game) => `${game}: puntos de rango`,
   noRankTitle: "Aún sin rango",
   noRankText: "Tu rango en cada juego aparece aquí cuando hayas jugado clasificatorias.",
   ranks: "Rangos",
   stats: "Estadísticas",
   ranksAndStats: "Rangos y estadísticas",
-  stat: { played: "Partidas jugadas", ranked: "Partidas clasificatorias", wins: "Victorias", winRate: "Tasa de victorias", time: "Tiempo jugado", most: "Más jugado" },
+  stat: { played: "Partidas", time: "Tiempo jugado" },
+  activity: "Actividad",
+  activityNote: "Últimos 2 meses",
+  partners: "Compañeros de juego",
+  partnersNote: "Partidas jugadas juntos",
+  rank: "Rango",
+  bestStreak: "Mejor racha",
+  fewer: "Menos",
+  more: "Más",
+  nobodyYet: "Nadie todavía",
 }
 
 const de: ProfileTexts = {
@@ -299,7 +344,10 @@ const de: ProfileTexts = {
   avgPlace: "Ø Platz",
   privateTitle: "Partien sind privat",
   privateText: "Diese Person zeigt ihre Partien nicht.",
-  hiddenNote: "Deine Partien sind für andere verborgen: Sie sehen deinen Namen und dein Bild, sonst nichts.",
+  closedTitle: "Dieses Profil ist privat",
+  closedText: "Nur Freunde können es sehen.",
+  closedNote: "Dein Profil ist privat: Nur deine Freunde sehen es.",
+  hiddenNote: "Deine Aktivität ist privat: Niemand sonst sieht deine Partien, Statistiken oder Mitspieler.",
   hiddenLink: "In Daten & Datenschutz ändern",
   noGameTitle: "Noch keine Partie",
   noGameOwn: "Die Partien, die du angemeldet beendest, werden hier gezählt, Spiel für Spiel.",
@@ -317,13 +365,21 @@ const de: ProfileTexts = {
   history: "Verlauf",
   noFinishedTitle: "Noch keine beendete Partie",
   noFinishedText: "Ist eine Partie vorbei, werden hier Ergebnis, Rang und Gegner gespeichert.",
-  rankPoints: (game) => `${game}: Rangpunkte`,
   noRankTitle: "Noch kein Rang",
   noRankText: "Dein Rang in jedem Spiel erscheint hier, sobald du gewertet gespielt hast.",
   ranks: "Ränge",
   stats: "Statistiken",
   ranksAndStats: "Ränge und Statistiken",
-  stat: { played: "Gespielte Partien", ranked: "Gewertete Partien", wins: "Siege", winRate: "Siegquote", time: "Spielzeit", most: "Am meisten gespielt" },
+  stat: { played: "Partien", time: "Spielzeit" },
+  activity: "Aktivität",
+  activityNote: "Letzte 2 Monate",
+  partners: "Mitspieler",
+  partnersNote: "Gemeinsam gespielte Partien",
+  rank: "Rang",
+  bestStreak: "Beste Serie",
+  fewer: "Weniger",
+  more: "Mehr",
+  nobodyYet: "Noch niemand",
 }
 
 const zh: ProfileTexts = {
@@ -363,7 +419,10 @@ const zh: ProfileTexts = {
   avgPlace: "平均名次",
   privateTitle: "对局记录未公开",
   privateText: "该玩家选择不公开对局记录。",
-  hiddenNote: "你的对局记录对其他玩家隐藏：他们只能看到你的名字和头像。",
+  closedTitle: "此资料为私密",
+  closedText: "只有好友可以查看。",
+  closedNote: "你的资料为私密：只有好友可以看到。",
+  hiddenNote: "你的活动为私密：其他人看不到你的对局、数据和一起玩的人。",
   hiddenLink: "在“数据与隐私”中更改",
   noGameTitle: "还没有对局",
   noGameOwn: "你登录后完成的对局会按游戏统计在这里。",
@@ -381,13 +440,21 @@ const zh: ProfileTexts = {
   history: "历史",
   noFinishedTitle: "还没有完成的对局",
   noFinishedText: "对局结束后，结果、段位和对手都会保存在这里。",
-  rankPoints: (game) => `${game}：段位积分`,
   noRankTitle: "还没有段位",
   noRankText: "参加排位赛后，你在每个游戏中的段位会显示在这里。",
   ranks: "段位",
   stats: "统计",
   ranksAndStats: "段位与统计",
-  stat: { played: "已玩对局", ranked: "排位对局", wins: "胜场", winRate: "胜率", time: "游戏时长", most: "最常玩" },
+  stat: { played: "对局", time: "游戏时长" },
+  activity: "活跃度",
+  activityNote: "最近 2 个月",
+  partners: "一起玩的人",
+  partnersNote: "共同完成的对局",
+  rank: "段位",
+  bestStreak: "最长连胜",
+  fewer: "少",
+  more: "多",
+  nobodyYet: "暂时没有人",
 }
 
 const ja: ProfileTexts = {
@@ -427,7 +494,10 @@ const ja: ProfileTexts = {
   avgPlace: "平均順位",
   privateTitle: "ゲームは非公開です",
   privateText: "このプレイヤーはゲームを公開していません。",
-  hiddenNote: "あなたのゲームは他のプレイヤーに非表示です。見えるのは名前と画像だけです。",
+  closedTitle: "このプロフィールは非公開です",
+  closedText: "フレンドだけが見られます。",
+  closedNote: "あなたのプロフィールは非公開です。見られるのはフレンドだけです。",
+  hiddenNote: "あなたのアクティビティは非公開です。ゲーム、戦績、よく遊ぶ相手は他の人に見えません。",
   hiddenLink: "「データとプライバシー」で変更",
   noGameTitle: "まだゲームがありません",
   noGameOwn: "サインインして終えたゲームが、ゲームごとにここで数えられます。",
@@ -445,13 +515,21 @@ const ja: ProfileTexts = {
   history: "履歴",
   noFinishedTitle: "終了したゲームはまだありません",
   noFinishedText: "ゲームが終わると、結果、ランク、対戦相手がここに残ります。",
-  rankPoints: (game) => `${game}：ランクポイント`,
   noRankTitle: "まだランクがありません",
   noRankText: "ランク戦を遊ぶと、各ゲームのランクがここに表示されます。",
   ranks: "ランク",
   stats: "統計",
   ranksAndStats: "ランクと統計",
-  stat: { played: "プレイしたゲーム", ranked: "ランク戦", wins: "勝利数", winRate: "勝率", time: "プレイ時間", most: "最も遊んだゲーム" },
+  stat: { played: "ゲーム", time: "プレイ時間" },
+  activity: "アクティビティ",
+  activityNote: "直近2か月",
+  partners: "よく遊ぶ相手",
+  partnersNote: "一緒に遊んだゲーム",
+  rank: "ランク",
+  bestStreak: "最多連勝",
+  fewer: "少",
+  more: "多",
+  nobodyYet: "まだ誰もいません",
 }
 
 /** The Russian plural: 1 игра, 2 игры, 5 игр. */
@@ -498,7 +576,10 @@ const ru: ProfileTexts = {
   avgPlace: "Ср. место",
   privateTitle: "Партии скрыты",
   privateText: "Этот игрок решил не показывать свои партии.",
-  hiddenNote: "Твои партии скрыты от других игроков: они видят только твоё имя и фото.",
+  closedTitle: "Этот профиль закрыт",
+  closedText: "Его видят только друзья.",
+  closedNote: "Твой профиль закрыт: его видят только друзья.",
+  hiddenNote: "Твоя активность закрыта: никто другой не видит твои партии, статистику и с кем ты играешь.",
   hiddenLink: "Изменить в разделе «Данные и конфиденциальность»",
   noGameTitle: "Пока нет партий",
   noGameOwn: "Партии, которые ты завершаешь, войдя в аккаунт, считаются здесь по каждой игре.",
@@ -516,13 +597,21 @@ const ru: ProfileTexts = {
   history: "История",
   noFinishedTitle: "Пока нет завершённых партий",
   noFinishedText: "Когда партия заканчивается, её результат, твой ранг и соперники сохраняются здесь.",
-  rankPoints: (game) => `${game}: очки ранга`,
   noRankTitle: "Пока нет ранга",
   noRankText: "Твой ранг в каждой игре появится здесь, когда ты сыграешь рейтинговую партию.",
   ranks: "Ранги",
   stats: "Статистика",
   ranksAndStats: "Ранги и статистика",
-  stat: { played: "Сыграно партий", ranked: "Рейтинговых партий", wins: "Победы", winRate: "Доля побед", time: "Время в игре", most: "Чаще всего" },
+  stat: { played: "Партии", time: "Время в игре" },
+  activity: "Активность",
+  activityNote: "Последние 2 месяца",
+  partners: "Партнёры по игре",
+  partnersNote: "Партии, сыгранные вместе",
+  rank: "Ранг",
+  bestStreak: "Лучшая серия",
+  fewer: "Меньше",
+  more: "Больше",
+  nobodyYet: "Пока никого",
 }
 
 const ar: ProfileTexts = {
@@ -562,7 +651,10 @@ const ar: ProfileTexts = {
   avgPlace: "متوسط المركز",
   privateTitle: "الألعاب خاصة",
   privateText: "اختار هذا اللاعب عدم إظهار ألعابه.",
-  hiddenNote: "ألعابك مخفية عن اللاعبين الآخرين: يرون اسمك وصورتك فقط.",
+  closedTitle: "هذا الملف خاص",
+  closedText: "يمكن للأصدقاء فقط رؤيته.",
+  closedNote: "ملفك خاص: يراه أصدقاؤك فقط.",
+  hiddenNote: "نشاطك خاص: لا يرى أحد غيرك ألعابك وإحصاءاتك ومن تلعب معهم.",
   hiddenLink: "غيّر ذلك في البيانات والخصوصية",
   noGameTitle: "لا توجد ألعاب بعد",
   noGameOwn: "تُحسب هنا الألعاب التي تنهيها وأنت مسجّل الدخول، لعبةً لعبة.",
@@ -580,13 +672,21 @@ const ar: ProfileTexts = {
   history: "السجل",
   noFinishedTitle: "لا توجد لعبة منتهية بعد",
   noFinishedText: "عندما تنتهي لعبة، تُحفظ هنا نتيجتها وتصنيفك ومن لعبت ضدهم.",
-  rankPoints: (game) => `${game}: نقاط التصنيف`,
   noRankTitle: "لا تصنيف بعد",
   noRankText: "يظهر تصنيفك في كل لعبة هنا بعد أن تلعب مباراة مصنّفة.",
   ranks: "التصنيفات",
   stats: "الإحصاءات",
   ranksAndStats: "التصنيفات والإحصاءات",
-  stat: { played: "الألعاب الملعوبة", ranked: "الألعاب المصنّفة", wins: "الانتصارات", winRate: "نسبة الفوز", time: "وقت اللعب", most: "الأكثر لعبًا" },
+  stat: { played: "الألعاب", time: "وقت اللعب" },
+  activity: "النشاط",
+  activityNote: "آخر شهرين",
+  partners: "شركاء اللعب",
+  partnersNote: "الألعاب التي لعبتموها معًا",
+  rank: "التصنيف",
+  bestStreak: "أطول سلسلة فوز",
+  fewer: "أقل",
+  more: "أكثر",
+  nobodyYet: "لا أحد بعد",
 }
 
 const bn: ProfileTexts = {
@@ -626,7 +726,10 @@ const bn: ProfileTexts = {
   avgPlace: "গড় অবস্থান",
   privateTitle: "খেলাগুলো গোপন",
   privateText: "এই খেলোয়াড় তাদের খেলা দেখাতে চান না।",
-  hiddenNote: "তোমার খেলাগুলো অন্য খেলোয়াড়দের কাছে লুকানো: তারা শুধু তোমার নাম আর ছবি দেখে।",
+  closedTitle: "এই প্রোফাইল ব্যক্তিগত",
+  closedText: "শুধু বন্ধুরা এটি দেখতে পারে।",
+  closedNote: "তোমার প্রোফাইল ব্যক্তিগত: শুধু তোমার বন্ধুরা দেখতে পায়।",
+  hiddenNote: "তোমার কার্যকলাপ ব্যক্তিগত: অন্য কেউ তোমার খেলা, পরিসংখ্যান বা খেলার সঙ্গীদের দেখতে পায় না।",
   hiddenLink: "ডেটা ও গোপনীয়তায় বদলাও",
   noGameTitle: "এখনও কোনো খেলা নেই",
   noGameOwn: "সাইন ইন অবস্থায় শেষ করা খেলাগুলো এখানে গেম অনুযায়ী গোনা হয়।",
@@ -644,13 +747,21 @@ const bn: ProfileTexts = {
   history: "ইতিহাস",
   noFinishedTitle: "এখনও কোনো খেলা শেষ হয়নি",
   noFinishedText: "খেলা শেষ হলে তার ফল, তোমার র‍্যাঙ্ক আর প্রতিপক্ষরা এখানে থাকে।",
-  rankPoints: (game) => `${game}: র‍্যাঙ্ক পয়েন্ট`,
   noRankTitle: "এখনও কোনো র‍্যাঙ্ক নেই",
   noRankText: "র‍্যাঙ্কড খেললে প্রতিটি গেমে তোমার র‍্যাঙ্ক এখানে দেখা যাবে।",
   ranks: "র‍্যাঙ্ক",
   stats: "পরিসংখ্যান",
   ranksAndStats: "র‍্যাঙ্ক ও পরিসংখ্যান",
-  stat: { played: "খেলা হয়েছে", ranked: "র‍্যাঙ্কড খেলা", wins: "জয়", winRate: "জয়ের হার", time: "খেলার সময়", most: "সবচেয়ে বেশি খেলা" },
+  stat: { played: "খেলা", time: "খেলার সময়" },
+  activity: "কার্যকলাপ",
+  activityNote: "গত ২ মাস",
+  partners: "খেলার সঙ্গী",
+  partnersNote: "একসঙ্গে খেলা গেম",
+  rank: "র‍্যাঙ্ক",
+  bestStreak: "টানা সেরা জয়",
+  fewer: "কম",
+  more: "বেশি",
+  nobodyYet: "এখনও কেউ নেই",
 }
 
 const hi: ProfileTexts = {
@@ -690,7 +801,10 @@ const hi: ProfileTexts = {
   avgPlace: "औसत स्थान",
   privateTitle: "गेम निजी हैं",
   privateText: "इस खिलाड़ी ने अपने गेम न दिखाने का चुना है।",
-  hiddenNote: "तुम्हारे गेम दूसरे खिलाड़ियों से छिपे हैं: वे सिर्फ़ तुम्हारा नाम और फ़ोटो देखते हैं।",
+  closedTitle: "यह प्रोफ़ाइल निजी है",
+  closedText: "इसे सिर्फ़ दोस्त देख सकते हैं।",
+  closedNote: "तुम्हारी प्रोफ़ाइल निजी है: इसे सिर्फ़ तुम्हारे दोस्त देखते हैं।",
+  hiddenNote: "तुम्हारी गतिविधि निजी है: कोई और तुम्हारे गेम, आँकड़े या खेल के साथी नहीं देखता।",
   hiddenLink: "डेटा और गोपनीयता में बदलें",
   noGameTitle: "अभी कोई गेम नहीं",
   noGameOwn: "साइन इन रहते हुए पूरे किए गए गेम यहाँ, हर गेम के हिसाब से गिने जाते हैं।",
@@ -708,13 +822,21 @@ const hi: ProfileTexts = {
   history: "इतिहास",
   noFinishedTitle: "अभी कोई पूरा गेम नहीं",
   noFinishedText: "गेम खत्म होने पर उसका नतीजा, तुम्हारी रैंक और विरोधी यहाँ रखे जाते हैं।",
-  rankPoints: (game) => `${game}: रैंक अंक`,
   noRankTitle: "अभी कोई रैंक नहीं",
   noRankText: "रैंक्ड खेलने के बाद हर गेम में तुम्हारी रैंक यहाँ दिखेगी।",
   ranks: "रैंक",
   stats: "आँकड़े",
   ranksAndStats: "रैंक और आँकड़े",
-  stat: { played: "खेले गए गेम", ranked: "रैंक्ड गेम", wins: "जीत", winRate: "जीत दर", time: "खेलने का समय", most: "सबसे ज़्यादा खेला" },
+  stat: { played: "गेम", time: "खेलने का समय" },
+  activity: "गतिविधि",
+  activityNote: "पिछले 2 महीने",
+  partners: "खेल के साथी",
+  partnersNote: "साथ खेले गए गेम",
+  rank: "रैंक",
+  bestStreak: "लगातार सबसे ज़्यादा जीत",
+  fewer: "कम",
+  more: "ज़्यादा",
+  nobodyYet: "अभी कोई नहीं",
 }
 
 const pt: ProfileTexts = {
@@ -754,7 +876,10 @@ const pt: ProfileTexts = {
   avgPlace: "Posição média",
   privateTitle: "Partidas privadas",
   privateText: "Este jogador escolheu não mostrar as suas partidas.",
-  hiddenNote: "Suas partidas estão ocultas para os outros jogadores: eles veem só seu nome e sua foto.",
+  closedTitle: "Este perfil é privado",
+  closedText: "Só os amigos podem vê-lo.",
+  closedNote: "Seu perfil é privado: só seus amigos o veem.",
+  hiddenNote: "Sua atividade é privada: ninguém mais vê suas partidas, estatísticas nem com quem você joga.",
   hiddenLink: "Mudar em Dados e privacidade",
   noGameTitle: "Nenhuma partida ainda",
   noGameOwn: "As partidas que você termina conectado são contadas aqui, jogo por jogo.",
@@ -772,13 +897,21 @@ const pt: ProfileTexts = {
   history: "Histórico",
   noFinishedTitle: "Nenhuma partida terminada ainda",
   noFinishedText: "Quando uma partida acaba, o resultado, sua classificação e seus adversários ficam guardados aqui.",
-  rankPoints: (game) => `${game}: pontos de classificação`,
   noRankTitle: "Sem classificação ainda",
   noRankText: "Sua classificação em cada jogo aparece aqui depois que você jogar ranqueado.",
   ranks: "Classificações",
   stats: "Estatísticas",
   ranksAndStats: "Classificações e estatísticas",
-  stat: { played: "Partidas jogadas", ranked: "Partidas ranqueadas", wins: "Vitórias", winRate: "Taxa de vitórias", time: "Tempo jogado", most: "Mais jogado" },
+  stat: { played: "Partidas", time: "Tempo jogado" },
+  activity: "Atividade",
+  activityNote: "Últimos 2 meses",
+  partners: "Parceiros de jogo",
+  partnersNote: "Partidas jogadas juntos",
+  rank: "Classificação",
+  bestStreak: "Melhor sequência",
+  fewer: "Menos",
+  more: "Mais",
+  nobodyYet: "Ninguém ainda",
 }
 
 const ko: ProfileTexts = {
@@ -818,7 +951,10 @@ const ko: ProfileTexts = {
   avgPlace: "평균 순위",
   privateTitle: "게임 기록 비공개",
   privateText: "이 플레이어는 게임 기록을 공개하지 않았어요.",
-  hiddenNote: "내 게임 기록은 다른 플레이어에게 숨겨져 있어요. 이름과 사진만 보여요.",
+  closedTitle: "비공개 프로필이에요",
+  closedText: "친구만 볼 수 있어요.",
+  closedNote: "내 프로필은 비공개예요. 친구만 볼 수 있어요.",
+  hiddenNote: "내 활동은 비공개예요. 다른 사람은 내 게임, 전적, 함께한 플레이어를 볼 수 없어요.",
   hiddenLink: "데이터 및 개인정보에서 변경",
   noGameTitle: "아직 게임이 없어요",
   noGameOwn: "로그인한 상태로 마친 게임이 게임별로 여기에 집계돼요.",
@@ -836,13 +972,21 @@ const ko: ProfileTexts = {
   history: "기록",
   noFinishedTitle: "아직 끝난 게임이 없어요",
   noFinishedText: "게임이 끝나면 결과, 랭크, 상대가 여기에 남아요.",
-  rankPoints: (game) => `${game}: 랭크 점수`,
   noRankTitle: "아직 랭크가 없어요",
   noRankText: "랭크 게임을 하면 각 게임의 랭크가 여기에 표시돼요.",
   ranks: "랭크",
   stats: "통계",
   ranksAndStats: "랭크와 통계",
-  stat: { played: "플레이한 게임", ranked: "랭크 게임", wins: "승리", winRate: "승률", time: "플레이 시간", most: "가장 많이 한 게임" },
+  stat: { played: "게임", time: "플레이 시간" },
+  activity: "활동",
+  activityNote: "최근 2개월",
+  partners: "함께한 플레이어",
+  partnersNote: "함께 플레이한 게임",
+  rank: "랭크",
+  bestStreak: "최다 연승",
+  fewer: "적음",
+  more: "많음",
+  nobodyYet: "아직 없음",
 }
 
 export const PROFILE_TEXTS: Record<SiteLocale, ProfileTexts> = { en, fr, es, de, zh, ja, ru, ar, bn, hi, pt, ko }

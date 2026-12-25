@@ -54,7 +54,7 @@ A game can hold cards of different kinds, and its board paints each kind its own
 | `gloss` | The shine that follows the pointer over the front: `true` for the usual strength, a number for its own |
 | `shadow` | Whether the card casts a drop shadow; on unless set to false |
 | `above` | Draws the card over everything else, the blooms of other cards included |
-| `state` | How the card stands for the player: `base`, `interactive`, `selected`, `disabled`, `out`, or `hover` and `pressed` to force them. The table draws the state itself ([States](#states)). Without one the card has none, and the game lifts and lights it with `gloss` |
+| `state` | How the card stands for the player: `base`, `ready`, `interactive`, `selected`, `disabled`, `out`, or `hover` and `pressed` to force them. The table draws the state itself ([States](#states)). Without one the card has none, and the game lifts and lights it with `gloss` |
 | `onPress`, `ariaLabel` | The card was pressed (a click, a tap, or Enter or Space on its keyboard stand-in), and the name that stand-in says: the game's word and the card's name. A card in a state that can be pressed must give both, or no key reaches it; a card with no state takes a click or a tap, and no key |
 | `speed` | About how many seconds the card takes to settle on a new `target`; smaller is snappier |
 | `onHover` | The pointer came onto the card or left it. A card with a `state` lifts and lights itself; one with none only reports the pointer, and the game moves the pose and sets `gloss` ([Clicks and hover](../01-the-game/05-actions.md#clicks-and-hover)) |
@@ -76,6 +76,7 @@ A card stands in one of seven states, and a game says which: the table draws it,
 | State | Who says it | What the table draws |
 | --- | --- | --- |
 | `base` | The game | Nothing: the card lies as it is, and the pointer lets it by |
+| `ready` | The game | A card that can be picked before the player's turn comes ([Playing ahead](../01-the-game/14-playing-ahead.md)): as `base`, with no light, and it rises under the pointer as an `interactive` one does |
 | `interactive` | The game | A card that can be chosen now: a soft bloom of light round it that breathes a little. It lies on the table |
 | `hover` | The table, or the game | Under the pointer or the keyboard focus: the bloom brightens, the card lifts a little, grows a little and takes the shine. A game says it for a card whose whole area the pointer is over: the [hotspot](25-floor-buttons.md#choosing-a-player) of a player tells the game, which lights their cards |
 | `pressed` | The table, or the game | While the pointer is down on it: the brightest bloom, and the card goes back down and shrinks a little, as a button does |
@@ -87,8 +88,8 @@ A card stands in one of seven states, and a game says which: the table draws it,
 scene-card-states
 ```
 
-- The game says `base`, `interactive`, `selected`, `disabled` or `out`. The table raises an `interactive` card to `hover` and `pressed` from the pointer and the keyboard focus (`effectiveState`), so the game keeps no hovered id and moves no pose.
-- Only a card that can be pressed (`interactive`, `hover`, `pressed`, `selected`) takes a press, and it takes it: the click goes no farther, to the table behind it or a zone over it. A card in any other state lets the pointer by: a card that can be neither pressed nor dragged and has no `onHover` lets both the click and the hover through to what lies behind it (`keepsPointer`), so an area under a hand that stands (a `Hotspot`) lights and shows the hand cursor over the cards. `onPress` is the way to give a press; a card with no state takes one too, from a click or a tap, and keeps that click from the table behind it all the same.
+- The game says `base`, `ready`, `interactive`, `selected`, `disabled` or `out`. The table raises a `ready` or an `interactive` card to `hover` and `pressed` from the pointer and the keyboard focus (`effectiveState`), so the game keeps no hovered id and moves no pose.
+- Only a card that can be pressed (`ready`, `interactive`, `hover`, `pressed`, `selected`) takes a press, and it takes it: the click goes no farther, to the table behind it or a zone over it. A card in any other state lets the pointer by: a card that can be neither pressed nor dragged and has no `onHover` lets both the click and the hover through to what lies behind it (`keepsPointer`), so an area under a hand that stands (a `Hotspot`) lights and shows the hand cursor over the cards. `onPress` is the way to give a press; a card with no state takes one too, from a click or a tap, and keeps that click from the table behind it all the same.
 - **The keyboard.** A card that can be pressed and has an `onPress` and an `ariaLabel` puts one real, hidden button in the page, as a floor button does (`useStandIn`, [Floor buttons](25-floor-buttons.md)): Tab reaches it, Enter or Space presses it, and the focus the browser draws a ring on shows the `hover` look. A card with no `ariaLabel` has none, and a warning says so while the game is developed.
 - **The bloom** is a light added to the table, a halo behind the card, lit in the colour of the state. It lies on the side of the card that turns from the camera, so it reaches out round a card whichever way it faces: face up, standing up to the camera or face down, so a pile that can be pressed keeps its back up.
 - **The lift and the growth** are the state's and are put on the card without touching its place: the pose the game gives, the flight and the pose memory are as they were. The card rises along the vertical whatever way it faces. A card that loses its state while it stands raised, grown or dark settles back as a card at rest (`atRest`), and is left alone once it has.
@@ -134,6 +135,35 @@ A card shows two textures, and the package paints them. `paintFace` paints any f
 
 - The same key at the same size and resolution gives back the same texture, painted once and kept. Put in the key everything the picture depends on: a card's id for its face (the template's `faceTexture` paints each card once, under the key `card.id`), the colours for a back.
 - A missing picture is never a DOM card and never a blank: pass `standIn` the label `[missing: <key>]`, so the gap stays visible. A game's pictures come from its Sanity project; the template, a demo, paints its faces in code.
+
+### Loading the pictures
+
+The pictures of a game are loaded by the package, from the addresses the catalog gives. Shared: `packages/table/src/card/pictures.ts`.
+
+| Name | Role |
+| --- | --- |
+| `pictureLoader(load)` | The pictures of a board loaded once for the page: `load` is given the addresses (and whatever else is painted), and the same content gets the promise it had. The scene reads it with `use`, so it suspends until the pictures are all in and nothing shows a card half drawn |
+| `loadEach(keys, load)` | What `load` gives for each key, by key, loaded side by side: the faces of a catalogue |
+| `cardPicture(url, size, across?)` | A picture painted whole over a card, once for its address |
+| `flatPicture(url, across)` | A picture that is no card (a sticker, a pictogram, a mat) at its own proportions, with its `aspect`: a picture made of pixels is never enlarged, an SVG is drawn at `across` |
+| `decodePicture(url)` | The picture itself, for a face that has something painted over it with `paintFace` (Love Letter's names and texts, Hanabi's notes) |
+
+A picture is asked for twice before the board does without it. `null` is what each of them gives for a picture that is not there or cannot be loaded, and the game puts its stand-in in its place:
+
+```tsx
+const pictures = pictureLoader(async ({ faces, back }: { faces: ClientCatalog["faces"]; back: string | null }) => {
+  const [facePictures, backPicture] = await Promise.all([loadEach(NUMBERS, (number) => cardPicture(faces[number], CARD_SIZE, ACROSS)), cardPicture(back, CARD_SIZE, ACROSS)])
+  return { faces: facePictures, back: backPicture }
+})
+
+export function useFaces(catalog: ClientCatalog): Faces {
+  const { faces, back } = use(pictures({ faces: catalog.faces, back: catalog.backUrl }))
+  return {
+    face: (number) => faces[number] ?? standIn(`card-${number}`, CARD_SIZE, { label: missing(`card-${number}`) }),
+    back: back ?? standIn("back", CARD_SIZE, { label: missing("cardBack") }),
+  }
+}
+```
 
 ## From the view to the board
 

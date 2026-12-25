@@ -1,18 +1,15 @@
-import { boxesOverlap, cornersOfBox, inFrame, pointInFrame, polygonsOverlap, type Pose, type TableBox } from "@pbgo/table"
+import { boxesOverlap, chairsOf, cornersOfBox, inFrame, pointInFrame, polygonsOverlap, type Pose, type TableBox } from "@pbgo/table"
 import { Vector3 } from "three"
 import { describe, expect, it } from "vitest"
 import {
   bonusPlace,
-  burstPlace,
   CARD,
   clueSpot,
-  chairsOf,
   deckPlace,
   discardPoses,
   discardPlace,
   fireworkPoses,
   fireworkX,
-  fireworksBox,
   HAND_MAX,
   handPoses,
   handScaleOf,
@@ -21,7 +18,6 @@ import {
   middleBoxes,
   middleCard,
   mistakesPlace,
-  quadOf,
   seats,
   tableLines,
   tokenSpot,
@@ -118,7 +114,7 @@ describe("the line of every player", () => {
   it("stands each plate clear of the cards of its player: the viewer's at the foot of their stand, another's on the middle's side of their cards", () => {
     for (const table of TABLES) {
       for (const line of tableLines(table.count, table.seated)) {
-        expect(polygonsOverlap(line.plateQuad, quadOf(line.hand, line.seat)), where(table)).toBe(false)
+        expect(polygonsOverlap(line.plateQuad, cornersOfBox(line.hand, line.seat)), where(table)).toBe(false)
         if (line.viewer) expect(line.plateBox.minZ, where(table)).toBeGreaterThan(line.over.maxZ)
         else expect(line.plateBox.maxZ, where(table)).toBeLessThan(line.hand.minZ)
       }
@@ -128,7 +124,7 @@ describe("the line of every player", () => {
   it("lays no plate, hand or press area of a player over another player's, nor over the middle of the table", () => {
     for (const table of TABLES) {
       const lines = tableLines(table.count, table.seated)
-      const shapes = lines.map((line) => ({ line, plate: line.plateQuad, hand: line.viewer ? null : quadOf(line.hand, line.seat), press: quadOf(line.press, line.seat) }))
+      const shapes = lines.map((line) => ({ line, plate: line.plateQuad, hand: line.viewer ? null : cornersOfBox(line.hand, line.seat), press: cornersOfBox(line.press, line.seat) }))
       for (const [i, a] of shapes.entries()) {
         for (const box of middleBoxes()) {
           const middle = world(box)
@@ -165,26 +161,19 @@ describe("the line of every player", () => {
 describe("the middle of the table", () => {
   const card = middleCard()
 
-  it("lays the five fireworks in five columns side by side at the top, the 1 at the top and each card a hair lower and higher than the one before", () => {
+  it("lays the five fireworks in five columns side by side at the top, each card right on the one before, square with it", () => {
     for (let column = 0; column < 5; column++) {
       const poses = fireworkPoses(column, 5)
       for (const [i, pose] of poses.entries()) {
         if (i > 0) {
-          expect(pose.position.z).toBeGreaterThan(poses[i - 1]!.position.z)
-          expect(pose.position.y).toBeGreaterThan(poses[i - 1]!.position.y)
+          const below = poses[i - 1]!
+          expect(pose.position.x).toBeCloseTo(below.position.x, 9)
+          expect(pose.position.z).toBeCloseTo(below.position.z, 9)
+          expect(pose.position.y).toBeGreaterThan(below.position.y)
+          expect(pose.quaternion.angleTo(below.quaternion)).toBeCloseTo(0, 9)
         }
       }
       if (column > 0) expect(fireworkPoses(column, 1)[0]!.position.x - fireworkPoses(column - 1, 1)[0]!.position.x).toBeGreaterThan(card.width)
-    }
-  })
-
-  it("lays the burst of a firework above its column, inside the fireworks' area", () => {
-    const box = fireworksBox()
-    for (let column = 0; column < 5; column++) {
-      const burst = burstPlace(column)
-      expect(burst.x).toBeCloseTo(fireworkPoses(column, 1)[0]!.position.x, 9)
-      expect(burst.z - burst.width / 2).toBeGreaterThanOrEqual(box.minZ - 1e-9)
-      expect(burst.z).toBeLessThan(MIDDLE.fireworks.top)
     }
   })
 

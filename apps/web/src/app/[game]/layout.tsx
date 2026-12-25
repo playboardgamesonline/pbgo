@@ -17,8 +17,10 @@ import { loadSkin } from "@pbgo/core/lib/skin-server"
 import { GameRuntime } from "@pbgo/games/runtime"
 import { TooltipProvider } from "@pbgo/ui/game/tooltip"
 import { GameDockProvider } from "@/components/game-dock"
+import { APP_STARTUP_IMAGES } from "@/lib/app-splash"
 import { siteNotFoundMetadata } from "@/components/site-not-found"
 import { findGameOf } from "@/lib/game"
+import { TRANSLATION_GUARD_SCRIPT } from "@/lib/translation-guard"
 
 export async function generateMetadata({ params }: LayoutProps<"/[game]">): Promise<Metadata> {
   const game = await findGameOf(params)
@@ -52,7 +54,9 @@ export async function generateMetadata({ params }: LayoutProps<"/[game]">): Prom
     },
     // The platform's one web app, as on the hub: a phone that installs it from a board gets the whole platform, not one game (the game's own manifest, `/<slug>/manifest.webmanifest`, is still served)
     manifest: "/api/hub/app-manifest",
-    appleWebApp: { capable: true, title: "PBGO", statusBarStyle: "black-translucent" },
+    appleWebApp: { capable: true, title: "PBGO", statusBarStyle: "black-translucent", startupImage: APP_STARTUP_IMAGES },
+    // Next writes only `mobile-web-app-capable`; Safari still looks for its own name before it shows a launch screen
+    other: { "apple-mobile-web-app-capable": "yes" },
   }
 }
 
@@ -86,8 +90,10 @@ export default async function GameLayout({ children, modal, params }: LayoutProp
   const fonts = googleFontsHref([settings.files.fontBody ? null : settings.bodyFont, settings.files.fontDisplay ? null : settings.displayFont])
   const fontFaces = fontFaceCss(settings.files)
   return (
-    <html lang={skin.locale} className="h-full antialiased" style={themeStyle(settings) as React.CSSProperties}>
+    <html lang={skin.locale} className="h-full antialiased" style={{ ...themeStyle(settings), backgroundColor: settings.theme.background, colorScheme: "dark" } as React.CSSProperties}>
       <head>
+        {/* A board stays standing when the browser translates the page (the game's words are in four languages, so Edge and Chrome offer it to everybody else) */}
+        <script dangerouslySetInnerHTML={{ __html: TRANSLATION_GUARD_SCRIPT }} />
         {fontFaces && <style dangerouslySetInnerHTML={{ __html: fontFaces }} />}
         {fonts && (
           <>

@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useSyncExternalStore } from "react"
-import { clothPictures, gameCloth } from "@pbgo/table"
+import { bakeMat, gameCloth } from "@pbgo/table"
 import { GameOverCard, GameOverVeil, ResultsButton, type GameOverView, type PodiumPlace } from "@pbgo/core/components/game/game-over-card"
 import { SessionRatingCard } from "@pbgo/core/components/game/session-rating"
 import { RematchRequest } from "@pbgo/core/components/game/use-rematch-toasts"
@@ -19,9 +19,6 @@ import { RankEmblem } from "@pbgo/ui/platform/rank-emblem"
 import { Tabs, TabsList, TabsTrigger } from "@pbgo/ui/platform/tabs"
 import { cn } from "@pbgo/ui/utils"
 import { Crown, GameScope, TABLE_BACKDROP, type GameLook } from "./game-scope"
-
-/** The specimens are set in the platform's Geist, whatever the game: the fonts of a game are loaded on its own pages, not on the docs', where a fallback would stand in for them. */
-const GEIST = '"Geist Variable", "Geist", ui-sans-serif, system-ui, sans-serif'
 
 const NAMES = ["Ana", "Ben", "Chloé", "Dario", "Eva", "Félix"]
 /** The names a game gives its teams. */
@@ -90,21 +87,25 @@ const VIEWS: readonly (readonly [GameOverView, string])[] = [
   ["history", "History"],
 ]
 
-/** The cloths of the tables of the two games drawn here, as their boards bake them (Courtisans' lattice without its card back, Skyjo's tiles): a board gives the card its own (`useTableCloth`). */
+/** The cloths of the tables of the two games drawn here, seen flat (Courtisans' lattice without its card back, Skyjo's tiles): a page of the docs has no board, which gives the card a picture of its table (`useTableCapture`). */
 const CLOTH_RECIPES = {
-  courtisans: gameCloth("#0c2426", [{ kind: "lattice", line: "#345558", diamonds: 4, width: 1.5, opacity: 0.15 }], "velvet"),
-  skyjo: gameCloth("#188e8d", { kind: "mosaic", cells: 14, shade: 0.03, crack: 0.035, seed: 7 }, "glass"),
-} as Record<string, ReturnType<typeof gameCloth>>
+  courtisans: gameCloth("#00262e", [{ kind: "lattice", line: "#345558", diamonds: 4, width: 1.5, opacity: 0.15 }]),
+  skyjo: gameCloth("#188e8d", { kind: "mosaic", cells: 14, shade: 0.03, crack: 0.035, seed: 7 }),
+}
+
+/** Pixels across the picture of a cloth. */
+const CLOTH_SIZE = 1200
 
 /** The pictures of those cloths, baked once in the browser; none on the server. */
-type Cloth = NonNullable<ReturnType<typeof clothPictures>>
-let baked: Record<string, Cloth> | null = null
-const NO_CLOTHS: Record<string, Cloth> = {}
+let baked: Record<string, string> | null = null
+const NO_CLOTHS: Record<string, string> = {}
 function bakedCloths() {
   baked ??= Object.fromEntries(
-    Object.entries(CLOTH_RECIPES).flatMap(([slug, surface]) => {
-      const pictures = clothPictures(surface.color, surface.layers ?? [], surface.matcap)
-      return pictures ? [[slug, pictures]] : []
+    Object.entries(CLOTH_RECIPES).map(([slug, surface]) => {
+      const texture = bakeMat(surface.color, surface.layers ?? [], CLOTH_SIZE)
+      const url = (texture.image as HTMLCanvasElement).toDataURL("image/png")
+      texture.dispose()
+      return [slug, url]
     }),
   )
   return baked
@@ -286,7 +287,7 @@ export function GameOverSpecimen({ looks }: { looks: readonly GameLook[] }) {
             <p className="text-sm text-muted-foreground">
               {look.name} · {look.ui?.motion ?? "calm"} motion
             </p>
-            <GameScope look={{ ...look, fonts: { body: GEIST, title: GEIST, accent: null } }} className="overflow-hidden rounded-lg ring-1 ring-foreground/10">
+            <GameScope look={look} className="overflow-hidden rounded-lg ring-1 ring-foreground/10">
               <div className={cn("relative flex min-h-[56rem] items-center justify-center p-8", screen === "narrow" && "px-3")} style={{ background: TABLE_BACKDROP }}>
                 {card === "closed" ? (
                   <>
@@ -307,7 +308,7 @@ export function GameOverSpecimen({ looks }: { looks: readonly GameLook[] }) {
                         theme={gameOverTheme(look.ui?.gameOver)}
                         seat={seatTheme(look.ui?.seat)}
                         pattern={null}
-                        cloth={cloths[look.slug]}
+                        table={cloths[look.slug]}
                         shareImage={`/api/catalog/${look.slug}/background`}
                         pointsOf={rank === "gain" || rank === "loss" ? pointsByPlace(results) : undefined}
                         game={look.name}
@@ -318,7 +319,7 @@ export function GameOverSpecimen({ looks }: { looks: readonly GameLook[] }) {
                         together={results.coop}
                         meId={ME}
                         rank={RANKS[rank]}
-                        signUpHref={rank === "guest" ? "/signup" : undefined}
+                        signInHref={rank === "guest" ? "/login" : undefined}
                         history={withHistory === "yes" ? historyFor(Number(count)) : undefined}
                         defaultView={view}
                         rematch={rematchFor(vote, Number(count))}

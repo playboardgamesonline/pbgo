@@ -6,20 +6,19 @@ import { useAid } from "@pbgo/core/lib/aids-store"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
 import { isMissing } from "@pbgo/core/lib/missing"
 import {
-  CardLook,
-  CARD_MOTION,
-  CARD_BODY,
   boxShape,
+  CARD_BODY,
+  CARD_MOTION,
+  CardFocus,
+  CardLook,
   type CardState,
   centreOf,
+  chairsOf,
   dropLit,
-  useDragState,
-  useDropZones,
-  useHandDrag,
   effectiveState,
   FloorButton,
-  HELD_FAN_FIELDS,
   HELD_FAN_SETTINGS,
+  HELD_HAND_FIELDS,
   HeldHand,
   Hotspot,
   hotspotOf,
@@ -29,35 +28,40 @@ import {
   onTable,
   OrderBadge,
   Pile,
+  plateScale,
   PlayerSeat,
-  type Pose,
   pointInFrame,
-  type TableBox,
+  type Pose,
   SCREEN_HAND_FIELDS,
   ScreenHand,
   screenHandLayout,
+  type Spot,
+  Model,
   Stack,
   Table,
+  type TableBox,
+  type TableCelebration,
   type Touch,
+  useDragState,
+  useDropZones,
+  useEye,
+  useHandDrag,
   useLettering,
+  useMatPicture,
   useSettings,
+  useUnplayable,
   useViewport,
   Zone,
-  ZoneGlow,
   type ZoneCard,
-  plateScale,
-  type Spot,
-  CardFocus,
-  useUnplayable,
-  type TableCelebration,
-  useEye,
+  ZoneGlow,
 } from "@pbgo/table"
+import { tableLight } from "@pbgo/table/table-lights"
 import { useDeferredValue, useMemo, useState } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
 import { fill } from "../../lib/words"
-import { cameraFor, PHOTO } from "./camera"
+import { cameraFor } from "./camera"
 import { matOf } from "./mat"
-import { areaPoses, asidePoses, CARD, cardScaleOf, chairsOf, columnPoses, dealPlace, dealtFrom, HAND_SETTINGS, heldFrom, heldLayout, heldShadowOf, LAYOUT_FIELDS, LAYOUT_SETTINGS, type Line, lines, middlePlaces, playBox, revealedPoses, seenHand } from "./layout"
+import { areaPoses, asidePoses, CARD, cardScaleOf, columnPoses, dealPlace, dealtFrom, HAND_SETTINGS, heldFrom, heldLayout, heldShadowOf, LAYOUT_FIELDS, LAYOUT_SETTINGS, type Line, lines, middlePlaces, playBox, revealedPoses, seenHand } from "./layout"
 import { type Arrival, PACE_FIELDS, PACE_SETTINGS, type Reveal } from "./pacing"
 import { columnCounts, tableCards } from "./middle"
 import { type Holds, RevealView } from "./sequence"
@@ -67,11 +71,11 @@ import { GuessRow } from "./guess-row"
 import { useMedallions } from "./medallions"
 import { type Choice, type ClientAction, lensIds, NO_CHOICE, pickPlayer, pressCard, pressDeck, pressGuess, pressMiddle, pressPlayer, type Press, type Step, stepOf } from "./turn"
 
+/** The light of the table (`TABLE_LOOKS` of the kit) */
+const LIGHT = tableLight("love-letter")
+
 /** How far the pool of light of the table reaches, in world units: past it the table is its plain edge colour */
 const POOL_RADIUS = 15
-
-/** The knobs of the Held hands folder but the size of a card, which is the table's (`cardScaleOf` of the layout) and not the folder's */
-const HELD_HAND_FIELDS = Object.fromEntries(Object.entries(HELD_FAN_FIELDS).filter(([key]) => key !== "scale"))
 
 /** What falls on the winners at the end of the game: petals, in the colours of its cards (the owner's pick) */
 const CELEBRATION: TableCelebration = { kind: "petals", colors: ["#a04d58", "#823c45", "#e5c38b", "#eece95", "#f08ab8"] }
@@ -113,9 +117,16 @@ function statusOf(player: PublicSeat, view: PlayerView, words: ClientCatalog["wo
   return undefined
 }
 
-/** The favor tokens of a player: a stack of discs at the right of the plate, in the `PLATE_TRAILING` the layout keeps for them. A player who has none has no stack, so nothing stands there: the discs are the count */
-function Tokens({ id, count, color }: { id: string; count: number; color: string }) {
-  return <Stack id={`tokens-${id}`} count={count} cap={8} model="disc" size={0.32} at={{ x: 0.42, z: 0 }} color={color} />
+/** The favor tokens of a player: how wide one is, how thick beside its width (the model's own), and how far the next one lies to the right of the one it rests on, so that each can be counted */
+const TOKEN = { size: 0.46, thick: 0.16, step: 0.17, most: 8 }
+
+/** The favor tokens of a player, at the right of the plate, in the `PLATE_TRAILING` the layout keeps for them: the token of the box, one half over the other, the way they are laid down. A player who has none has nothing there: the tokens are the count */
+function Tokens({ id, count, model, color }: { id: string; count: number; model: string | null; color: string }) {
+  if (!model) return <Stack id={`tokens-${id}`} count={count} cap={TOKEN.most} model="disc" size={0.32} at={{ x: 0.42, z: 0 }} color={color} />
+  const height = TOKEN.size * TOKEN.thick
+  return Array.from({ length: Math.min(count, TOKEN.most) }, (_, i) => (
+    <Model key={i} url={model} ownLight size={[TOKEN.size, height, TOKEN.size]} position={[0.2 + TOKEN.size / 2 + i * TOKEN.step, i * height, 0]} />
+  ))
 }
 
 function World({ view, catalog, onAction, busy, choice, step, onChoice, entrances, drawn, reveal, holds, deal, held: onStartScreen }: SceneProps) {
@@ -363,7 +374,7 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
               font={lettering.display}
               nameStyle={{ weight: lettering.weight, ...(lit === "selected" ? { glow: theme.accent } : {}) }}
               lineStyle={{ weight: lettering.weight }}
-              trailing={<Tokens id={player.id} count={player.tokens} color={theme.accent} />}
+              trailing={<Tokens id={player.id} count={player.tokens} model={catalog.tokenModel} color={theme.accent} />}
             />
             {/* What stays in front of the player, face up, in a row on the axis of their seat: the Spies they played, the Handmaid that protects them. The other cards they played are in the middle */}
             <Zone
@@ -506,10 +517,11 @@ export function Scene(props: SceneProps) {
   const plates = useMemo(() => plateScale(camera, cameraFor(Math.max(players, PLATES_AS_AT), viewport, seated)), [camera, players, viewport, seated])
   // A card picked that picks a player waits for that player: a press on the empty table puts it back, as pressing it again or pressing another card does
   const letGo = (props.step.kind === "target" || props.step.kind === "name") && !props.busy ? () => props.onChoice(NO_CHOICE) : undefined
-  // The mat is data, the kit lays it (`matOf`): a wine velvet with a damask woven into it, in the colours of the settings, and the pool of light the cards lie on, `surface` in the middle falling away to `surfaceDark`
-  const mat = useMemo(() => matOf({ surface: theme.surface, surfaceDark: theme.surfaceDark, accent: theme.accent }, POOL_RADIUS), [theme.surface, theme.surfaceDark, theme.accent])
+  // The mat is data, the kit lays it (`matOf`): a flat wine velvet with the leaf of the card back embroidered in gold here and there, in the colours of the settings, and the pool of light the cards lie on, `surface` in the middle falling away to `surfaceDark`
+  const back = useMatPicture(props.catalog.backUrl)
+  const mat = useMemo(() => matOf({ surface: theme.surface, surfaceDark: theme.surfaceDark, accent: theme.accent }, POOL_RADIUS, back), [theme.surface, theme.surfaceDark, theme.accent, back])
   return (
-    <Table round={props.view.round} celebration={CELEBRATION} camera={camera} plates={plates} photo={PHOTO} surface={mat} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
+    <Table round={props.view.round} celebration={CELEBRATION} camera={camera} plates={plates} ambience={LIGHT} surface={mat} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
       <CardLook body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>

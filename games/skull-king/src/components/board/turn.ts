@@ -20,9 +20,10 @@ export const NO_CHOICE: Choice = { tigress: null }
  * - `none`: nothing to do (not the viewer's move, a spectator, the game over).
  * - `bid`: the bids are open and the viewer may bid, or bid again, any number from 0 to `max` (the cards dealt: reading 3); `bid` is the one they made, `null` before.
  * - `play`: it is the viewer's turn in a trick: `playable` are the ids of the cards they may play, `led` the lead suit (`null`: none yet, escapes only, or a character card that leads).
+ * - `ahead`: another player plays, in a trick the viewer has not played to yet: a card can be picked now, and is played when their turn comes (`usePlayAhead`). `cards` are the ones that can be: not the Tigress, who asks what she is played as.
  * - `deal`: the round is scored and the viewer deals the next one, which the board does by itself.
  */
-export type Step = { kind: "none" } | { kind: "bid"; max: number; bid: number | null } | { kind: "play"; playable: readonly number[]; led: Suit | null } | { kind: "deal" }
+export type Step = { kind: "none" } | { kind: "bid"; max: number; bid: number | null } | { kind: "play"; playable: readonly number[]; led: Suit | null } | { kind: "ahead"; cards: readonly number[] } | { kind: "deal" }
 
 /** What the board offers the viewer, in the view as it is */
 export function stepOf(view: PlayerView): Step {
@@ -32,7 +33,9 @@ export function stepOf(view: PlayerView): Step {
     case "bid":
       return { kind: "bid", max: view.cards, bid: me.bid }
     case "play":
-      return phase.player === me.id ? { kind: "play", playable: me.playable, led: phase.led } : { kind: "none" }
+      if (phase.player === me.id) return { kind: "play", playable: me.playable, led: phase.led }
+      if (view.trick.some((play) => play.playerId === me.id)) return { kind: "none" }
+      return { kind: "ahead", cards: me.hand.filter((face) => !isTigress(face)).map((face) => face.id) }
     case "between":
       // the next round is dealt by the clock of the break; only a round that ended with no clock is still dealt by the next dealer's board
       return !phase.clock && phase.dealer === me.id ? { kind: "deal" } : { kind: "none" }

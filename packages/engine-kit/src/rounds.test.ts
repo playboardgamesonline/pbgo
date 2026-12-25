@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { addScores, leaders, ranks, roundsOutcome, sumRounds, type RoundsRule } from "./rounds"
+import { addScores, leaders, rankedResults, ranks, roundsOutcome, scoreOfRounds, sumRounds, type RoundsRule } from "./rounds"
 
 const flip7: RoundsRule = { target: 200, wins: "high", tie: "playOn" }
 const skyjo: RoundsRule = { target: 100, wins: "low", tie: "shared" }
@@ -162,5 +162,50 @@ describe("roundsOutcome", () => {
     }
     expect(seen).toEqual([false, false, false, true])
     expect(roundsOutcome(sumRounds(rounds, 3), flip7)).toEqual({ over: true, winners: [0] })
+  })
+})
+
+describe("scoreOfRounds", () => {
+  type State = { seats: string[]; rounds: number[][]; target: number }
+  const score = scoreOfRounds<State>(
+    (state) => state.rounds,
+    (state) => ({ target: state.target, wins: "low", tie: "shared" }),
+  )
+  const state = (rounds: number[][], target = 100): State => ({ seats: ["ana", "bob", "cleo"], rounds, target })
+
+  it("computes the totals and the end from the finished rounds", () => {
+    const going = state([[40, 10, 20], [30, 10, 9]])
+    expect(score.totalsOf(going)).toEqual([70, 20, 29])
+    expect(score.isOver(going)).toBe(false)
+    expect(score.winnersOf(going)).toEqual([])
+    const over = state([[40, 10, 20], [60, 10, 0]])
+    expect(score.isOver(over)).toBe(true)
+    expect(score.winnersOf(over)).toEqual(["bob", "cleo"])
+  })
+
+  it("reads the rule from the state: an option of the table may change the target", () => {
+    expect(score.isOver(state([[40, 10, 20]], 40))).toBe(true)
+  })
+
+  it("says how far the game has come, from 0 to 100", () => {
+    expect(score.progress(state([]))).toBe(0)
+    expect(score.progress(state([[-5, -2, -1]]))).toBe(0)
+    expect(score.progress(state([[40, 10, 20]], 80))).toBe(50)
+    expect(score.progress(state([[140, 10, 20]]))).toBe(100)
+  })
+})
+
+describe("rankedResults", () => {
+  const detail = (seat: number) => [{ key: "seat", points: seat }]
+
+  it("puts the best first, a tie in seat order, each player with their own lines", () => {
+    const results = rankedResults({ seats: ["ana", "bob", "cleo"], totals: [5, 9, 5], wins: "low", winners: ["ana", "cleo"], detail })
+    expect(results.players.map(({ playerId, total, rank }) => [playerId, total, rank])).toEqual([["ana", 5, 1], ["cleo", 5, 1], ["bob", 9, 3]])
+    expect(results.players[1]!.detail).toEqual([{ key: "seat", points: 2 }])
+    expect(results.winners).toEqual(["ana", "cleo"])
+  })
+
+  it("ranks the most points first when high wins", () => {
+    expect(rankedResults({ seats: ["ana", "bob"], totals: [5, 9], wins: "high", winners: ["bob"], detail }).players[0]!.playerId).toBe("bob")
   })
 })

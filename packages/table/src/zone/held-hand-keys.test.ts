@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { fan } from "../layout"
-import { heldKeysFor, heldLeftPose, leftEndIsFirst, NO_KEYS } from "./held-hand-keys"
+import { heldKeysAnew, heldKeysFor, heldLeftPose, leftEndIsFirst, NO_KEYS } from "./held-hand-keys"
 
 describe("which end is on the left", () => {
   it("is the first card for a seat that faces the viewer's way and the last for the seat across", () => {
@@ -35,6 +35,13 @@ describe("which end is on the left, by the layout", () => {
 })
 
 describe("the cards of a hand known by their count", () => {
+  it("are none of the last round's when a new one is dealt", () => {
+    const last = heldKeysFor(NO_KEYS, 3, true)
+    const anew = heldKeysAnew(last, 3, true)
+    expect(anew.keys).toEqual([3, 4, 5])
+    expect(heldKeysAnew(anew, 0, true).keys).toEqual([])
+  })
+
   it("come in at the right, one name each, the oldest nearest the others", () => {
     const dealt = heldKeysFor(NO_KEYS, 3, true)
     expect(dealt.keys).toEqual([0, 1, 2])

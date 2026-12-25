@@ -23,6 +23,7 @@
 | `waitingFor` | no, but a game with turns needs it | `(state) => readonly string[]`: the players the game waits for | See [`waitingFor`](03-turns.md#waitingfor) |
 | `autoPlayFor` | no, but absent players need it | `(state, playerId, at?) => State`: plays one waiting player's current step; `at` is the time the server plays it at, for a game with a clock | See [Playing for an absent player](03-turns.md#playing-for-an-absent-player) |
 | `autoPlayStep` | no, but a game with a `step` needs it | `(state, playerId, at?) => Step`: `autoPlayFor` that also says what happened | `autoPlayStep(state, playerId, at).state` is what `autoPlayFor` gives; see [Events and the log](12-events-and-the-log.md) |
+| `takeBack` | no | `(before, action, after) => boolean`: whether the player can undo the move just made | See [Taking a move back](13-taking-a-move-back.md) |
 | `begin` | no, but a game with a clock needs it | `(state, at) => State`: the game goes live at `at` | The server calls it once, when every player is ready: a game with a clock starts the clock of its first step here, and not in `setup`, so the players do not lose time to the ready check. See [Timers](../02-components/20-timers.md#in-the-engine) |
 | `nextDeadline` | no, but a game with a clock needs it | `(state) => Deadline \| null`: when the game needs the clock next, and the system action to play then | Null for a game with no clock, between two steps that have none and once the game is over; the server plays it on the first request that looks at the table after the time. See [Timers](../02-components/20-timers.md#in-the-engine) |
 | `activePlayer`, `autoPlay` | no | `@deprecated` | See [Deprecated hooks](#deprecated-hooks) |
@@ -37,6 +38,7 @@
 | `SetupArgs` | `{ players, options, seed?, data? }`: what `setup` and `setupStep` are given |
 | `StepHooks`, `DeadlineHooks`, `Settled` | The parts of a definition that the helpers of the kit read, `apply` and `step` to play an action (`stepOf`, `playStepFor`), and `isOver` and `nextDeadline` for the clock (`deadlineOf`, `settleDeadlines`), and what `settleDeadlines` gives back: the state after the deadlines it played, the entries they added to the log and how many it played |
 | `Results`, `PlayerResult` | The end of a game, in the view ([Results](06-victory.md#results)), and `outcomesOf`, which reads them as a win, a loss, a draw or a win or loss of the whole table for each player ([Outcomes](06-victory.md#outcomes)) |
+| `SharedScore` | `{ players, score, of? }`: what several players have together (the whole table, a team), in the view as `sharedScores`, for the same list |
 | `Standing` | `{ playerId, score }`: what a player has so far, in the view as `standings`, for the list of the players in the HUD ([Keeping the score](../02-components/09-score.md#keeping-the-score)) |
 | `Step`, `LogEntry` | What a move gives back when the game says what happened: the state and the events, each event with the players who read it in full and what the others read instead ([Events and the log](12-events-and-the-log.md)) |
 | `AnyGameDefinition` | `GameDefinition<any, any, any, any, any>`: what core, the registry and the kit's helpers hold |
@@ -44,25 +46,20 @@
 
 ## A minimal engine
 
-From `games/flip-7/packages/engine/src/game.ts`, the whole definition of Flip 7. Its bodies are in `setup.ts`, `actions.ts` (`step`), `view.ts`, `machine.ts` (`isOver`, `waitingFor`), `autoplay.ts`, `debug.ts` and `options.ts`, and its types in `types.ts`:
+From `games/flip-7/packages/engine/src/game.ts`, the definition of Flip 7. The members that play a move are the flow's (`flow.ts`: [The flow of a move](15-the-flow.md)); the other bodies are in `setup.ts`, `view.ts`, `machine.ts`, `debug.ts` and `options.ts`, and the types in `types.ts`:
 
 ```ts
 export const GAME: GameDefinition<State, Action, PlayerView, undefined, Flip7Event> = {
+  ...FLOW,
   id: "flip-7",
   name: "Flip 7",
   minPlayers: MIN_PLAYERS,
   maxPlayers: MAX_PLAYERS,
   options: OPTIONS,
-  clientActions: CLIENT_ACTIONS,
   setup: ({ players, options, seed }) => setupGame({ players, options, seed }),
   setupStep: ({ players, options, seed }) => setupStep({ players, options, seed }),
-  apply: (state, action) => step(state, action).state,
-  step,
   view: (state, playerId) => playerView(state, playerId),
-  isOver,
-  waitingFor,
-  autoPlayFor,
-  autoPlayStep,
+  progress,
   debug: debugCommands,
 }
 ```

@@ -1,4 +1,4 @@
-import { EngineError, type PlayerInfo, createSaveableRng, deal, issueIds, normalizeOptions, randomSeed, shuffle, sideSeed } from "@pbgo/engine-kit"
+import { EngineError, type PlayerInfo, createSaveableRng, deal, issueIds, normalizeOptions, randomSeed, shuffle, sideSeed, type Seed } from "@pbgo/engine-kit"
 import { buildCatalogue } from "./catalogue"
 import { cardType } from "./machine"
 import type { Rules } from "./rules"
@@ -14,7 +14,7 @@ const IDS_STREAM = 1
  * A new game, in the order of the booklet (see `SetupPlan`): the hands, the draw pile, who starts. Everything comes from `seed`
  * (drawn when missing): the same seed and the same options deal the same game.
  */
-export function setupGame(rules: Rules, args: { players: readonly PlayerInfo[]; options?: unknown; seed?: number }): State {
+export function setupGame(rules: Rules, args: { players: readonly PlayerInfo[]; options?: unknown; seed?: Seed }): State {
   const { players } = args
   const seats = Array.isArray(players) ? players.map((player) => player?.id) : []
   if (

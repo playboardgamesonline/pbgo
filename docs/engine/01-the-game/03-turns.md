@@ -9,7 +9,7 @@ A game's kind is how many players `waitingFor` names at a time and what ends the
 | Kind | How it plays | In the framework | Examples |
 | --- | --- | --- | --- |
 | Turn by turn | One player acts, then the next | `waitingFor` lists one player | Flip 7, Exploding Kittens, Courtisans |
-| Simultaneous step | Several players answer in any order, the last answer ends the step | `waitingFor` lists several players ([Simultaneous steps](#simultaneous-steps)) | The secret bids of the template, the Nope window of Exploding Kittens, the reading of the missions in Courtisans |
+| Simultaneous step | Several players answer in any order, the last answer ends the step | `waitingFor` lists several players ([Simultaneous steps](#simultaneous-steps)) | The secret bids of the template, the Nope window of Exploding Kittens, the bets of Skull King |
 | Without turns | Any player acts at any moment | Not built | The Mind |
 | Timed | A clock closes the wait, and the game plays for the players it was waiting for | A `Timer` in the state, `begin`, `nextDeadline` and a system action ([Timers](../02-components/20-timers.md)) | The template's option `turnSeconds` |
 | Asynchronous | Turns spread over several days | Not built (PLT-30) | |
@@ -21,7 +21,7 @@ A game can mix the first two: most of its play is turn by turn and some steps ar
 - `waitingFor(state)` returns the ids of the players the server waits for, in seat order and without duplicates ([Every order comes from an array](09-state.md#every-order-comes-from-an-array)).
 - It lists one player on a classic turn and several on a simultaneous step. It is empty when the game is over, or when the engine itself waits for something that is not a player, such as a deadline.
 - It is public: `publicGame` sends it to every viewer, so it never reveals anything hidden. When knowing who is still pending would tell something (who passed on an answer, say), keep the player listed until it is public anyway.
-- The shared UI draws from it: the ticker's main line, the players strip when several players are waited for ([In-game UI](../../design/04-in-game/05-players-strip.md)) and the takeover pill.
+- The shared UI draws from it: the ticker's main line, the players strip when several players are waited for ([In-game UI](../../design/04-in-game/05-players-strip.md)) and the takeover line.
 
 From `template/packages/engine/src/demo/game.ts`, a game that waits for everyone who has not bid, then for the player of the turn:
 
@@ -48,7 +48,7 @@ The helpers take a definition, or any object that has the turn hooks (`TurnHooks
 
 ## Simultaneous steps
 
-A simultaneous step is one that several players answer in any order, the last answer ending it: secret bids, everybody reading their missions. Keep the answers in the state as `Submissions<T>`; the helpers that open a step, record an answer, list who is pending and reveal the answers are in `packages/engine-kit/src/simultaneous.ts`. The demo's secret bids are the example: `bid` in `template/packages/engine/src/demo/game.ts`, with the `waiting` function above.
+A simultaneous step is one that several players answer in any order, the last answer ending it: secret bids, the picks of a draft. Keep the answers in the state as `Submissions<T>`; the helpers that open a step, record an answer, list who is pending and reveal the answers are in `packages/engine-kit/src/simultaneous.ts`. The demo's secret bids are the example: `bid` in `template/packages/engine/src/demo/game.ts`, with the `waiting` function above.
 
 | Export | What it does | Errors |
 | --- | --- | --- |
@@ -210,6 +210,6 @@ There is no turn-transition component. A turn changes the way everything on a bo
 - The scene learns that the turn changed from the view (`activePlayerId` in the template's view), never from a timer or from its own click. A player can leave `waitingFor` without having acted, because somebody played for them: follow the view.
 - The crown grows on the avatar of the player whose turn it is and shrinks away from the one before, and the ticker changes its sentence. A step the game waits several players for has no single player of the turn: `PlayerSeat` shows no crown, the ticker names the players expected, and its strip lists who is pending ([Seats](../02-components/03-seats.md#the-plate)).
 - The hand takes clicks and the hover glow only on the viewer's turn ([Clicks and hover](05-actions.md#clicks-and-hover)).
-- The cards played fly from where they were to the middle ([Pose memory](../02-components/05-poses-and-motion.md#pose-memory)); the trick won rests in the middle, then flies to its winner's side (`useCollect` in `scene.tsx`, `collectedPose` in `layout.ts`; [Zone](../02-components/07-zones.md#zone)).
+- The cards played fly from where they were to the middle ([Pose memory](../02-components/05-poses-and-motion.md#pose-memory)); the trick won rests in the middle, then flies to its winner's side (the `gathers` of the timeline in `pacing.ts`, `gatheredTo` in `layout.ts`; [Zone](../02-components/07-zones.md#zone)).
 - When the viewer's turn begins, an effect of `game/game.tsx` calls `announce` with the kind `turn`, its sound and `replace: ["turn"]`, which drops a `turn` announcement that is still queued, so a quick succession shows the latest. `useAnnouncements` can also be `paused`, which holds the queue while something else, an opening for instance, has the screen ([Opening and ending](06-victory.md#opening-and-ending)).
 - The kinds are `start`, `round`, `turn` and `victory`; their look is `UI_THEME.announcement` ([Announcements](../../design/04-in-game/06-announcements.md)). The TRANSITION tab of the debug panel holds their presets and a "Replay" folder with a button for each: the way to see a turn change without playing one ([Tuning](../04-build-a-game/08-tuning.md)).

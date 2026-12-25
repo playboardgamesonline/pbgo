@@ -10,6 +10,7 @@ describe("the definition", () => {
     expect([GAME.minPlayers, GAME.maxPlayers]).toEqual([2, 8])
     expect(GAME.clientActions).toEqual(["bet", "pass", "partner", "play", "swap", "give", "deal"])
     expect(GAME.clientActions).not.toContain("hide")
+    expect(GAME.clientActions).not.toContain("show")
     expect(GAME.clientActions).not.toContain("nextRound")
   })
 

@@ -1,16 +1,18 @@
 "use client"
 
+import { usePlayHeld } from "@pbgo/core/lib/round-moment"
 import { usePrefersReducedMotion } from "@pbgo/core/lib/use-motion"
 import { Billboard, useCursor } from "@react-three/drei"
 import { useFrame } from "@react-three/fiber"
 import { useEffect, useMemo, useRef, useState } from "react"
-import { type Group, type Mesh, type MeshBasicMaterial, PerspectiveCamera, Shape, ShapeGeometry, Vector2, Vector3 } from "three"
+import { type Group, type MeshBasicMaterial, PerspectiveCamera, Shape, ShapeGeometry, Vector2, Vector3 } from "three"
 import { NO_TOUCH, type Touch } from "../card/states"
 import { useCardBlooms } from "../card/theme"
 import { useLettering } from "../lettering"
 import { RESTING_HEIGHT } from "../pose"
 import { paintText, useFontReady } from "../seat/table-text"
 import {
+  ARROW_OPACITY,
   arrowOffset,
   arrowOutline,
   type Footprint,
@@ -60,7 +62,7 @@ const UP = new Vector3()
 const TIP = new Vector3()
 
 /**
- * The word that says what pressing an object does: "Draw" over the draw pile, "Take the discard" over the discard. It floats above the object, facing the camera (`Billboard`), with a small arrow under it that points down at the object and bobs toward it, and it is
+ * The word that says what pressing an object does: "Draw" over the draw pile, "Take the discard" over the discard. It floats above the object, facing the camera (`Billboard`), with a small, discreet arrow under it that points down at the object, the two bobbing slightly toward it together, and it is
  * pressed like the object: a click on the word does what a click on the object does, the object lights when the word is under the pointer and the word when the object is. It is the one text a board writes on the table: what to do now is a sentence, and the ticker says it (`prompt`).
  *
  * It stands centred over the object as the camera sees it, set up the screen from the middle of the object as far as the object reaches up the screen (`over`), so it is over its far edge and not over its face, whatever the camera and the object turn to; and it rises as far as
@@ -69,8 +71,14 @@ const TIP = new Vector3()
  * and tinted, so a change of state never paints it again. It grows into place as it appears and a little more under the pointer, and a visitor who asks for less motion gets it still and in place, with no bob.
  *
  * The keyboard reaches the object, not the label: the object keeps the one hidden button in the page (`ariaLabel` of the card), so a screen reader reads one entry for one action.
+ *
+ * Nothing is said of what could be pressed while nobody may play (`usePlayHeld`: the table opens, puts a round away or deals the next one): the label comes when the play opens, as the light of the cards does.
  */
-export function ActionLabel({ at, over, label, onPress, disabled = false, touch = NO_TOUCH, onTouch, labelHeight = LABEL_HEIGHT, room = LABEL_ROOM, rise = 0 }: ActionLabelProps) {
+export function ActionLabel(props: ActionLabelProps) {
+  return usePlayHeld() ? null : <ShownLabel {...props} />
+}
+
+function ShownLabel({ at, over, label, onPress, disabled = false, touch = NO_TOUCH, onTouch, labelHeight = LABEL_HEIGHT, room = LABEL_ROOM, rise = 0 }: ActionLabelProps) {
   const letters = useLettering()
   const blooms = useCardBlooms()
   const reduced = usePrefersReducedMotion()
@@ -110,7 +118,6 @@ export function ActionLabel({ at, over, label, onPress, disabled = false, touch 
 
   const root = useRef<Group>(null)
   const hang = useRef<Group>(null)
-  const arrow = useRef<Mesh>(null)
   const arrowMaterial = useRef<MeshBasicMaterial>(null)
   const letteringMaterial = useRef<MeshBasicMaterial>(null)
   const appear = useRef(0)
@@ -127,7 +134,8 @@ export function ActionLabel({ at, over, label, onPress, disabled = false, touch 
     // The tip of the arrow stands up the screen from the middle of the object: as far as the object reaches up the screen (the horizontal part of the camera's up, along which the footprint on the table is measured) and a gap more. The offset is along the camera's up, so it
     // keeps the screen's own column: the label is centred over the object as the camera sees it, which a point on the object's far edge, skewed by the perspective, is not. It grows about the tip, so it never leans into the object
     UP.set(0, 1, 0).applyQuaternion(camera.quaternion)
-    tip.position.y = (over ? reachAlong(over, UP.x, UP.z) : 0) + LABEL_GAP.tip
+    // and the whole label, its arrow and its word together, bobs down toward the object, slightly
+    tip.position.y = (over ? reachAlong(over, UP.x, UP.z) : 0) + LABEL_GAP.tip - (disabled ? 0 : arrowOffset(clock.elapsedTime, lift.current, reduced))
     // In a small window the whole table is small: the label grows, about its tip, until its letters are readable, and never past its room
     let boost = 1
     if (camera instanceof PerspectiveCamera) {
@@ -135,8 +143,6 @@ export function ActionLabel({ at, over, label, onPress, disabled = false, touch 
       if (TIP.z < 0) boost = readableBoost(plan.height, unitPixels(camera.fov, -TIP.z, size.height), plan.width, room)
     }
     tip.scale.setScalar(labelScale(appear.current, lift.current) * boost)
-    // The arrow bobs down toward the object
-    if (arrow.current) arrow.current.position.y = disabled ? 0 : -arrowOffset(clock.elapsedTime, lift.current, reduced)
     const opacity = appear.current * labelOpacity(lift.current, disabled)
     const colour = labelColour(blooms.interactive.color, blooms.hover.color, lift.current, disabled)
     if (colour !== painted.current) {
@@ -144,7 +150,7 @@ export function ActionLabel({ at, over, label, onPress, disabled = false, touch 
       arrowMaterial.current?.color.set(colour)
       letteringMaterial.current?.color.set(colour)
     }
-    if (arrowMaterial.current) arrowMaterial.current.opacity = opacity
+    if (arrowMaterial.current) arrowMaterial.current.opacity = opacity * ARROW_OPACITY
     if (letteringMaterial.current) letteringMaterial.current.opacity = opacity
   })
 
@@ -156,7 +162,7 @@ export function ActionLabel({ at, over, label, onPress, disabled = false, touch 
         <Billboard>
           {/* The tip of the arrow is the origin of this group: it is set up the screen from the middle of the object and the label hangs above it and grows about it */}
           <group ref={hang} scale={labelScale(0, 0)}>
-            <mesh ref={arrow} geometry={outline} renderOrder={6} raycast={() => null}>
+            <mesh geometry={outline} renderOrder={6} raycast={() => null}>
               <meshBasicMaterial ref={arrowMaterial} transparent opacity={0} depthWrite={false} toneMapped={false} />
             </mesh>
             <mesh position={[0, plan.letteringY, 0]} renderOrder={6} raycast={() => null}>

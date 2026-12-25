@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from "node:util"
 import { playFor, playOn, waitingPlayers } from "@pbgo/engine-kit"
 import { describe, expect, it } from "vitest"
-import { autoPlayFor, autoPlayStep } from "./autoplay"
+import { autoPlayFor, autoPlayStep } from "./flow"
 import { GAME } from "./game"
 import { handNames, layout, newState, problems, refusal, seedOf, setNames, viewOf, waiting } from "./test-utils"
 

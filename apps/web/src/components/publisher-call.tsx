@@ -6,7 +6,7 @@ import { CONTACT } from "@/site"
  * (`PRICING_OPEN`): it used to be that page's alone.
  * The words are the page's language (`texts`, from `ABOUT_TEXTS`), English when it gives none; the mail's subject stays English, for the inbox that reads it.
  */
-export function PublisherCall({ texts = { line: "Are you a publisher? I would love to hear from you.", button: "Get in touch" } }: { texts?: { line: string; button: string } }) {
+export function PublisherCall({ texts = { line: "Are you a publisher? I'd love to talk with you.", button: "Get in touch" } }: { texts?: { line: string; button: string } }) {
   return (
     <aside aria-label="Publishers" className="mx-auto flex max-w-xl flex-col items-center gap-4 text-center">
       <p className="text-lg text-muted-foreground">{texts.line}</p>

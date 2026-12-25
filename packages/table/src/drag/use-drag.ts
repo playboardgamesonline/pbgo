@@ -6,7 +6,7 @@ import { type RefObject, useEffect, useRef, useState } from "react"
 import { Vector3 } from "three"
 import { useDragStore } from "./context"
 import { endOf, movePress, startPress } from "./gesture"
-import { pointOnTable, withinReach } from "./reach"
+import { pointAtDepth, pointOnTable, withinReach } from "./reach"
 import { DRAG_SETTINGS } from "./settings"
 import type { Point } from "./shapes"
 import type { ZoneId } from "./store"
@@ -27,6 +27,8 @@ export type DragOptions = {
   level: number
   /** Where the thing is now, the position of its group: read when it is picked up, so that the pointer keeps hold of it where it took it. Null while it has none */
   position: () => Vector3 | null
+  /** Where the thing is in the world now, for a thing whose place is in another frame (a card of a hand held on the screen or standing in its rack): read when it is picked up, so that it is first carried at the depth it was taken at, under the pointer (`held.near`) */
+  world?: () => Vector3 | null
   /** Where the pointer holds the thing: where it took it (`keep`, the default), or by its middle (`centre`), for a thing that changes frame as it is picked up, a card of a hand held on the screen */
   grab?: "keep" | "centre"
   /** The zones it may be let go on, by their id (default: any). Those zones show themselves while it is held, and it is never over another */
@@ -47,10 +49,13 @@ export type Dragger = {
   /** Whether the thing is held: from the move that picked it up to the one that let it go */
   dragging: boolean
   /** Where the thing is drawn while it is held, x and z, under the pointer and where it took hold of it; null when it is not held. A ref that a frame reads, since the pointer moves faster than a component renders */
-  held: RefObject<{ x: number; z: number } | null>
+  held: RefObject<Held | null>
   /** The visitor asks for less motion: the thing is where the pointer is, with no catching up */
   reduced: boolean
 }
+
+/** Where a held thing is: `x` and `z` on the table under the pointer, and, for a thing that says where it is in the world (`world`), `near`, the point under the pointer at the depth from the camera it was taken at */
+export type Held = { x: number; z: number; near?: { x: number; y: number; z: number } }
 
 /** A press that is going on: what ends it */
 type Session = { end: (how: "drop" | "cancel") => void }
@@ -69,7 +74,7 @@ export function useDrag(options: DragOptions): Dragger {
   const element = useThree((state) => state.gl.domElement)
   const reduced = usePrefersReducedMotion()
   const [dragging, setDragging] = useState(false)
-  const held = useRef<{ x: number; z: number } | null>(null)
+  const held = useRef<Held | null>(null)
   const session = useRef<Session | null>(null)
   // The click that comes after a drop is not one
   const suppress = useRef(false)
@@ -104,6 +109,9 @@ export function useDrag(options: DragOptions): Dragger {
     e.stopPropagation()
     suppress.current = false
     const grab: Point = now.grab === "centre" ? [0, 0] : [place.x - taken[0], place.z - taken[1]]
+    // How far from the camera the thing was taken, along the way it looks: it is carried at that depth first, under the pointer
+    const world = now.world?.()
+    const depth = world ? world.clone().sub(now.camera.getWorldPosition(new Vector3())).dot(now.camera.getWorldDirection(new Vector3())) : null
     let press = startPress(native.pointerId, native.clientX, native.clientY)
 
     /** Where the pointer is: the thing goes under it, lifted, and the zone it is over is worked out from the point of the table the pointer is on */
@@ -113,7 +121,8 @@ export function useDrag(options: DragOptions): Dragger {
       const lifted = pointOnTable(view, box, ev.clientX, ev.clientY, level + DRAG_SETTINGS.lift)
       if (lifted) {
         const [x, z] = withinReach([lifted[0] + grab[0], lifted[1] + grab[1]], DRAG_SETTINGS.reach)
-        held.current = { x, z }
+        const near = depth !== null && depth > 0 ? pointAtDepth(view, box, ev.clientX, ev.clientY, depth) : null
+        held.current = near ? { x, z, near } : { x, z }
       }
       const table = pointOnTable(view, box, ev.clientX, ev.clientY, 0)
       if (table) store.move(...withinReach(table, DRAG_SETTINGS.reach))

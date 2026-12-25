@@ -1,4 +1,4 @@
-import type { CardFace, LogEntry, NextRoundAction, OptionValues, Results, Standing, Step, Timer } from "@pbgo/engine-kit"
+import type { CardFace, LogEntry, NextRoundAction, OptionValues, Results, Standing, Step, Timer, RngPosition } from "@pbgo/engine-kit"
 
 /**
  * Flip 7: With a Vengeance: the types the engine and the board share. Taken from Flip 7's engine (`games/flip-7/packages/engine/src/types.ts`) and
@@ -67,9 +67,9 @@ export type State = {
   /** `ids[card]` is the id the card at index `card` of the catalogue holds. */
   ids: number[]
   /** Saved position of the stream of the shuffles (and of the first Dealer). */
-  rng: number
+  rng: RngPosition
   /** Saved position of the side stream that gives new ids to the cards shuffled back into the draw pile. */
-  idsRng: number
+  idsRng: RngPosition
   /** The draw pile, top first. The only hidden thing of the game. */
   deck: number[]
   /** The discard pile, top first. Every card in it was face up. */
@@ -139,7 +139,8 @@ export type VengeanceErrorCode = (typeof VENGEANCE_ERROR_CODES)[number]
 /**
  * What a viewer sees of the round's decision.
  * - `turn`: `player` hits or stays; `canStay` is false while they have nothing in front of them or hold The Zero.
- * - `target`: `player` holds `card` and chooses among `targets` (player ids, in seat order).
+ * - `target`: `player` holds `card` and chooses among `targets` (player ids, in seat order). With a Steal they can use themselves, `cards` are the ones they
+ *   may take at once with the action `steal`; it is empty for any other card.
  * - `steal`: `player` was given the Steal `card` and takes one of `cards` (ids of the lines of the others, in seat order then line order).
  * - `swap`: `player` holds the Swap `card` and exchanges two of `cards`, of two different lines.
  * - `discard`: `player` holds the Discard `card` and sends one of `cards` to the discard pile.
@@ -148,7 +149,7 @@ export type VengeanceErrorCode = (typeof VENGEANCE_ERROR_CODES)[number]
  */
 export type PublicPhase =
   | { kind: "turn"; player: string; canStay: boolean }
-  | { kind: "target"; player: string; card: CardFace; targets: string[] }
+  | { kind: "target"; player: string; card: CardFace; targets: string[]; cards: number[] }
   | { kind: "steal"; player: string; card: CardFace; cards: number[] }
   | { kind: "swap"; player: string; card: CardFace; cards: number[] }
   | { kind: "discard"; player: string; card: CardFace; cards: number[] }

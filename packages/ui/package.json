@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     "./brands": "./src/brands.tsx",
+    "./crest-colours": "./src/crest-colours.ts",
     "./friends": "./src/friends.ts",
     "./game/*": "./src/game/*.tsx",
     "./groups": "./src/groups.ts",

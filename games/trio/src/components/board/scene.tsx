@@ -3,45 +3,50 @@
 import type { End, Face, PlayerView, ShownCard } from "@trio/engine"
 import {
   ActionLabel,
-  CARD_STATE_SETTINGS,
   CARD_BODY,
   CARD_MOTION,
+  CARD_STATE_SETTINGS,
+  CardFocus,
   CardLook,
+  chairsOf,
   effectiveState,
+  gameCloth,
   HandShadow,
-  HELD_FAN_FIELDS,
+  HELD_HAND_FIELDS,
   Hotspot,
   hotspotOf,
-  padBox,
   inFrame,
   joinBoxes,
   NO_TOUCH,
   onTable,
+  padBox,
   PlayerSeat,
   type Pose,
   SCREEN_HAND_FIELDS,
   ScreenHand,
   screenHandLayout,
-  useSeenBox,
   Table,
+  TABLE_VIGNETTE,
   type TableBox,
   type Touch,
   useLettering,
+  useMatPicture,
+  useSeenBox,
   useSettings,
   useViewport,
   Zone,
-  CardFocus,
-  type ZoneCard, gameCloth, TABLE_VIGNETTE, useMatPicture} from "@pbgo/table"
+  type ZoneCard,
+} from "@pbgo/table"
+import { tableLight } from "@pbgo/table/table-lights"
 import { useDeferredValue, useMemo, useState } from "react"
 import { Quaternion, Vector3 } from "three"
 import type { ClientCatalog } from "../../lib/catalog"
 import { fill } from "../../lib/words"
-import { cameraFor, PHOTO } from "./camera"
+import { cameraFor } from "./camera"
 import { type Drawn, drawnOf, type Moment } from "./drawn"
 import { fanKeysFor, NO_FAN, type Returning } from "./fan"
 import {
   CARD,
-  chairsOf,
   dealtFrom,
   DOWN_YAW,
   endPose,
@@ -63,8 +68,8 @@ import { dealSeconds, PACE_FIELDS, PACE_SETTINGS, type Timeline } from "./pacing
 import { CARD_SIZE, type Faces, useFaces } from "./textures"
 import { type ClientAction, handAction, placeAction, pressableHands, pressablePlaces } from "./turn"
 
-/** The knobs of the Held hands folder but the size of a card, which is the table's (`cardScaleOf` of the layout) and not the folder's */
-const HELD_HAND_FIELDS = Object.fromEntries(Object.entries(HELD_FAN_FIELDS).filter(([key]) => key !== "scale"))
+/** The light of the table (`TABLE_LOOKS` of the kit) */
+const LIGHT = tableLight("trio")
 
 /** A half turn about the vertical: a card that stood with its back to the middle of the table shows its face to it */
 const HALF_TURN = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), Math.PI)
@@ -334,8 +339,9 @@ function OpponentHand({ line, hand, faces, chairs, revealed, returning, pressabl
   const scale = labelPose?.scale ?? 1
   return (
     <>
-      {count > 0 && <HandShadow at={line.seat} radius={shadow.radius(count)} {...(shadow.opacity === undefined ? {} : { opacity: shadow.opacity })} />}
-      <Zone frame={line.seat} layout={slots} size={CARD_SIZE} cards={cards} />
+      <HandShadow at={line.seat} radius={shadow.radius(count)} opacity={shadow.opacity}>
+        <Zone frame={line.seat} layout={slots} size={CARD_SIZE} cards={cards} />
+      </HandShadow>
       {halves.map(([end, area]) => (
         <Hotspot key={end} {...hotspotOf({ frame: line.seat, box: area })} hitY={AREA_Y} ariaLabel={aria[end]} onPress={() => onReveal(end)} onTouch={(touch) => setAreas((now) => ({ ...now, [end]: touch }))} />
       ))}
@@ -373,7 +379,7 @@ export function Scene(props: SceneProps) {
     [back],
   )
   return (
-    <Table camera={camera} photo={PHOTO} surface={surface} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded}>
+    <Table camera={camera} ambience={LIGHT} surface={surface} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded}>
       <CardLook body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs"
 import { describe, expect, it } from "vitest"
-import { DURATION, EASE_STANDARD, PLAYFUL, SPRING_TRAVEL } from "./motion"
+import { DURATION, EASE_STANDARD, PLAYFUL, SPRING_SHEET, SPRING_TRAVEL } from "./motion"
 
 /**
  * `motion.ts` copies the motion tokens of `styles/platform.css` for what `motion/react` animates. This test reads the stylesheet and fails when
@@ -80,5 +80,9 @@ describe("motion tokens", () => {
     const ratio = SPRING_TRAVEL.damping / (2 * Math.sqrt(SPRING_TRAVEL.stiffness))
     expect(ratio).toBeGreaterThan(0.8)
     expect(ratio).toBeLessThan(1)
+  })
+
+  it("brings a sheet up with no bounce: its spring does not go past where it stops", () => {
+    expect(SPRING_SHEET.damping / (2 * Math.sqrt(SPRING_SHEET.stiffness))).toBeGreaterThanOrEqual(1)
   })
 })

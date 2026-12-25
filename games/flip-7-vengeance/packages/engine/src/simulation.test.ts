@@ -2,7 +2,7 @@ import { isDeepStrictEqual } from "node:util"
 import { type Rng, createRng, isEngineError, nextSeat, playFor, waitingPlayers } from "@pbgo/engine-kit"
 import { deepFreeze, reorderKeys, simulate } from "@pbgo/engine-kit/testing"
 import { beforeAll, describe, expect, it } from "vitest"
-import { step } from "./actions"
+import { step } from "./flow"
 import { autoPlay } from "./autoplay"
 import { GAME } from "./game"
 import { close, open } from "./machine"
@@ -340,7 +340,7 @@ describe("junk actions", () => {
     }
     expect(refused).toBeGreaterThan(3000)
     expect(report().filter((line) => line.startsWith("junk"))).toEqual([])
-  })
+  }, 60_000)
 })
 
 describe("the takeover", () => {

@@ -19,6 +19,7 @@
     "deploy:studio": "pnpm --filter odin-studio run deploy"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "catalog:",
     "@odin/engine": "workspace:*",
     "@pbgo/core": "workspace:*",
     "@pbgo/table": "workspace:*",

@@ -5,7 +5,7 @@ import { Tick02Icon, UserAdd01Icon, UserMultipleIcon } from "@hugeicons/core-fre
 import { HugeiconsIcon } from "@hugeicons/react"
 import { connectedOf, gamesOf, initials, presenceWord, statusLine, tablesOf, type Friend, type GameFriends } from "../friends"
 import { cn } from "../utils"
-import { Avatar, AvatarFallback, AvatarImage } from "./avatar"
+import { Avatar, AvatarCount, AvatarFallback, AvatarImage } from "./avatar"
 import { Button } from "./button"
 import { GameIcon, PresenceDot } from "./friends-panel"
 import { MovingCard, useMovingCard } from "./moving-card"
@@ -41,6 +41,8 @@ const notNarrow = () => false
 
 /** Where each pill starts to have room: the first always, the next ones from wider screens. */
 const SHOWN_FROM = ["", "max-[359px]:hidden", "max-[399px]:hidden"] as const
+/** Between `md` and `lg` (a tablet held upright) the navbar has the tabs beside the dock, and no room for the games too: the friends stay, whose dot says who is playing. */
+const NAVBAR_ROOM = "md:max-lg:[[data-slot=navbar]_&]:hidden"
 
 type FriendsBarProps = Omit<React.ComponentProps<"div">, "children"> & {
   friends: readonly Friend[]
@@ -272,7 +274,7 @@ function FriendsBar({
               aria-expanded={isOpen}
               aria-haspopup="true"
               data-open={isOpen ? "" : undefined}
-              className={cn(PILL, SHOWN_FROM[index])}
+              className={cn(PILL, SHOWN_FROM[index], NAVBAR_ROOM)}
               // A touch has no hover: it presses the pill, which opens its panel, and presses it again to close it
               onPointerEnter={(event) => {
                 if (event.pointerType !== "touch") card.show(`game:${item.game.slug}`, event.currentTarget, true)
@@ -313,4 +315,54 @@ function FriendsBar({
   )
 }
 
-export { FriendsBar, FriendsBarList }
+type FriendsButtonProps = Omit<React.ComponentProps<"button">, "children"> & {
+  friends: readonly Friend[]
+  /** What waits for the visitor there: messages not read, requests and invitations to answer. */
+  waiting?: number
+}
+
+/**
+ * The friends in one button, for the dock of a game's screen, where it opens the social panel: how many are connected after a green dot, their icon, and
+ * the first of them as pictures that overlap (`MAX_FRIENDS`), with the count of what waits for the visitor on their corner. With no friend connected it is the icon alone, which has the count.
+ */
+function FriendsButton({ friends, waiting = 0, className, ...props }: FriendsButtonProps) {
+  const s = useUiWords().social
+  const connected = React.useMemo(() => connectedOf(friends), [friends])
+  return (
+    <button
+      type="button"
+      data-slot="friends-button"
+      aria-label={[s.friends, `${s.online}: ${connected.length}`, ...(waiting > 0 ? [`+${waiting}`] : [])].join(", ")}
+      title={s.openPanel}
+      className={cn(
+        "flex h-10 min-w-10 items-center justify-center gap-2.5 rounded-full pr-2 pl-2.5 text-foreground outline-none transition-colors [--cutout:var(--popover)] hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/30",
+        className
+      )}
+      {...props}
+    >
+      {connected.length > 0 && (
+        <span aria-hidden="true" className="flex items-center gap-1.5 text-sm tabular-nums">
+          <span className="size-2 rounded-full bg-presence-online" />
+          {connected.length}
+        </span>
+      )}
+      <span className="relative flex">
+        <HugeiconsIcon icon={UserMultipleIcon} strokeWidth={2} className="size-5" aria-hidden="true" />
+        {connected.length === 0 && <AvatarCount count={waiting} className="-top-2 -right-2" />}
+      </span>
+      {connected.length > 0 && (
+        <span aria-hidden="true" className="relative flex -space-x-2">
+          {connected.slice(0, MAX_FRIENDS).map((friend) => (
+            <Avatar key={friend.id} size="sm" className="ph-mask ring-2 ring-(color:--cutout)">
+              {friend.avatarUrl && <AvatarImage src={friend.avatarUrl} alt="" referrerPolicy="no-referrer" />}
+              <AvatarFallback>{initials(friend.nickname)}</AvatarFallback>
+            </Avatar>
+          ))}
+          <AvatarCount count={waiting} className="-top-2 -right-2" />
+        </span>
+      )}
+    </button>
+  )
+}
+
+export { FriendsBar, FriendsBarList, FriendsButton }

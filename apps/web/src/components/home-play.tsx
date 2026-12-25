@@ -2,8 +2,9 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { Alert02Icon, ArrowRight01Icon, DiceIcon, Loading03Icon, PlayIcon, SlidersHorizontalIcon, TrophyIcon } from "@hugeicons/core-free-icons"
-import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
+import { Alert02Icon, ArrowRight01Icon, Loading03Icon, PlayIcon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { useFeatureFlag } from "@pbgo/analytics/client"
 import type { AgeRefusal } from "@pbgo/accounts"
 import { createApi } from "@pbgo/core/lib/api"
 import { startableWith, type PartyTable } from "@pbgo/core/lib/party"
@@ -24,16 +25,15 @@ import { ModeSwitch, type ModeOption } from "@pbgo/ui/platform/mode-switch"
 import { AddGameTile, PickedGame } from "@pbgo/ui/platform/picked-game"
 import { PlayerSlots, type SlotPlayer } from "@pbgo/ui/platform/player-slots"
 import { PartyWait, QueueButton, QueueInviteHint } from "@pbgo/ui/platform/queue"
-import { gameSlotsFor, PLAY_ZONE_MODES, placesFor, searchModeOf, type PlayZoneMode } from "@pbgo/ui/play-zone"
+import { PLAY_ZONE_MODES, placesFor, searchModeOf, type PlayZoneMode } from "@pbgo/ui/play-zone"
 import { useUiWords } from "@pbgo/ui/platform/ui-words"
 import { listOf, type UiWords } from "@pbgo/ui/words"
-import type { QueueCriteria } from "@pbgo/ui/queue"
 import { rankLabel, type Rank } from "@pbgo/ui/ranks"
-import type { Pace } from "@pbgo/ui/tables"
 import { cn } from "@pbgo/ui/utils"
 import type { HubFigures } from "@pbgo/core/lib/hub-figures"
 import { OnlineCount } from "@/components/live-stats"
 import { ageRefusalOf } from "@/lib/expansion-locks"
+import { criteriaOf, USUAL_SEARCH, type SearchSettings } from "@/lib/search-criteria"
 import { leaveQueue, startSearch, useQueue, useQueueSeconds } from "@/lib/matchmaking"
 import { searchHelp } from "@/lib/search-help"
 import { cancelParty, readParty, setParty, startParty, usePartyTable } from "@/lib/party"
@@ -57,15 +57,9 @@ export type PlayGame = {
   expansions: readonly ExpansionOption[]
 }
 
-/** What the member sets for one game, in a search or at the table they open: how fast it is played, the expansions it is played with and, for a search, the most players at a table (none set is the game's most: any size). The usual is the usual speed, no expansion and no limit. */
-type GameConfig = { pace: Pace; expansions: readonly string[]; maxPlayers?: number }
-const USUAL: GameConfig = { pace: "normal", expansions: [] }
-
-const MODE_ICONS: Record<PlayZoneMode, IconSvgElement> = { normal: DiceIcon, ranked: TrophyIcon, custom: SlidersHorizontalIcon }
-
 /** The kinds of play of the switch, in the page's words: Normal and Ranked are the search's, Custom a table of one's own. */
 const modesOf = (words: UiWords): readonly ModeOption<PlayZoneMode>[] =>
-  PLAY_ZONE_MODES.map((value) => ({ value, label: value === "custom" ? words.play.custom : words.modes[value], icon: MODE_ICONS[value] }))
+  PLAY_ZONE_MODES.map((value) => ({ value, label: value === "custom" ? words.play.custom : words.modes[value] }))
 
 /** What stops the group from searching (`searchBlock`) in the page's words. */
 function searchBlockText(block: SearchBlock, t: HomeTexts, words: UiWords): string {
@@ -92,13 +86,16 @@ function tableBlockText(block: TableBlock, t: HomeTexts, words: UiWords): string
 const FRIENDS_LISTED = 8
 
 /**
- * The slots of the games are the cells of one grid, aligned to the left: five columns, the most slots a search has, so that four slots and five are one row, or three columns in a card too narrow for five (`@xl`, the room of their section), so that a game has the same size whatever the number of games and the kind of play, and as large as its column allows up to a most (`max-w`).
+ * The slots of the games are the cells of one grid, aligned to the left: six columns, the most games a search takes, so that they are one row, or two rows of three in a card too narrow for six (`@xl`, the room of their section), so that a game has the same size whatever the number of games and the kind of play, and as large as its column allows up to a most (`max-w`).
  * A slot is as tall as its picture (4:3), its name and the rank under it that Ranked draws, which it keeps the room of in Normal too, so that the zone under the games never moves from one kind to the other.
  * The most is also what the height of the window leaves to a picture, so that the whole card, its button included, fits a laptop's screen: the rest of the page takes 46rem of the height (the navbar, the margins, the switch, the
- * headings, the names, the players and the button), 43rem on a window shorter than 56rem, where the gaps between the parts are tighter, and five pictures of 4:3 with their four gaps are 20/3 of a picture's height plus 3rem
+ * names, the players and the button), 43rem on a window shorter than 56rem, where the gaps between the parts are tighter, and six pictures of 4:3 with their five gaps are 8 times a picture's height plus 3.75rem
  * wide. Never under 32rem (a window too short for that scrolls, the button staying in view), never over 72rem. The window's height alone: the cookie banner floats over the page and changes nothing of it.
  */
-const SLOTS = "grid grid-cols-3 gap-x-3 gap-y-4 @xl:grid-cols-5 max-w-[clamp(32rem,calc((100svh-46rem)*20/3+3rem),72rem)] [@media(max-height:56rem)]:max-w-[clamp(32rem,calc((100svh-43rem)*20/3+3rem),72rem)]"
+/** The big button on a phone (the owner's mock-up of 20 Dec 2026): a compact pill at the right of the line of the players online, not the desktop's wide one. */
+const PHONE_BUTTON = "max-md:h-13 max-md:w-auto max-md:min-w-36 max-md:px-7 max-md:text-lg max-md:has-data-[icon=inline-start]:pl-6"
+
+const SLOTS = "grid grid-cols-3 gap-x-3 gap-y-4 @xl:grid-cols-6 max-w-[clamp(32rem,calc((100svh-46rem)*8+3.75rem),72rem)] [@media(max-height:56rem)]:max-w-[clamp(32rem,calc((100svh-43rem)*8+3.75rem),72rem)]"
 
 /** What the button of Custom becomes while the leader waits for their group at the table they opened: who is awaited, with the cross that gives it up, and, once the wait has lasted and enough of the group is seated, the button that starts with the people who came. */
 function PartyWaiting({ table, least, busy, onCancel, onStart }: { table: PartyTable; least: number; busy: boolean; onCancel: () => void; onStart: () => void }) {
@@ -120,8 +117,8 @@ function PartyWaiting({ table, least, busy, onCancel, onStart }: { table: PartyT
 
 /**
  * The play zone of the signed-in home: one central interface in a card that takes the height of what is left of the screen, with the same margin at its two sides and a little more under it, in the left column of the home (the right one is `HomeAside`'s: PLT-21, PLT-119, PLT-135). Its four parts are spread over the
- * height of the card: a switch that fits its cases (Normal, Ranked, Custom) at the top, then at a fixed distance (the "2xl" step, 3rem) the "Board games" (four slots to begin with: the games that are picked as tiles and, after them, the slots that are free, each
- * of which opens the panel of the games, a fifth, free, when the four are taken, five games at the most; a press on a tile opens its settings, in a window: its speed, its expansions and, for a search, the most players at a table), then the "Players" (the row of players, every place of one size too,
+ * height of the card: a switch that fits its cases (Normal, Ranked, Custom) at the top, then at a fixed distance (the "2xl" step, 3rem) the games (six slots, with no heading: the games that are picked as tiles and, after them, the slots that are free, each
+ * of which opens the panel of the games; a press on a tile opens its settings, in a window: its speed, its expansions and, for a search, the most players at a table), then the players (their row, every place of one size too,
  * as large as the row allows, five to begin with and one more each time they are all taken, twelve at the most in lines of the same length (two of six, or three of four in a narrow card), the member first), both with a little room at their sides, and at the foot of the card the button, at its right, with what says why it is off at its left. The places are the member's group in every mode, and a press on a friend in the panel of a free place invites them to it at once. Normal and Ranked look for a table among players the member does not know, in as many games as they pick; Custom starts a game of one game for the group (PLT-141: the group is the table, so it has no number of seats or kind of access to set).
  * A game that the group cannot play (it is larger than the game's most players) stays in the list and as a tile, off, with the reason, in every mode; the same reason is at the right of the button. The button says "Play" (Normal and Ranked) or "Start game" (Custom), and is off when no game is left, for a member of a group who is not its leader, and, in Custom, when the group is smaller than the game needs or a member is in a game or offline
  * (`@pbgo/core/lib/play-eligibility`). "Start game" opens a private table for the group with the game's own route and the member stays here: with a group the button becomes the wait for it (`PartyWait`: who is awaited and how many are seated, with a cross that gives the table up, and, after a minute, "Start with N"), while each member's own tab sits down at the table
@@ -141,6 +138,8 @@ export function HomePlay({
   className?: string
 }) {
   const router = useRouter()
+  // A member's home on a phone, behind the flag of the app (`webAppInstall`): no card, no headings, the switch, the games and the players centred in the height between the navbar and the button, a short line between the games and the players, the button over the tab bar
+  const mobile = useFeatureFlag("webAppInstall")
   const t = useHomeTexts()
   const words = useUiWords()
   const MODES = modesOf(words)
@@ -158,11 +157,11 @@ export function HomePlay({
   const leading = leadingAt !== null
 
   const [mode, setMode] = useState<PlayZoneMode>("normal")
-  // A search sits the member at a table of each game, so it holds five at the most (`SEARCH_MAX_GAMES`): the first five are in to begin with
+  // A search sits the member at a table of each game, so it holds six at the most (`SEARCH_MAX_GAMES`): the first six are in to begin with
   const [picked, setPicked] = useState<readonly string[]>(() => games.slice(0, SEARCH_MAX_GAMES).map((game) => game.slug))
   const [customSlug, setCustomSlug] = useState<string | null>(null)
   // The settings of a game are the member's whichever kind of play they are for, so they are kept by game
-  const [configs, setConfigs] = useState<Readonly<Record<string, GameConfig>>>({})
+  const [configs, setConfigs] = useState<Readonly<Record<string, SearchSettings>>>({})
   // The table of the group is being opened, or a start is on its way
   const [opening, setOpening] = useState(false)
   // Whether the panel of the games is open: every free slot opens it, the first one being its trigger
@@ -175,10 +174,10 @@ export function HomePlay({
   const chosen = queue ? queue.games.map((game) => game.slug) : leadingAt ? [leadingAt.game] : searchMode ? picked : customSlug ? [customSlug] : []
   const shown = games.filter((game) => chosen.includes(game.slug))
   const customGame = games.find((game) => game.slug === customSlug)
-  const configOf = (slug: string): GameConfig => configs[slug] ?? USUAL
+  const configOf = (slug: string): SearchSettings => configs[slug] ?? USUAL_SEARCH
   // The most players at a table that a search accepts in a game: the number set, else the game's most, which asks nothing
   const maxPlayersOf = (game: PlayGame) => Math.min(game.range.max, configOf(game.slug).maxPlayers ?? game.range.max)
-  const isUsual = (game: PlayGame) => configOf(game.slug).pace === USUAL.pace && configOf(game.slug).expansions.length === 0 && maxPlayersOf(game) === game.range.max
+  const isUsual = (game: PlayGame) => configOf(game.slug).pace === USUAL_SEARCH.pace && configOf(game.slug).expansions.length === 0 && maxPlayersOf(game) === game.range.max
 
   // The member and the people who play with them, whichever the kind of play: their group (the leader first) and the friends invited to it who have not answered
   const members = group ? orderedMembers(group).filter((member) => !member.you) : []
@@ -206,10 +205,9 @@ export function HomePlay({
   const reasons = searchBlocked ? [searchBlockText(searchBlocked, t, words)] : tableBlocked ? [tableBlockText(tableBlocked, t, words)] : [...refused.slice(0, 2).map((game) => `${game.name}: ${refusals.get(game.slug)}`), ...(refused.length > 2 ? [t.moreRefused(refused.length - 2)] : [])]
   const notices = searching || leading || seatedAt ? [] : reasons
 
-  // The slots of the games: four to begin with and a fifth, free, when they are all taken, five at the most (`SEARCH_MAX_GAMES`), counted from the games of the search whatever the kind of play, so that the zone under them never moves when the kind changes. A table of one's own
+  // The slots of the games: six, the most a search takes (`SEARCH_MAX_GAMES`), whatever the kind of play, so that the zone under them never moves when the kind changes. A table of one's own
   // holds one game: of its free slots only the one that can be pressed is drawn, the others are invisible, there for the room of the rows. The games that are picked have the first slots and the free ones come after them; the ones of a search stay drawn while it is on, off, since it is read and not set
-  const slots = gameSlotsFor(searchMode ? shown.length : picked.length, SEARCH_MAX_GAMES)
-  const freeSlots = Math.max(0, slots - shown.length)
+  const freeSlots = Math.max(0, SEARCH_MAX_GAMES - shown.length)
   const pressable = searchMode ? freeSlots : shown.length === 0 ? 1 : 0
   const addLabel = searchMode ? t.addGame : t.chooseGame
 
@@ -292,9 +290,8 @@ export function HomePlay({
     // What the member set on each tile goes with the search: a speed other than the usual one (not in a ranked search, which is played at it), the expansions and a limit on the players at a table
     const criteria = Object.fromEntries(
       asked.flatMap((game) => {
-        const config = configOf(game.slug)
-        const entry: QueueCriteria = { ...(searchMode === "normal" && config.pace !== USUAL.pace ? { pace: config.pace } : {}), ...(config.expansions.length > 0 ? { expansions: [...config.expansions] } : {}), ...(maxPlayersOf(game) < game.range.max ? { maxPlayers: maxPlayersOf(game) } : {}) }
-        return Object.keys(entry).length > 0 ? [[game.slug, entry] as const] : []
+        const entry = criteriaOf(searchMode, configOf(game.slug), game.range)
+        return entry ? [[game.slug, entry] as const] : []
       }),
     )
     try {
@@ -364,23 +361,34 @@ export function HomePlay({
     <Card
       role="region"
       aria-labelledby="home-play"
-      className={cn("min-h-[calc(100svh-var(--spacing-navbar)-1rem-var(--spacing-gutter)-1rem)] min-w-0 gap-0 overflow-visible py-0 [--cutout:var(--card)]", className)}
+      className={cn(
+        "min-w-0 lg:min-h-[calc(100svh-var(--spacing-navbar)-1rem-var(--spacing-gutter)-1rem)] gap-0 overflow-visible py-0 [--cutout:var(--card)]",
+        mobile && "max-md:min-h-0 max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:shadow-none max-md:[--cutout:var(--background)]",
+        className,
+      )}
     >
       {/* The switch, the games and the players follow one another from the top, the games at the "2xl" distance (`mt-12`, 3rem) from the switch and the players at 2rem (`mt-8`) from the games, and the button is at the foot with what is left of the height above it (never under 1.5rem). The games and the players have a little room at their sides */}
-      <div className="flex flex-1 flex-col p-6 pb-7">
+      <div className={cn("flex flex-1 flex-col p-6 pb-7", mobile && "max-md:p-0")}>
         <h2 id="home-play" className="sr-only">
           {t.play}
         </h2>
-        <ModeSwitch options={MODES} value={shownMode} onValueChange={setMode} disabled={locked} aria-label={words.play.whatToPlay} className="justify-start" />
-        <section aria-labelledby="home-games" className="@container mt-12 flex flex-col gap-4 px-2 [@media(max-height:56rem)]:mt-6 [@media(max-height:56rem)]:gap-3">
-          <h3 id="home-games" className="font-heading text-lg">
+        <ModeSwitch
+          options={MODES}
+          value={shownMode}
+          onValueChange={setMode}
+          disabled={locked}
+          aria-label={words.play.whatToPlay}
+          className={cn("justify-start", mobile && "max-md:mt-5 max-md:[@media(max-height:52rem)]:mt-3 max-md:justify-center max-md:[&_[data-slot=toggle-group-item]]:h-10 max-md:[&_[data-slot=toggle-group-item]]:px-4 max-md:[&_[data-slot=toggle-group-item]]:text-[0.9375rem] max-md:[&_[data-slot=toggle-group]]:p-1")}
+        />
+        <section aria-labelledby="home-games" className={cn("@container mt-12 flex flex-col gap-4 px-2 [@media(max-height:56rem)]:mt-6 [@media(max-height:56rem)]:gap-3", mobile && "max-md:mt-9! max-md:px-0 max-md:[@media(max-height:52rem)]:mt-6!")}>
+          <h3 id="home-games" className="sr-only">
             {searchMode ? t.boardGames : t.boardGame}
           </h3>
           {games.length === 0 ? (
             <p className="text-sm text-muted-foreground">{t.noGames}</p>
           ) : (
             <>
-              <div role="group" aria-label={t.gamesToPlay} className={SLOTS}>
+              <div role="group" aria-label={t.gamesToPlay} className={cn(SLOTS, mobile && "max-md:w-full max-md:max-w-none! max-md:[@media(max-height:52rem)]:mx-auto max-md:[@media(max-height:52rem)]:max-w-80! max-md:gap-x-2.5 max-md:gap-y-4 max-md:[&_[data-slot=add-game]]:gap-1.5 max-md:[&_[data-slot=add-game]>span]:min-h-5")}>
                 {shown.map((game, index) => (
                   <PickedGame
                     key={game.slug}
@@ -394,6 +402,7 @@ export function HomePlay({
                     configured={!isUsual(game)}
                     onRemove={locked ? undefined : searchMode ? () => setPicked(picked.filter((slug) => slug !== game.slug)) : () => pickCustom(undefined)}
                     loading={index < 6 ? "eager" : "lazy"}
+                    compact={mobile}
                   />
                 ))}
                 {Array.from({ length: freeSlots }, (_, index) =>
@@ -428,25 +437,38 @@ export function HomePlay({
             </>
           )}
         </section>
-        <section aria-labelledby="home-players" className="@container mt-8 flex flex-col gap-4 px-2 [@media(max-height:56rem)]:mt-5 [@media(max-height:56rem)]:gap-3">
-          <h3 id="home-players" className="font-heading text-lg">
+        {/* A phone shorter than 52rem (an iPhone in the app, under its status bar) has every gap a little tighter and the games a little smaller, so that the screen holds it all with no scroll, the ranks of Ranked included */}
+        {mobile && <div aria-hidden="true" className="mx-auto mt-6 h-1 w-14 rounded-full bg-foreground/15 md:hidden [@media(max-height:52rem)]:mt-5" />}
+        <section aria-labelledby="home-players" className={cn("@container mt-8 flex flex-col gap-4 px-2 [@media(max-height:56rem)]:mt-5 [@media(max-height:56rem)]:gap-3", mobile && "max-md:mt-13! max-md:items-center max-md:px-0 max-md:[@media(max-height:52rem)]:mt-9!")}>
+          <h3 id="home-players" className="sr-only">
             {t.players}
           </h3>
-          <PlayerSlots players={players} size={size} picker={picker} menu={menuOf} disabled={locked || opening} />
+          <PlayerSlots players={players} size={size} picker={picker} menu={menuOf} disabled={locked || opening} className={cn(mobile && "max-md:max-w-80 max-md:grid-cols-4! max-md:gap-x-4", mobile && players.length < 4 && "max-md:[&>li:nth-child(5)]:hidden")} />
         </section>
-        <div aria-hidden="true" className="min-h-6 grow [@media(max-height:56rem)]:min-h-4" />
+        <div aria-hidden="true" className={cn("min-h-6 grow [@media(max-height:56rem)]:min-h-4", mobile && "max-md:min-h-0")} />
         {/* The button is at the foot of the card, which is the foot of the screen, at its bottom right, with what says why it is off at its left (while it searches or waits, the cross that stops it comes in at its left, so that the button itself does not move). The consent banner floats over it like over the rest of the page (the owner's call, 2026-12-10). A card taller than the screen (a short window) keeps the button in view: `sticky` at the foot of the window, at every width, over what scrolls under it (the fade is the card's own grey, solid but for its first rem, which the `-mt-4` gives back, so that nothing of the row of players shows through the line of the players online). It has 1.75rem under it, a quarter of a rem more than the card has at its sides (`pb-7`, on this wrapper, which cancels the content's) */}
-        <div className={cn("sticky bottom-0 z-10 -mx-6 -mt-4 -mb-7 flex flex-wrap gap-x-6 gap-y-3 rounded-b-4xl bg-[linear-gradient(to_top,var(--card)_calc(100%-1rem),transparent)] px-6 pt-8 pb-7", searching && help.invite ? "items-end" : "items-center")}>
+        <div
+          className={cn(
+            "sticky bottom-0 z-10 -mx-6 -mt-4 -mb-7 flex flex-wrap gap-x-6 gap-y-3 rounded-b-4xl bg-[linear-gradient(to_top,var(--card)_calc(100%-1rem),transparent)] px-6 pt-8 pb-7",
+            mobile && "max-md:bottom-(--spacing-tab-bar) max-md:mx-0 max-md:mb-0 max-md:flex-nowrap max-md:gap-x-4 max-md:rounded-none max-md:bg-[linear-gradient(to_top,var(--background)_calc(100%-1rem),transparent)] max-md:px-0 max-md:pt-6 max-md:pb-4",
+            searching && help.invite ? "items-end" : "items-center",
+          )}
+        >
           {((!searching && !seatedAt && !leadingAt) || notices.length > 0) && (
             // While nothing runs: the players online and the members, a green dot before them, refreshed every half minute, over what says why the button is off
             <div className="flex min-w-0 max-w-md flex-col gap-3">
-              {!searching && !seatedAt && !leadingAt && <OnlineCount initial={figures} />}
+              {!searching && !seatedAt && !leadingAt && (
+                <>
+                  <OnlineCount initial={figures} className={cn(mobile && "max-md:hidden")} />
+                  {mobile && notices.length === 0 && <OnlineCount initial={figures} members={false} className="ml-1 md:hidden" />}
+                </>
+              )}
               {notices.length > 0 && (
                 <div role="status" className="flex flex-col gap-1 text-sm text-muted-foreground">
                   {notices.map((text) => (
-                    <p key={text} className="ph-mask flex items-start gap-2">
-                      <HugeiconsIcon icon={Alert02Icon} strokeWidth={2} aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-destructive" />
-                      {text}
+                    <p key={text} className={cn("ph-mask flex items-start gap-2", mobile && "max-md:items-center")}>
+                      <HugeiconsIcon icon={Alert02Icon} strokeWidth={2} aria-hidden="true" className={cn("mt-0.5 size-4 shrink-0 text-destructive", mobile && "max-md:mt-0 max-md:ml-1")} />
+                      <span className={cn(mobile && "max-md:line-clamp-2 max-md:text-balance")}>{text}</span>
                     </p>
                   ))}
                 </div>
@@ -474,12 +496,12 @@ export function HomePlay({
             {leadingAt ? (
               <PartyWaiting table={leadingAt} least={games.find((game) => game.slug === leadingAt.game)?.range.min ?? 2} busy={opening} onCancel={cancel} onStart={startWithThem} />
             ) : searchMode ? (
-              <QueueButton size="2xl" stop="aside" searching={searching} seconds={seconds} disabled={asked.length === 0 || searchBlocked !== null} onSearch={search} onCancel={leaveQueue}>
+              <QueueButton size="2xl" stop="aside" className={cn(mobile && PHONE_BUTTON)} searching={searching} seconds={seconds} disabled={asked.length === 0 || searchBlocked !== null} onSearch={search} onCancel={leaveQueue}>
                 <HugeiconsIcon icon={PlayIcon} strokeWidth={2} data-icon="inline-start" aria-hidden="true" />
                 {t.play}
               </QueueButton>
             ) : (
-              <Button size="2xl" disabled={opening || asked.length === 0 || tableBlocked !== null} onClick={open}>
+              <Button size="2xl" className={cn(mobile && PHONE_BUTTON)} disabled={opening || asked.length === 0 || tableBlocked !== null} onClick={open}>
                 {t.startGame}
                 <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={2} data-icon="inline-end" aria-hidden="true" />
               </Button>

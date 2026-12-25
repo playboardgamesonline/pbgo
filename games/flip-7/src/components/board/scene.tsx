@@ -3,17 +3,21 @@
 import type { CardFace, PlayerView, PublicSeat } from "@flip-7/engine"
 import { useGame } from "@pbgo/core/components/game/context"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
-import { Burst, CardLook, DiscardPeek, gameCloth, usePeek, type SurfaceProps, type Vignette, PointsPop, Shake, useCount, CARD_MOTION, CARD_BODY, boxShape, type CardState, dropLit, effectiveState, type Pose, useDragState, useDropZones, useHandDrag, FloorButton, Glide, Hotspot, hotspotOf, LightPool, NO_TOUCH, onTable, Pile, pile, PlayerSeat, Table, type Touch, useLettering, useSettings, useViewport, Zone, type ZoneCard, plateScale } from "@pbgo/table"
+import { boxShape, Burst, CARD_BODY, CARD_MOTION, CardLook, type CardState, chairsOf, DiscardPeek, dropLit, effectiveState, FloorButton, gameCloth, Glide, Hotspot, hotspotOf, LightPool, NO_TOUCH, onTable, Pile, pile, plateScale, PlayerSeat, PointsPop, type Pose, Shake, type SurfaceProps, Table, type Touch, useCount, useDragState, useDropZones, useHandDrag, useLettering, usePeek, useSettings, useViewport, type Vignette, Zone, type ZoneCard } from "@pbgo/table"
+import { tableLight } from "@pbgo/table/table-lights"
 import { type ReactNode, useDeferredValue, useMemo, useState } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
 import { madeFlip7 } from "../../lib/flip7-line"
 import { fill } from "../../lib/words"
-import { cameraFor, PHOTO } from "./camera"
+import { cameraFor } from "./camera"
 import { peekCards } from "./discard-peek"
-import { CARD, cardScaleOf, cardsBox, chairsOf, dealtFrom, floorPlan, frameOf, heldPoses, LAYOUT_FIELDS, LAYOUT_SETTINGS, linePoses, lines, pilePlaces, seatSpots, stickerPlaces, stripShift, zones } from "./layout"
+import { CARD, cardScaleOf, cardsBox, dealtFrom, floorPlan, frameOf, heldPoses, LAYOUT_FIELDS, LAYOUT_SETTINGS, linePoses, lines, pilePlaces, seatSpots, stickerPlaces, stripShift, zones } from "./layout"
 import { PACE_FIELDS, PACE_SETTINGS } from "./pacing"
 import { Sticker } from "./stickers"
 import { CARD_SIZE, useFaces } from "./textures"
+
+/** The light of the table (`TABLE_LOOKS` of the kit) */
+const LIGHT = tableLight("flip-7")
 
 /**
  * The table: the teal of its box, a little deeper and calmer (#197c7d: the teal frame of its cover, #0aa5a7, at 85 % of its lightness and 75 % of its saturation; the owner, 2026-12-15: "la couleur de la boîte", then "pas aussi clair et pétillant"), flat and even, with no pool of light. Over it, tone on tone, the fan of the number cards laid in scales, on the fine weave of every game's table (`gameCloth`); the window
@@ -271,7 +275,7 @@ export function Scene(props: SceneProps) {
   // A plate has on the screen the size it has at a table of six: the camera of a smaller table stands nearer, and its plates are made that much smaller (`plateScale` of the kit)
   const plates = useMemo(() => plateScale(camera, cameraFor(Math.max(players, PLATES_AS_AT), viewport, seated)), [camera, players, viewport, seated])
   return (
-    <Table round={props.view.round} camera={camera} plates={plates} photo={PHOTO} surface={TABLE_SURFACE} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded}>
+    <Table round={props.view.round} camera={camera} plates={plates} ambience={LIGHT} surface={TABLE_SURFACE} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded}>
       <CardLook body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>

@@ -1,4 +1,4 @@
-import { EngineError, type StepContext, closeStep, keyOfId, openStep, playerAt, seatOf } from "@pbgo/engine-kit"
+import { type StepContext, closeStep, keyOfId, openStep, playerAt } from "@pbgo/engine-kit"
 import { CLUE_TOKENS, COLORS, type Color, type Face, MISTAKES_TO_LOSE, TOP_VALUE, VALUES, type Value, catalogueOf, partsOf } from "./catalogue"
 import { colorsInPlay, playsAvalanche } from "./options"
 import type { Ending, HanabiEvent, HeldCard, State } from "./types"
@@ -81,13 +81,6 @@ export function handOf(s: State, seat: number): HeldCard[] {
 /** Where a card lies in a hand, `-1` when it is not there. */
 export function placeIn(hand: readonly HeldCard[], id: number): number {
   return hand.findIndex((card) => card.id === id)
-}
-
-/** The seat of a player of the table. A player who is not at it is a player's mistake (`UNKNOWN_PLAYER`). */
-export function seatIn(s: State, playerId: string): number {
-  const seat = seatOf(s.seats, playerId)
-  if (seat < 0) throw new EngineError("UNKNOWN_PLAYER", "You are not at this table")
-  return seat
 }
 
 /** Every player but `playerId`, in seat order: who may read a card that `playerId` holds. */

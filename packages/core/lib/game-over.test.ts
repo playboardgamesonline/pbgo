@@ -1,7 +1,7 @@
 import type { PlayerResult, Results } from "@pbgo/engine-kit"
 import { describe, expect, it } from "vitest"
 import type { CoreView } from "./binding"
-import { endingOf, labelledPlacesOf, ordinal, placesOf, pointsLine, rankedResults, resultLine, rewardsMotion, scoredOf, scoreText, sectionMotion, signed, summaryOf, twoSided, winnerAnnouncement, winnersLine, winningMargin } from "./game-over"
+import { endingOf, labelledPlacesOf, ordinal, placesOf, pointsLine, rankedResults, resultLine, rewardsMotion, scoredOf, pointsKey, scoreText, sectionMotion, signed, summaryOf, twoSided, winnerAnnouncement, winnersLine, winningMargin } from "./game-over"
 import type { PublicGame } from "./game-types"
 import { REDUCED_FADE } from "./motion-preference"
 import { DEFAULT_SKIN } from "./skin"
@@ -35,7 +35,7 @@ describe("winnerAnnouncement", () => {
 
   it("announces the winner with a phrase of the skin, then the names and the points", () => {
     const view = viewOf({ winners: ["b"], players: [result("a", 4, 2), result("b", 9, 1)] })
-    expect(winnerAnnouncement(game, view, phrases, pts)).toEqual({ kind: "victory", phrase: "Bravo", detail: "Bob · 9 pts", winners: ["b"] })
+    expect(winnerAnnouncement(game, view, phrases, pts)).toEqual({ kind: "victory", phrase: "Bravo", detail: "Bob\u2002·\u20029 pts", winners: ["b"] })
   })
 
   it("always reads the same line: the first of the phrases, never one drawn from a list", () => {
@@ -46,7 +46,7 @@ describe("winnerAnnouncement", () => {
 
   it("announces every winner of a tie, and a table that won together as a victory of the whole table", () => {
     const together = viewOf({ winners: ["a", "b"], players: [result("a", 12, 1), result("b", 12, 1)], coop: "won" })
-    expect(winnerAnnouncement(game, together, phrases, pts)).toEqual({ kind: "victory", phrase: "Bravo", detail: "Ada & Bob · 12 pts", winners: ["a", "b"] })
+    expect(winnerAnnouncement(game, together, phrases, pts)).toEqual({ kind: "victory", phrase: "Bravo", detail: "Ada & Bob\u2002·\u200212 pts", winners: ["a", "b"] })
   })
 
   it("announces a table that lost together as a defeat in the words it is given, with nobody to show and no phrase of victory", () => {
@@ -136,6 +136,7 @@ describe("placesOf", () => {
 
 describe("scoreText", () => {
   it("writes a score with the unit in the singular for one point", () => {
+    expect([0, 1, -1, 2].map(pointsKey)).toEqual(["pointsShort", "pointShort", "pointShort", "pointsShort"])
     expect([0, 1, -1, 2, 9, -3].map((points) => scoreText(points))).toEqual(["0 pts", "1 pt", "-1 pt", "2 pts", "9 pts", "-3 pts"])
   })
 })
@@ -333,8 +334,13 @@ describe("resultLine", () => {
     expect(resultLine(summary(2, null), [{ entries: [at("a", "Ann", 0, 1)], label: "Red team" }, { entries: [at("b", "Bob", 0, 2)] }], ["a"], "b")).toBe("Red team wins")
   })
 
-  it("says nothing for a table that plays together, and for a table of two with no points", () => {
-    expect(resultLine(summary(null, 12), places, ["a", "b", "c"], "a")).toBeNull()
+  it("gives the score of a table that plays together, won or lost, and nothing when it counts no points", () => {
+    expect(resultLine(summary(null, 12), places, ["a", "b", "c"], "a")).toBe("12 pts")
+    expect(resultLine(summary(null, 1), places, [], "a")).toBe("1 pt")
+    expect(resultLine(summary(null, null), places, [], "a")).toBeNull()
+  })
+
+  it("says nothing for a table of two with no points", () => {
     expect(resultLine(summary(2, null, 2), places.slice(0, 2), ["a"], "b")).toBeNull()
   })
 })

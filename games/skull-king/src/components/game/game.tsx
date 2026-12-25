@@ -11,8 +11,11 @@ import { useDebugFolder } from "@pbgo/core/components/game/debug-folders"
 import { GameOver, winnerAnnouncement } from "@pbgo/core/components/game/game-over"
 import { GameHud, groupTurns, Ticker, TurnInfo, useAnnouncements } from "@pbgo/core/components/game/hud"
 import { StalledTurn } from "@pbgo/core/components/game/stalled-turn"
-import { useMoveClock } from "@pbgo/core/components/game/use-move-clock"
+import { useMoveClock, useToldLog } from "@pbgo/core/components/game/use-move-clock"
+import { useMoves } from "@pbgo/core/components/game/use-moves"
+import { usePlayAhead } from "@pbgo/core/components/game/use-play-ahead"
 import { useSkin, useText } from "@pbgo/core/components/skin-provider"
+import { pointsKey } from "@pbgo/core/lib/game-over"
 import type { ClientDebugCommand } from "@pbgo/core/lib/api"
 import { useApi } from "@pbgo/core/lib/binding-context"
 import type { PublicGame } from "@pbgo/core/lib/game-types"
@@ -55,7 +58,7 @@ export function Game(props: Props) {
 /** Under the main line of the ticker: the round going on and the rounds of a game */
 function RoundStatus({ catalog }: { catalog: ClientCatalog }) {
   const { view } = useGame<PlayerView>()
-  return <TurnInfo icon="round" text={view.round > view.rounds ? catalog.words.extraRound : catalog.words.roundOf} values={{ number: view.round, count: view.rounds }} />
+  return <TurnInfo picture={catalog.bids.back ?? catalog.backUrl} text={view.round > view.rounds ? catalog.words.extraRound : catalog.words.roundOf} values={{ number: view.round, count: view.rounds }} />
 }
 
 function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, data }: Props) {
@@ -77,7 +80,7 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
   const settings = useAnnouncementSettings()
   const { announce, element: announcement, current } = useAnnouncements(settings, { paused: busy })
   const previous = useRef<{ round: number; turn: string | null; phase: string } | null>(null)
-  const [sending, setSending] = useState(false)
+  const { send: sendMove, sending } = useMoves<ClientAction>(game, onUpdate)
   // What the viewer has picked (`turn.ts`): the Tigress, while they say what she is played as. A pick that no longer fits the view (the turn passed) is dropped
   const [picked, setPicked] = useState<Choice>(NO_CHOICE)
   const choice = validChoice(view, picked)
@@ -100,7 +103,7 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
     previous.current = { round: view.round, turn, phase: phase.kind }
     if (phase.kind === "over") {
       if (before?.phase !== "over") {
-        const { phrase, detail, winners, kind } = winnerAnnouncement(game, view, [t("winnerTitle")], (points) => t("pointsShort", { points }), t("defeatTitle"))
+        const { phrase, detail, winners, kind } = winnerAnnouncement(game, view, [t("winnerTitle")], (points) => t(pointsKey(points), { points }), t("defeatTitle"))
         announce(phrase, kind, { subtitle: detail, sound: kind === "victory" ? "victory" : undefined, seats: seatsFor(winners) })
       }
       return
@@ -113,18 +116,18 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
     // eslint-disable-next-line react-hooks/exhaustive-deps -- it says what changed since the last phase, round or turn, so it runs on those and on the start screen going, never on every new view
   }, [phase.kind, view.round, turn, held])
 
+  // A card picked before the viewer's turn is played by itself when it comes, if the lead suit still allows it
+  const ahead = usePlayAhead<number>({
+    phase: step.kind === "play" ? "turn" : step.kind === "ahead" ? "ahead" : "closed",
+    busy: busy || sending || held,
+    allowed: (card) => step.kind === "play" && step.playable.includes(card),
+    play: (card) => void send({ type: "play", card }),
+  })
+
   /** What the viewer does: a bid, a card, the next round dealt. One move at a time: nothing can be pressed until the answer comes, and a refusal is a toast */
   async function send(action: ClientAction) {
-    if (sending) return
-    setSending(true)
-    try {
-      onUpdate(await api.action(game.code, action))
-      setPicked(NO_CHOICE)
-    } catch (e) {
-      toast.error((e as Error).message)
-    } finally {
-      setSending(false)
-    }
+    ahead.clear()
+    if (await sendMove(action)) setPicked(NO_CHOICE)
   }
 
   // The next round is dealt by the engine's clock, at the end of the break: no board deals it (`docs/design/04-in-game/10-turn-and-round-end.md`). Only a round that ended before the break existed, and so has no clock, is still dealt by the next dealer's board (`step.kind === "deal"`)
@@ -193,8 +196,10 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
     }),
   })
 
+  // The history says each line once the table has shown it
+  const told = useToldLog(log, timeline, busy, held && opening)
   const history = useMemo(() => {
-    const events = log.map((line) => line.event)
+    const events = told.map((line) => line.event)
     const actors = actorsOf(events)
     const context = { words: catalog.words, suits: catalog.suits, specials: catalog.specials, nickname, seats: view.players.map((player) => player.id) }
     return groupTurns(
@@ -202,7 +207,7 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
       { actor: (entry) => entry.actor, render: (entry) => sentenceOf(entry.event, context) },
     )
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the history follows the log and the catalog; `nickname` is a new function on every render and says the same thing
-  }, [log, catalog])
+  }, [told, catalog])
 
   // What the viewer has to do is said by the ticker, the table writes no sentence
   const prompt = sending || ended ? null : promptOf(step, choice, words, catalog.suits)
@@ -233,12 +238,17 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
       <Scene
         view={view}
         catalog={catalog}
-        pointsText={(points) => t("pointsShort", { points })}
+        pointsText={(points) => t(pointsKey(points), { points })}
         onAction={(action) => void send(action)}
         sending={sending}
         step={step}
         choice={choice}
-        onChoice={setPicked}
+        onChoice={(next) => {
+          ahead.clear()
+          setPicked(next)
+        }}
+        ahead={ahead.picked}
+        onAhead={ahead.press}
         timeline={timeline}
         playing={playing}
         busy={busy}

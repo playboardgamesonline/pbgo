@@ -83,8 +83,9 @@ describe("what the checks expect", () => {
     expect(words).toContain('createRest: " a table"')
     expect(words).toContain('play: "Play"')
     expect(head).toContain('<Badge variant="outline">{t.comingSoon}</Badge>')
-    expect(head).toContain('{t.create}\n                  <span className="sr-only">{t.createRest}</span>')
-    expect(head).toContain('data-cta="create_table"')
+    // the link itself is `CreateLink`, which counts it
+    expect(head).toMatch(/<CreateLink [^>]*>(?:(?!<\/CreateLink>)[\s\S])*\{t\.create\}\s*<span className="sr-only">\{t\.createRest\}<\/span>\s*<\/CreateLink>/)
+    expect(source("apps/web/src/components/create-link.tsx")).toContain('data-cta="create_table"')
     expect(head).toMatch(/\{live \? \(\s*<div[^>]*>\s*<PlayButton/)
     expect(head).toContain("<GameAlertButton")
     expect(head).toContain("label={t.play}")
@@ -170,8 +171,8 @@ describe("pageChecks", () => {
 
   it("fails a title, a canonical address, an Open Graph card and a JSON-LD that are not the game's", () => {
     const page = html(seo())
-    const wrongTitle = page.replace("<title>Play Skyjo Online", "<title>Home")
-    expect(failing(pageChecks(GAME, SITE, "/skyjo", answer(wrongTitle)))).toEqual([`/skyjo: title starts with "Play Skyjo Online"`])
+    const wrongTitle = page.replace("<title>Play Skyjo online", "<title>Home")
+    expect(failing(pageChecks(GAME, SITE, "/skyjo", answer(wrongTitle)))).toEqual([`/skyjo: title starts with "Play Skyjo online"`])
     const preview = page.replace(`href="${SITE}/game/skyjo"`, 'href="https://pbgo-git-x.vercel.app/game/skyjo"')
     expect(failing(pageChecks(GAME, SITE, "/skyjo", answer(preview)))).toEqual(["/skyjo: canonical is /game/skyjo"])
     const noImage = page.replace(/<meta property="og:image"[^>]*>/, "")

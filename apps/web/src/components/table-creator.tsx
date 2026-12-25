@@ -12,7 +12,7 @@ import { CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardT
 import { LobbyAccess, type LanguageOption } from "@pbgo/ui/platform/lobby-access"
 import { LobbyPanel } from "@pbgo/ui/platform/lobby-panel"
 import { LobbyPlayers } from "@pbgo/ui/platform/lobby-players"
-import { LobbySettings, type ExpansionOption, type HelperOption, type LobbySettingsValue } from "@pbgo/ui/platform/lobby-settings"
+import { LobbySettings, type ExpansionOption, type HelperOption, type LobbySettingsValue, type ModeOption } from "@pbgo/ui/platform/lobby-settings"
 import { defaultSeats } from "@pbgo/ui/tables"
 import { ageRefusalOf } from "@/lib/expansion-locks"
 import { useAgeGate } from "./age-gate"
@@ -36,6 +36,8 @@ export function TableCreator({
   languages,
   signedIn,
   flat = false,
+  sheet = false,
+  bare = false,
   className,
 }: {
   slug: string
@@ -45,12 +47,16 @@ export function TableCreator({
   expansions: readonly ExpansionOption[]
   helpers: readonly HelperOption[]
   /** The modes of the game, rules a table is played with or without: kept with the expansions as the engine's options. */
-  modes?: readonly HelperOption[]
+  modes?: readonly ModeOption[]
   languages: readonly LanguageOption[]
   /** Whether the visitor is signed in: the server sits them down as their account, and no nickname is asked. */
   signedIn: boolean
   /** The panel stands inside the container of the open tables and draws no surface of its own (`LobbyPanel`). */
   flat?: boolean
+  /** The space is alone in a sheet, on a phone (`CreateSheet`), which leaves once the table is open (`LeaveCreate`): the button that opens it, a big one, stays at the foot of the sheet. */
+  sheet?: boolean
+  /** The settings and the button alone, under a title that is the page's (`PlaySheet`): who may join is beside the number of players. */
+  bare?: boolean
   className?: string
 }) {
   const router = useRouter()
@@ -81,6 +87,7 @@ export function TableCreator({
     }
   }
 
+  const who = <LobbyAccess languages={languages} onChange={setAccess} />
   const label = (
     <>
       {t.openTable}
@@ -89,22 +96,22 @@ export function TableCreator({
   )
   return (
     <LobbyPanel flat={flat} className={className}>
-      <CardHeader>
-        <CardTitle className={TITLE}>{t.createTitle}</CardTitle>
-        <CardDescription className="text-base">{t.createDescription}</CardDescription>
-        <CardAction>
-          <LobbyAccess languages={languages} onChange={setAccess} />
-        </CardAction>
-      </CardHeader>
+      {!bare && (
+        <CardHeader>
+          <CardTitle className={TITLE}>{t.createTitle}</CardTitle>
+          <CardDescription className="text-base">{t.createDescription}</CardDescription>
+          <CardAction>{who}</CardAction>
+        </CardHeader>
+      )}
       <CardContent className="flex flex-col">
-        <div className="flex flex-col gap-6 border-t pt-6">
-          <LobbyPlayers range={range} defaultCount={defaultSeats(range.min, range.max)} onCountChange={setSeats} />
+        <div className={bare ? "flex flex-col gap-6" : "flex flex-col gap-6 border-t pt-6"}>
+          <LobbyPlayers range={range} defaultCount={defaultSeats(range.min, range.max)} onCountChange={setSeats} actions={bare ? who : undefined} />
           <LobbySettings expansions={expansions} helpers={helpers} modes={modes} pace="normal" editable onChange={setSettings} onLockedPick={(_id, locked) => void demand(ageRefusalOf(locked.kind))} />
         </div>
       </CardContent>
-      <CardFooter>
+      <CardFooter className={sheet ? "sticky bottom-0 z-10 bg-linear-to-t from-background from-60% to-transparent pt-8 pb-[max(1.5rem,env(safe-area-inset-bottom))]" : undefined}>
         {live ? (
-          <Button size="xl" className="w-full" disabled={opening} onClick={open}>
+          <Button size={sheet ? "2xl" : "xl"} className="w-full" disabled={opening} onClick={open}>
             {label}
           </Button>
         ) : (

@@ -1,4 +1,4 @@
-import { type Rng, createRng, shuffle, viewLog } from "@pbgo/engine-kit"
+import { type Rng, createRng, createSaveableRng, shuffle, viewLog } from "@pbgo/engine-kit"
 import { describe, expect, it } from "vitest"
 import { GAME } from "./game"
 import {
@@ -128,8 +128,8 @@ function scrambled(state: State, viewer: string | null, rng: Rng): State {
   slots.forEach(([cards, index], position) => {
     cards[index] = pool[position]!
   })
-  copy.rng += 1
-  copy.idsRng += 1
+  copy.rng = createSaveableRng(987).save()
+  copy.idsRng = createSaveableRng(654).save()
   if (copy.phase.kind !== "over") {
     for (const seat of copy.stats) {
       seat.turns += 3

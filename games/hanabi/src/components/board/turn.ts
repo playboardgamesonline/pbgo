@@ -21,7 +21,7 @@ export const NO_PICK: Pick = { kind: "none" }
  * - `hand`: the viewer's cards can be pressed (picked): a seated player, while the game runs, on their turn or not, to move one or to shift it, and on their turn to play or discard it.
  * - `teammates`: the players whose cards can be pressed to give them a piece of information: every other player on the viewer's turn while a blue token is in the lid, nobody else.
  * - `play`, `discard`: a card is picked on the viewer's turn: the fireworks take it, and the discard pile too while the lid has room.
- * - `move`: a card is picked: the buttons that move it one place to the left or to the right, and shift it out of line or back; `left` and `right` say whether there is a place that way.
+ * - `move`: a card is picked: it can be dragged to another place of the row, or out of line and back; `left` and `right` say whether there is a place that way.
  * - `clue`: a teammate is picked on the viewer's turn: what they can be told, and what is told so far. `free` when a bonus tile of 5 Flamboyants gives it (no blue token), and `only` the one kind of information the tile gives.
  * - `bonus`: the bonus tile the viewer turned and still applies (5 Flamboyants), with the cards of the discard pile it may take (none for a tile of information, whose teammates and clue say the rest).
  */
@@ -113,13 +113,31 @@ export const clueAction = (target: string, told: Told, free = false): ClientActi
   return "color" in told ? { type: "clue", target, color: told.color } : { type: "clue", target, value: told.value }
 }
 
-/** The action that moves the card picked one place to the left (-1) or to the right (+1) of the viewer's hand */
-export function moveAction(view: PlayerView, card: number, by: -1 | 1): ClientAction | null {
+/** Where a card of the viewer's hand is let go in their hand: the slot of the row, and in line or out of it */
+export type HandPlace = { position: number; shifted: boolean }
+
+/**
+ * The action a card of the viewer's hand let go in their hand (`place`) asks for: let go in another slot it moves there, keeping whether it is shifted; let go in its own slot it is shifted out of line, or put back in it, as the place says. Nothing when
+ * it is let go where it already is
+ */
+export function handDropAction(view: PlayerView, card: number, place: HandPlace): ClientAction | null {
   const hand = handOfViewer(view)
   const at = hand.findIndex((held) => held.id === card)
-  const position = at + by
-  if (at < 0 || position < 0 || position >= hand.length) return null
-  return { type: "move", card, position }
+  if (at < 0 || place.position < 0 || place.position >= hand.length) return null
+  if (place.position !== at) return { type: "move", card, position: place.position }
+  if (place.shifted !== hand[at]!.shifted) return { type: "shift", card, shifted: place.shifted }
+  return null
+}
+
+/** The viewer's hand as it would be once `card` is let go at `place`: what the row shows while the card is held over a place, and until the answer comes */
+export function arrangedHand<T extends { id: number; shifted: boolean }>(hand: readonly T[], card: number, place: HandPlace | null): T[] {
+  const at = hand.findIndex((held) => held.id === card)
+  if (!place || at < 0 || place.position < 0 || place.position >= hand.length) return [...hand]
+  const row = [...hand]
+  const [held] = row.splice(at, 1)
+  const shifted = place.position === at ? place.shifted : held!.shifted
+  row.splice(place.position, 0, { ...held!, shifted })
+  return row
 }
 
 /** The pick a press of a card of the viewer's hand gives: the card, or nothing when it was the one picked */

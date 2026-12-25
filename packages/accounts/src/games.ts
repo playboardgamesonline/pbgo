@@ -81,19 +81,17 @@ export function perGame(games: readonly PlayedGame[]): GameTotals[] {
   return [...rows.values()].sort(mostPlayed)
 }
 
-/** The slugs of the games a visitor has finished, each once, the one they played last first: what `mostRecent` puts a row of games in. A game in progress is not one they have played yet. */
-export function recentOf(games: readonly PlayedGame[]): string[] {
-  const latest = finishedOf(games).sort((a, b) => Date.parse(b.playedAt) - Date.parse(a.playedAt))
-  return [...new Set(latest.map((game) => game.slug))]
-}
-
-/** The rows of some games with the one played last first: `recent` lists the slugs in that order (`recentOf`, or what the database says), and a game it does not list comes after the others, in the order it had. */
-export function mostRecent<Row extends { slug: string }>(rows: readonly Row[], recent: readonly string[]): Row[] {
-  const place = (slug: string): number => {
-    const at = recent.indexOf(slug)
-    return at === -1 ? recent.length : at
-  }
-  return [...rows].sort((a, b) => place(a.slug) - place(b.slug))
+/**
+ * The games to suggest to a member who picks the ones their profile shows, by slug, the best first. The games they starred (`starred`, the latest first) are always there, ahead of the others, then every other game they have played. In both, what they play the most lately comes
+ * first (`recentPlays`: the slug of each game they finished these last weeks, as many times as they played it), then what they have played the most in all (`totals`), then the order they came in.
+ */
+export function suggestedGames({ starred, totals, recentPlays }: { starred: readonly string[]; totals: readonly Pick<GameTotals, "slug" | "played">[]; recentPlays: readonly string[] }): string[] {
+  const played = new Map(totals.map((row) => [row.slug, row.played]))
+  const lately = new Map<string, number>()
+  for (const slug of recentPlays) lately.set(slug, (lately.get(slug) ?? 0) + 1)
+  const byPlay = (a: string, b: string): number => (lately.get(b) ?? 0) - (lately.get(a) ?? 0) || (played.get(b) ?? 0) - (played.get(a) ?? 0)
+  const others = [...new Set([...played.keys(), ...lately.keys()])].filter((slug) => !starred.includes(slug) && ((played.get(slug) ?? 0) > 0 || lately.has(slug)))
+  return [...[...new Set(starred)].sort(byPlay), ...others.sort(byPlay)]
 }
 
 /** What a visitor has done in some games, summed: the games that are over, the wins, the games that counted for their rank, the time played (in seconds) and the share of games won. */

@@ -12,8 +12,10 @@ import { GameOver } from "@pbgo/core/components/game/game-over"
 import { GameHud, groupTurns, Ticker, TurnInfo, useAnnouncements } from "@pbgo/core/components/game/hud"
 import { StalledTurn } from "@pbgo/core/components/game/stalled-turn"
 import { useInfoMoments } from "@pbgo/core/components/game/info-moment"
-import { useMoveClock } from "@pbgo/core/components/game/use-move-clock"
+import { useMoveClock, useToldLog } from "@pbgo/core/components/game/use-move-clock"
+import { useMoves } from "@pbgo/core/components/game/use-moves"
 import { useSkin, useText } from "@pbgo/core/components/skin-provider"
+import { pointsKey } from "@pbgo/core/lib/game-over"
 import type { ClientDebugCommand } from "@pbgo/core/lib/api"
 import { useApi } from "@pbgo/core/lib/binding-context"
 import type { PublicGame } from "@pbgo/core/lib/game-types"
@@ -23,8 +25,8 @@ import { type ClientCatalog, MISSING_CATALOG } from "../../lib/catalog"
 import { actorsOf, sentenceOf } from "../../lib/history"
 import { fill } from "../../lib/words"
 import { timelineOf } from "../board/pacing"
-import { type ClientAction, handOfViewer, moveAction, NO_PICK, offerOf, type Pick, promptOf, validPick } from "../board/turn"
-import { DiscardChoice, HandBar } from "./bars"
+import { type ClientAction, NO_PICK, offerOf, type Pick, promptOf, validPick } from "../board/turn"
+import { DiscardChoice } from "./bars"
 import { useNumerals } from "./numerals"
 
 const Scene = dynamic(() => import("../board/scene").then((m) => m.Scene), { ssr: false })
@@ -72,7 +74,7 @@ export function Game(props: Props) {
 function Status({ catalog }: { catalog: ClientCatalog }) {
   const { view } = useGame<PlayerView>()
   if (view.turnsLeft === null) return null
-  return <TurnInfo icon="turns" text={catalog.words.lastRoundStatus} values={{ count: view.turnsLeft }} />
+  return <TurnInfo picture={catalog.back} text={catalog.words.lastRoundStatus} values={{ count: view.turnsLeft }} />
 }
 
 function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
@@ -93,7 +95,7 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
   const { busy, playing } = useMoveClock(timeline, held)
   const settings = useAnnouncementSettings()
   const { announce, element: announcement, current } = useAnnouncements(settings, { paused: busy })
-  const [sending, setSending] = useState(false)
+  const { send, sending } = useMoves<ClientAction>(game, onUpdate)
   // What the viewer has picked (`turn.ts`): the table draws the cards for it, and the ticker and the row at the foot of the screen say what to do with it, so it is held here, above both. A pick that no longer fits the view (the card left the hand, the turn
   // passed, the lid is empty) is dropped
   const [picked, setPicked] = useState<Pick>(NO_PICK)
@@ -120,7 +122,7 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
         const { score, rating } = view.results
         // the end takes the place of a turn or a last round that was still waiting for the move to play out
         if (rating === null) announce(t("defeatTitle"), "defeat", { subtitle: words.endMistakes, replace: ["turn", "round"] })
-        else announce(catalog.ratings[rating].label, "victory", { subtitle: `${t("pointsShort", { points: score })} · ${catalog.ratings[rating].line}`, sound: "victory", seats: seatsFor(view.hands.map((hand) => hand.playerId)), replace: ["turn", "round"] })
+        else announce(catalog.ratings[rating].label, "victory", { subtitle: `${t(pointsKey(score), { points: score })} · ${catalog.ratings[rating].line}`, sound: "victory", seats: seatsFor(view.hands.map((hand) => hand.playerId)), replace: ["turn", "round"] })
       }
       return
     }
@@ -135,19 +137,6 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
       .debug(game.code, command)
       .then(onUpdate)
       .catch((e: Error) => toast.error(e.message))
-  }
-
-  /** What the viewer does: a piece of information given, a card played or discarded, a card of their hand moved or shifted. One move at a time: nothing can be pressed until the answer comes, and a refusal is a toast */
-  async function send(action: ClientAction) {
-    if (sending) return
-    setSending(true)
-    try {
-      onUpdate(await api.action(game.code, action))
-    } catch (e) {
-      toast.error((e as Error).message)
-    } finally {
-      setSending(false)
-    }
   }
 
   // The commands of the game: folders of the debug panel, written down here and drawn by the panel (`DebugSlot`) when it is there
@@ -187,8 +176,10 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
     }),
   })
 
+  // The history says each line once the table has shown it
+  const told = useToldLog(log, timeline, busy, held)
   const history = useMemo(() => {
-    const events = log.map((line) => line.event)
+    const events = told.map((line) => line.event)
     const actors = actorsOf(events)
     const context = { words: catalog.words, suits: catalog.suits, tiles: catalog.tiles, ratings: catalog.ratings, nickname }
     return groupTurns(
@@ -196,11 +187,10 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
       { actor: (entry) => entry.actor, render: (entry) => sentenceOf(entry.event, context) },
     )
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the history follows the log and the catalog; `nickname` is a new function on every render and says the same thing
-  }, [log, catalog])
+  }, [told, catalog])
 
   // What the viewer has to do is said by the ticker; the table writes no sentence. Nothing while a move is on its way
   const prompt = sending ? null : promptOf(view, offer, words, nickname, (tile) => catalog.tiles[tile].name)
-  const pickedCard = pick.kind === "card" ? handOfViewer(view).find((card) => card.id === pick.card) : undefined
 
   // What a teammate told the viewer, said on their screen alone (the kit's moments of information): how many of their cards, and the colour or the value; the cards it points at light on the table
   const numerals = useNumerals(catalog)
@@ -225,20 +215,6 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
         <>
           {announcement}
           {moments}
-          {offer.move && pickedCard && !offer.bonus?.cards.length && (
-            <HandBar
-              catalog={catalog}
-              left={offer.move.left}
-              right={offer.move.right}
-              shifted={offer.move.shifted}
-              disabled={sending}
-              onMove={(by) => {
-                const action = moveAction(view, pickedCard.id, by)
-                if (action) void send(action)
-              }}
-              onShift={() => void send({ type: "shift", card: pickedCard.id, shifted: !pickedCard.shifted })}
-            />
-          )}
           {offer.bonus && offer.bonus.cards.length > 0 && (
             <DiscardChoice
               catalog={catalog}

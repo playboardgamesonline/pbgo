@@ -12,10 +12,12 @@ import { useDebugFolder } from "@pbgo/core/components/game/debug-folders"
 import { GameOver, winnerAnnouncement } from "@pbgo/core/components/game/game-over"
 import { GameHud, groupTurns, Ticker, TurnInfo, useAnnouncements } from "@pbgo/core/components/game/hud"
 import { useInfoMoments } from "@pbgo/core/components/game/info-moment"
-import { useMoveClock } from "@pbgo/core/components/game/use-move-clock"
+import { useMoveClock, useToldLog } from "@pbgo/core/components/game/use-move-clock"
+import { useMoves } from "@pbgo/core/components/game/use-moves"
 import { useLogSounds } from "@pbgo/core/components/game/use-log-sounds"
 import { StalledTurn } from "@pbgo/core/components/game/stalled-turn"
 import { useSkin, useText } from "@pbgo/core/components/skin-provider"
+import { pointsKey } from "@pbgo/core/lib/game-over"
 import type { ClientDebugCommand } from "@pbgo/core/lib/api"
 import { useApi } from "@pbgo/core/lib/binding-context"
 import type { PublicGame } from "@pbgo/core/lib/game-types"
@@ -69,8 +71,8 @@ function RoundStatus({ catalog }: { catalog: ClientCatalog }) {
   // a viewer who is out of the round reads it on their plate, which says it of every player: the ticker says only what the table does not show
   return (
     <>
-      <TurnInfo icon="round" text={catalog.words.round} values={{ number: view.round }} />
-      <TurnInfo icon="goal" text={catalog.words.tokensToWin} values={{ count: view.target }} />
+      <TurnInfo picture={catalog.faces.princess} text={catalog.words.round} values={{ number: view.round }} />
+      <TurnInfo text={catalog.words.tokensToWin} values={{ count: view.target }} />
     </>
   )
 }
@@ -94,7 +96,7 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
   const { busy, playing, openedAt } = useMoveClock(timeline, held)
   const settings = useAnnouncementSettings()
   const { announce, element: announcement, current } = useAnnouncements(settings, { paused: busy })
-  const [sending, setSending] = useState(false)
+  const { send, sending } = useMoves<ClientAction>(game, onUpdate)
   // What the viewer has picked this turn (`turn.ts`): the table draws the cards for it and the ticker says what to do next, so it is held here, above both. A pick that no longer fits the view (the card left the hand, the turn passed) is dropped
   const [picked, setPicked] = useState<Choice>(NO_CHOICE)
   const choice = validChoice(view, picked)
@@ -120,7 +122,7 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
     previous.current = { round: view.round, turn, phase: phase.kind }
     if (phase.kind === "over") {
       if (before?.phase !== "over") {
-        const { phrase, detail, winners, kind } = winnerAnnouncement(game, view, [t("winnerTitle")], (points) => t("pointsShort", { points }), t("defeatTitle"))
+        const { phrase, detail, winners, kind } = winnerAnnouncement(game, view, [t("winnerTitle")], (points) => t(pointsKey(points), { points }), t("defeatTitle"))
         announce(phrase, kind, { subtitle: detail, sound: kind === "victory" ? "victory" : undefined, seats: seatsFor(winners) })
       }
       return
@@ -144,19 +146,6 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
       .debug(game.code, command)
       .then(onUpdate)
       .catch((e: Error) => toast.error(e.message))
-  }
-
-  /** What the viewer does: a card played, a card kept, the next round dealt. One move at a time: nothing can be pressed until the answer comes, and a refusal is a toast */
-  async function send(action: ClientAction) {
-    if (sending) return
-    setSending(true)
-    try {
-      onUpdate(await api.action(game.code, action))
-    } catch (e) {
-      toast.error((e as Error).message)
-    } finally {
-      setSending(false)
-    }
   }
 
   // The commands of the game: a folder of the debug panel, written down here and drawn by the panel (`DebugSlot`) when it is there
@@ -206,8 +195,10 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
     }),
   })
 
+  // The history says each line once the table has shown it
+  const told = useToldLog(log, timeline, busy, held)
   const history = useMemo(() => {
-    const events = log.map((line) => line.event)
+    const events = told.map((line) => line.event)
     const actors = actorsOf(events)
     const context = { words: catalog.words, names: catalog.names, nickname }
     return groupTurns(
@@ -215,7 +206,7 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
       { actor: (entry) => entry.actor, render: (entry) => sentenceOf(entry.event, context) },
     )
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the history follows the log and the catalog; `nickname` is a new function on every render and says the same thing
-  }, [log, catalog])
+  }, [told, catalog])
   // What the last move shows to be read waits on the table for the time it takes to read it, and the controls wait for it to go; what the viewer has to do is said by the ticker, the table writes no sentence
   const reveal = useReveal(timeline.v, playing ? timeline.reveals : NO_REVEALS)
   const holds = useHolds(timeline.v, playing, timeline)

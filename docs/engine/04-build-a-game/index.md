@@ -16,4 +16,6 @@ The pages before these describe the pieces a game is made of; these say in which
 - [Tuning](08-tuning.md): the settings objects and the debug panel.
 - [Before you hand the engine over](09-checklist.md): one line per rule, each linking to its page.
 - [The moments of a game](10-moments.md): what a player sees, hears and feels at each moment of a game, and the kit piece that gives it.
+- [What every game does](11-what-every-game-does.md): the look, the table, the interactions and the moments every game of the platform shares, the brief asked before a board, and the live game to model a new one on.
+- [Changing the kit](12-changing-the-kit.md): what to check before and after an edit that reaches every game.
 - [Examples](../05-examples/index.md): real engines to read beside these pages.

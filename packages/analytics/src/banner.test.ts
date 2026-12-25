@@ -17,7 +17,7 @@ function renderChoices(preferences: CookiePreferences): string {
   return renderToStaticMarkup(
     React.createElement(CookieBanner, {
       texts: BANNER_TEXTS.en,
-      moreHref: "/legal/cookies",
+      moreHref: "/privacy#cookies",
       preferences,
       defaultView: "preferences",
       onAccept() {},
@@ -83,8 +83,8 @@ describe("ConsentBanner", () => {
 
   it("ends its sentence with a link to the cookie policy, the full stop after it", () => {
     const html = render(false)
-    expect(html).toContain('href="/legal/cookies"')
-    expect(html).toMatch(new RegExp(`${BANNER_TEXTS.en.body} <a [^>]*href="/legal/cookies"[^>]*>${BANNER_TEXTS.en.more}</a>\\.</p>`))
+    expect(html).toContain('href="/privacy#cookies"')
+    expect(html).toMatch(new RegExp(`${BANNER_TEXTS.en.body} <a [^>]*href="/privacy#cookies"[^>]*>${BANNER_TEXTS.en.more}</a>\\.</p>`))
   })
 
   it("has no way to close it until the visitor has answered", () => {
@@ -133,6 +133,6 @@ describe("the choices of the banner", () => {
   it("end with Back and Save, and the same link to the cookie policy", () => {
     const html = renderChoices(NOTHING)
     expect(button(html, BANNER_TEXTS.en.back).at).toBeLessThan(button(html, BANNER_TEXTS.en.save).at)
-    expect(html).toMatch(new RegExp(`${BANNER_TEXTS.en.intro} <a [^>]*href="/legal/cookies"[^>]*>${BANNER_TEXTS.en.more}</a>\\.</p>`))
+    expect(html).toMatch(new RegExp(`${BANNER_TEXTS.en.intro} <a [^>]*href="/privacy#cookies"[^>]*>${BANNER_TEXTS.en.more}</a>\\.</p>`))
   })
 })

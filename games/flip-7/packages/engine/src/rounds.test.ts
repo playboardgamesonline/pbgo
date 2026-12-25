@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { step } from "./actions"
+import { step } from "./flow"
 import { CATALOGUE } from "./catalogue"
 import { GAME } from "./game"
 import {
@@ -104,8 +104,8 @@ describe("the next round", () => {
     // the deck is the same deck, less the cards just dealt: it was not shuffled
     expect(deckTitles(next)[0]).toBe("number-4")
     expect(deckTitles(next)).toEqual(deckTitles(over).slice(3))
-    // every card of the round is on the discard, above what was discarded before
-    expect(discardTitles(next)).toEqual(["number-5", "plus-2", "number-6", "second-chance", "number-12"])
+    // every card of the round is on the discard, above what was discarded before, the last of a line above the others
+    expect(discardTitles(next)).toEqual(["second-chance", "number-6", "plus-2", "number-5", "number-12"])
     expect(problems(next)).toEqual([])
   })
 
@@ -281,16 +281,16 @@ describe("the end of the game (page 12)", () => {
       lines: { ana: ["number-9"], bob: ["number-9"], cleo: ["number-1"] },
       rounds: [
         [100, 150, 120],
-        [60, 0, 80],
+        [60, 0, 79],
       ],
       options: { targetScore: 200 },
     })
     const over = stay(stay(stay(state, "ana"), "bob"), "cleo")
-    // ana 160 + 9, bob 150 + 9, cleo 200 + 1 → ana 169, bob 159, cleo 201
+    // ana 160 + 9, bob 150 + 9, cleo 199 + 1 → ana 169, bob 159, cleo 200
     const results = viewOf(over, null).results!
     expect(results.winners).toEqual(["cleo"])
     expect(results.players.map((player) => [player.playerId, player.total, player.rank])).toEqual([
-      ["cleo", 201, 1],
+      ["cleo", 200, 1],
       ["ana", 169, 2],
       ["bob", 159, 3],
     ])

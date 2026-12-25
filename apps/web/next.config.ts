@@ -64,15 +64,19 @@ const nextConfig: NextConfig = {
       { source: `/:game(${SLUGS})/admin/:path+`, destination: "/gamemaster/:game/:path+", permanent: true },
       // What's New was a page of the navbar and is now a section of About
       { source: "/whats-new", destination: "/changelog", permanent: true },
-      // The privacy policy and the terms of use moved under /legal, next to the legal notice and the cookie policy
-      { source: "/privacy", destination: "/legal/privacy", permanent: true },
-      { source: "/terms", destination: "/legal/terms", permanent: true },
+      // The privacy policy and the terms are at /privacy and /terms (2026-12-17), and the cookie policy is a section of the privacy policy: their addresses under /legal lead there
+      { source: "/legal/privacy", destination: "/privacy", permanent: false },
+      { source: "/legal/terms", destination: "/terms", permanent: false },
+      { source: "/legal/cookies", destination: "/privacy#cookies", permanent: false },
       // The settings open on their first section, and the Profile section was folded into Account. These are redirects of the server and not of a page: the settings are a window, which a page that redirects while it is drawn would leave open under the next one
       { source: "/me/settings", destination: "/me/settings/account", permanent: false },
       { source: "/me/settings/profile", destination: "/me/settings/account", permanent: true },
       // The member's own pages: the profile is at /me/profile, and the games they finished became their career. `/me` stays a temporary redirect, since it is the address of the whole account area
       { source: "/me", destination: "/me/profile", permanent: false },
-      { source: "/me/games", destination: "/me/career", permanent: true },
+      { source: "/me/games", destination: "/career", permanent: true },
+      // The career left /me and the member's home is named for what it is for (2026-12-24): the links that were shared, the e-mails and the installed apps (their start page) lead on. The query goes with them, and the browser keeps the anchor
+      { source: "/me/career", destination: "/career", permanent: true },
+      { source: "/home", destination: "/play", permanent: true },
       // The folder the pages in another language are served from is no address of its own: `/intl/fr/games` is `/fr/games` (the rewrite below serves the one from the other)
       { source: `/${INTL_FOLDER}/:lang(${LANGS})`, destination: "/:lang", permanent: true },
       { source: `/${INTL_FOLDER}/:lang(${LANGS})/:path*`, destination: "/:lang/:path*", permanent: true },

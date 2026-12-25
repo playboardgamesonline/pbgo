@@ -33,13 +33,19 @@ export type TableVisibility = "public" | "private"
 export type FriendRequestSource = "form" | "profile"
 
 /** Where a list of tables is drawn. */
-export type TableListSource = "game_page" | "tables_tab" | "home"
+export type TableListSource = "game_page" | "tables_tab" | "games_tab" | "home"
 
 /** The lists a visitor can search: the games of the home and of `/games`, and the tables of `/tables`. */
 export type SearchedList = "home" | "games" | "tables"
 
 /** The order of the games' list. */
 export type GameOrder = "trending" | "name" | "newest"
+
+/** The system a button that installs the web app is named for (`installPlatform` of the hub). */
+export type InstallPlatform = "mac" | "windows" | "mobile" | "other"
+
+/** How a browser installs the web app (`installWay` of the hub): its own window, or ours with the steps of an iPhone or an iPad, of Safari on a Mac, or of the other browsers. */
+export type InstallWayKey = "prompt" | "ios" | "android" | "mac-safari" | "other"
 
 /** The game routes that can refuse a request: the table's own, the feedback, and the routes a game adds (`other`). */
 export type GameRoute = "create" | "read" | "join" | "leave" | "action" | "chat" | "options" | "ready" | "replay" | "settings" | "start" | "takeover" | "feedback" | "other"
@@ -132,6 +138,16 @@ export type ClientEvents = {
   launch_notice_opened: { game: string }
   launch_notice_closed: { game: string }
   rules_opened: { game: string }
+  /**
+   * A visitor pressed a button that installs the platform's web app (the footer's call, the account menu's row): the system the button was named for and how this browser installs it (`prompt`: its own
+   * window opened; otherwise ours, with the steps). With `app_installed` it says how many presses end in an install where the browser tells.
+   */
+  app_install_clicked: { platform: InstallPlatform; way: InstallWayKey }
+  /**
+   * The browser says the web app was installed (`appinstalled`: Chrome, Edge and the other Chromium browsers, on a computer and on Android, from our button or their own menu). Safari, on an iPhone, an
+   * iPad or a Mac, says nothing: those installs show as events with `display_mode: "standalone"` (`display-mode.ts`) once the app is opened.
+   */
+  app_installed: { platform: InstallPlatform }
   /** The sign-in or the sign-up was started: the form was sent, or the visitor left for a provider. */
   auth_started: { flow: "signin" | "signup"; method: "password" | AuthProvider }
   /** The sign-up form was accepted and the card turned to the code of the e-mail (`resent`: a new code was asked for). An address that already has an account goes through the same step. */
@@ -163,6 +179,6 @@ export type ClientEvents = {
   profile_updated: { nickname: boolean; tag: boolean; pronouns: boolean; country: boolean; city: boolean; favorites: boolean; bio: boolean; languages: boolean }
   /** A change of the profile was refused: somebody else goes by that nickname and tag, it is not what a profile can have (a favourite that is not a game included), or it cannot be saved yet (PLT-39). */
   profile_update_refused: { reason: "taken" | "invalid" | "unavailable" }
-  /** A member chose to hide their games from the other players, or to show them again (PLT-39: "Hide my game history" of the privacy settings). */
+  /** A member chose to hide their games from the other players, or to show them again (PLT-39: "Activity" of the privacy settings). */
   profile_history_hidden: { hidden: boolean }
 }

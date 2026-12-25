@@ -1,11 +1,10 @@
-import { byPlayers, cornersOfArea, cornersOfBox, HOTSPOT_HIT_Y, hotspotOf, type Quad, RESTING_HEIGHT, SEAT_ARCS, SEAT_SETTINGS, seatAt, polygonsOverlap, type TableBox } from "@pbgo/table"
+import { byPlayers, chairsOf, cornersOfArea, cornersOfBox, HOTSPOT_HIT_Y, hotspotOf, polygonsOverlap, type Quad, RESTING_HEIGHT, SEAT_ARCS, SEAT_SETTINGS, seatAt, type TableBox } from "@pbgo/table"
 import { describe, expect, it } from "vitest"
 import {
   areaHitY,
   CARD,
   cardScaleOf,
   cardsBox,
-  chairsOf,
   choiceLineBox,
   crownBox,
   dealtFrom,

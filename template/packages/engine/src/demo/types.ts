@@ -1,4 +1,4 @@
-import type { Results, Standing, Step, Submissions, Timer } from "@pbgo/engine-kit"
+import type { Results, RngPosition, Standing, Step, Submissions, Timer } from "@pbgo/engine-kit"
 
 export const CARD_COLORS = ["sun", "moon", "star", "comet"] as const
 export type CardColor = (typeof CARD_COLORS)[number]
@@ -29,7 +29,8 @@ export type DemoStep = Step<State, GameEvent>
 export type DemoOptions = { rounds: number; handSize: number; inverse: boolean; bids: boolean; turnSeconds: number }
 
 export type State = {
-  seed: number
+  /** Saved position of the stream of the game: the first leader, then the shuffle of every round. As secret as the hands */
+  rng: RngPosition
   options: DemoOptions
   players: PlayerState[]
   round: number
@@ -45,16 +46,22 @@ export type State = {
   timer: Timer | null
 }
 
+/** The actions a player sends: anything else is refused before the rules see it */
+export const CLIENT_ACTIONS = ["bid", "playCard"] as const
+
+/** The type of the system action that ends a step whose clock ran out: no entry of `CLIENT_ACTIONS` */
+export const TIMEOUT = "timeout"
+
 /** What the server puts on every action it plays: the time it played it at (`PlayerAction.at`) */
 type Stamped = { at?: number }
 
 /**
- * `timeout` is the clock's, a system action: the turn or the step that runs out is played for the players it was waiting for. It is not in `clientActions`, and only `SYSTEM_PLAYER` may carry it.
+ * `timeout` is the clock's, a system action: the turn or the step that runs out is played for the players it was waiting for. It is not in `CLIENT_ACTIONS`, and only `SYSTEM_PLAYER` may carry it.
  */
 export type Action = (
   | { type: "playCard"; playerId: string; cardId: string }
   | { type: "bid"; playerId: string; amount: number }
-  | { type: "timeout"; playerId: string }
+  | { type: typeof TIMEOUT; playerId: string }
 ) &
   Stamped
 

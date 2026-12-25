@@ -6,10 +6,12 @@
 //        pnpm check:game <slug> --only content   a gate for one stage alone: exit 1 when a check of that stage fails, whatever the stages before it say (a step done out of order)
 //        pnpm check:game --all                   every game of the registry: the last stage it passed, and what stops it
 //        pnpm check:game <slug> --json           one line of JSON (slug, missing, reached, failing): what `pnpm game-flow` reads
+//        pnpm check:game <slug> --tests          also runs the tests of the game's engine (with any other flag, but not `--all`)
 //        pnpm check:game <slug> --online         also asks Sanity whether the game's project is there (any other flag, and `--all`, as well)
 // A check is `ok`, `warn` (look at it: a convention or something only a person can judge) or `fail` (the stage is not done). What a machine cannot see, the words of the rules, the look of the board, a table played with two seats, is in the skills
-// (`.claude/skills/engine-rules`, `engine-board`, `game-go-live`); this script is the part of them that does not need a person. It reads files only: no network, no build, no secret. The one exception is `--online`:
+// (`.claude/skills/engine-rules`, `engine-board`, `game-go-live`); this script is the part of them that does not need a person. It reads files only: no network, no build, no secret. The exceptions are `--tests`, which runs the engine's own, and `--online`:
 // an id of the right shape is no proof of a project (the games that came with the old standalone repositories hold ids of projects that are gone), so it asks the public API of that project's production dataset, with no token.
+import { spawnSync } from "node:child_process"
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs"
 import { homedir } from "node:os"
 import { dirname, join, relative } from "node:path"
@@ -140,16 +142,16 @@ const CHECKS = [
       const files = sources(src)
       const all = (pattern) => files.some((file) => pattern.test(read(g.dir, join("packages/engine/src", file))))
       const behind = []
-      // A view carries `standings` in its code, or says that the score is secret by design (the points of Courtisans are known at the end only) with a line `// standings: none, <why>`
-      const carries = files.some((file) => codeLines(read(g.dir, join("packages/engine/src", file))).some(([, code]) => /\bstandings\b/.test(code)))
-      if (!carries && !all(/^\s*\/\/\s*standings:\s*none\b/m)) behind.push("no `standings` in the view (the HUD lists no points): carry it, or say that the score is secret by design with a line `// standings: none, <why>` where the view is built")
+      // A view carries `standings` in its code (or `sharedScores`, for players who share a score: a table on one side, teams), or says that the score is secret by design (the points of Courtisans are known at the end only) with a line `// standings: none, <why>`
+      const carries = files.some((file) => codeLines(read(g.dir, join("packages/engine/src", file))).some(([, code]) => /\b(standings|sharedScores)\b/.test(code)))
+      if (!carries && !all(/^\s*\/\/\s*standings:\s*none\b/m)) behind.push("no `standings` in the view (the HUD lists no points): carry it, or `sharedScores` when players share a score, or say that the score is secret by design with a line `// standings: none, <why>` where the view is built")
       const definition = read(g.dir, "packages/engine/src/game.ts")
       if (!/^\s*progress\b/m.test(definition)) behind.push("no `progress` in the definition")
-      if (!/^\s*step\b/m.test(definition)) behind.push("no `step` in the definition (the log of the turns stays empty)")
+      if (!/^\s*\.\.\.FLOW\b/m.test(definition)) behind.push("the moves are not on the flow of the kit (`defineFlow`, spread in the definition: docs/engine/01-the-game/15-the-flow.md)")
       if (!/^\s*scoreLines\b/m.test(definition)) behind.push("no `scoreLines` in the definition (the end screen lists no score lines)")
       if (/^\s+(label|help):/m.test(read(g.dir, "packages/engine/src/options.ts")) || /\blabel:/.test(read(g.dir, "packages/engine/src/results.ts"))) behind.push("words in the options or the score lines (they are keys, the words are the game's Sanity)")
       if (!exists(g.dir, "packages/engine/src/conformance.test.ts") && !exists(g.dir, "src/conformance.test.ts")) behind.push("the contract suite is not run (conformance.test.ts)")
-      return behind.length ? ["warn", `behind the engine of today: ${behind.join("; ")}`] : ["ok", "standings, progress, step, score lines, no words in the engine, the contract suite runs"]
+      return behind.length ? ["warn", `behind the engine of today: ${behind.join("; ")}`] : ["ok", "standings, progress, the flow of the kit, score lines, no words in the engine, the contract suite runs"]
     },
   ],
   [
@@ -158,8 +160,13 @@ const CHECKS = [
     (g) => {
       const tests = walk(join(g.dir, "packages/engine/src")).filter((file) => /\.test\.ts$/.test(file))
       if (tests.length === 0) return ["fail", "the engine has no test"]
+      if (g.tests) {
+        const run = spawnSync("pnpm", ["exec", "vitest", "run", "--reporter=dot"], { cwd: join(g.dir, "packages/engine"), encoding: "utf8", timeout: 300_000, env: { ...process.env, NO_COLOR: "1" } })
+        const count = run.stdout?.match(/Tests\s+(.+)/)?.[1]?.trim() ?? "they did not run"
+        if (run.status !== 0) return ["fail", `the tests of the engine do not pass (${count}): \`pnpm --filter @${g.slug}/engine test\``]
+      }
       const layers = ["setup", "game", "view", "simulation"].filter((name) => !tests.some((file) => file.endsWith(`${name}.test.ts`)))
-      return layers.length ? ["warn", `${tests.length} test files, none named ${list(layers.map((name) => `${name}.test.ts`))} (the layers of docs/engine/04-build-a-game/07-testing.md)`] : ["ok", `${tests.length} test files, the layers of the guide are there`]
+      return layers.length ? ["warn", `${tests.length} test files, none named ${list(layers.map((name) => `${name}.test.ts`))} (the layers of docs/engine/04-build-a-game/07-testing.md)`] : ["ok", `${tests.length} test files, the layers of the guide are there${g.tests ? ", and they pass" : ""}`]
     },
   ],
   [
@@ -208,6 +215,23 @@ const CHECKS = [
       if (!g.board.names.includes("Table")) return ["fail", "the board takes no `Table` from @pbgo/table: the canvas, the camera, the lights and the mat are the kit's and the same for every game, so that a change of the kit reaches the board (template/src/components/board/scene.tsx is the model)"]
       if (!g.board.names.includes("PlayerSeat")) return ["warn", "the board takes no `PlayerSeat` from @pbgo/table: the plate of a player is the kit's too (docs/engine/02-components/03-seats.md)"]
       return ["ok", `the board is built on @pbgo/table: ${g.board.names.length} pieces, which load ${g.board.kit.length} files of it (\`pnpm check:kit\` says which boards an edit there changes)`]
+    },
+  ],
+  [
+    "board",
+    "house look",
+    (g) => {
+      // The template ships the look of the family (round plates, the platform's type, a cloth of the table) with stand-in colours marked `template-look`: the first slice of the board replaces them with the box's (the skill `engine-board`)
+      const marked = sources(join(g.dir, "src")).filter((file) => read(g.dir, join("src", file)).includes("template-look"))
+      if (g.entry?.model) return ["ok", "the model: its colours are stand-ins marked `template-look`, which a game replaces with its box's"]
+      if (marked.length) return ["fail", `still the template's stand-in colours (\`template-look\` in ${list(marked)}): the table, the theme and the players take the box's colours (docs/engine/04-build-a-game/11-what-every-game-does.md, "The look")`]
+      const odd = []
+      if (/shape:\s*"square"/.test(read(g.dir, "src/lib/ui-theme.ts"))) odd.push("square plates (every game has round ones: `seat.shape: \"disc\"`)")
+      if (/font-family|@font-face/.test(read(g.dir, "src/styles.css"))) odd.push("fonts in src/styles.css (a game's type is its Sanity settings' font files)")
+      const scene = BOARD_DIRS.flatMap((dir) => sources(join(g.dir, dir)).map((file) => read(g.dir, join(dir, file)))).join("\n")
+      const missing = ["gameCloth", "TABLE_VIGNETTE", "useLettering"].filter((name) => g.board && !scene.includes(name))
+      if (missing.length) odd.push(`no ${list(missing)} in the board (the cloth of the table, its vignette, the game's lettering on the plates)`)
+      return odd.length ? ["warn", `apart from the look of the family (fine when the game chose it with the owner): ${odd.join("; ")}`] : ["ok", "the look of the family: round plates, the game's own cloth, vignette and lettering"]
     },
   ],
   [
@@ -277,13 +301,13 @@ const CHECKS = [
   ["live", "flags", (g) => (!g.entry ? ["fail", "not registered"] : g.entry.live && g.entry.indexable ? ["ok", "live and indexable"] : g.entry.live || g.entry.indexable ? ["warn", `live ${g.entry.live} but indexable ${g.entry.indexable}: set both when the game goes live`] : ["fail", "not live: `live` and `indexable` are false"])],
 ]
 
-async function check(slug, { online = false } = {}) {
+async function check(slug, { online = false, tests = false } = {}) {
   const entry = slug === "template" ? TEMPLATE_ENTRY : (registry().find((game) => game.slug === slug) ?? null)
   const dir = slug === "template" ? join(ROOT, "template") : join(ROOT, "games", slug)
   if (!existsSync(dir)) return { slug, missing: true, results: [], reached: null }
   // the template's id is a stand-in, and a placeholder is not asked about: neither is a project that could be gone
   const asks = online && slug !== "template" && entry !== null && entry.projectId !== "" && !entry.projectId.startsWith("__")
-  const game = { slug, entry, dir, project: asks ? await probeProject(entry.projectId) : null, board: readBoard(ROOT, slug) }
+  const game = { slug, entry, dir, project: asks ? await probeProject(entry.projectId) : null, board: readBoard(ROOT, slug), tests }
   const results = CHECKS.map(([stage, name, run]) => ({ stage, name, ...(([level, message]) => ({ level, message }))(run(game)) }))
   // The last stage with no failure from the first stage on: the game has got that far
   let reached = null
@@ -322,6 +346,7 @@ function flowOf(slug) {
 const MARK = { ok: "✓", warn: "•", fail: "✗" }
 const args = process.argv.slice(2)
 const online = args.includes("--online")
+const tests = args.includes("--tests")
 const stageAt = args.indexOf("--stage")
 const gate = stageAt >= 0 ? args[stageAt + 1] : null
 const onlyAt = args.indexOf("--only")
@@ -350,10 +375,10 @@ if (args.includes("--all")) {
 
 const slug = args.find((arg, index) => !arg.startsWith("--") && args[index - 1] !== "--stage" && args[index - 1] !== "--only")
 if (!slug) {
-  console.error("Usage: pnpm check:game <slug> [--stage <stage> | --only <stage>] [--online] | pnpm check:game --all [--online]")
+  console.error("Usage: pnpm check:game <slug> [--stage <stage> | --only <stage>] [--tests] [--online] | pnpm check:game --all [--online]")
   process.exit(2)
 }
-const done = await check(slug, { online })
+const done = await check(slug, { online, tests })
 if (args.includes("--json")) {
   // For the programs that ask (`pnpm game-flow`): where the game has got to, and the first check that stops it
   const stop = done.results.find((result) => result.level === "fail")

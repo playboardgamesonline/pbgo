@@ -23,7 +23,7 @@ export const NO_CHOICE: Choice = { cards: [] }
 
 /**
  * What the board offers the viewer now.
- * - `bet`: their turn to bet: the button beside the hand opens the window of a number, with the bets the rules leave them (`allowed`).
+ * - `bet`: their turn to bet: the numbers slide in at the top of the screen (`BetMoment`), the ones the rules leave them (`allowed`) can be pressed.
  * - `play`: a card to play: one of `playable` is picked, then the trick is pressed. With Together everybody chooses at once and may choose again (`chosen`, the card they chose).
  * - `pass`: Pass cards: `count` cards are picked, then `to`, the player they go to, is pressed; `sent` is what they gave while the others choose.
  * - `partner`: Partner: one of `targets` is pressed; `picked` is who they chose while the others choose.
@@ -57,7 +57,8 @@ export function stepOf(view: PlayerView): Step {
   const { phase } = view
   switch (phase.kind) {
     case "bet":
-      return phase.player === me.id ? { kind: "bet", allowed: phase.allowed, tricks: view.tricks } : NONE
+      // nobody bets while the hands of Three seconds and Blind are being dealt
+      return phase.player === me.id && view.look?.shown !== false ? { kind: "bet", allowed: phase.allowed, tricks: view.tricks } : NONE
     case "play":
       return me.playable.length > 0 ? { kind: "play", playable: me.playable, together: phase.player === null, chosen: me.chosen?.card ?? null } : NONE
     case "pass":

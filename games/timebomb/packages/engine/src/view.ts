@@ -40,7 +40,6 @@ export function playerView(state: State, viewer: string | null): PlayerView {
     from: playerAt(s.seats, cut.seat),
     wire: wireFace(s, cut.wire),
   }))
-  // standings: none, TimeBomb counts no points: a team wins by an event (the last defusing wire, the bomb, the end of the fourth round), and who is on which team is secret until the end
   return {
     options: { ...s.options },
     me,
@@ -51,6 +50,8 @@ export function playerView(state: State, viewer: string | null): PlayerView {
     cuts,
     defused: defusedOf(s),
     inPlay: { ...wiresAt(n) },
+    // No points for a player or a team, and who is on which team is secret until the end: what the whole table follows is the defusing wires found
+    sharedScores: [{ players: [...s.seats], score: defusedOf(s), of: wiresAt(n).defusing }],
     roleCards: { ...rolesAt(n) },
     aside: s.aside === null ? null : { role: over ? roleFace(s, s.aside) : null },
     phase: publicPhase(s),

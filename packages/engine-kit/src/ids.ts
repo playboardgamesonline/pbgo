@@ -9,8 +9,7 @@ import type { Rng } from "./rng"
  * hands and tables only hold ids. A card that goes back into hiding after it has been seen (a revealed card turned face down
  * again, a Defuse slid back into the deck) gets a new id with `reissueId`: nobody can follow it from what they saw.
  *
- * The numbers come from a side stream (`sideSeed`, saved with `createSaveableRng`), never from the stream that shuffles: ids
- * reach the clients, and they would give the shuffle away.
+ * The first table comes from a side stream (`sideSeed`), so that issuing ids never moves the shuffles.
  */
 
 /** The ids are integers in [0, ID_SPACE): the widest range a stream of 32 bits can fill. */

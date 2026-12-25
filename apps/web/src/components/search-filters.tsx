@@ -33,7 +33,6 @@ import { Popover, PopoverContent, PopoverHeader, PopoverTitle, PopoverTrigger } 
 import { SearchBarOverflowFilters } from "@pbgo/ui/platform/search-bar-overflow"
 import { SearchBarFilters, SearchBarGroup, SearchBarIcon, SearchBarSegment, SearchBarStepper, SearchBarValue } from "@pbgo/ui/platform/search-bar"
 import { Slider } from "@pbgo/ui/platform/slider"
-import { useGameSearch } from "@/components/game-search"
 import { categoryIcon } from "@/lib/category-icons"
 import { categoryName } from "@/lib/i18n/hub"
 import { useHubTexts, useSiteLocale } from "@/lib/i18n/site-locale"
@@ -252,7 +251,7 @@ function AgeFilter({ current, onPick }: { current: number | null; onPick: (next:
  * own), each in a place of its own with no background: the number of players, as a stepper that starts on "Any" and whose first press picks 4; the duration, as a slider with one
  * thumb that starts on 1h+; the complexity, as bars that fill and start all filled; and the age of the youngest player, from a menu that starts on "All ages". None asks for
  * anything where it starts, so every game is listed; a pick filters the list at once and goes into the address. The rules are `@pbgo/catalog/filter`'s. See docs/catalog.md.
- * `inline`, in the second line of a `box` bar, it is one line whatever its width: the filters that do not fit, the last first, go into the panel of a "Filters" button at the end of the row (`SearchBarOverflowFilters`).
+ * `inline`, in the second line of a `box` bar, it is one line whatever its width: the complexity and the age are always in the panel of a "+ Filters" button at the end of the row, and the other filters that do not fit, the last first, go into it too (`SearchBarOverflowFilters`).
  */
 export function MoreFilters({
   filter,
@@ -302,10 +301,11 @@ export function MoreFilters({
     {
       key: "complexity",
       label: t.complexity,
+      folded: inline,
       active: filter.complexity !== null,
       node: <ComplexityFilter current={filter.complexity} onPick={(complexity) => onFilterChange({ ...filter, complexity })} />,
     },
-    { key: "age", label: t.age, active: filter.age !== null, node: <AgeFilter current={filter.age} onPick={(age) => onFilterChange({ ...filter, age })} /> },
+    { key: "age", label: t.age, folded: inline, active: filter.age !== null, node: <AgeFilter current={filter.age} onPick={(age) => onFilterChange({ ...filter, age })} /> },
   ]
   const label = before ? t.filters : t.moreFilters
   if (inline) return <SearchBarOverflowFilters aria-label={label} moreLabel={t.filters} items={items} className={className} />
@@ -319,8 +319,8 @@ export function MoreFilters({
 }
 
 /**
- * Every filter of a games search in the second line of its `box` bar, at its left: the category first, then the players, the duration, the complexity and the age. The home holds
- * its own picks (`HomeSearch`), `/games` those of its search (`SearchFilters`).
+ * Every filter of a games search in the second line of its `box` bar, at its left: the category first, then the players, the duration, the complexity and the age. It is the home's (`HomeSearch`):
+ * `/games` has its filters as pills (`GamePills`).
  */
 export function InlineFilters({ categories, filter, onFilterChange }: { categories: readonly string[]; filter: GameFilter; onFilterChange: (next: GameFilter) => void }) {
   const t = useHubTexts().filters
@@ -336,10 +336,4 @@ export function InlineFilters({ categories, filter, onFilterChange }: { categori
       }}
     />
   )
-}
-
-/** Every filter of the search of the page (`GameSearch`), for the second line of its bar. */
-export function SearchFilters() {
-  const { categories, filter, pick } = useGameSearch()
-  return <InlineFilters categories={categories} filter={filter} onFilterChange={pick} />
 }

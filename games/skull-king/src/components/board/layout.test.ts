@@ -19,10 +19,10 @@ import {
   heldFrom,
   heldLayout,
   LAYOUT_SETTINGS,
+  leadBox,
   lines,
   middleBoxes,
   nextTrickPose,
-  quadOf,
   reachQuads,
   seats,
   seenQuads,
@@ -131,11 +131,11 @@ describe("the table", () => {
     const over: string[] = []
     for (const table of TABLES) {
       const parts = tableLines(table.count, table.seated).flatMap((line, i) => [
-        { name: `plate ${i}`, quad: quadOf(line.plateBox, line.seat), seat: i },
-        { name: `play area ${i}`, quad: quadOf(line.play, line.seat), seat: i },
-        ...(line.viewer ? [] : [{ name: `hand ${i}`, quad: quadOf(line.hand, line.seat), seat: i }]),
+        { name: `plate ${i}`, quad: cornersOfBox(line.plateBox, line.seat), seat: i },
+        { name: `play area ${i}`, quad: cornersOfBox(line.play, line.seat), seat: i },
+        ...(line.viewer ? [] : [{ name: `hand ${i}`, quad: cornersOfBox(line.hand, line.seat), seat: i }]),
       ])
-      const middle = middleBoxes(chairsOf(table.count, table.seated)).map((box, i) => ({ name: ["trick", "bid cards"][i]!, quad: quadOf(box, WORLD) }))
+      const middle = middleBoxes(chairsOf(table.count, table.seated)).map((box, i) => ({ name: ["trick", "bid cards"][i]!, quad: cornersOfBox(box, WORLD) }))
       for (const part of parts) {
         for (const other of parts) if (other.seat > part.seat && polygonsOverlap(part.quad, other.quad)) over.push(`${part.name} and ${other.name}, ${where(table)}`)
         for (const shape of middle) if (polygonsOverlap(part.quad, shape.quad, 0.1)) over.push(`${part.name} and the ${shape.name}, ${where(table)}`)
@@ -184,6 +184,20 @@ describe("the trick", () => {
     poses.slice(1).forEach((pose, i) => expect(pose.position.x).toBeGreaterThan(poses[i]!.position.x))
     for (const pose of poses) expect(pose.position.z).toBeCloseTo(poses[0]!.position.z, 9)
     expect(poses[0]!.position.x + poses[3]!.position.x).toBeCloseTo(0, 9)
+  })
+})
+
+describe("the pictogram of the lead suit", () => {
+  it("lies at the left of the first card of the trick, where no card covers it, clear of every plate, play area and hand", () => {
+    for (const table of TABLES) {
+      const chairs = chairsOf(table.count, table.seated)
+      const box = leadBox(chairs)
+      expect(box.maxX, where(table)).toBeLessThan(trickBox(chairs).minX)
+      const quad = cornersOfBox(box, WORLD)
+      for (const line of tableLines(table.count, table.seated)) {
+        for (const other of [line.plateBox, line.play, line.hand]) expect(polygonsOverlap(quad, cornersOfBox(other, line.seat)), `${line.id}, ${where(table)}`).toBe(false)
+      }
+    }
   })
 })
 
@@ -314,9 +328,9 @@ describe("the viewer's hand on the screen", () => {
         const camera = cameraOf(count, aspect, true)
         const shapes = [
           ...tableLines(count).flatMap((line, k) => [
-            { name: k === 0 ? "the viewer's plate" : `the plate of chair ${k}`, quad: quadOf(line.plateBox, line.seat) },
-            { name: k === 0 ? "the viewer's play area" : `the play area of chair ${k}`, quad: quadOf(line.play, line.seat) },
-            ...(line.viewer ? [] : [{ name: `the hand of chair ${k}`, quad: quadOf(line.hand, line.seat) }]),
+            { name: k === 0 ? "the viewer's plate" : `the plate of chair ${k}`, quad: cornersOfBox(line.plateBox, line.seat) },
+            { name: k === 0 ? "the viewer's play area" : `the play area of chair ${k}`, quad: cornersOfBox(line.play, line.seat) },
+            ...(line.viewer ? [] : [{ name: `the hand of chair ${k}`, quad: cornersOfBox(line.hand, line.seat) }]),
           ]),
           ...middleBoxes(chairs).map((box, i) => ({ name: ["the trick", "the bid cards"][i]!, quad: cornersOfBox(box, WORLD) })),
         ]

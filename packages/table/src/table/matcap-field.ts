@@ -2,6 +2,10 @@
 
 import { weaveField } from "./cloth-field"
 import { grainField, hexChannels } from "./grain-field"
+import { metalHeights, plankHeights } from "./hard-field"
+
+/** What the relief of a table is: a cloth (matted fibres, or a plain weave) or a hard table (a plate of metal, thick boards) */
+export type ReliefKind = "grain" | "weave" | "metal" | "planks"
 
 /** How a sphere is painted into a matcap from one colour: the colour where the light falls square, darker toward the edge, and a soft sheen where it glances back */
 export type MatcapPaint = {
@@ -57,7 +61,9 @@ export function matcapPixels(size: number, paint: MatcapPaint): Uint8ClampedArra
 }
 
 /** The height of the cloth: the table's grain, softened over `soft` pixels each way so that a fibre is a few pixels wide and not one, wrapping at the edges so that it repeats with no seam. Between -1 and 1 */
-export function reliefHeights(size: number, seed: number, soft: number, cloth: "grain" | "weave" = "grain", threads = 32): Float32Array {
+export function reliefHeights(size: number, seed: number, soft: number, cloth: ReliefKind = "grain", threads = 32): Float32Array {
+  if (cloth === "metal") return metalHeights(size, seed)
+  if (cloth === "planks") return plankHeights(size)
   let field = cloth === "weave" ? weaveField(size, seed, threads) : grainField(size, seed)
   const radius = Math.max(0, Math.round(soft))
   if (radius === 0) return field
@@ -103,26 +109,6 @@ export function normalPixels(heights: Float32Array, size: number, depth: number)
       out[o + 1] = (ny * 0.5 + 0.5) * 255
       out[o + 2] = (nz * 0.5 + 0.5) * 255
       out[o + 3] = 255
-    }
-  }
-  return out
-}
-
-/**
- * The relief of a cloth lit flat, as gains around 1 for a `size` by `size` square that repeats with no seam: each pixel how much brighter (above 1) or darker (below 1) the cloth is there, lit from `light` (a direction in the plane of the picture, x to the
- * right and y down, and how high it stands, z), `strength` the most it moves. The picture of a table's fabric for a flat surface that cannot be lit, such as the end screen's card
- */
-export function litRelief(heights: Float32Array, size: number, depth: number, light: { x: number; y: number; z: number }, strength: number): Float32Array {
-  const out = new Float32Array(size * size)
-  const [lx, ly, lz] = normalize(light.x, light.y, light.z)
-  const at = (x: number, y: number) => heights[((y + size) % size) * size + ((x + size) % size)]!
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const dx = (at(x + 1, y) - at(x - 1, y)) * 0.5 * depth
-      const dy = (at(x, y + 1) - at(x, y - 1)) * 0.5 * depth
-      const [nx, ny, nz] = normalize(-dx, -dy, 1)
-      // Lambert, against a flat cloth: 0 where the cloth is flat, more where a slope faces the light
-      out[y * size + x] = 1 + (nx * lx + ny * ly + nz * lz - lz) * strength
     }
   }
   return out

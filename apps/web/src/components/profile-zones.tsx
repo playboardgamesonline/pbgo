@@ -33,7 +33,7 @@ function entriesOf(places: readonly PodiumPlace[]): PodiumEntry[] {
 }
 
 /** The look of a zone of the row: a little less air between its label and what it says, so that the row is not tall; as wide as what it holds and, from `sm`, with the others on its line, a share of the room that is left, but never wider than 28rem, so that a zone alone on its line does not stretch. */
-const ZONE = "max-w-md gap-3 sm:grow"
+const ZONE = "max-w-md gap-3 max-sm:w-full sm:grow"
 
 /** What a zone says: the figure with its note under it and, always at its right, level with the foot of the note, the podium (when there is one): a small one of two bars. It never goes under the figure. */
 function Body({ value, note, podium, label }: { value: string; note: string; podium: readonly PodiumPlace[]; label: string }) {

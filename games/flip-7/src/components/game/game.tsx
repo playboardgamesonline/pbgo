@@ -12,9 +12,11 @@ import { GameOver, winnerAnnouncement } from "@pbgo/core/components/game/game-ov
 import { GameHud, groupTurns, Ticker, TurnInfo, useAnnouncements } from "@pbgo/core/components/game/hud"
 import { useLogSounds } from "@pbgo/core/components/game/use-log-sounds"
 import { useInfoMoments } from "@pbgo/core/components/game/info-moment"
-import { useMoveClock } from "@pbgo/core/components/game/use-move-clock"
+import { useMoveClock, useToldLog } from "@pbgo/core/components/game/use-move-clock"
+import { useMoves } from "@pbgo/core/components/game/use-moves"
 import { StalledTurn } from "@pbgo/core/components/game/stalled-turn"
 import { useSkin, useText } from "@pbgo/core/components/skin-provider"
+import { pointsKey } from "@pbgo/core/lib/game-over"
 import type { ClientDebugCommand } from "@pbgo/core/lib/api"
 import { useApi } from "@pbgo/core/lib/binding-context"
 import type { PublicGame } from "@pbgo/core/lib/game-types"
@@ -60,8 +62,8 @@ function RoundStatus({ catalog }: { catalog: ClientCatalog }) {
   const { view } = useGame<PlayerView>()
   return (
     <>
-      <TurnInfo icon="round" text={catalog.words.round} values={{ number: view.round }} />
-      <TurnInfo icon="goal" text={catalog.words.firstTo} values={{ points: view.target }} />
+      <TurnInfo picture={catalog.backUrl} text={catalog.words.round} values={{ number: view.round }} />
+      <TurnInfo text={catalog.words.firstTo} values={{ points: view.target }} />
     </>
   )
 }
@@ -85,7 +87,7 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
   useLogSounds<Flip7Event>({ cues: (line) => cuesOf(line, timeline.settle) })
   const settings = useAnnouncementSettings()
   const { announce, element: announcement, current } = useAnnouncements(settings, { paused: busy })
-  const [sending, setSending] = useState(false)
+  const { send } = useMoves<{ type: string } & Record<string, unknown>>(game, onUpdate)
   const previous = useRef<{ round: number; turn: string | null; phase: string } | null>(null)
   const played = useRef<number | null>(null)
 
@@ -109,7 +111,7 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
     previous.current = { round: view.round, turn, phase: phase.kind }
     if (phase.kind === "over") {
       if (before?.phase !== "over") {
-        const { phrase, detail, winners, kind } = winnerAnnouncement(game, view, [t("winnerTitle")], (points) => t("pointsShort", { points }), t("defeatTitle"))
+        const { phrase, detail, winners, kind } = winnerAnnouncement(game, view, [t("winnerTitle")], (points) => t(pointsKey(points), { points }), t("defeatTitle"))
         announce(phrase, kind, { subtitle: detail, sound: kind === "victory" ? "victory" : undefined, seats: seatsFor(winners) })
       }
       return
@@ -183,20 +185,10 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
     }),
   })
 
-  async function send(action: { type: string } & Record<string, unknown>) {
-    if (sending) return
-    setSending(true)
-    try {
-      onUpdate(await api.action(game.code, action))
-    } catch (e) {
-      toast.error((e as Error).message)
-    } finally {
-      setSending(false)
-    }
-  }
-
+  // The history says each card once the table has turned it over: a Flip Three is one move, and its end is not read before its cards are seen
+  const told = useToldLog(log, timeline, busy, held)
   const history = useMemo(() => {
-    const events = log.map((line) => line.event)
+    const events = told.map((line) => line.event)
     const actors = actorsOf(events)
     const context = { words: catalog.words, names: catalog.names, nickname }
     return groupTurns(
@@ -204,7 +196,7 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
       { actor: (entry) => entry.actor, render: (entry) => sentenceOf(entry.event, context) },
     )
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the history follows the log and the catalog; `nickname` is a new function on every render and says the same thing
-  }, [log, catalog])
+  }, [told, catalog])
 
   // What another player did to the viewer, said on their screen alone (the kit's moments of information): an action card given to them
   const moments = useInfoMoments<Flip7Event>({
@@ -244,7 +236,7 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
       <Scene
         view={view}
         catalog={catalog}
-        pointsText={(points) => t("pointsShort", { points })}
+        pointsText={(points) => t(pointsKey(points), { points })}
         onHit={() => void send({ type: "hit" })}
         onStay={() => void send({ type: "stay" })}
         onDeal={() => void send({ type: "deal" })}

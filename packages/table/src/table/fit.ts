@@ -1,9 +1,10 @@
+import { INFO_MOMENT } from "@pbgo/core/lib/info-moment"
 import { aspectScale, type CameraSettings } from "./camera"
 
 const RAD = Math.PI / 180
 
-/** The size of a window, in pixels */
-export type Viewport = { width: number; height: number }
+/** The size of the part of the window a board is centred in, in pixels, and how much of its right the column of information covers (`rail`: the table is centred in the whole of it and kept clear of the column; absent or 0: none, the information is in the corners, over the board) */
+export type Viewport = { width: number; height: number; rail?: number }
 
 /** A rectangle of the window, in pixels from its top left corner */
 export type Rect = { left: number; top: number; right: number; bottom: number }
@@ -36,11 +37,19 @@ export const TABLE_AIR = 0.07
  */
 export const NEAR_CAMERA = { gap: 0.07, air: 0.1 }
 
+/**
+ * The band at the top of the window that a board may keep clear for the moments of information (`INFO_MOMENT.top` is their middle, so twice it is their foot), as a share of the window's height (`FitOptions.headroom`): the cards across the table stand
+ * under the notices instead of behind them (the owner, 2026-12-21, Hanabi)
+ */
+export const NOTICE_ROOM = INFO_MOMENT.top * 2
+
 /** The `gap` and `air` of the near camera for a window (`NEAR_CAMERA`) */
 export const nearFit = (viewport: Viewport): { gap: number; air: number } => ({ gap: NEAR_CAMERA.gap * Math.min(viewport.width, viewport.height), air: NEAR_CAMERA.air })
 
 /** The boxes of the platform over a window, for a table of `players` players: the log of the turns, the list of the players and the message box. What `FitOptions.avoid` is for */
-export function hudBoxes({ width, height }: Viewport, players: number): Rect[] {
+export function hudBoxes({ width, height, rail = 0 }: Viewport, players: number): Rect[] {
+  // The column of information holds all three, beside the board
+  if (rail > 0) return []
   const { ticker, column, chat, gap } = PLATFORM_HUD
   return [
     { left: 0, top: 0, right: ticker.left + ticker.width + gap, bottom: ticker.top + ticker.height + gap },
@@ -94,6 +103,8 @@ export type FitOptions = {
   gap?: number
   /** The air kept between the table and the top and the bottom of the window, as a share of its height, when it is more than `gap` (default 0: `gap` alone). A table that fills the window from edge to edge looks pressed against them: `TABLE_AIR` keeps it off */
   air?: number
+  /** The band at the top of the window kept clear of the table, as a share of its height, when it is more than `air` (default 0): the table is centred in the room under it, not in the window. `NOTICE_ROOM` keeps the moments of information clear */
+  headroom?: number
   /** The nearest the camera may stand, so that a table in a big window does not fill it with a few huge cards (default 13) */
   nearest?: number
   /** The least a unit of the table may be at the point the camera looks at, in pixels: below it the cards of an opponent are too small to read (default 38) */
@@ -118,7 +129,7 @@ const REACH = 8
  * The target that puts the middle of `seen` in the middle of the window for a camera that stands `d` away: the height of the middle only follows how far the target is along the ground (the table moves up as the target goes toward the far side), and its
  * place across only follows the target across, so each is a search for the zero of a number that always goes the same way.
  */
-function centreOn(seen: readonly Quad[], d: number, base: CameraSettings, viewport: Viewport): [number, number] {
+function centreOn(seen: readonly Quad[], d: number, base: CameraSettings, viewport: Viewport, room: Rect): [number, number] {
   const middle = (tx: number, tz: number): [number, number] => {
     const rect = unionOf(seen.map((quad) => windowRectOf(quad, d, tx, tz, base, viewport)))
     return [(rect.left + rect.right) / 2, (rect.top + rect.bottom) / 2]
@@ -134,7 +145,7 @@ function centreOn(seen: readonly Quad[], d: number, base: CameraSettings, viewpo
     }
     return (a + b) / 2
   }
-  const tz = zero(base.targetZ - REACH, base.targetZ + REACH, (value) => middle(base.targetX, value)[1] - viewport.height / 2)
+  const tz = zero(base.targetZ - REACH, base.targetZ + REACH, (value) => middle(base.targetX, value)[1] - (room.top + room.bottom) / 2)
   const tx = zero(base.targetX - REACH, base.targetX + REACH, (value) => middle(value, tz)[0] - viewport.width / 2)
   // A table made the same on both sides is centred across by its own symmetry: no target a hair off it
   return [Math.abs(tx - base.targetX) < 1e-7 ? base.targetX : tx, tz]
@@ -152,10 +163,11 @@ function centreOn(seen: readonly Quad[], d: number, base: CameraSettings, viewpo
 export function fitCamera(
   viewport: Viewport,
   base: CameraSettings,
-  { seen, reach = [], avoid = [], coverage = 0.04, dodgeUnit = viewport.height * 0.065, gap = PLATFORM_HUD.gap, air = 0, nearest = 13, leastUnit = 38 }: FitOptions,
+  { seen, reach = [], avoid = [], coverage = 0.04, dodgeUnit = viewport.height * 0.065, gap = PLATFORM_HUD.gap, air = 0, headroom = 0, nearest = 13, leastUnit = 38 }: FitOptions,
 ): Fit {
   const edge = Math.max(gap, air * viewport.height)
-  const room: Rect = { left: gap, top: edge, right: viewport.width - gap, bottom: viewport.height - edge }
+  const right = viewport.rail ? Math.max(gap, viewport.rail + PLATFORM_HUD.gap) : gap
+  const room: Rect = { left: gap, top: Math.max(edge, headroom * viewport.height), right: viewport.width - right, bottom: viewport.height - edge }
   const half = Math.tan((base.fov * RAD) / 2)
   const scale = aspectScale(viewport.width / viewport.height)
   const farthest = Math.max(nearest, viewport.height / 2 / (leastUnit * half))
@@ -163,7 +175,7 @@ export function fitCamera(
   const dodgeLimit = Math.min(farthest, Math.max(nearest, viewport.height / 2 / (dodgeUnit * half)))
   const quads = [...seen, ...reach]
   const placeAt = (d: number) => {
-    const [tx, tz] = centreOn(seen, d, base, viewport)
+    const [tx, tz] = centreOn(seen, d, base, viewport, room)
     return { d, tx, tz }
   }
   /** The table at a distance, centred: whether all of it is in the window, and the share of what is seen that the platform's boxes cover */
@@ -199,6 +211,16 @@ export function fitCamera(
   // Out from under the boxes when that costs no more than `dodgeUnit`; otherwise as near as the window allows, and no farther than `dodgeUnit` for the boxes' sake
   return result(clearAt ?? Math.max(insideAt, dodgeLimit))
 }
+
+/** How much wider than the room beside the column a table framed with air at its sides may be taken to be (`clearScale`) */
+const COLUMN_AIR = 1.08
+
+/**
+ * How much farther a camera whose distance a board sets itself, and does not fit (`fitCamera`), has to stand for a table framed for 1.6 to be clear of the column of information: the rig backs it off for the window alone, not for what the column covers of its
+ * right. The air the framing leaves at the sides is not kept beside the column, which has its own (`COLUMN_AIR`). 1 for a window with no column
+ */
+export const clearScale = ({ width, height, rail = 0 }: Viewport): number =>
+  rail > 0 ? Math.max(1, aspectScale(((width - 2 * rail) * COLUMN_AIR) / height) / aspectScale(width / height)) : 1
 
 /** How far the camera really stands for a window: the `distance` of its settings, backed off by the rig on a narrow window */
 export const standingDistance = (camera: CameraSettings, { width, height }: Viewport) => camera.distance * aspectScale(width / height)

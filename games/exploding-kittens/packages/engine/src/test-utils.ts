@@ -1,6 +1,6 @@
 import { type PlayerInfo, type Rng, createRng, isEngineError, playFor, shuffle, waitingPlayers } from "@pbgo/engine-kit"
 import { expect } from "vitest"
-import { step } from "./actions"
+import { step } from "./flow"
 import { autoPlay } from "./autoplay"
 import { buildCatalogue } from "./catalogue"
 import { GAME } from "./game"
@@ -565,7 +565,7 @@ export type Played = {
   action: Action | null
   state: State
   /** What happened, as the engine's own step reports it (and the platform does not keep). After `playFor`, the events of the automatic move. */
-  events: EkLogEntry[]
+  events: readonly EkLogEntry[]
 }
 
 /**

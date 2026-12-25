@@ -1,5 +1,5 @@
 import type { ComponentType } from "react"
-import type { AnyGameDefinition, OptionValues, Results, Standing } from "@pbgo/engine-kit"
+import type { AnyGameDefinition, OptionValues, Results, SharedScore, Standing } from "@pbgo/engine-kit"
 import type { SanityClient } from "@sanity/client"
 import type { PublicGame } from "./game-types"
 import type { Locale } from "./i18n"
@@ -79,6 +79,8 @@ export type CardBloomTheme = { color?: CardColor; strength?: number }
 export type UiTheme = {
   /** "calm" (default): fades and short slides · "lively": also confetti, springs and the emoji burst. Reduced motion always wins. */
   motion?: "calm" | "lively"
+  /** The fonts the game brings itself (`@font-face` of its runtime), as CSS font families, for the lettering on the table: a font uploaded to its settings goes before them, the kit's own follows them (default: the kit's own) */
+  lettering?: { display?: string; body?: string; /** A family that holds the figures alone, put before the display font, uploaded or not, whose own figures do not read */ figures?: string }
   /** The full-screen announcements (start, round, your turn, victory): their type, colours, veil over the table, hairlines and confetti */
   announcement?: {
     /** Font of the title and the subtitle: a CSS font-family value (default: the skin's accent font, else its title font) */
@@ -125,14 +127,12 @@ export type UiTheme = {
     /** The quieter ones: Stay, Keep, Swap */
     neutral?: CardColor
   }
-  /** The end-of-game card (the podium, how it ended, the buttons): its surface, line, corners and colours */
+  /** The end-of-game card (the podium, how it ended, the buttons): its surface, line and colours. Its type and its corners are the platform's, the same in every game */
   gameOver?: {
-    /** Background of the card: any CSS `background` value, so a colour, a gradient or a texture (default: the skin's surface) */
+    /** Background of the card and of its Rematch button: a CSS colour, never a gradient, which the button cannot wear (default: the skin's surface, darker) */
     surface?: string
     /** Line around the card: a CSS colour (default: the skin's accent at 60%) */
     border?: string
-    /** Corner radius of the card: a CSS length (default: 1.5rem) */
-    radius?: string
     /** Colour of the text on the card, the score chips included: a CSS colour (default: the skin's foreground) */
     ink?: string
     /** Colour of the crown, of the winner's score and of the title of a win: a CSS colour (default: the skin's accent) */
@@ -232,14 +232,15 @@ export type GameModule = GameEntry & { binding: ServerBinding }
 export type PlayableGame = GameModule & { binding: ServerBinding & { GAME: AnyGame } }
 
 /**
- * What core reads from a player's view: the results once the game is over, the length of the log and what each player has so far (`standings`, for the list of
- * the players). A view is the game's to shape for its own board. What core needs besides, it takes from the table: who is looking is `PublicGame.meId` and
+ * What core reads from a player's view: the results once the game is over, the length of the log and what each player has so far (`standings`) or several have together
+ * (`sharedScores`), for the list of the players. A view is the game's to shape for its own board. What core needs besides, it takes from the table: who is looking is `PublicGame.meId` and
  * whether the game is over is `PublicGame.status`, so a game names its phase and its `me` as it likes, and gives none to a player who is out.
  */
 export type CoreView = {
   results?: Results | null
   log?: readonly unknown[]
   standings?: readonly Standing[]
+  sharedScores?: readonly SharedScore[]
 }
 
 /** Whether the game has an engine, live or not: enough to show its table to the gamemaster in an admin preview. */

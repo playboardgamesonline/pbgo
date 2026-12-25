@@ -1,5 +1,5 @@
 import { closeStep, nextSeat } from "@pbgo/engine-kit"
-import { autoPlayFor } from "./autoplay"
+import { autoPlayFor } from "./flow"
 import { type Ctx, gridOf, isOver, open, valueOf, waitingFor } from "./machine"
 import { columnCells } from "./scoring"
 import { COLUMNS, type State } from "./types"

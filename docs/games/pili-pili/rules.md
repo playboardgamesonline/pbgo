@@ -243,7 +243,7 @@ Each hand is seen by its owner only, except where a Mission says otherwise (Fore
 ### The timers online
 
 **Question.** How are the three and five seconds kept at a table online?
-**Reading.** By the table's clock: the hand is shown to every player at once and hidden when the time is up.
+**Reading.** By the table's clock, which starts once the hands are dealt on every screen: until then the cards lie face down and nobody bets. The hand is then shown to every player at once and hidden when the time is up.
 **Basis.** The dealer counts aloud at a real table (p. 17).
 **Status.** to validate
 

@@ -7,7 +7,7 @@ import type { GameEntry } from "@pbgo/core/lib/binding"
  *
  * `live`: playable in production (else its home page says "coming soon"; every game stays playable outside production).
  * `indexable`: listed in the sitemap and without `noindex`. Set both when the game goes live.
- * `beta`: a live game still being polished wears a "Beta" badge on the hub (owner, 2026-12-16: Skull King and Flip 7: With a Vengeance only).
+ * `beta`: a live game still being polished wears a "Beta" badge on the hub (owner: Skull King, Flip 7: With a Vengeance and Pili Pili).
  */
 export const GAMES = [
   {
@@ -148,8 +148,9 @@ export const GAMES = [
     tagline: "The bluffing and hidden-roles game, online.",
     players: { min: 4, max: 8 },
     sanityProjectId: "4rks8k3m",
-    live: true,
-    indexable: true,
+    // Offline since 2026-12-20, at its publisher's request (Iello), while we talk with them.
+    live: false,
+    indexable: false,
   },
   {
     slug: "trio",
@@ -195,10 +196,13 @@ export const GAMES = [
     slug: "pili-pili",
     name: "Pili Pili",
     tagline: "Pili Pili, online with friends.",
+    players: { min: 2, max: 8 },
     sanityProjectId: "psdhn66g",
     aids: ["card-powers", "unplayable-cards"],
-    live: false,
-    indexable: false,
+    live: true,
+    indexable: true,
+    beta: true,
+    launchedAt: "2026-12-23",
   },
   {
     slug: "the-werewolves-of-millers-hollow",

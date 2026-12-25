@@ -7,6 +7,7 @@ import type { UiTheme } from "@pbgo/core/lib/binding"
  */
 export const UI_THEME: UiTheme = {
   motion: "calm",
+  lettering: { display: '"Hanabi Title"', body: '"Nunito Sans Variable"' },
   announcement: {
     font: "var(--font-title)",
     color: "var(--foreground)",
@@ -23,7 +24,6 @@ export const UI_THEME: UiTheme = {
   gameOver: {
     surface: "color-mix(in oklab, var(--surface) 62%, black)",
     border: "color-mix(in oklab, var(--foreground) 16%, transparent)",
-    radius: "2rem",
     ink: "var(--foreground)",
     accent: "var(--accent-game)",
     frame: "var(--foreground)",

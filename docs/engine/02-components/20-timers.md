@@ -57,13 +57,22 @@ The conformance test of an engine plays a game that has a clock the way the serv
 
 ## The break between two rounds
 
-A game of several rounds does not wait for a player to deal the next one: the round ends, the table reads what it gave, and the clock deals ([End of a turn and of a round](../../design/04-in-game/10-turn-and-round-end.md)). The kit has the three pieces (`break.ts`):
+A game of several rounds does not wait for a player to deal the next one: the round ends, the table reads what it gave, and the clock deals ([End of a turn and of a round](../../design/04-in-game/10-turn-and-round-end.md)). A game says it in the `rounds` of its flow, and the kit does the rest ([The flow of a move](../01-the-game/15-the-flow.md)):
 
-- `startBreak(at, countSeconds)` in the step that ended a round: the clock of the break, as long as the count the board plays (`countSeconds`, the game's own) and the time to read it (`ROUND_BREAK_SECONDS`, 6 s in every game). Keep it in the state, and remove it when the next round is dealt. It is null when the step has no time (`at` unknown, as in a test): the game then keeps a player who deals.
+- The step that ended a round starts the clock of the break, as long as the count the board plays (`countSeconds`, the game's own) and the time to read it (`ROUND_BREAK_SECONDS`, 6 s in every game). It is kept where `between` says, under `break`; the game removes it when the next round is dealt. A step with no time (`at` unknown, as in a test) starts none: the game then keeps a player who deals, or gives `withoutClock`.
 - `waitingFor` gives nobody while the break runs, so that nobody is played for or marked as away.
-- `nextDeadline` gives `breakDeadline(state.break)`, and `step` deals when `isNextRound(action)`: the action of the clock, which no player can send.
+- `nextDeadline` gives the end of the break with the action of the clock that starts the next round (`next`), which no player can send.
 
 `autoPlayStep(state, playerId, at)` starts the break too, when the move it plays ends a round. The conformance test plays the deadline of a game that waits for nobody, and fails a game that waits for nobody with no deadline.
+
+## A clock that starts with a deal
+
+The board needs time before a new hand can be read: at the start of a game the table opens, at the start of a next round the cards of the round before are put away, and then the cards fly to the hands. The server's clock knows nothing of it, so a hand shown for three seconds from the deal is hidden again before the player sees it. A game that shows a hand for a time waits for the deal first, with a clock of its own (`deal-time.ts`):
+
+- `OPENING_DEAL_SECONDS` from `begin` to the first hand, `ROUND_DEAL_SECONDS` from the deal of a next round to the new one: the longest a board takes, so that the look is the same for everybody.
+- While that clock runs the view shows no hand, `waitingFor` gives nobody and the engine refuses the moves of the step. Its end is a system action that starts the clock of the look.
+
+Pili Pili does this with Three seconds and Blind, and its `look.test.ts` checks both lengths against the transitions of the table.
 
 ## On the platform
 

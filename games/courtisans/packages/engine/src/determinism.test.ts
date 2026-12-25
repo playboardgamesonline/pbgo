@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { step } from "./actions"
-import { autoPlayFor } from "./autoplay"
+import { autoPlayFor, step } from "./flow"
 import { GAME } from "./game"
 import { waitingFor } from "./machine"
 import { newState, players, seedOf } from "./test-utils"
@@ -17,14 +16,12 @@ function playToEnd(seed: number): { state: State; actions: Action[] } {
     const waiting = waitingFor(state)[0]!
     const played = GAME.autoPlayStep!(state, waiting)
     const events = played.events.map((entry) => entry.event)
-    if (state.read.every(Boolean)) {
-      events.forEach((event: CourtisansEvent, i) => {
-        if (event.type !== "cardPlayed") return
-        // an assassination is said right after the assassin is played
-        const next = events[i + 1]
-        actions.push({ type: "playCard", playerId: event.playerId, cardId: event.card.id, target: event.target, ...(next?.type === "cardEliminated" ? { victimId: next.card.id } : {}) })
-      })
-    } else actions.push({ type: "readMissions", playerId: waiting })
+    events.forEach((event: CourtisansEvent, i) => {
+      if (event.type !== "cardPlayed") return
+      // an assassination is said right after the assassin is played
+      const next = events[i + 1]
+      actions.push({ type: "playCard", playerId: event.playerId, cardId: event.card.id, target: event.target, ...(next?.type === "cardEliminated" ? { victimId: next.card.id } : {}) })
+    })
     state = played.state
   }
   return { state, actions }
@@ -43,19 +40,19 @@ describe("determinism", () => {
   it("never calls Math.random once a seed is given (setup, autoPlayFor, debug)", () => {
     const random = vi.spyOn(Math, "random")
     const state = GAME.setup({ players: table, options: {}, seed: SEED })
-    GAME.debug!.over!(autoPlayFor(state, "ana"))
+    GAME.debug!.over!(autoPlayFor(state, waitingFor(state)[0]!))
     expect(random).not.toHaveBeenCalled()
   })
 
   it("plays for the same player the same moves from the same state", () => {
-    const state = GAME.debug!.missions!(GAME.setup({ players: table, options: {}, seed: SEED }))
+    const state = GAME.setup({ players: table, options: {}, seed: SEED })
     const [active] = waitingFor(state)
     expect(autoPlayFor(state, active!)).toEqual(autoPlayFor(structuredClone(state), active!))
     expect(playToEnd(SEED).state).toEqual(playToEnd(SEED).state)
   })
 
   it("carries the stream from one automatic play to the next: the second turn does not repeat the first", () => {
-    let state = GAME.debug!.missions!(GAME.setup({ players: table, options: {}, seed: SEED }))
+    let state = GAME.setup({ players: table, options: {}, seed: SEED })
     const before = state.rng
     state = autoPlayFor(state, waitingFor(state)[0]!)
     expect(state.rng).not.toBe(before)

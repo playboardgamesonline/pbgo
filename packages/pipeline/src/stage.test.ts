@@ -41,6 +41,8 @@ describe("the gate of a stage", () => {
     expect(STAGES).toEqual(["scaffold", "engine", "binding", "board", "content", "live"])
     expect(gateArgs({ stage: "engine" })).toEqual(["--stage", "engine"])
     expect(gateArgs({ stage: "content", only: true })).toEqual(["--only", "content"])
+    // the engine's gate also runs its tests
+    expect(gateArgs({ stage: "engine", tests: true })).toEqual(["--stage", "engine", "--tests"])
     // the game folder's gate also asks Sanity whether the game's project is there
     expect(gateArgs({ stage: "scaffold", online: true })).toEqual(["--stage", "scaffold", "--online"])
   })

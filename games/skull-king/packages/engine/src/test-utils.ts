@@ -1,5 +1,5 @@
 import { type PlayerInfo, type Rng, createRng, issueIds, keyOfId, openSubmissions, seatOf } from "@pbgo/engine-kit"
-import { step } from "./actions"
+import { step } from "./flow"
 import { CATALOGUE, type CardKey, TRUMP } from "./catalogue"
 import { GAME } from "./game"
 import { cardsOf, handCount, isScored, leaderOf, orderOf, playableOf, stageOf, winnerOf } from "./machine"

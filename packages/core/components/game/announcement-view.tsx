@@ -183,7 +183,9 @@ function Hairline({ r, t, direction }: { r: AnnouncementSettings; t: Announcemen
 }
 
 /** The crown sits on a medallion: a size in em that follows the viewport height like the title does, so it keeps its proportion on a short screen */
-const CROWN_SIZE = { lg: `min(1.5rem, ${vh(5.5)})`, xl: `min(2.25rem, ${vh(8)})` } as const
+const CROWN_SIZE = { lg: `min(2.25rem, ${vh(7.5)})`, xl: `min(3.25rem, ${vh(11)})` } as const
+/** The share of the crown that stands above the medallion, which the line over it leaves free */
+const CROWN_ABOVE = 0.66
 
 export type AnnouncementViewProps = {
   text: string
@@ -221,7 +223,7 @@ export function AnnouncementView({ text, subtitle, settings: r, motion: mode, se
   const subtitleSize = r.kicker ? r.size : r.subtitleSize
   const medallions = (
     r.seat === "hero" && avatars.length > 0 && (
-              <div className="flex items-end justify-center gap-4 short:gap-3">
+              <div className="flex items-end justify-center gap-4 short:gap-3" style={crown && r.kicker ? { paddingTop: `calc(${CROWN_SIZE[heroSeatSize(avatars.length)]} * ${CROWN_ABOVE} + 0.25rem)` } : undefined}>
                 {avatars.map((avatar, i) => {
                   const size = heroSeatSize(avatars.length)
                   return (
@@ -239,10 +241,9 @@ export function AnnouncementView({ text, subtitle, settings: r, motion: mode, se
                     >
                       <SeatAvatarMark avatar={avatar} theme={seatTheme} size={size} />
                       {crown && (
-                        <span className="absolute inset-x-0 top-0 flex -translate-y-[62%] justify-center" style={{ fontSize: CROWN_SIZE[size] }}>
+                        <span className="absolute inset-x-0 top-0 flex justify-center" style={{ fontSize: CROWN_SIZE[size], transform: `translateY(-${CROWN_ABOVE * 100}%)` }}>
                           <motion.span
                             className="inline-flex"
-                            style={{ color: "var(--accent-game)", filter: "drop-shadow(0 0 10px var(--accent-game))" }}
                             initial={calm ? { opacity: 0 } : { opacity: 0, y: -14, rotate: -14, scale: 1.4 }}
                             animate={calm ? { opacity: 1 } : { opacity: 1, y: 0, rotate: 0, scale: 1 }}
                             transition={calm ? tween(0, t.veil) : { ...seatMove(t, i, t.seat.crownDelay), opacity: tween(t.seat.crownDelay + i * 0.08, 0.3) }}
@@ -263,13 +264,15 @@ export function AnnouncementView({ text, subtitle, settings: r, motion: mode, se
       aria-hidden
       data-hud="announcement"
       className={cn(
-        "pointer-events-none absolute inset-0 z-40 flex justify-center",
+        "pointer-events-none absolute inset-0 flex justify-center rail:pr-(--rail) rail:pl-(--rail-mirror)",
+        // the shade of a notice lies on the table alone, under the corners of the HUD and the column of information; a full veil covers them
+        !r.fadeGradient && "z-40",
         // the 9 % of the screen's height of `vh(9)`, written for Tailwind
         r.above ? "items-start pt-[max(calc(var(--vh,1vh)*9),env(safe-area-inset-top))] short:pt-[max(0.75rem,env(safe-area-inset-top))]" : "items-center",
       )}
     >
       <motion.div
-        className="absolute inset-0"
+        className={cn("absolute inset-0", r.fadeGradient && "z-[1]")}
         style={veilStyle(r)}
         initial={{ opacity: 0 }}
         animate={{ opacity: r.dim ? r.overlay : 0 }}
@@ -287,7 +290,7 @@ export function AnnouncementView({ text, subtitle, settings: r, motion: mode, se
           <Confetti r={r} />
         </motion.div>
       )}
-      <div className="relative flex w-full flex-col items-center" style={{ gap: lineGap(r.lineGap), transform: r.offsetY ? `translateY(${vh(r.offsetY)})` : undefined }}>
+      <div className="relative z-40 flex w-full flex-col items-center" style={{ gap: lineGap(r.lineGap), transform: r.offsetY ? `translateY(${vh(r.offsetY)})` : undefined }}>
         {t.rule.show && <Hairline r={r} t={t} direction={1} />}
         <div className="flex max-w-full flex-col items-center gap-3 px-6 text-center text-balance uppercase" style={{ fontFamily: r.font }}>
           {!r.kicker && medallions}

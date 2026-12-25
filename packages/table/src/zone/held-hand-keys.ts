@@ -40,6 +40,11 @@ export function heldKeysFor(held: HeldKeys, count: number, leftFirst: boolean): 
   return { keys: leftFirst ? [...held.keys, ...fresh] : [...fresh.reverse(), ...held.keys], next: held.next + coming }
 }
 
+/** The cards of a hand of a new round: `count` cards that are none of the last round's, so that those leave the hand with the cards of the table (the pack of the end of a round) and the new ones are dealt */
+export function heldKeysAnew(held: HeldKeys, count: number, leftFirst: boolean): HeldKeys {
+  return heldKeysFor({ keys: [], next: held.next }, count, leftFirst)
+}
+
 /** The pose, on the table, of the card at the left end of a hand of `count` in the frame of its seat: where a card that is played from it flies from, with the hand still the size it was */
 export function heldLeftPose(frame: Spot, layout: (count: number) => Pose[], count: number): Pose {
   const slots = layout(Math.max(1, count))

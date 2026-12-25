@@ -262,10 +262,10 @@ describe("the cards", () => {
       for (const doc of named()) expect(doc, label(doc)).toHaveProperty("name")
     })
 
-    it("are a localeString with the English and the French of the two booklets, Spanish and German left empty: no source gives them", () => {
+    it("are a localeString in the four languages", () => {
       for (const doc of named()) {
         expect(doc.name._type, label(doc)).toBe("localeString")
-        expect(Object.keys(doc.name).sort(), label(doc)).toEqual(["_type", "en", "fr"])
+        expect(Object.keys(doc.name).sort(), label(doc)).toEqual(["_type", ...LANGUAGE_IDS].sort())
       }
     })
 
@@ -278,13 +278,18 @@ describe("the cards", () => {
       expect(named().map((doc) => doc.name.fr)).toEqual(["Le Zéro", "7 Porte-malheur", "13 Porte-bonheur", "Juste une dernière", "Quatre à la suite", "Échange", "Vol", "Défausse"])
     })
 
+    it("are the names the German booklet prints (KOSMOS, \"Flip 7: Voll Fies!\"), and the Spanish ones, three of them the Mercurio edition's: Cambio, Robo, Descarte", () => {
+      expect(named().map((doc) => doc.name.de)).toEqual(["Die Null", "Unlucky 7", "Lucky 13", "Just 1 More & Freeze", "Flip Four", "Switch", "Steal", "Burn"])
+      expect(named().map((doc) => doc.name.es)).toEqual(["El Cero", "7 de la mala suerte", "13 de la suerte", "Solo una más", "Cuatro seguidas", "Cambio", "Robo", "Descarte"])
+    })
+
     it("are the titles the Studio lists for the key of the card, in English", () => {
       for (const doc of ofType("specialCard")) expect(doc.name.en, label(doc)).toBe(titleOf(CATEGORIES.special.choices, doc.key))
       for (const doc of ofType("actionCard")) expect(doc.name.en, label(doc)).toBe(titleOf(CATEGORIES.action.choices, doc.key))
     })
 
     it("are unique within a language", () => {
-      for (const language of ["en", "fr"]) {
+      for (const language of LANGUAGE_IDS) {
         const names = named().map((doc) => doc.name[language] as string)
         expect(new Set(names).size, language).toBe(names.length)
       }
@@ -420,14 +425,11 @@ describe("the victory phrases", () => {
 })
 
 describe("every text", () => {
-  it("is in the four languages, but the Spanish and the German of the eight names and effects, which no source gives", () => {
+  it("is in the four languages", () => {
     const objects = allLocaleObjects()
     // the names and the effects of the 3 special numbers and of the 5 action cards, the description and the credits, the 40 words of the board, the 6 words of the engine and the messages of its 2 own codes
     expect(objects).toHaveLength(66)
-    for (const { path, value } of objects) {
-      const languages = path.startsWith("special-card-") || path.startsWith("action-card-") ? ["en", "fr"] : LANGUAGE_IDS
-      expect(Object.keys(value).sort(), path).toEqual(["_type", ...languages].sort())
-    }
+    for (const { path, value } of objects) expect(Object.keys(value).sort(), path).toEqual(["_type", ...LANGUAGE_IDS].sort())
   })
 
   it("has no space around it, no double space, no tab", () => {
@@ -496,12 +498,14 @@ describe("the configuration", () => {
 describe("the art slots", () => {
   const image = imageValue
   const isFace = (slot: (typeof ART_SLOTS)[number]) => slot.docId.includes("-card-")
-  const faces = ART_SLOTS.filter(isFace)
+  const faces = ART_SLOTS.filter((slot) => isFace(slot) && !slot.name.endsWith("-en"))
+  const englishFaces = ART_SLOTS.filter((slot) => isFace(slot) && slot.name.endsWith("-en"))
   const docOf = (slot: (typeof ART_SLOTS)[number]) => docs().find((candidate) => candidate._id === slot.docId) as Doc
 
-  it("are 34: one per card (27), the card back, the bust sticker and the bonus badge, the box (front and back), the mat and the logo", () => {
-    expect(ART_SLOTS).toHaveLength(34)
+  it("are 61: two per card (27 French faces and 27 English ones), the card back, the bust sticker and the bonus badge, the box (front and back), the mat and the logo", () => {
+    expect(ART_SLOTS).toHaveLength(61)
     expect(faces).toHaveLength(27)
+    expect(englishFaces).toHaveLength(27)
     expect(ART_SLOTS.filter((slot) => slot.docId === GAME_ID).map((slot) => slot.name)).toEqual(["card-back", "bust", "bonus", "box-front", "box-back", "mat"])
     expect(ART_SLOTS.filter((slot) => slot.docId === SETTINGS_ID).map((slot) => slot.name)).toEqual(["logo"])
   })
@@ -514,6 +518,16 @@ describe("the art slots", () => {
       ...ACTIONS.map((key) => `action-card-${key}`),
       ...MODIFIERS.map((key) => `modifier-card-${key}`),
     ])
+  })
+
+  it("name each English face after the French one, with `-en`, and place it in the English visual of the same card", () => {
+    expect(englishFaces.map((slot) => slot.name)).toEqual(faces.map((slot) => `${slot.name}-en`))
+    expect(englishFaces.map((slot) => slot.docId)).toEqual(faces.map((slot) => slot.docId))
+    for (const slot of englishFaces) {
+      const doc = docOf(slot)
+      slot.place(doc, image(slot.name))
+      expect(imagesOf(doc).map(({ path }) => path), slot.name).toEqual(["$.imageEn"])
+    }
   })
 
   it("also accept the figure printed on a number, the names of the owner's files (CARD_NUMBER_07.svg…) and `back` for the card back", () => {

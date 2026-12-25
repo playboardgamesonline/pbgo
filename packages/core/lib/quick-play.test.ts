@@ -35,7 +35,7 @@ describe("parsePlayRequest", () => {
   })
 
   it("takes the most games a search holds and no more, five, as nine is the most players at a table", () => {
-    expect(SEARCH_MAX_GAMES).toBe(5)
+    expect(SEARCH_MAX_GAMES).toBe(6)
     const games = Array.from({ length: SEARCH_MAX_GAMES }, (_, index) => `game-${index}`)
     expect(parsePlayRequest({ games, mode: "normal" })?.games).toHaveLength(SEARCH_MAX_GAMES)
     expect(parsePlayRequest({ games: [...games, "one-more"], mode: "normal" })).toBeNull()

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { LogLine } from "./game-types"
-import { createMoveClock, dealBeat, PACE, paceOf } from "./move-pace"
+import { createMoveClock, dealBeat, PACE, paceOf, toldLines } from "./move-pace"
 
 type Event = { kind: "draw" | "stay" | "deal"; id?: number }
 const line = (v: number, kind: Event["kind"], id?: number): LogLine<Event> => ({ v, event: { kind, id } })
@@ -64,6 +64,13 @@ describe("paceOf", () => {
     expect(at[0]).toBe(0)
     expect(at[1]).toBeCloseTo(2.1, 10)
     expect(pace.settle).toBeCloseTo(2.3, 10)
+  })
+
+  it("says when each line of the move is over: the beats up to it, its own and what was held", () => {
+    const pace = paceOf([line(1, "stay"), line(2, "deal"), line(2, "draw", 1), line(2, "stay")], RULES, (event, cursor) => {
+      if (event.kind === "deal") cursor.hold(2)
+    })
+    expect(pace.told?.map((second) => Math.round(second * 100) / 100)).toEqual([2.1, 2.4, 2.6])
   })
 
   it("is over as it comes, and visits nothing, when the visitor asks for less motion", () => {
@@ -219,5 +226,15 @@ describe("the shared beats", () => {
     expect(PACE.card).toBeLessThanOrEqual(PACE.landing)
     expect(PACE.quiet).toBeLessThan(PACE.card)
     expect(PACE.read).toBeLessThan(PACE.compare)
+  })
+})
+
+describe("toldLines", () => {
+  const log = [line(1, "draw", 1), line(1, "stay"), line(2, "draw", 2), line(2, "draw", 3), line(2, "stay")]
+
+  it("keeps the older moves whole and the first lines of the move that plays", () => {
+    expect(toldLines(log, 2, 0)).toEqual(log.slice(0, 2))
+    expect(toldLines(log, 2, 2)).toEqual(log.slice(0, 4))
+    expect(toldLines(log, 2, 3)).toEqual(log)
   })
 })

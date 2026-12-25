@@ -29,18 +29,18 @@ export const playerIdOf = (slug: string, secret: string): string =>
 ## The viewer
 
 - `view` gets the id of a player who sits at the table and `null` for everybody else, a signed-in account included; `PublicGame.meId` is the same id ([What is public](10-views.md#what-is-public)).
-- The view tells the board who it is for in `me`, `null` for a spectator, as the game shapes it. Core does not read it: the ticker's "your turn" and the takeover pill take the viewer from `PublicGame.meId`, the id the view is built for ([What core reads from a view](10-views.md#what-core-reads-from-a-view)).
+- The view tells the board who it is for in `me`, `null` for a spectator, as the game shapes it. Core does not read it: the ticker's "your turn" and the takeover line take the viewer from `PublicGame.meId`, the id the view is built for ([What core reads from a view](10-views.md#what-core-reads-from-a-view)).
 - Who is present at a table, and the vote to play for a player who left, are core's ([Absent players](03-turns.md#absent-players-in-core)). `PublicGame.present` lists them, and the table fades the plate of a player it has not seen lately ([Seats](../02-components/03-seats.md#the-plate)).
 
 ## Leaving a table
 
 - A player can leave a table that waits for players or is starting: `POST /api/<slug>/games/<code>/leave` (`packages/core/routes/api/games/[code]/leave/route.ts`) takes them off `players` and hands the host's place to the first seat left when the host goes. Leaving a table in its ready check ends the check for everybody, since the game was set up for the seats it had.
-- Once the game runs the route changes nothing. A player who walks away is an absent player, and the others vote to play for them when the game waits for them ([Absent players](03-turns.md#absent-players-in-core)). Giving up a game that runs is not built ([Not built yet](../03-not-built-yet.md)); when it is, the engine has nothing to add, since the seat can be played with `autoPlayFor` and `abandoned` is the platform's outcome, not the engine's ([Outcomes](06-victory.md#outcomes)).
+- A player who leaves a game that runs keeps their seat, marked `left`, and the server plays it with `autoPlayFor` from then on (`settleLeavers` in `packages/core/server/table-rules.ts`); the last player to leave deletes the table. The engine has nothing to do for it. A player who only walks away is an absent player, and the others vote to play for them when the game waits for them ([Absent players](03-turns.md#absent-players-in-core)).
 - The engine never sees a leave: `setup` is given the seats the table has when it starts.
 
 ## Players who are out
 
-A player can be out while the table goes on, of the game or of a round. The state keeps it, the rules read it and the view shows it. The kit has nothing for it and core does not know of it: a player who is out stays in `PublicGame.players`, counts as present while their board reads the table and stays among the voters a takeover requires (`requiredVoters` in `packages/core/server/takeover.ts`). The takeover pill reads `PublicGame.meId`, so such a player sees it and can vote even when their view has no `me`.
+A player can be out while the table goes on, of the game or of a round. The state keeps it, the rules read it and the view shows it. The kit has nothing for it and core does not know of it: a player who is out stays in `PublicGame.players`, counts as present while their board reads the table and stays among the voters a takeover requires (`requiredVoters` in `packages/core/server/takeover.ts`). The takeover line reads `PublicGame.meId`, so such a player sees it and can vote even when their view has no `me`.
 
 - Out of the game: Exploding Kittens lists the eliminated in `out`, in the order they left, and keeps their seats so that the lists by seat (`hands`, `stats`) keep their indexes. The last player in wins, and `results` ranks the others from the last one out.
 - Out of a round: Flip 7 holds a `Status` per seat (`active`, `stayed`, `frozen`, `busted`), which `startRound` sets back to `active`; `nextActive` passes over the seats that are not active, and the round ends when it finds none.

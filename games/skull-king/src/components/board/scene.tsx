@@ -11,15 +11,12 @@ import {
   CardLook,
   type CardState,
   dropLit,
-  rectShape,
-  useDragState,
-  useDropZones,
-  useHandDrag,
-  ZoneGlow,
   effectiveState,
+  gameCloth,
+  HAND_ACTION_SETTINGS,
   HandAction,
-  HELD_FAN_FIELDS,
   HELD_FAN_SETTINGS,
+  HELD_HAND_FIELDS,
   HeldHand,
   Hotspot,
   joinBoxes,
@@ -30,24 +27,37 @@ import {
   Pile,
   PlayerSeat,
   type Pose,
+  rectShape,
   SCREEN_HAND_FIELDS,
   ScreenHand,
   screenHandLayout,
   Seat,
+  sortHand,
   Table,
+  TABLE_VIGNETTE,
+  type TableCelebration,
+  TableText,
   type Touch,
+  useDragState,
+  useDropZones,
+  useHandDrag,
   useLettering,
+  useMatPicture,
   useSequence,
   useSettings,
+  useUnplayable,
   useViewport,
   Zone,
-  type ZoneCard, gameCloth, TABLE_VIGNETTE, useMatPicture, useUnplayable, sortHand, type TableCelebration } from "@pbgo/table"
+  type ZoneCard,
+  ZoneGlow,
+} from "@pbgo/table"
+import { tableLight } from "@pbgo/table/table-lights"
 import { useDeferredValue, useMemo, useState } from "react"
 import type { Texture } from "three"
 import type { ClientCatalog } from "../../lib/catalog"
 import { signed } from "../../lib/history"
 import { fill } from "../../lib/words"
-import { cameraFor, PHOTO } from "./camera"
+import { cameraFor } from "./camera"
 import {
   bandOf,
   bidCard,
@@ -71,19 +81,26 @@ import {
   leadSpot,
   type Line,
   lines,
+  nextTrickPose,
   plateSettingsOf,
   trickBox,
   trickPose,
-  nextTrickPose,
   tricksPoses,
 } from "./layout"
 import { type Arrival, type Gather, PACE_FIELDS, PACE_SETTINGS, type Timeline } from "./pacing"
 import { CARD_SIZE, type Faces, useFaces } from "./textures"
 import { bandOfBid, type BidCard, bidCardsOf, cardName, type Choice, type ClientAction, handState, NO_CHOICE, type Press, pressBid, pressDeclaration, pressHand, type Step } from "./turn"
 
+/** The two buttons that say what the Tigress is played as: a little wider than the kit's, with larger words, since what they say is the whole choice */
+const DECLARATION_SETTINGS = { ...HAND_ACTION_SETTINGS, width: 0.74, label: 0.12 }
+/** The same on a phone, whose hand is held small: buttons a finger finds, with words that are read */
+const DECLARATION_PHONE_SETTINGS = { ...HAND_ACTION_SETTINGS, width: 0.92, depth: 0.29, label: 0.15 }
+/** The short side of a window, in pixels, under which it is a phone's */
+const PHONE = 500
 
-/** The knobs of the Held hands folder but the size of a card, which is the table's (`cardScaleOf` of the layout) and not the folder's */
-const HELD_HAND_FIELDS = Object.fromEntries(Object.entries(HELD_FAN_FIELDS).filter(([key]) => key !== "scale"))
+/** The light of the table (`TABLE_LOOKS` of the kit) */
+const LIGHT = tableLight("skull-king")
+
 
 /** A bid card face down lies crosswise, a quarter turn round, so that the crowned skull of its back reads upright, as in the booklet's picture (p. 6) */
 const BID_DOWN_YAW = Math.PI / 2
@@ -108,6 +125,9 @@ export type SceneProps = {
   step: Step
   choice: Choice
   onChoice: (choice: Choice) => void
+  /** The card picked before the viewer's turn, by its id, and the press that picks it or puts it back */
+  ahead: number | null
+  onAhead: (card: number) => void
   /** What the last move did and when, from the log (`timelineOf`): the cards that came into the trick, the bid cards that came to a seat, the tricks gathered, the round dealt, and the card that won the trick lying in the middle */
   timeline: Timeline
   /** The last move is one this board watched come (`playing` of `useMoveClock`), and it is still playing out (`busy`): a table that was opened or reloaded is drawn as it is, and nothing flies */
@@ -132,11 +152,11 @@ export function sortedHand(hand: readonly Face[]): Face[] {
   return sortHand(hand, rank)
 }
 
-/** The word under a player's name, after their points: once the bids are shown, their bid; once the round is scored, the points it gave them */
-function statusOf(player: PublicSeat, view: PlayerView, words: ClientCatalog["words"]): string | undefined {
+/** The word under a player's name, after their points: once the bids are shown, the tricks they took over their bid (`taken`, the ones that have landed in their row); once the round is scored, the points it gave them */
+function statusOf(player: PublicSeat, view: PlayerView, words: ClientCatalog["words"], taken: number): string | undefined {
   // once the round is scored the plate writes its points itself, before the total (`roundPointsOf`)
   if (view.phase.kind === "between" || view.phase.kind === "over") return undefined
-  return player.bid === null ? undefined : fill(words.bidStatus, { count: player.bid })
+  return player.bid === null ? undefined : fill(words.tricksStatus, { tricks: taken, count: player.bid })
 }
 
 /** What the round that was just scored gave a player, for their plate: between two rounds and once the game is over */
@@ -163,12 +183,14 @@ function BandLight({ band, state }: { band: number; state: CardState }) {
 const TRICK_DROP = "trick"
 const TRICK_ROOM = 0.6
 
-function World({ view, catalog, pointsText, onAction, sending: busy, step, choice, onChoice, timeline: told, playing, busy: moving, held: onStartScreen }: SceneProps) {
+function World({ view, catalog, pointsText, onAction, sending: busy, step, choice, onChoice, ahead, onAhead, timeline: told, playing, busy: moving, held: onStartScreen }: SceneProps) {
   // The table's own folders (camera, cards, seats, lights...) are made by the shared `Table`; the game binds the knobs of its layout and of its pace. The cards the others hold are a small fan of backs that stands, and the viewer's own are held on the screen
   useSettings("Layout", LAYOUT_SETTINGS, LAYOUT_FIELDS, { order: 1 })
   useSettings("Pace", PACE_SETTINGS, PACE_FIELDS, { order: 2 })
   useSettings("Held hands", HELD_FAN_SETTINGS, HELD_HAND_FIELDS, { order: 3 })
   useSettings("Hand", HAND_SETTINGS, SCREEN_HAND_FIELDS, { order: 4 })
+  const viewport = useViewport()
+  const declaration = Math.min(viewport.width, viewport.height) < PHONE ? DECLARATION_PHONE_SETTINGS : DECLARATION_SETTINGS
   const lettering = useLettering()
   const { theme } = useSiteSettings()
   const seatTheme = useSeatTheme()
@@ -279,10 +301,12 @@ function World({ view, catalog, pointsText, onAction, sending: busy, step, choic
   const trickLit = dropLit(dragState, TRICK_DROP, undefined)
   /** A card of the viewer's hand: on their turn it can be played, or is dark when the lead suit forbids it (`handState`); a press plays it, or picks the Tigress; off their turn it only lifts under the pointer */
   const handCard = (face: Face, local: (pose: Pose) => Pose): ZoneCard => {
-    const state = shown(handState(step, choice, face, busy))
+    const state = step.kind === "play" && ahead === face.id ? "selected" : shown(handState(step, choice, face, busy))
     const front = faces.face(face.type)
     const onHover = (over: boolean) => setHovered((current) => (over ? face.id : current === face.id ? null : current))
     const base = { key: face.id, id: face.id, front, back: faces.back, onHover, hint: hintOf(face) }
+    // Before the viewer's turn a press picks the card to play when it comes, with no light on the hand (`ready`): the one picked rises as a picked card does, and stays up on the turn until it goes by itself
+    if (step.kind === "ahead" && !busy && step.cards.includes(face.id)) return { ...base, state: ahead === face.id ? "selected" : "ready", onPress: () => onAhead(face.id), ariaLabel: fill(words.playNamed, { card: named(face) }) }
     if (state === "base") return { ...base, ariaLabel: named(face) }
     if (state === "disabled") return { ...base, state }
     return {
@@ -309,7 +333,8 @@ function World({ view, catalog, pointsText, onAction, sending: busy, step, choic
   const bidCards = bidding ? bidCardsOf(step.max) : []
   const mine = bidding && step.bid !== null ? bandOfBid(step.bid) : null
 
-  const lead = view.phase.kind === "play" && view.phase.led ? faces.suit(view.phase.led) : null
+  // The lead suit waits for the trick before to set out: beside its cards, it would say the suit of another trick
+  const lead = view.phase.kind === "play" && view.phase.led && setOut >= gathers.length ? faces.suit(view.phase.led) : null
   const spot = leadSpot(count)
 
   // The cards that can be held up that are on the table now: the one held up is laid back when its card is no longer there
@@ -331,7 +356,7 @@ function World({ view, catalog, pointsText, onAction, sending: busy, step, choic
         return (
           <group key={player.id}>
             {/* The plate stands on the middle's side of the play area, in the frame of the seat, turned as the name reads: the avatar and the name, the points, and the bid once shown or the points of the round once scored */}
-            <PlayerSeat id={player.id} frame={line.seat} above={joinBoxes([line.play, line.hand])!} settings={plates} line={pointsText(player.total)} status={statusOf(player, view, words)} {...roundPointsOf(player, view, words)} font={lettering.display} nameStyle={{ weight: lettering.weight }} lineStyle={{ weight: lettering.weight }} />
+            <PlayerSeat id={player.id} frame={line.seat} above={joinBoxes([line.play, line.hand])!} settings={plates} line={pointsText(player.total)} status={statusOf(player, view, words, Math.max(0, player.tricks - pendingTricks(player.id)))} {...roundPointsOf(player, view, words)} font={lettering.display} nameStyle={{ weight: lettering.weight }} lineStyle={{ weight: lettering.weight }} />
             {/* An opponent's hand: a small fan of backs that stands, with a round shadow under it; how many cards it holds is all anybody sees of it. The viewer's own is held on the screen */}
             {!viewer && <HeldHand count={beforeDeal ? 0 : holding} frame={line.seat} layout={(n) => heldLayout(n, line.seat, count)} size={CARD_SIZE} back={faces.back} {...(entering ? { enter: entering, stagger: 0.05 } : {})} shadow={heldShadowOf(count)} />}
             {/* The bid card, in the play area: face down and crosswise as soon as the player has bid, a fist on the table (p. 6); face up once every bid is shown, the number bid lit on it, and face down again for a bid of ten (both cards face down, p. 6) */}
@@ -380,8 +405,8 @@ function World({ view, catalog, pointsText, onAction, sending: busy, step, choic
               {/* The Tigress picked: what she is played as, a Pirate or an Escape (p. 10), the two buttons just right of the hand, the one action of the hand that has no object */}
               {step.kind === "play" && choice.tigress !== null && (
                 <>
-                  <HandAction view={screen} count={hand.length} card={CARD_SIZE} hand={HAND_SETTINGS} index={1} tone="primary" label={words.asPirate} disabled={busy} onPress={() => apply(pressDeclaration(step, choice, "pirate"))} />
-                  <HandAction view={screen} count={hand.length} card={CARD_SIZE} hand={HAND_SETTINGS} index={0} tone="neutral" label={words.asEscape} disabled={busy} onPress={() => apply(pressDeclaration(step, choice, "escape"))} />
+                  <HandAction view={screen} count={hand.length} card={CARD_SIZE} hand={HAND_SETTINGS} settings={declaration} index={1} tone="primary" label={words.asPirate} disabled={busy} onPress={() => apply(pressDeclaration(step, choice, "pirate"))} />
+                  <HandAction view={screen} count={hand.length} card={CARD_SIZE} hand={HAND_SETTINGS} settings={declaration} index={0} tone="neutral" label={words.asEscape} disabled={busy} onPress={() => apply(pressDeclaration(step, choice, "escape"))} />
                 </>
               )}
             </>
@@ -398,7 +423,7 @@ function World({ view, catalog, pointsText, onAction, sending: busy, step, choic
       {/* The last trick of the round before, gone back to be dealt again */}
       <Zone layout={cleared.map(() => dealtFrom(count))} size={CARD_SIZE} cards={cleared.map((play) => ({ key: `cleared-${play.card.id}`, id: play.card.id, front: faces.face(play.card.type), back: faces.back }))} />
 
-      {/* The lead suit of the trick, its pictogram in the middle of it: what the cards that follow must be, when they can (p. 7) */}
+      {/* The lead suit of the trick, its pictogram at the left of its first card: what the cards that follow must be, when they can (p. 7) */}
       {lead && <Picture texture={lead} width={spot.size} at={{ x: spot.x, z: spot.z }} lift={0.012} />}
 
       {/* The viewer's bid cards across the middle while they bid: each number printed on them is pressed to bid it, the one bid stays lit until every bid is in (p. 6) */}
@@ -453,6 +478,8 @@ function BidRowCard({
   touched: (key: string) => (touch: Touch) => void
   onBid: (amount: number) => void
 }) {
+  const lettering = useLettering()
+  const { theme } = useSiteSettings()
   const ten = card.kind === "ten"
   const pose = bidRowPose(k, kinds, chairs)
   const size = bidCard(chairs, kinds)
@@ -487,6 +514,8 @@ function BidRowCard({
           />
         )
       })}
+      {/* The two cards face down are the booklet's bid of ten (p. 6), and print no number: the table writes it on them */}
+      {ten && <TableText text={String(card.first)} style={{ color: theme.foreground, outline: theme.background, weight: lettering.weight }} height={size.width * 0.5} position={[pose.position.x, 0.1, pose.position.z]} font={lettering.display} capsCentred />}
       {ten && mine?.kind === "ten" && <LightPool size={{ width: size.height, height: size.width }} state="selected" position={[pose.position.x, 0.03, pose.position.z]} />}
       {ten && mine?.kind !== "ten" && (touchOf("ten-0").hovered || touchOf("ten-0").focused) && <LightPool size={{ width: size.height, height: size.width }} state={effectiveState("interactive", touchOf("ten-0"))} position={[pose.position.x, 0.03, pose.position.z]} />}
     </>
@@ -547,13 +576,13 @@ export function Scene(props: SceneProps) {
   // The table: the dark leather of the game, the squares of a sea chart, and the compass rose of the Pirate Map cards on each crossing, tone on tone
   const chart = useMatPicture(props.catalog.faces["map-1"])
   const surface = useMemo(
-    () => gameCloth("#2a1307", [{ kind: "grid", line: "#5e3d2c", cells: 6, dashes: 10, width: 1.5, opacity: 0.13 }, chart && { kind: "motif", picture: chart, line: "#5e3d2c", ink: "dark", levels: [95, 150], crop: [294 / 500, 430 / 700, 92 / 500, 92 / 700], across: 6, rows: 6, drop: 0, scale: 0.3, opacity: 0.15 }]),
+    () => ({ ...gameCloth("#2a1307", [{ kind: "grid", line: "#8a5c40", cells: 4, dashes: 10, width: 2.5, opacity: 0.3 }, chart && { kind: "motif", picture: chart, line: "#5e3d2c", ink: "dark", levels: [95, 150], crop: [294 / 500, 430 / 700, 92 / 500, 92 / 700], across: 4, rows: 4, drop: 0, scale: 0.2, opacity: 0.15 }]), tile: 7.6 }),
     [chart],
   )
   // A press on the empty table puts the Tigress back
   const letGo = props.choice.tigress !== null && !props.sending ? () => props.onChoice(NO_CHOICE) : undefined
   return (
-    <Table round={props.view.round} celebration={CELEBRATION} camera={camera} photo={PHOTO} surface={surface} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
+    <Table round={props.view.round} celebration={CELEBRATION} camera={camera} ambience={LIGHT} surface={surface} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
       <CardLook body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>

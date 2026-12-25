@@ -1,6 +1,6 @@
 import { type Rng, createRng, playFor, playOn, waitingPlayers } from "@pbgo/engine-kit"
 import { describe, expect, it } from "vitest"
-import { autoPlayFor } from "./autoplay"
+import { autoPlayFor } from "./flow"
 import { GAME } from "./game"
 import { cardIn, decisionOf, deckTitles, discardTitles, give, hit, layout, lineTitles, newState, problems, randomAction, refusal, seedOf, statusOf, stay, waiting } from "./test-utils"
 import type { State } from "./types"

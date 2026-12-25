@@ -38,7 +38,7 @@ describe("setupGame", () => {
     for (const hand of state.hands) expect(hand).toHaveLength(3)
     for (const own of state.missions) expect(own.map((id) => missionOf(id).color)).toEqual(["white", "blue"])
     expect(new Set(state.missions.flat()).size).toBe(2 * n)
-    expect(phaseOf(state)).toBe("missions")
+    expect(phaseOf(state)).toBe("playing")
     expect(state.read.every((flag) => !flag)).toBe(true)
     expect(state.active).toBeGreaterThanOrEqual(0)
     expect(state.active).toBeLessThan(n)

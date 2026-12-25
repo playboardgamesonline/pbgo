@@ -1,16 +1,17 @@
 "use client"
 
 import type { PlayerResult } from "@pbgo/engine-kit"
-import { CrownIcon } from "lucide-react"
 import { useEffect, useMemo, useState, type CSSProperties } from "react"
 import { toast } from "sonner"
+import { CREST_COLOURS } from "@pbgo/ui/crest-colours"
+import { TurnCrown } from "@pbgo/ui/game/turn-crown"
 import { RankEmblem } from "@pbgo/ui/platform/rank-emblem"
 import { cn } from "@pbgo/ui/utils"
 import { useApi, useBinding } from "../../lib/binding-context"
 import { endingOf, labelledPlacesOf, type Place, summaryOf, type GameOverEntry } from "../../lib/game-over"
 import type { PublicGame } from "../../lib/game-types"
 import { endMomentLeft } from "../../lib/end-moment"
-import { captureGamePhoto, liftMotif, type TableCloth, useTableCloth } from "../../lib/photo"
+import { captureGamePhoto, useTableCapture } from "../../lib/photo"
 import { rematchOf } from "../../lib/rematch"
 import { seatAvatar } from "../../lib/seat-avatar"
 import { gameOverTheme } from "../../lib/ui-theme"
@@ -34,10 +35,18 @@ import { useRematchToasts } from "./use-rematch-toasts"
 const SHOT_DELAY = 2400
 
 /** The colours of the rank crests, which the platform's stylesheet names and a game's does not: the emblem of a rank is the same picture on every screen. */
-export const CREST_COLOURS = { "--crest-grandmaster-top": "#aa80ff", "--crest-grandmaster-bottom": "#6214ff", "--crest-star-light": "#ffffff", "--crest-star-shade": "#e0e0e0" } as CSSProperties
+const CREST_STYLE = CREST_COLOURS as CSSProperties
 
 export type { GameOverCardProps, ResultDetailRenderer } from "./game-over-card"
 export { winnerAnnouncement } from "../../lib/game-over"
+
+/** How long the window has kept its size before the table is photographed again, so that the canvas has its new size too */
+const RESIZE_SETTLE_MS = 300
+
+/** The picture of the table behind the card, in pixels: about the proportions of the card, at twice its size, upright or, in a short window (a phone held sideways), wide */
+const TABLE_PICTURE = { tall: { width: 900, height: 1200 }, short: { width: 900, height: 700 } } as const
+/** Up to this height of the window, in CSS pixels, the card is in its short layout */
+const SHORT_WINDOW = 480
 
 /**
  * The end screen of a game, in the game's look (`GameOverCard`, dressed by `UI_THEME.gameOver` and `UI_THEME.seat` and the skin: its crown and its pattern): centered on the screen over a veil that dims the board, closed to look at the table and opened again with the button at the foot of the screen, it puts the winner at its head on the game's art and the others in rows, says how the game ended for
@@ -91,18 +100,29 @@ export function GameOver({
   const rematch = rematchOf(game.players, game.replay, game.meId, GAME?.minPlayers ?? 1)
   // A guest has no rank to move and earns no experience: only a member asks for the points
   const rank = useRankChange(game.code, !!results && !!me?.tag)
-  // The cloth of the table, its motif made plain for the head of the card
-  const tableCloth = useTableCloth()
-  const [cloth, setCloth] = useState<TableCloth | null>(null)
+  // The table seen from above, with nothing on it: the background of the card. Taken in the next frame, once the board has drawn what it just changed, and again when the window has a new size (a phone turned)
+  const captureTable = useTableCapture()
+  const [table, setTable] = useState<string | null>(null)
+  const over = !!results
   useEffect(() => {
-    if (!tableCloth) return
-    let cancelled = false
-    // The motif read clearly whatever the table, and the fabric as light and shade, laid over the whole card
-    void Promise.all([liftMotif(tableCloth.motif), liftMotif(tableCloth.texture)]).then(([motif, texture]) => !cancelled && setCloth({ motif, texture }))
-    return () => {
-      cancelled = true
+    if (!captureTable || !over) return
+    let timer = 0
+    const take = () => {
+      const { width, height } = window.innerHeight <= SHORT_WINDOW ? TABLE_PICTURE.short : TABLE_PICTURE.tall
+      setTable(captureTable(width, height))
     }
-  }, [tableCloth])
+    const frame = requestAnimationFrame(take)
+    const onResize = () => {
+      window.clearTimeout(timer)
+      timer = window.setTimeout(take, RESIZE_SETTLE_MS)
+    }
+    window.addEventListener("resize", onResize)
+    return () => {
+      cancelAnimationFrame(frame)
+      window.clearTimeout(timer)
+      window.removeEventListener("resize", onResize)
+    }
+  }, [captureTable, over])
   // The rank points of every player of a ranked game, by the place they sat at
   const pointsOf = useMemo(() => (rank?.seats?.length ? Object.fromEntries(rank.seats.flatMap(({ seat, points }) => (game.players[seat] ? [[game.players[seat]!.id, points]] : []))) : undefined), [rank, game.players])
   // The share picture, small in the corner of the card
@@ -173,11 +193,11 @@ export function GameOver({
               theme={theme}
               seat={seat}
               pattern={decor.pattern}
-              cloth={cloth}
+              table={table}
               shareImage={shot ?? imageUrl}
               pointsOf={pointsOf}
               game={title}
-              crown={(size) => (hostIcon ? <HostIcon className={cn("inline-block shrink-0 bg-current", size)} /> : <CrownIcon aria-hidden className={cn("fill-current text-current", size)} />)}
+              crown={(size) => (hostIcon ? <HostIcon className={cn("inline-block shrink-0 bg-current", size)} /> : <TurnCrown still className={size} />)}
               summary={summaryOf(results, game.meId, words)}
               places={places}
               winners={results.winners}
@@ -190,11 +210,11 @@ export function GameOver({
               voting={voting}
               onRematch={() => void vote()}
               onContinue={goOn ?? undefined}
-              signUpHref={me && !me.tag ? `/signup?next=${encodeURIComponent(`/game/${SLUG}`)}` : undefined}
+              signInHref={me && !me.tag ? `/login?next=${encodeURIComponent(`/game/${SLUG}`)}` : undefined}
               onShare={image ? () => setPreview(true) : undefined}
               renderDetail={renderDetail}
               onClose={() => setOpen(false)}
-              emblem={(rank) => <RankEmblem rank={rank} className="size-10 rounded-xl text-xl" style={CREST_COLOURS} />}
+              emblem={(rank) => <RankEmblem rank={rank} className="size-10 rounded-xl text-xl" style={CREST_STYLE} />}
               motion={mode}
             />
           </div>

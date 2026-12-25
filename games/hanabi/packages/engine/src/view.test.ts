@@ -1,6 +1,6 @@
 import { type Rng, createRng, viewLog } from "@pbgo/engine-kit"
 import { describe, expect, it } from "vitest"
-import { step } from "./actions"
+import { step } from "./flow"
 import { GAME } from "./game"
 import type { HanabiLogEntry, PlayerView, State } from "./types"
 import { discardCard, giveClue, layout, newState, playCard, players, randomAction, seedOf, viewOf } from "./test-utils"
@@ -91,18 +91,14 @@ describe("who sees what (2019 rulebook, pp. 2–5)", () => {
     }
   })
 
-  it("gives the table's score beside every player, the same for every viewer, and 0 once the game is lost", () => {
+  it("gives the table's score once for all the players, out of the most it can reach, the same for every viewer, and 0 once the game is lost", () => {
     const s = layout({ players: 3, turn: "ana", mistakes: 2, fireworks: { white: 3, green: 1 }, hands: { ana: ["blue-3", "white-1", "white-1", "red-1", "red-1"] } })
     for (const viewer of ["ana", "bob", null]) {
       expect(viewOf(s, viewer).score).toBe(4)
-      expect(viewOf(s, viewer).standings).toEqual([
-        { playerId: "ana", score: 4 },
-        { playerId: "bob", score: 4 },
-        { playerId: "cleo", score: 4 },
-      ])
+      expect(viewOf(s, viewer).sharedScores).toEqual([{ players: ["ana", "bob", "cleo"], score: 4, of: 25 }])
     }
     const lost = playCard(s, "ana", "blue-3")
-    expect(viewOf(lost, "bob").standings.map((row) => row.score)).toEqual([0, 0, 0])
+    expect(viewOf(lost, "bob").sharedScores.map((shared) => shared.score)).toEqual([0])
     expect(viewOf(lost, "bob").turn).toBeNull()
     expect(viewOf(lost, "bob").can).toEqual({ clue: false, discard: false })
   })

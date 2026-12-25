@@ -19,6 +19,8 @@
     "deploy:studio": "pnpm --filter dnup-studio run deploy"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "catalog:",
+    "@fontsource/league-gothic": "catalog:",
     "@dnup/engine": "workspace:*",
     "@pbgo/core": "workspace:*",
     "@pbgo/table": "workspace:*",

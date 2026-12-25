@@ -40,6 +40,14 @@ export function canPlayFor<State>(game: TurnHooks<State>): boolean {
 }
 
 /**
+ * Whether what `playerId` did, from `before` to `after`, is a move of the game: the game was waiting for them, and either it says something happened (`events`, how many) or it waits for them no more (a game that has no `step` says nothing, so waiting is enough). A bet changed while the others still think and a
+ * hand put in another order are allowed and are no move: they can be done again and again, so nothing a player earns by playing may count them.
+ */
+export function isMove<State>(game: TurnHooks<State> & { step?: unknown }, before: State, playerId: string, after: State, events: number): boolean {
+  return waitingPlayers(game, before).includes(playerId) && (!game.step || events > 0 || !waitingPlayers(game, after).includes(playerId))
+}
+
+/**
  * Plays the current step for one waiting player, with the game's `autoPlayFor`. An engine that only has the legacy
  * `autoPlay` (or `debug.turn`) can do it when that player is the only one waiting. `at` is the time of the play when it is known (see `PlayerAction.at`).
  * - `NOT_WAITING`: the player is not waiting for anyone to play for them (the state moved on, or they never were).

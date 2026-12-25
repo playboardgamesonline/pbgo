@@ -13,8 +13,11 @@ import type { PublicGame } from "../../lib/game-types"
 import { checkWords, collectiveProgress, type CurtainState, curtainState, type LoadingRow, loadingRows, READY_LOAD_GRACE_MS, secondsLeft } from "../../lib/ready-curtain"
 import { openingLength, openingOf } from "../../lib/opening"
 import { useDeadline } from "../../lib/use-deadline"
+import { SANDBOX_CODE } from "../../lib/sandbox"
 import { type LoadingProgress, openLoading } from "../../lib/realtime"
+import { BoardBoundary } from "./board-boundary"
 import { StartScreen } from "./start-screen"
+import { TableLineProvider } from "./table-line"
 import { useSkin, useText, useWords } from "../skin-provider"
 
 /** Tries to say "I'm ready" this many times before leaving it to the next change of the table */
@@ -35,6 +38,7 @@ export function BoardEntry({
   data,
   onUpdate,
   onLeave,
+  onBoardLoaded,
 }: {
   game: PublicGame
   /** When `game` arrived, in `performance.now()` terms: the time left of the check is measured from then */
@@ -43,6 +47,8 @@ export function BoardEntry({
   data?: unknown
   onUpdate: BoardProps["onUpdate"]
   onLeave: () => void
+  /** The board of this player is loaded, behind the screen: for the made-up table, which begins then by itself */
+  onBoardLoaded?: () => void
 }) {
   const { Game, SLUG } = useBinding()
   const t = useText()
@@ -62,6 +68,9 @@ export function BoardEntry({
   }, [])
   const loaded = boardLoaded || graceOver
   const own = loaded ? 1 : reported
+  useEffect(() => {
+    if (loaded) onBoardLoaded?.()
+  }, [loaded, onBoardLoaded])
 
   // The player said they are there: nothing is sent before, whatever the board is doing. The table has them down as ready, or knew it when the page opened (back during the check): it stays so when the game begins and the table forgets the marks
   const [confirmed, setConfirmed] = useState(false)
@@ -98,7 +107,7 @@ export function BoardEntry({
   const [others, setOthers] = useState<LoadingProgress>({})
   const channel = useRef<ReturnType<typeof openLoading>>(null)
   useEffect(() => {
-    if (!starting || !meId) return
+    if (!starting || !meId || game.code === SANDBOX_CODE) return
     const open = openLoading(SLUG, game.code, meId, setOthers)
     channel.current = open
     return () => {
@@ -135,6 +144,7 @@ export function BoardEntry({
   const lifted = state === "lifted"
   const opening = openingOf()
   const rows = useMemo(() => loadingRows({ players: game.players, ready: game.ready, reported: others, meId, own }), [game.players, game.ready, others, meId, own])
+  const line = useMemo(() => ({ onUpdate, receivedAt }), [onUpdate, receivedAt])
   if (!Game) return null
   const ready = rows.filter((row) => row.ready).length
 
@@ -142,7 +152,11 @@ export function BoardEntry({
     <>
       {/* Nothing under the screen can be reached by the keyboard either */}
       <div className="contents" inert={!lifted}>
-        <Game game={game} data={data} onUpdate={onUpdate} onLeave={onLeave} held={!lifted} deadlineAt={deadlineAt} onLoaded={onLoaded} onProgress={onProgress} />
+        <BoardBoundary onRestart={reload}>
+          <TableLineProvider value={line}>
+            <Game game={game} data={data} onUpdate={onUpdate} onLeave={onLeave} held={!lifted} deadlineAt={deadlineAt} onLoaded={onLoaded} onProgress={onProgress} />
+          </TableLineProvider>
+        </BoardBoundary>
       </div>
       <MotionConfig reducedMotion="user">
         <AnimatePresence>

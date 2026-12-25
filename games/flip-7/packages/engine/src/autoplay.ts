@@ -1,7 +1,7 @@
-import { EngineError, nextSeat, playerAt } from "@pbgo/engine-kit"
-import { chooseTarget, dealRound, hit, rest, stay } from "./actions"
-import { type Ctx, close, effectOf, lineOf, open, targetsOf, waitingFor } from "./machine"
-import type { FrameOf, State, Flip7Step } from "./types"
+import { nextSeat, playerAt } from "@pbgo/engine-kit"
+import { chooseTarget, dealRound, hit, stay } from "./actions"
+import { type Ctx, effectOf, lineOf, targetsOf } from "./machine"
+import type { FrameOf, State } from "./types"
 
 /**
  * Who gets the card an absent player holds: nothing is hidden and no randomness is needed, so the choice is plain and always the same.
@@ -22,11 +22,9 @@ function targetFor(s: State, frame: FrameOf<"target">): number {
  * - turn: they stay (they bank what they have) or, with nothing in front of them, hit
  * - an action card to give: see `targetFor`
  * - between two rounds: they deal
- * `NOT_WAITING` when the game is not waiting for them.
  */
 export function autoPlay(ctx: Ctx, playerId: string): void {
   const { s } = ctx
-  if (!waitingFor(s).includes(playerId)) throw new EngineError("NOT_WAITING", "The game is not waiting for this player")
   const top = s.stack.at(-1)
   if (top === undefined) {
     dealRound(ctx, playerId)
@@ -42,17 +40,4 @@ export function autoPlay(ctx: Ctx, playerId: string): void {
     return
   }
   throw new RangeError("The round is not settled")
-}
-
-/** `GAME.autoPlayStep`: the state once `playerId` has been played for, and what happened. */
-export function autoPlayStep(state: State, playerId: string, at?: number): Flip7Step {
-  const ctx = open(state)
-  autoPlay(ctx, playerId)
-  rest(ctx, at)
-  return close(ctx)
-}
-
-/** `GAME.autoPlayFor`: the state once `playerId` has been played for. */
-export function autoPlayFor(state: State, playerId: string, at?: number): State {
-  return autoPlayStep(state, playerId, at).state
 }

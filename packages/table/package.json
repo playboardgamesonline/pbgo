@@ -9,7 +9,10 @@
   "exports": {
     ".": "./src/index.ts",
     "./motion": "./src/motion/motion.ts",
-    "./transitions": "./src/transitions/settings.ts"
+    "./transitions": "./src/transitions/settings.ts",
+    "./ambience": "./src/ambience/settings.ts",
+    "./table-lights": "./src/ambience/table-lights.ts",
+    "./framed": "./src/table/framed.ts"
   },
   "scripts": {
     "test": "vitest run",

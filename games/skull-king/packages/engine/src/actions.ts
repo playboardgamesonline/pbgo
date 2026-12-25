@@ -1,8 +1,8 @@
-import { EngineError, type PlayerAction, isNextRound, startBreak, allSubmitted, cleanChoice, cleanNumber, noteEvent, playerAt, seatOf, submit } from "@pbgo/engine-kit"
-import { type Ctx, cardsOf, close, firstLeaderOf, isOver, nextToPlayOf, open, playableOf, stageOf, typeOf } from "./machine"
+import { type SentAction, EngineError, allSubmitted, cleanChoice, cleanNumber, noteEvent, playerAt, submit, seatAtTable } from "@pbgo/engine-kit"
+import { type Ctx, cardsOf, firstLeaderOf, isScored, nextToPlayOf, playableOf, stageOf, typeOf } from "./machine"
 import { DECLARATIONS } from "./scoring"
 import { dealRound, place, run, showBids } from "./round"
-import { type Action, CLIENT_ACTIONS, COUNT_SECONDS, type SkullKingStep, type State } from "./types"
+import type { Action, State } from "./types"
 
 /**
  * What a player does, one function per action. Every one of them checks what it is given before it changes anything and throws an `EngineError` (the codes are `SKULL_KING_ERROR_CODES`): `step` works on a
@@ -47,49 +47,20 @@ export function dealNext(ctx: Ctx, seat: number): void {
   dealRound(ctx, s.round + 1, dealer)
 }
 
-/** The break is over: the clock deals the next round, in the name of the next dealer. */
-function nextRound(ctx: Ctx): void {
+/** The rules of an action. The flow of the kit (`flow.ts`) has checked that the game is not over, that the action is well formed: who may move is checked here. */
+export function perform(ctx: Ctx, action: SentAction<Action["type"]>): void {
   const { s } = ctx
-  if (isOver(s)) throw new EngineError("GAME_OVER", "The game is over")
-  if (stageOf(s) !== "between") throw new EngineError("INVALID_PHASE", "The round is not over")
-  dealRound(ctx, s.round + 1, firstLeaderOf(s))
-}
-
-/**
- * A step that ended a round at the time `at` starts the clock of the break: the count the board plays, then the time to read it (`startBreak`). Nothing when the game is over, when the time is not known, and for a break that runs already.
- */
-export function rest(ctx: Ctx, at: number | undefined): void {
-  const { s } = ctx
-  if (s.break || stageOf(s) !== "between") return
-  const timer = startBreak(at, COUNT_SECONDS)
-  if (timer) s.break = timer
-}
-
-function isActionType(type: string): type is Action["type"] {
-  return (CLIENT_ACTIONS as readonly string[]).includes(type)
-}
-
-/**
- * Checks, in this order: the game is not over; the action is well formed; the player sits at the table; the stage takes the action; the move is theirs; then the action's own rules.
- */
-export function perform(ctx: Ctx, input: unknown): void {
-  const { s } = ctx
-  if (isOver(s)) throw new EngineError("GAME_OVER", "The game is over")
-  if (typeof input !== "object" || input === null) throw new EngineError("INVALID_ACTION", "Not an action")
-  const raw = input as Record<string, unknown>
-  const { playerId: by, type } = raw
-  if (typeof by !== "string" || typeof type !== "string" || !isActionType(type)) throw new EngineError("INVALID_ACTION", "Not an action")
-  const seat = seatOf(s.seats, by)
-  if (seat < 0) throw new EngineError("UNKNOWN_PLAYER", "You are not at the table")
+  const { playerId: by, type } = action
+  const seat = seatAtTable(s.seats, by)
   const stage = stageOf(s)
   switch (type) {
     case "bid":
       if (stage !== "bid") throw new EngineError("INVALID_PHASE", "The bids are not open")
-      bid(ctx, seat, raw.amount)
+      bid(ctx, seat, action.amount)
       return
     case "play":
       if (stage !== "play") throw new EngineError("INVALID_PHASE", "No trick is being played")
-      playCard(ctx, seat, raw.card, raw.as)
+      playCard(ctx, seat, action.card, action.as)
       return
     case "deal":
       if (stage !== "between") throw new EngineError("INVALID_PHASE", "The round is not over")
@@ -98,13 +69,9 @@ export function perform(ctx: Ctx, input: unknown): void {
   }
 }
 
-/** Plays one action on `state`. Gives the new state and what happened (the events a log is made of). `state` is never touched. Throws an `EngineError` when the action is refused. */
-export function step(state: State, action: Action): SkullKingStep {
-  const ctx = open(state)
-  // What a client sends is not checked yet: `perform` refuses what is not an action
-  const sent = action as PlayerAction | null
-  if (typeof sent === "object" && sent !== null && isNextRound(sent)) nextRound(ctx)
-  else perform(ctx, action)
-  rest(ctx, typeof sent === "object" && sent !== null ? sent.at : undefined)
-  return close(ctx)
+/**
+ * A card played may be taken back while the round goes on, unless Graybeard's ghost turned a card over after it. A bid is not taken back: it can be made again until the last one is in, which shows them all.
+ */
+export function takeBack(before: State, action: Action, after: State): boolean {
+  return action.type === "play" && !isScored(after) && after.ghost.length === before.ghost.length
 }

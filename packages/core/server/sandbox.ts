@@ -1,15 +1,16 @@
 import "server-only"
-import { beginOf, deadlineOf, isEngineError, playStepFor, setupOf, stepOf, waitingPlayers, type LogEntry } from "@pbgo/engine-kit"
+import { beginOf, canTakeBack, deadlineOf, isEngineError, playStepFor, setupOf, stepOf, waitingPlayers, type LogEntry } from "@pbgo/engine-kit"
 import type { PlayableGame } from "../lib/binding"
 import type { PublicGame } from "../lib/game-types"
-import { SANDBOX_CODE, SANDBOX_MAX_TURNS, type SandboxSetup, type SandboxStep, type SandboxTable, sandboxPlayers } from "../lib/sandbox"
+import { SANDBOX_CODE, SANDBOX_MAX_TURNS, SANDBOX_ROUND_TURNS, type SandboxSetup, type SandboxStep, type SandboxTable, sandboxPlayers } from "../lib/sandbox"
 import { gameOptions, type OptionSettings } from "../lib/settings"
+import { mayTakeBack } from "../lib/take-back"
 import { isAdmin } from "./admin"
 import { ApiError } from "./api"
 import { restoreState } from "./debug-table"
 import { playDueSafely } from "./deadlines"
 import { LOG_TAIL, type LoggedStep } from "./game-log"
-import { type GameRow, newSeed, publicGame } from "./games"
+import { type GameRow, publicGame } from "./games"
 
 /**
  * The made-up tables of the preview of a game in play (`lib/sandbox.ts`): the engine run on a table the browser sends, with nothing read from or written to the database. Every function here is pure but `sandboxAllowed`.
@@ -54,11 +55,38 @@ function playTurns(game: PlayableGame, table: SandboxTable, turns: number): Sand
   return current
 }
 
+/** The round a table is in, as its view says it (`round`, or Odin's `deal`): undefined for a game of one round */
+function roundOf(game: PlayableGame, table: SandboxTable): unknown {
+  const view = game.binding.GAME.view(table.state, table.players[0]!.id) as { round?: unknown; deal?: unknown }
+  return view.round ?? view.deal
+}
+
+/** The table one move before its round ends (or its game, whichever comes first), played for everybody: the next move (`sandboxNext`) ends it */
+export function sandboxRoundEnd(game: PlayableGame, table: SandboxTable): SandboxTable {
+  const round = roundOf(game, table)
+  let current = table
+  for (let i = 0; i < SANDBOX_ROUND_TURNS; i++) {
+    const next = playTurns(game, current, 1)
+    if (next === current || next.over || roundOf(game, next) !== round) break
+    current = next
+  }
+  return current
+}
+
+/** The next move, whoever's it is, the one of the clock between two rounds included */
+export const sandboxNext = (game: PlayableGame, table: SandboxTable): SandboxTable => playTurns(game, table, 1)
+
 /** Runs one command of the game's debug panel (`GAME.debug`); `INVALID_ACTION` for a name the game does not have */
 function runDebug(game: PlayableGame, table: SandboxTable, command: string): SandboxTable {
   const run = game.binding.GAME.debug?.[command]
   if (!run) throw new ApiError("INVALID_ACTION")
   return moved(game, table, run(table.state))
+}
+
+/** The seed of a made-up table: a number below 2^48, short enough for the address of the page. A made-up table hides nothing (the browser holds its whole state), so its seed is no secret */
+function madeUpSeed(): number {
+  const [high, low] = crypto.getRandomValues(new Uint32Array(2))
+  return (high! & 0xffff) * 2 ** 32 + low!
 }
 
 /**
@@ -69,7 +97,7 @@ export function sandboxNew(game: PlayableGame, setup: SandboxSetup, options: Opt
   const { GAME } = game.binding
   const players = sandboxPlayers(setup.players)
   const values = gameOptions(game.binding, options, {}, { playerCount: players.length })
-  const seed = setup.seed ?? newSeed()
+  const seed = setup.seed ?? madeUpSeed()
   const opened = setupOf(GAME, { players: players.map(({ id, nickname }) => ({ id, nickname })), options: values, seed, data })
   const state = beginOf(GAME, opened.state, now)
   let table: SandboxTable = { players, options: values, state, over: GAME.isOver(state), version: 1, steps: logged([], 1, opened.events as readonly unknown[]), seed }
@@ -97,6 +125,7 @@ export function sandboxTableOf(game: PlayableGame, value: unknown): SandboxTable
     version: table.version,
     steps: Array.isArray(table.steps) ? table.steps.slice(-LOG_TAIL) : [],
     seed: typeof table.seed === "number" ? table.seed : 0,
+    ...(table.lastMove && typeof table.lastMove === "object" ? { lastMove: table.lastMove } : {}),
   }
 }
 
@@ -106,8 +135,22 @@ export function sandboxAction(game: PlayableGame, table: SandboxTable, viewer: s
   if (!action.type || !(GAME.clientActions as readonly string[]).includes(action.type)) throw new ApiError("INVALID_ACTION")
   if (table.over) throw new ApiError("GAME_OVER", 409)
   const due = playDueSafely(GAME, table.state, now)
-  const step = stepOf(GAME, due.state, { ...action, type: action.type, playerId: viewer, at: now })
-  return moved(game, table, step.state, [...due.events, ...step.events])
+  const played = { ...action, type: action.type, playerId: viewer, at: now }
+  const step = stepOf(GAME, due.state, played)
+  const next = moved(game, table, step.state, [...due.events, ...step.events])
+  // As `offer_take_back` of a real table: the move that follows one taken back is final
+  const last = table.lastMove
+  const final = !!last?.taken && last.player === viewer && last.version === table.version
+  if (due.applied || final || !canTakeBack(GAME, table.state, played, step.state)) return next
+  return { ...next, lastMove: { player: viewer, version: next.version, at: now, taken: false, state: table.state } }
+}
+
+/** The last move of `viewer` taken back, as the route of a real table does it (`POST …/take-back`) */
+export function sandboxTakeBack(game: PlayableGame, table: SandboxTable, viewer: string, now = Date.now()): SandboxTable {
+  const last = table.lastMove
+  if (!last || !mayTakeBack(last, table.version, viewer, now)) throw new ApiError("NOTHING_TO_TAKE_BACK", 409)
+  const back = moved(game, { ...table, steps: table.steps.filter((step) => step.version !== last.version) }, last.state)
+  return { ...back, lastMove: { player: viewer, version: back.version, at: now, taken: true, state: null } }
 }
 
 /** Plays for players the game waits for (by default the first of them), as the server plays for an absent player */
@@ -170,5 +213,5 @@ export function sandboxView(game: PlayableGame, table: SandboxTable, viewer: str
     created_at: at,
   }
   const seat = table.players.some((player) => player.id === viewer) ? viewer : table.players[0]!.id
-  return publicGame(game, row, seat, now, table.steps as LoggedStep[])
+  return publicGame(game, row, seat, now, table.steps as LoggedStep[], table.lastMove ?? null)
 }

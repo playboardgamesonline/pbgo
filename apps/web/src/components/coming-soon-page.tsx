@@ -6,8 +6,8 @@ import { SiteFooter } from "@/components/site-footer"
 import type { SiteLocale } from "@/lib/i18n/locales"
 
 /**
- * A page of the navbar that has nothing to list yet (Tables, Tournaments): the head of the pages of the tabs (`ListPageHeader`: the title, big and centred, with the search bar of what the page is
- * to list under it, `search`), and one empty state under it, where the list will be (the `results` that the search scrolls to), that says what is to come, with the way to
+ * A page of the navbar that has nothing to list yet (Tournaments): the head of the pages of the tabs (`ListPageHeader`: the title, and no search, since there is nothing to find),
+ * and one empty state under it, where the list will be, that says what is to come, with the way to
  * somewhere that has something when there is one (`action`), then the footer. The bar is the hub layout's, which marks the tab of the page. The home's sections lead here ("See all"), so the page has to hold
  * up for a visitor. The page that fills one in replaces this component with its own.
  */
@@ -16,7 +16,6 @@ export function ComingSoonPage({
   heading,
   description,
   action,
-  search,
   locale = "en",
 }: {
   /** The title of the page. */
@@ -25,16 +24,14 @@ export function ComingSoonPage({
   heading: string
   description: string
   action?: ReactNode
-  /** The search bar of what the page is to list (`ListSearch`), when it is to list something. */
-  search?: ReactNode
   /** The page's language, for its footer. */
   locale?: SiteLocale
 }) {
   return (
     <div className="flex min-h-svh flex-col">
       <main className="flex-1">
-        <ListPageHeader title={title}>{search}</ListPageHeader>
-        <section id="results" aria-label={title} className="mx-auto w-full max-w-page scroll-mt-navbar px-gutter pt-10 pb-section">
+        <ListPageHeader title={title} tab phoneHead="none" />
+        <section aria-label={title} className="mx-auto w-full max-w-page px-gutter pt-10 pb-section">
           <Empty className="border">
             <EmptyHeader>
               <EmptyTitle>{heading}</EmptyTitle>

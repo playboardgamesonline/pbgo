@@ -1,10 +1,9 @@
 "use client"
 
 import * as React from "react"
-import { CrownIcon } from "@hugeicons/core-free-icons"
-import { HugeiconsIcon } from "@hugeicons/react"
 import { cn } from "../utils"
 import type { TableSeat } from "../tables"
+import { Crown } from "./crown"
 import { OpenSeat, type OpenSeatProps } from "./open-seat"
 import { SeatAvatar } from "./table-card"
 import { useUiWords } from "./ui-words"
@@ -27,7 +26,7 @@ function LobbySeats({ seats, join, invite, className, ...props }: Omit<React.Com
         <li key={index} data-slot="lobby-seat" data-free={seat ? undefined : ""} className="flex min-w-0 flex-col items-center gap-2">
           {/* The link or the button of a free seat is made as wide as the column too, for its circle to fill it */}
           <span className="relative block w-full [&>a]:w-full [&>button]:w-full">
-            {seat?.host && <HugeiconsIcon icon={CrownIcon} strokeWidth={2} aria-hidden="true" className="absolute -top-3.5 left-1/2 z-10 size-5 -translate-x-1/2" />}
+            {seat?.host && <Crown className="absolute -top-4 left-1/2 z-10 size-6 -translate-x-1/2" />}
             {seat ? <SeatAvatar seat={seat} className={SEAT_PICTURE} /> : <OpenSeat join={join} invite={invite} tabbable={index === firstFree} className={SEAT_PICTURE} />}
           </span>
           <span className={cn("w-full truncate text-center text-xs @md:text-sm", seat ? "ph-mask" : "text-muted-foreground")}>

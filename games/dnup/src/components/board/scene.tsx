@@ -3,58 +3,61 @@
 import type { Face, PlayerView, PublicSeat } from "@dnup/engine"
 import { useGame } from "@pbgo/core/components/game/context"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
+import { usePlayHeld } from "@pbgo/core/lib/round-moment"
 import {
-  FELT_MAT,
   ActionLabel,
   Aura,
   type AuraLook,
-  CLEAN_ZONE,
   boxShape,
-  type CardState,
   CARD_BODY,
-  useDragState,
-  useDropZones,
-  useHandDrag,
-  type ZoneId,
   CARD_MOTION,
   CardLook,
   cardRise,
+  type CardState,
+  centreOf,
+  chairsOf,
+  CLEAN_ZONE,
   effectiveState,
+  gameCloth,
   HandAction,
-  HELD_FAN_FIELDS,
+  HELD_HAND_FIELDS,
   HeldHand,
   Hotspot,
   hotspotOf,
   NO_TOUCH,
   Pile,
-  type Pose,
+  plateScale,
   PlayerSeat,
   pointInFrame,
-  centreOf,
+  type Pose,
   SCREEN_HAND_FIELDS,
   ScreenHand,
   screenHandLayout,
   Stack,
   Table,
-  type TableBox,
   TABLE_ICONS,
+  TABLE_VIGNETTE,
+  type TableBox,
   type Touch,
+  useDragState,
+  useDropZones,
+  useHandDrag,
   useLettering,
   useSettings,
+  useUnplayable,
   useViewport,
   Zone,
   type ZoneCard,
-  plateScale,
-  useUnplayable,
+  type ZoneId,
 } from "@pbgo/table"
+import { tableLight } from "@pbgo/table/table-lights"
 import { useDeferredValue, useMemo, useState } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
 import { fill, type Vocabulary } from "../../lib/words"
-import { cameraFor, PHOTO } from "./camera"
+import { cameraFor } from "./camera"
 import {
   CARD,
   cardScaleOf,
-  chairsOf,
   dealtFrom,
   discardPose,
   heldFrom,
@@ -76,11 +79,11 @@ import { type From, type FromSet, PACE_FIELDS, PACE_SETTINGS, type Timeline } fr
 import { CARD_SIZE, useFaces } from "./textures"
 import { type ClientAction, handOrder, inactiveValue, NO_PICK, offerOf, type Pick, pressCard, pressPlay, pressSet, type Step, stepOf } from "./turn"
 
-/** How far the pool of light of the table reaches, in world units: past the far seats of a table of five. Past it the table is the plain colour it fades into */
-const POOL_RADIUS = 24
+/** The light of the table (`TABLE_LOOKS` of the kit) */
+const LIGHT = tableLight("dnup")
 
-/** The knobs of the Held hands folder but the size of a card, which is the table's (`cardScaleOf` of the layout) and not the folder's */
-const HELD_HAND_FIELDS = Object.fromEntries(Object.entries(HELD_FAN_FIELDS).filter(([key]) => key !== "scale"))
+/** The table: a plate of dark metal, brushed, with a few shallow dents and nothing drawn on it (the owner, 2026-12-23) */
+const SURFACE = gameCloth("#0b0b0e", null, "metal")
 
 /** How lit the Play Area of the turn is: the viewer's own when the turn is theirs, brighter when the pointer is on it to play the cards picked there, and another player's, a little less. Bright, since the light is now a line and not a haze (the owner, 2026-12-02) */
 const TURN_GLOW = { mine: 0.85, aimed: 1.15, theirs: 0.6 }
@@ -384,6 +387,8 @@ type AreasProps = {
  * turn is pressed to play it there (A): the same invisible area, with no word, and the area a little brighter under the pointer. There is no other Play button
  */
 function Areas({ player, line, view, cardOf, accent, bright, turnMine, step, words, targetName, onPress, onPlay, over = null }: AreasProps) {
+  // Nobody may play while the table opens, puts a round away or deals: no Play Area is lit then
+  const waiting = usePlayHeld()
   const phase = view.phase
   const [touches, setTouches] = useState<Record<number, Touch>>({})
   const [labels, setLabels] = useState<Record<number, Touch>>({})
@@ -398,7 +403,7 @@ function Areas({ player, line, view, cardOf, accent, bright, turnMine, step, wor
         const state: CardState | undefined = offer === "none" ? undefined : effectiveState("interactive", touch)
         const middle = pointInFrame(line.seat, centreOf(box))
         const play = onPlay && ofTurn ? onPlay : undefined
-        const glow = ofTurn ? (turnMine ? (play && (touch.hovered || touch.focused) ? TURN_GLOW.aimed : TURN_GLOW.mine) : TURN_GLOW.theirs) : 0
+        const glow = ofTurn && !waiting ? (turnMine ? (play && (touch.hovered || touch.focused) ? TURN_GLOW.aimed : TURN_GLOW.mine) : TURN_GLOW.theirs) : 0
         const depth = CARD.height * line.area.scale
         return (
           <group key={area}>
@@ -437,7 +442,6 @@ function Areas({ player, line, view, cardOf, accent, bright, turnMine, step, wor
 const PLATES_AS_AT = 5
 
 export function Scene(props: SceneProps) {
-  const { theme } = useSiteSettings()
   const players = props.view.players.length
   // The camera stands where the whole table is in the window and clear of what the platform draws over it (`fitCamera`): a window that is dragged to another size does not fit the camera at every step, it waits. The Camera folder of the debug panel
   // edits this object: it is made again when the window or the number of players changes
@@ -446,12 +450,10 @@ export function Scene(props: SceneProps) {
   const camera = useMemo(() => cameraFor(players, viewport, seated), [players, viewport, seated])
   // A plate has on the screen the size it has at a table of five, the fullest: the camera of a smaller table stands nearer, and its plates are made that much smaller (`plateScale` of the kit)
   const plates = useMemo(() => plateScale(camera, cameraFor(Math.max(players, PLATES_AS_AT), viewport, seated)), [camera, players, viewport, seated])
-  // The table is the settings' black of the box at its edge, flat and endless, with the pool of light the cards lie on, `surface` in the middle falling away to `surfaceDark`; the mat lies on it
-  const surface = useMemo(() => ({ color: theme.surfaceDark, ...FELT_MAT, light: { center: theme.surface, radius: POOL_RADIUS } }), [theme.surfaceDark, theme.surface])
   // A press on the empty table puts back what was picked in the hand, as pressing the cards again does
   const letGo = props.pick.length > 0 && !props.busy ? () => props.onPick(NO_PICK) : undefined
   return (
-    <Table round={props.view.round} camera={camera} plates={plates} photo={PHOTO} surface={surface} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
+    <Table round={props.view.round} camera={camera} plates={plates} ambience={LIGHT} surface={SURFACE} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
       <CardLook body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>

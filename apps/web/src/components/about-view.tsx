@@ -1,20 +1,23 @@
 import Link from "next/link"
+import type { Article } from "@pbgo/catalog/articles"
 import type { ChangelogEntry } from "@pbgo/catalog/changelog"
-import { getChangelog } from "@pbgo/catalog/server"
+import { getArticles, getChangelog } from "@pbgo/catalog/server"
 import { Button } from "@pbgo/ui/platform/button"
 import { ListPageHeader } from "@/components/list-page-header"
+import { NewsCard } from "@/components/news-view"
 import { PublisherCall } from "@/components/publisher-call"
 import { SiteFooter } from "@/components/site-footer"
 import { ABOUT_LINKS, ABOUT_TEXTS } from "@/lib/i18n/about"
 import { CHANGELOG_PAGE, latestChangelog } from "@/lib/i18n/changelog"
 import { directionOf, localizedPath, type SiteLocale } from "@/lib/i18n/locales"
+import { NEWS_TEXTS } from "@/lib/i18n/news"
 
-/** How many entries of the changelog the page shows as cards. */
+/** How many news, and entries of the changelog, the page shows. */
 const LATEST = 3
 
 /**
  * The About page, in one of the hub's languages (`/about`, `/fr/about`…, `ABOUT_TEXTS`): under the title (and no line under it: the lead is the description of the head alone), four short paragraphs in the first person (Board Game Arena and Tabletop Simulator linked), centred and with
- * no heading (a site to play with one's friends, what it takes from Board Game Arena and Tabletop Simulator and the simplicity of a shared link, an unofficial side project), the three latest entries of
+ * no heading (a site to play with one's friends, what it takes from Board Game Arena and Tabletop Simulator and the simplicity of a shared link, an unofficial side project), the three latest news as cards (`NewsCard`, with a button to all of them), the three latest entries of
  * the changelog as a small timeline, word for word the paragraphs of `/changelog` (`latestChangelog`: one source, so a new entry reaches both) (the last one fading out) (a dot each, joined by a line, each leading to its entry) with a button to all of them, then the invitation to the publishers (`PublisherCall`). The page's language is said on its root (`lang`) and its direction
  * on `<main>`: the footer keeps its own layout (its letters are a picture).
  */
@@ -33,11 +36,12 @@ function withLinks(text: string) {
 
 /** The About page with the changelog of the platform's Sanity project (`getChangelog`, the one `/changelog` reads). */
 export async function AboutView({ locale }: { locale: SiteLocale }) {
-  return <AboutContent locale={locale} entries={await getChangelog()} />
+  const [entries, articles] = await Promise.all([getChangelog(), getArticles()])
+  return <AboutContent locale={locale} entries={entries} articles={articles} />
 }
 
 /** The About page drawn from the entries of the changelog it is given (`AboutView` gives it the Studio's; a test, its own). */
-export function AboutContent({ locale, entries }: { locale: SiteLocale; entries: readonly ChangelogEntry[] }) {
+export function AboutContent({ locale, entries, articles = [] }: { locale: SiteLocale; entries: readonly ChangelogEntry[]; articles?: readonly Article[] }) {
   const t = ABOUT_TEXTS[locale]
   const changelog = localizedPath("/changelog", locale)
   const latest = latestChangelog(entries, locale, LATEST)
@@ -52,6 +56,23 @@ export function AboutContent({ locale, entries }: { locale: SiteLocale; entries:
             </p>
           ))}
         </div>
+        {articles.length > 0 && (
+          <section aria-labelledby="news-title" className="mx-auto flex w-full max-w-page flex-col gap-8 px-gutter pt-section">
+            <h2 id="news-title" className="text-center font-heading text-2xl">
+              {NEWS_TEXTS[locale].title}
+            </h2>
+            <div className="grid gap-6 md:grid-cols-3">
+              {articles.slice(0, LATEST).map((article) => (
+                <NewsCard key={article.id} article={article} locale={locale} />
+              ))}
+            </div>
+            <div className="flex justify-center">
+              <Button asChild variant="outline">
+                <Link href={localizedPath("/news", locale)}>{NEWS_TEXTS[locale].all}</Link>
+              </Button>
+            </div>
+          </section>
+        )}
         {latest.length > 0 && (
           <section aria-labelledby="whats-new-title" className="mx-auto flex w-full max-w-2xl flex-col gap-8 px-gutter pt-section">
             <h2 id="whats-new-title" className="text-center font-heading text-2xl">

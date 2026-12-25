@@ -1,7 +1,7 @@
 import { viewLog } from "@pbgo/engine-kit"
 import { deepFreeze } from "@pbgo/engine-kit/testing"
 import { describe, expect, it } from "vitest"
-import { step } from "./actions"
+import { step } from "./flow"
 import { clueStep, discardCard, giveClue, handOf, kinds, layout, playCard, problems, refusal, turnOf } from "./test-utils"
 
 /** A table of three where ana gives information to bob, who holds a white 1, a red 1, a red 3, a blue 4 and a white 5, from the left. */

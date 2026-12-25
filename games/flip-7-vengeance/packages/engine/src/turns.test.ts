@@ -1,6 +1,6 @@
 import { deepFreeze } from "@pbgo/engine-kit/testing"
 import { describe, expect, it } from "vitest"
-import { step } from "./actions"
+import { step } from "./flow"
 import { deckTitles, give, hit, kinds, layout, lineTitles, problems, refusal, statusOf, stay, viewOf, waiting } from "./test-utils"
 
 // "Playing a round" (booklet pages 3 and 5): the Dealer offers each player in turn to hit (take a card) or stay (take no more cards this round).

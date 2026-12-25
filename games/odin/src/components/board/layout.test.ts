@@ -1,11 +1,10 @@
-import { aspectScale, boxesOverlap, HELD_CARD_RATIO, frameBoxOfPoses, placeCamera, pointInFrame, polygonsOverlap, screenHandFit, screenHandLayout, screenViewOf, type Pose } from "@pbgo/table"
+import { aspectScale, boxesOverlap, chairsOf, cornersOfBox, frameBoxOfPoses, HELD_CARD_RATIO, placeCamera, pointInFrame, polygonsOverlap, type Pose, screenHandFit, screenHandLayout, screenViewOf } from "@pbgo/table"
 import { PerspectiveCamera, Vector3 } from "three"
 import { describe, expect, it } from "vitest"
 import { CAMERA, fitFor } from "./camera"
 import {
   CARD,
   cardScaleOf,
-  chairsOf,
   HAND_MAX,
   HAND_SETTINGS,
   heldFrom,
@@ -21,7 +20,6 @@ import {
   middlePoses,
   viewerZOf,
   pilePlaces,
-  quadOf,
   reachQuads,
   rowGap,
   seats,
@@ -117,9 +115,9 @@ describe("the table", () => {
     for (const table of TABLES) {
       const parts = tableLines(table.count, table.seated).flatMap((line, i) => [
         { name: `plate ${i}`, quad: line.plateQuad, seat: i },
-        ...(line.viewer ? [] : [{ name: `hand ${i}`, quad: quadOf(line.hand, line.seat), seat: i }]),
+        ...(line.viewer ? [] : [{ name: `hand ${i}`, quad: cornersOfBox(line.hand, line.seat), seat: i }]),
       ])
-      const middle = middleBoxes(chairsOf(table.count, table.seated)).map((box, i) => ({ name: ["middle", "cards set aside", "discard"][i]!, quad: quadOf(box, WORLD) }))
+      const middle = middleBoxes(chairsOf(table.count, table.seated)).map((box, i) => ({ name: ["middle", "cards set aside", "discard"][i]!, quad: cornersOfBox(box, WORLD) }))
       for (const part of parts) {
         for (const other of parts) if (other.seat !== part.seat) expect(polygonsOverlap(part.quad, other.quad), `${part.name} and ${other.name}, ${where(table)}`).toBe(false)
         for (const shape of middle) expect(polygonsOverlap(part.quad, shape.quad, 0.1), `${part.name} and the ${shape.name}, ${where(table)}`).toBe(false)
@@ -297,9 +295,9 @@ describe("the viewer's hand on the screen", () => {
         const shapes = [
           ...tableLines(count).flatMap((line, k) => [
             { name: k === 0 ? "the viewer's plate" : `the plate of opponent ${k}`, quad: line.plateQuad },
-            ...(line.viewer ? [] : [{ name: `the hand of opponent ${k}`, quad: quadOf(line.hand, line.seat) }]),
+            ...(line.viewer ? [] : [{ name: `the hand of opponent ${k}`, quad: cornersOfBox(line.hand, line.seat) }]),
           ]),
-          ...middleBoxes(chairs).map((box, i) => ({ name: ["the middle", "the cards set aside", "the discard"][i]!, quad: quadOf(box, WORLD) })),
+          ...middleBoxes(chairs).map((box, i) => ({ name: ["the middle", "the cards set aside", "the discard"][i]!, quad: cornersOfBox(box, WORLD) })),
         ]
         for (const size of [1, 5, HAND_MAX]) {
           screenHandLayout(size, viewOf(camera), CARD, HAND_SETTINGS).forEach((pose, i) => {

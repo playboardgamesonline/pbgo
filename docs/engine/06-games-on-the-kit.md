@@ -14,6 +14,7 @@ Which blocks of the kit each game reads. A block that a game does not read yet i
 | Hanabi | yes | n/a | yes | yes | yes | yes | its own | no |
 | Trio | yes | n/a | yes | yes | yes | yes | yes | yes |
 | Skull King | yes | yes | yes | yes | yes, and on the clock | yes | yes | yes |
+| Pili Pili | yes | yes | yes | yes | its own, and on the clock | yes | yes | yes |
 | Flip 7: With a Vengeance | yes | yes | yes | n/a | yes, and on the clock | yes | n/a | yes |
 
 The blocks of the feel of a game, from the same table:
@@ -30,13 +31,14 @@ The blocks of the feel of a game, from the same table:
 | Hanabi | yes | yes | n/a | `clue-notes`, `discard-view` | n/a | no | n/a | yes |
 | Trio | yes | n/a | n/a | none | yes | no | n/a | yes |
 | Skull King | yes | yes | yes | `card-powers`, `unplayable-cards` | yes | no | yes | yes |
+| Pili Pili | yes | yes | yes | `card-powers`, `unplayable-cards` | its own (the engine sorts it) | no | yes | yes |
 | Flip 7: With a Vengeance | yes | yes | yes | `card-powers`, `discard-view` | n/a | yes | yes | yes |
 
 ## The columns
 
 | Column | The block | Read as | Page |
 | --- | --- | --- | --- |
-| Banner rows | The info of a turn as rows of the banner, an icon, a label and a value | `TurnInfo` of core | [Turn banner](../design/04-in-game/09-turn-banner.md) |
+| Banner rows | The info of a turn on one line of the banner, a picture of the game, a label and a value | `TurnInfo` of core | [Turn banner](../design/04-in-game/09-turn-banner.md) |
 | Break between rounds | The rest of six seconds after a round, ended by the clock, which deals | `startBreak` in the engine, `rest` of the `Ticker` | [The break between two rounds](02-components/20-timers.md#the-break-between-two-rounds) |
 | Pace | The beats every board shares | `PACE` in the game's `pacing.ts` | [Pace](02-components/33-pace.md) |
 | Reading a card | A card of the table clicked to be read, in 3D | `CardFocus` of the kit | [Reading a card](02-components/34-card-focus.md) |
@@ -57,7 +59,7 @@ The blocks of the feel of a game, from the same table:
 
 - Courtisans is the oldest board. Its banner has no row: the game has no round and nothing to say that the table does not show. Its beats are its own, the opening above all (the mat unrolls, the hands are dealt, the missions come last), and are gathered in its `pacing.ts`; none is a beat of the kit's `PACE`. A mission is read in 3D by its own code, which `CardFocus` was drawn from, and its velvet mat keeps the cards of its own look.
 - Hanabi draws the other players' hands face up, as the game asks, with a zone of its own and not `HeldHand`.
-- The seat angles of the kit are read by Odin, Trio, Skull King, Flip 7: With a Vengeance and Skyjo from four to six players. The other boards have a variant of their own, and a new game may bring another ([Variants](02-components/03-seats.md#variants)). No board seats its players along a rectangle yet (`seats({ shape: "rect" })`).
+- The seat angles of the kit are read by Odin, Trio, Skull King, Pili Pili, Flip 7: With a Vengeance and Skyjo from four to six players. The other boards have a variant of their own, and a new game may bring another ([Variants](02-components/03-seats.md#variants)). No board seats its players along a rectangle yet (`seats({ shape: "rect" })`).
 - Time Bomb deals inside the move that ends a round and has no break: its flow is its own.
 - dnup sorts its hand in `turn.ts`, a file that the game's screen reads outside the board's chunk, so it keeps its own sort (by value, the other value, then id: the kit's rule) rather than import the kit there.
 - The moments of a line are Flip 7's and Flip 7: With a Vengeance's, the two games where a line busts, stays and scores. The other games have none yet: what each would pop, burst or shake is a choice per game.

@@ -61,4 +61,4 @@ scene-pile
 - The cards are keyed by their height in the pile: when the top card changes, the one below turns face down where it lies.
 - Give the top card the `id` of the card it shows, and a card played onto a discard pile starts from where it was ([Pose memory](05-poses-and-motion.md#pose-memory)). A card is known by the `id` it has when it mounts, and the card that becomes the top after a draw came without one: say where each drawn card starts with its `from` ([Zone](07-zones.md#zone)), as the specimen does.
 - `lean` on a pile turns each card a hair by its own number, the same on every client ([Poses](05-poses-and-motion.md)).
-- The template draws no pile: its `DECK_POSE` in `template/src/components/board/layout.ts` is only where its cards enter from.
+- The template draws no pile: `dealtFrom` in `template/src/components/board/layout.ts` is only where its cards enter from.

@@ -12,6 +12,8 @@ import { DEBUG_VIEW } from "../debug/view"
 import type { Spot } from "../layout"
 import type { Pose } from "../pose"
 import { place } from "./place"
+import { dealtAgain, NEVER_DEALT, zoneKey } from "./dealt-again"
+import { useTableRound } from "../table/round-context"
 import { dealWait, openingElapsed, useOpening } from "../transitions/opening-clock"
 import { roundWait, useTableMoments } from "../transitions/moments"
 
@@ -62,6 +64,14 @@ export function Zone({ frame, layout, size, enter, stagger, cards, opening: join
     cards.map((card) => card.from),
     { frame, layout, enter, stagger },
   ).map((one) => (wait > 0 && one.from ? { ...one, from: { ...one.from, delay: (one.from.delay ?? 0) + wait }, waits: true } : { ...one, waits: false }))
+  // a card of the last round that the next one deals to the same place goes back with the others, and comes anew
+  const round = useTableRound()
+  const [dealt, setDealt] = useState({ round, times: NEVER_DEALT })
+  let times = dealt.times
+  if (round !== dealt.round) {
+    if (remember && dealt.round !== undefined) times = dealtAgain(times, cards.flatMap((card, i) => (placed[i]?.from ? [card.key] : [])))
+    setDealt({ round, times })
+  }
   // the cards that lie there from the start, when the zone is first drawn during the opening, fall down the tower with the draw pile (`dropPlanTo`), then lie as any card
   const [drop, setDrop] = useState<{ keys: Set<Key>; plan: PackPlan; cards: PackCard[] } | null>(null)
   const [looked, setLooked] = useState(false)
@@ -83,11 +93,11 @@ export function Zone({ frame, layout, size, enter, stagger, cards, opening: join
   }
   return (
     <>
-      {drop && <PackShuffle cards={drop.cards} at={{ x: frame?.x ?? 0, z: frame?.z ?? 0 }} size={size} plan={drop.plan} onDone={() => setDrop(null)} />}
+      {drop && <PackShuffle cards={drop.cards} size={size} plan={drop.plan} onDone={() => setDrop(null)} />}
       {placed.map(({ target, from, waits }, i) => {
         const { key, hint: _hint, ...card } = cards[i]
         if (drop?.keys.has(key)) return null
-        return <Card key={key} {...card} id={card.id ?? (remember ? `${own}:${String(key)}` : undefined)} target={target} from={from} unseenWhileWaiting={waits} size={size} onHover={hint.hover(key, card.onHover)} />
+        return <Card key={zoneKey(key, times)} {...card} id={card.id ?? (remember ? `${own}:${String(key)}` : undefined)} target={target} from={from} unseenWhileWaiting={waits} size={size} onHover={hint.hover(key, card.onHover)} />
       })}
       {DEBUG_VIEW.zones && <ZoneGizmo frame={frame} layout={layout} size={size} />}
     </>

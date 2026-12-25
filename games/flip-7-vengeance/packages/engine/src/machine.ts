@@ -1,4 +1,4 @@
-import { EngineError, type RoundsRule, type StepContext, closeStep, faceOfId, keyOfId, nextSeat, openStep, playerAt, roundsOutcome, sumRounds } from "@pbgo/engine-kit"
+import { type RoundsRule, type StepContext, EngineError, closeStep, faceOfId, keyOfId, nextSeat, openStep, playerAt, scoreOfRounds } from "@pbgo/engine-kit"
 import type { CardFace } from "@pbgo/engine-kit"
 import { CARDS, CATALOGUE, type CardKey, type CardType, isSpecial } from "./catalogue"
 import { DEFAULT_TARGET } from "./options"
@@ -123,6 +123,12 @@ export function targetsOf(s: State, frame: FrameOf<"resolve">): number[] {
   return seatsInPlay(s).filter((seat) => !steal || stealable(s, seat).length > 0)
 }
 
+/** The cards the holder of a `resolve` frame may take at once, playing on themselves the Steal they hold: none with any other card, or when they cannot steal (they have busted, or no other line holds a card). */
+export function takeableNow(s: State, frame: FrameOf<"resolve">): number[] {
+  const card = typeOf(s, frame.card)
+  return card.kind === "action" && card.effect === "steal" && targetsOf(s, frame).includes(frame.seat) ? stealable(s, frame.seat) : []
+}
+
 /**
  * What the holder of the card of a `resolve` frame chooses: the player it is played on (a Modifier card, a Just One More, a Flip Four, a Steal),
  * the two cards a Swap exchanges, or the card a Discard sends away.
@@ -166,25 +172,11 @@ export function rulesOf(s: State): RoundsRule {
   return { target: targetOf(s), wins: "high", tie: "playOn" }
 }
 
-/** What each seat has scored in the finished rounds. */
-export function totalsOf(s: State): number[] {
-  return sumRounds(s.rounds, s.seats.length)
-}
-
-export function isOver(s: State): boolean {
-  return roundsOutcome(totalsOf(s), rulesOf(s)).over
-}
-
-/** How far the game has come, for the HUD: the best total over the target score, from 0 to 100 (the totals go past the target in a tie that plays on). The kit keeps it under 100 until the game is over (`progressOf`). */
-export function progress(s: State): number {
-  return Math.min(100, (100 * Math.max(...totalsOf(s))) / targetOf(s))
-}
-
-/** The winners of a finished game, in seat order; nobody while it goes on. */
-export function winnersOf(s: State): string[] {
-  const outcome = roundsOutcome(totalsOf(s), rulesOf(s))
-  return outcome.over ? outcome.winners.map((seat) => playerAt(s.seats, seat)) : []
-}
+/** The points of the finished rounds, computed and never stored: the total of each seat, whether the game is over, its winners, and how far it has come for the HUD (the best total over the one that ends the game). */
+export const { totalsOf, isOver, winnersOf, progress } = scoreOfRounds<State>(
+  (s) => s.rounds,
+  (s) => rulesOf(s),
+)
 
 /**
  * Who the game waits for: the player of the turn, the holder of a card, the player who steals, or between two rounds the next Dealer. Always one

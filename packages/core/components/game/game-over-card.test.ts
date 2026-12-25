@@ -76,15 +76,20 @@ const faces = (step: string | undefined) => (step?.match(/<span aria-hidden="tru
 const HERE = fileURLToPath(new URL(".", import.meta.url))
 
 describe("the end screen", () => {
-  it("wears the game's look: the surface, line, corners and ink of the theme, and its accent for the winner", () => {
-    const html = markup({ theme: gameOverTheme({ surface: "#f4ecd8", border: "#14110d", radius: "0.25rem", ink: "#14110d", accent: "#c8321e" }) })
+  it("wears the game's colours: the surface and ink of the theme, and its accent for the winner", () => {
+    const html = markup({ theme: gameOverTheme({ surface: "#f4ecd8", border: "#14110d", ink: "#14110d", accent: "#c8321e" }) })
     expect(html).toContain("background:#f4ecd8")
     // The edge is a touch of white, not the theme's line
     expect(html).toContain("border-color:rgb(255 255 255 / 0.1)")
-    expect(html).toContain("border-radius:0.25rem")
     expect(html).toContain("color:#14110d")
     expect(html).toContain("--go-accent:#c8321e")
     expect(html).toContain("color:var(--go-accent)")
+  })
+
+  it("is set in the platform's type and corners, whatever the game", () => {
+    const html = markup({ seat: seatTheme({ font: "var(--font-accent)" }) })
+    expect(html).toMatch(/<section[^>]*class="[^"]*\bbrand-type\b/)
+    expect(html).not.toContain("--font-accent")
   })
 
   it("follows the tokens of the game's skin by default", () => {
@@ -126,10 +131,10 @@ describe("the end screen", () => {
     expect(html).toContain("translate-y-1/2")
   })
 
-  it("invites a guest to sign up, and never a member", () => {
-    expect(markup({ signUpHref: "/signup?next=%2Fgame%2Fskyjo" })).toContain('href="/signup?next=%2Fgame%2Fskyjo"')
-    expect(markup({ signUpHref: "/signup" })).toContain("Sign up to track your progress")
-    expect(markup()).not.toContain("Sign up")
+  it("invites a guest to sign in, and never a member", () => {
+    expect(markup({ signInHref: "/login?next=%2Fgame%2Fskyjo" })).toContain('href="/login?next=%2Fgame%2Fskyjo"')
+    expect(markup({ signInHref: "/login" })).toContain("Sign in to save your progress")
+    expect(markup()).not.toContain("Sign in")
   })
 
   it("has a Continue button and a Rematch button, and never a way back home worded as one", () => {
@@ -178,9 +183,10 @@ describe("the head and the places", () => {
     expect(html).not.toContain("drop-shadow(")
   })
 
-  it("lays the cloth of the table over the whole card, fading at its foot, and the skin's pattern when there is none", () => {
-    // Motif and texture are one picture, which fades into the card's plain colour
-    expect(markup({ cloth: { motif: "data:image/png;base64,AAAA", texture: "data:image/png;base64,BBBB" } })).toMatch(/mask-image:linear-gradient\(to_bottom[^"]*"[^>]*style="background-image:url\(data:image\/png;base64,AAAA\), url\(data:image\/png;base64,BBBB\)/)
+  it("lies on the picture of the table, clear at the top and fading into its own colour, and on the skin's pattern when there is none", () => {
+    const html = markup({ table: "data:image/jpeg;base64,AAAA", pattern: "/p.png" })
+    expect(html).toMatch(/mask-image:linear-gradient\(to_bottom[^"]*"[^>]*style="background-image:url\(data:image\/jpeg;base64,AAAA\)/)
+    expect(html).not.toContain("url(/p.png)")
     expect(markup({ pattern: "/p.png" })).toContain("url(/p.png)")
     expect(markup()).not.toContain("url(")
   })

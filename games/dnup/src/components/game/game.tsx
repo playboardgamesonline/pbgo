@@ -12,7 +12,8 @@ import { GameOver, winnerAnnouncement } from "@pbgo/core/components/game/game-ov
 import { GameHud, groupTurns, Ticker, TurnInfo, useAnnouncements } from "@pbgo/core/components/game/hud"
 import { StalledTurn } from "@pbgo/core/components/game/stalled-turn"
 import { useInfoMoments } from "@pbgo/core/components/game/info-moment"
-import { useMoveClock } from "@pbgo/core/components/game/use-move-clock"
+import { useMoveClock, useToldLog } from "@pbgo/core/components/game/use-move-clock"
+import { useMoves } from "@pbgo/core/components/game/use-moves"
 import { useSkin, useText } from "@pbgo/core/components/skin-provider"
 import type { ClientDebugCommand } from "@pbgo/core/lib/api"
 import { useApi } from "@pbgo/core/lib/binding-context"
@@ -67,8 +68,8 @@ function RoundStatus({ catalog }: { catalog: ClientCatalog }) {
   const phase = view.phase
   return (
     <>
-      <TurnInfo icon="round" text={words.round} values={{ number: view.round }} />
-      <TurnInfo icon="goal" text={view.areas === 2 ? words.roundsToWin : words.tokensToWin} values={{ count: view.target }} />
+      <TurnInfo picture={catalog.backUrl} text={words.round} values={{ number: view.round }} />
+      <TurnInfo text={view.areas === 2 ? words.roundsToWin : words.tokensToWin} values={{ count: view.target }} />
       {view.areas === 2 && phase.kind === "turn" && <TurnInfo text={words.playArea} values={{ number: phase.area + 1 }} />}
     </>
   )
@@ -96,7 +97,7 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
   const settings = useAnnouncementSettings()
   const { announce, element: announcement, current } = useAnnouncements(settings, { paused: busy })
   const previous = useRef<{ round: number; turn: string | null; area: number; phase: string } | null>(null)
-  const [sending, setSending] = useState(false)
+  const { send: sendMove, sending } = useMoves<ClientAction>(game, onUpdate)
   // What the viewer has picked in their hand this turn (`turn.ts`): the table draws the cards for it and the pads and the sets offer what it allows, so it is held here, above the table. A pick that no longer fits the view (a card left the hand, the
   // hand was rotated, the turn passed) is dropped
   const [picked, setPicked] = useState<Pick>(NO_PICK)
@@ -138,16 +139,7 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
 
   /** What the viewer does: a set played, a card added, a set taken, the hand rotated, the next round dealt. One move at a time: nothing can be pressed until the answer comes, and a refusal is a toast */
   async function send(action: ClientAction) {
-    if (sending) return
-    setSending(true)
-    try {
-      onUpdate(await api.action(game.code, action))
-      setPicked(NO_PICK)
-    } catch (e) {
-      toast.error((e as Error).message)
-    } finally {
-      setSending(false)
-    }
+    if (await sendMove(action)) setPicked(NO_PICK)
   }
 
   // The next round is dealt by the engine's clock, at the end of the break: no board deals it (`docs/design/04-in-game/10-turn-and-round-end.md`). Only a round that ended before the break existed, and so has no clock, is still dealt by its winner's board (`step.kind === "deal"`)
@@ -210,8 +202,10 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
     }),
   })
 
+  // The history says each line once the table has shown it
+  const told = useToldLog(log, timeline, busy, held)
   const history = useMemo(() => {
-    const events = log.map((line) => line.event)
+    const events = told.map((line) => line.event)
     const actors = actorsOf(events)
     const context = { words: catalog.words, nickname, twoPlayers: view.areas === 2 }
     return groupTurns(
@@ -219,7 +213,7 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
       { actor: (entry) => entry.actor, render: (entry) => sentenceOf(entry.event, context) },
     )
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the history follows the log and the catalog; `nickname` is a new function on every render and says the same thing
-  }, [log, catalog, view.areas])
+  }, [told, catalog, view.areas])
 
   // What another player did to the set in front of the viewer, said on their screen alone (the kit's moments of information): a card added to it, or the set taken
   const moments = useInfoMoments<DnupEvent>({

@@ -5,6 +5,8 @@ import dynamic from "next/dynamic"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { toast } from "sonner"
 import { useAnnouncementSettings } from "@pbgo/core/components/game/announcement"
+import { BetMoment, betValues } from "@pbgo/core/components/game/bet-moment"
+import { CardNote } from "@pbgo/core/components/game/card-note"
 import { GameProvider, useGame, useGameLog } from "@pbgo/core/components/game/context"
 import { DebugSlot } from "@pbgo/core/components/game/debug-controls"
 import { useDebugFolder } from "@pbgo/core/components/game/debug-folders"
@@ -12,8 +14,10 @@ import { GameOver, winnerAnnouncement } from "@pbgo/core/components/game/game-ov
 import { GameHud, groupTurns, Ticker, TurnInfo, useAnnouncements } from "@pbgo/core/components/game/hud"
 import { useInfoMoments } from "@pbgo/core/components/game/info-moment"
 import { StalledTurn } from "@pbgo/core/components/game/stalled-turn"
-import { useMoveClock } from "@pbgo/core/components/game/use-move-clock"
+import { useMoveClock, useToldLog } from "@pbgo/core/components/game/use-move-clock"
+import { useMoves } from "@pbgo/core/components/game/use-moves"
 import { useSkin, useText } from "@pbgo/core/components/skin-provider"
+import { pointsKey } from "@pbgo/core/lib/game-over"
 import type { ClientDebugCommand } from "@pbgo/core/lib/api"
 import { useApi } from "@pbgo/core/lib/binding-context"
 import type { PublicGame } from "@pbgo/core/lib/game-types"
@@ -50,13 +54,16 @@ export function Game(props: Props) {
   )
 }
 
-/** Under the main line of the ticker: the round going on and the Pilis that end the game */
+/** Under the main line of the ticker: the round going on and the Pilis that end the game; under `xl` the second gives its place to the numbers of the bet, up to eight of them at the top of the screen */
 function RoundStatus({ catalog }: { catalog: ClientCatalog }) {
   const { view } = useGame<PlayerView>()
   return (
     <>
-      <TurnInfo icon="round" text={catalog.words.roundNumber} values={{ number: view.round }} />
-      <TurnInfo icon="goal" text={catalog.words.pilisLimit} values={{ count: PILI_LIMIT }} />
+      <TurnInfo picture={catalog.piliUrl} text={catalog.words.roundNumber} values={{ number: view.round }} />
+      {/* with no column of information, the bets need the room of this row in a narrow window */}
+      <span className={view.phase.kind === "bet" && view.phase.player === view.me?.id ? "contents max-xl:in-data-corners:hidden" : "contents"}>
+        <TurnInfo text={catalog.words.pilisLimit} values={{ count: PILI_LIMIT }} />
+      </span>
     </>
   )
 }
@@ -77,7 +84,10 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
   const settings = useAnnouncementSettings()
   const { announce, element: announcement, current } = useAnnouncements(settings, { paused: busy })
   const previous = useRef<{ round: number; turn: string | null; phase: string } | null>(null)
-  const [sending, setSending] = useState(false)
+  const { send, sending } = useMoves<ClientAction>(game, onUpdate)
+
+  const [readingMission, setReadingMission] = useState(false)
+  const mission = view.mission ? catalog.missions[view.mission.key] : null
 
   const meId = view.me?.id ?? null
   const phase = view.phase
@@ -94,29 +104,17 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
     previous.current = { round: view.round, turn, phase: phase.kind }
     if (phase.kind === "over") {
       if (before?.phase !== "over") {
-        const { phrase, detail, winners, kind } = winnerAnnouncement(game, view, [t("winnerTitle")], (points) => t("pointsShort", { points }), t("defeatTitle"))
+        const { phrase, detail, winners, kind } = winnerAnnouncement(game, view, [t("winnerTitle")], (points) => t(pointsKey(points), { points }), t("defeatTitle"))
         announce(phrase, kind, { subtitle: detail, sound: kind === "victory" ? "victory" : undefined, seats: seatsFor(winners) })
       }
       return
     }
-    if (!before ? opening : before.phase === "over") announce(words.start, "start", { subtitle: fill(words.pilisLimit, { count: PILI_LIMIT }) })
-    else if (before && before.round !== view.round) announce(fill(words.roundNumber, { number: view.round }), "round")
+    // A round opens with its Mission named, since it changes the bets
+    if (!before ? opening : before.phase === "over") announce(words.start, "start", { subtitle: mission?.name ?? fill(words.pilisLimit, { count: PILI_LIMIT }) })
+    else if (before && before.round !== view.round) announce(fill(words.roundNumber, { number: view.round }), "round", { subtitle: mission?.name })
     if (myTurn && (before?.turn !== turn || before?.round !== view.round || before?.phase !== phase.kind)) announce(t("yourTurn"), "turn", { sound: "turn", replace: ["turn"], seats: seatsFor(meId ? [meId] : []) })
     // eslint-disable-next-line react-hooks/exhaustive-deps -- it says what changed since the last phase, round or turn, so it runs on those and on the start screen going, never on every new view
   }, [phase.kind, view.round, turn, held])
-
-  /** What the viewer does: a bet, a card, a pass, a player chosen. One move at a time: nothing can be pressed until the answer comes, and a refusal is a toast */
-  async function send(action: ClientAction) {
-    if (sending) return
-    setSending(true)
-    try {
-      onUpdate(await api.action(game.code, action))
-    } catch (e) {
-      toast.error((e as Error).message)
-    } finally {
-      setSending(false)
-    }
-  }
 
   function runDebugCommand(command: ClientDebugCommand) {
     api
@@ -189,8 +187,10 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
     }),
   })
 
+  // The history says each line once the table has shown it
+  const told = useToldLog(log, timeline, busy, held && opening)
   const history = useMemo(() => {
-    const events = log.map((line) => line.event)
+    const events = told.map((line) => line.event)
     const actors = actorsOf(events)
     const context = { words: catalog.words, missions: catalog.missions, nickname, seats: view.players.map((player) => player.id) }
     return groupTurns(
@@ -198,7 +198,7 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
       { actor: (entry) => entry.actor, render: (entry) => sentenceOf(entry.event, context) },
     )
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the history follows the log and the catalog; `nickname` is a new function on every render and says the same thing
-  }, [log, catalog])
+  }, [told, catalog])
 
   // What another player did to the viewer, said on their screen alone: cards passed to them, being picked to swap, the card a swap gave them, being picked as a partner
   const moments = useInfoMoments<PiliPiliEvent>({
@@ -259,6 +259,9 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
       overlay={
         <>
           {announcement}
+          <CardNote note={readingMission && mission ? { title: mission.name, text: mission.effect } : null} />
+          {/* The bet is a moment: on the viewer's turn to bet the numbers slide in at the top of the screen, a press bets at once; the ones the rules forbid stay in their place, off */}
+          <BetMoment open={step.kind === "bet" && !held} values={step.kind === "bet" ? betValues(0, step.tricks) : []} {...(step.kind === "bet" ? { allowed: step.allowed } : {})} disabled={sending} label={words.bet} onPick={(amount) => void send({ type: "bet", amount })} />
           {moments}
           {partnerMoments}
           <StalledTurn onUpdate={onUpdate} />
@@ -276,9 +279,10 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
         timeline={timeline}
         playing={playing}
         busy={busy}
-        deadlineAt={view.look ? deadlineAt : null}
+        deadlineAt={view.look?.shown ? deadlineAt : null}
         held={held}
         onLoaded={onLoaded}
+        onReadMission={setReadingMission}
       />
     </GameHud>
   )

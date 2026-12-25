@@ -1,85 +1,68 @@
 "use client"
 
-import { useRef, useState, type ReactNode } from "react"
-
 import { MAX_QUERY_LENGTH } from "@pbgo/catalog/filter"
-import { SearchBar, SearchBarClear, SearchBarField, SearchBarInput, SearchBarSubmit } from "@pbgo/ui/platform/search-bar"
+import { FilterBar, FilterButton, FilterCount } from "@pbgo/ui/platform/filter-bar"
+import { SearchField } from "@pbgo/ui/platform/search-field"
 import { prefersReducedMotion } from "@pbgo/ui/reduced-motion"
+import { ListFilterSegments, type ListFilter } from "@/components/list-filters"
+import { openPhoneFilters } from "@/components/phone-search"
 import { useHubTexts } from "@/lib/i18n/site-locale"
 
+/** Takes the visitor down to what the page lists. */
+export function scrollToResults() {
+  document.getElementById("results")?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth" })
+}
+
 /**
- * The search bar of a page of the navbar that lists something: one glass bar with the magnifier, the field and, once there is a text, the button that clears it, then what the page puts at its end
- * (`inBar`: the category of the games) and, under it, centred on a line of their own, the filters of what it lists (`below`). It is the same bar for the games, the tables and the tournaments, which
- * differ by what they search (`label`, and `placeholder`, which says it) and by their filters, which each page gives for itself. The page owns the text (`query`) and what it finds. The magnifier, or
- * Enter in the field, takes the visitor down to the results (`#results`); on a phone it also puts the keyboard away, which hid them.
+ * The search of a page of the navbar that lists something, one capsule in the middle of the page with air over it: the field, which takes the room that is left, then the filters of the page (`filters`), as segments and
+ * behind a round button where the window has the room, and behind the round button alone on a phone, which opens them in a sheet (`PhoneSearch`, which the page draws beside this). It is the same for the games and the
+ * tables, which differ by what they search (`label`, and `placeholder`, which says it) and by their filters. The page owns the text (`query`) and the list, which follows it as it is typed: Enter only takes the
+ * visitor down to the results (`#results`).
  */
 export function PageSearch({
   label,
   placeholder,
   query,
   onQueryChange,
-  inBar,
-  below,
+  onSearch,
+  filters,
+  onClearAll,
 }: {
-  /** What a screen reader hears of the bar and of the field: "Search games". */
+  /** What a screen reader hears of the search and of the field: "Search games". */
   label: string
   /** What the field says while it is empty: "Search games...". */
   placeholder: string
   query: string
   onQueryChange: (query: string) => void
-  /** What is at the end of the bar, after the field. */
-  inBar?: ReactNode
-  /** The filters of the page, under the bar. */
-  below?: ReactNode
+  /** Enter in the field, before the page goes down to the results. */
+  onSearch?: () => void
+  /** The filters of the page: none while there is nothing to narrow. */
+  filters: readonly ListFilter[]
+  onClearAll: () => void
 }) {
-  const field = useRef<HTMLInputElement>(null)
-  const words = useHubTexts().search
-
+  const words = useHubTexts()
   return (
-    <>
-      <SearchBar
+    <FilterBar className="mx-auto max-w-280 text-start">
+      <SearchField
+        bare
         aria-label={label}
-        onSubmit={(event) => {
-          event.preventDefault()
-          if (window.matchMedia("(pointer: coarse)").matches) field.current?.blur()
-          document.getElementById("results")?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth" })
+        placeholder={placeholder}
+        value={query}
+        onValueChange={onQueryChange}
+        clearLabel={words.search.clear}
+        maxLength={MAX_QUERY_LENGTH}
+        className="md:h-full md:pl-6"
+        onSearch={() => {
+          onSearch?.()
+          scrollToResults()
         }}
-      >
-        <SearchBarField>
-          <SearchBarSubmit aria-label={words.submit} />
-          <SearchBarInput
-            ref={field}
-            value={query}
-            onChange={(event) => onQueryChange(event.target.value)}
-            aria-label={label}
-            placeholder={placeholder}
-            maxLength={MAX_QUERY_LENGTH}
-            autoComplete="off"
-            spellCheck={false}
-            enterKeyHint="search"
-          />
-          {query !== "" && (
-            <SearchBarClear
-              aria-label={words.clear}
-              onClick={() => {
-                onQueryChange("")
-                field.current?.focus()
-              }}
-            />
-          )}
-        </SearchBarField>
-        {inBar}
-      </SearchBar>
-      {below}
-    </>
+      />
+      <ListFilterSegments filters={filters} onClearAll={onClearAll} />
+      {filters.length > 0 && (
+        <FilterButton aria-label={words.filters.filters} aria-haspopup="dialog" className="md:hidden" onClick={openPhoneFilters}>
+          <FilterCount count={filters.filter((filter) => filter.value !== undefined).length} />
+        </FilterButton>
+      )}
+    </FilterBar>
   )
-}
-
-/**
- * The search of a page whose list is not there yet (the tables, the tournaments): the bar of its tab with the text the visitor types, which it keeps, and no filters until the list has some. The page that
- * lists them takes the text, and gives its filters, in its place.
- */
-export function ListSearch({ label, placeholder }: { label: string; placeholder: string }) {
-  const [query, setQuery] = useState("")
-  return <PageSearch label={label} placeholder={placeholder} query={query} onQueryChange={setQuery} />
 }

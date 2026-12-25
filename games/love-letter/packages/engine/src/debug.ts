@@ -1,5 +1,5 @@
 import { keyOfId } from "@pbgo/engine-kit"
-import { autoPlayFor } from "./autoplay"
+import { autoPlayFor } from "./flow"
 import { CATALOGUE, CHARACTER_KEYS, type CharacterKey } from "./catalogue"
 import { type Ctx, areaOf, close, handOf, inRound, isOver, open, waitingFor } from "./machine"
 import { tokensToWin } from "./options"

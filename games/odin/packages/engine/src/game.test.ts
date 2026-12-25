@@ -1,7 +1,7 @@
 import { createRng, defaultOptions, playStepFor, progressOf, stepOf, viewLog } from "@pbgo/engine-kit"
 import { reorderKeys } from "@pbgo/engine-kit/testing"
 import { describe, expect, it } from "vitest"
-import { step } from "./actions"
+import { step } from "./flow"
 import { GAME } from "./game"
 import { OPTIONS } from "./options"
 import { setupGame } from "./setup"

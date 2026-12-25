@@ -21,9 +21,9 @@ export default async function ProfileLayout({ children }: Readonly<{ children: R
   const locale = await memberLocale()
   const t = PROFILE_TEXTS[locale]
   return (
-    <AccountShell>
+    <AccountShell wide>
       <ProfileHeader head={head} note={isDemoAccount(account) ? t.demoNote : undefined} locale={locale}>
-        <EditProfileButton head={head} demo={isDemoAccount(account)} address="me" />
+        <EditProfileButton head={head} account={account} address="me" />
         {handle && (
           <Button asChild variant="outline">
             <Link href={profilePath(handle, "account")}>{t.viewPublic}</Link>

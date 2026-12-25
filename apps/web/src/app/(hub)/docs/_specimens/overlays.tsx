@@ -10,6 +10,8 @@ import { ToggleGroup, ToggleGroupItem } from "@pbgo/ui/platform/toggle-group"
 import { SeatAvatar } from "@pbgo/ui/platform/table-card"
 import { UserCard } from "@pbgo/ui/platform/user-card"
 import { seatsOf } from "@pbgo/ui/tables"
+import { BottomSheetDemo } from "./bottom-sheet-demo"
+import { SideViewDemo } from "./side-view-demo"
 import { CookieBannerDemo } from "./cookie-banner-demo"
 import { MenuDemo } from "./menu-demo"
 import { SatisfactionSurveyDemo } from "./satisfaction-survey-demo"
@@ -17,6 +19,29 @@ import { FriendRequestReceivedDemo, FriendRequestSentDemo, GameInvitationDemo, G
 import { Frame } from "./text"
 
 const ROW = "flex flex-wrap items-center gap-3"
+
+function SideViewDefault() {
+  return (
+    <Frame className={ROW} code={`<SideView open={open} onClose={() => setOpen(false)} title="Your profile" backLabel="Back">
+  …
+</SideView>`}>
+      <SideViewDemo />
+    </Frame>
+  )
+}
+
+function BottomSheetDefault() {
+  return (
+    <Frame className={ROW} code={`<BottomSheet open={open} onClose={() => setOpen(false)} title="Create a table">
+  …
+  <div className="sticky bottom-0 mt-auto p-6">
+    <Button size="2xl" className="w-full">Open a table</Button>
+  </div>
+</BottomSheet>`}>
+      <BottomSheetDemo />
+    </Frame>
+  )
+}
 
 function DialogDefault() {
   return (
@@ -208,7 +233,7 @@ useLayoutEffect(() => reserveSpace(banner.current, document.body), [])
 <CookieBanner
   ref={banner}
   texts={BANNER_TEXTS[locale]}
-  moreHref="/legal/cookies"
+  moreHref="/privacy#cookies"
   onAccept={() => consentStore.choose("accepted")}
   onRefuse={() => consentStore.choose("refused")}
   onSave={consentStore.choose}
@@ -223,7 +248,7 @@ function CookieBannerCustomize() {
     <Frame code={`// the same card, opened on its choices: a visitor gets there with Customize
 <CookieBanner
   texts={BANNER_TEXTS[locale]}
-  moreHref="/legal/cookies"
+  moreHref="/privacy#cookies"
   preferences={{ analytics: false, marketing: false }} // what the visitor answered before, else off
   defaultView="preferences"
   onAccept={…}
@@ -239,7 +264,7 @@ function CookieBannerReopened() {
   return (
     <Frame code={`<CookieBanner
   texts={BANNER_TEXTS[locale]}
-  moreHref="/legal/cookies"
+  moreHref="/privacy#cookies"
   preferences={answerOf(consent)}
   onAccept={…}
   onRefuse={…}
@@ -310,6 +335,8 @@ function SatisfactionSurveyComment() {
 
 export const overlaysSpecimens: Specimens = {
   "dialog-default": DialogDefault,
+  "bottom-sheet-default": BottomSheetDefault,
+  "side-view-default": SideViewDefault,
   "dropdown-menu-rows": DropdownMenuRows,
   "popover-header-and-chips": PopoverHeaderAndChips,
   "hover-card-a-players-card": HoverCardAPlayersCard,

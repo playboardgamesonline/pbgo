@@ -1,4 +1,4 @@
-import type { CardFace, LogEntry, OptionValues, PlayerResult, Results, Step } from "@pbgo/engine-kit"
+import type { CardFace, LogEntry, OptionValues, PlayerResult, Results, SharedScore, Step, RngPosition } from "@pbgo/engine-kit"
 import type { TeamKey, WireCounts, WireKey } from "./catalogue"
 
 /**
@@ -40,7 +40,7 @@ export type State = {
   /** `wireIds[card]` is the id the wire card at index `card` of `WIRE_CARDS` holds. One call to `issueIds` made both tables, so no id is held twice. */
   wireIds: number[]
   /** Saved position of the stream of the shuffles (the first player and the faces of the role cards were drawn from it too). */
-  rng: number
+  rng: RngPosition
   /** The seat that took the wire cutters at setup, before any cut (rulebook, p. 9). */
   first: number
   /** By seat: the role card dealt, for the whole game (p. 8). Hidden from everybody but its player until the end. */
@@ -138,6 +138,8 @@ export type PlayerView = {
   defused: number
   /** The wire cards the table uses, by kind (p. 9): known to everybody. */
   inPlay: WireCounts
+  /** What the list of the players shows for the whole table: the defusing wires found, out of those in play. Never a team: they are secret until the end. */
+  sharedScores: SharedScore[]
   /** The role cards the table prepared, by team, the one set aside included (p. 8): known to everybody. */
   roleCards: Record<TeamKey, number>
   /** The role card set aside at 4 and 7 players: `role` is `null` while the game goes on (nobody looks at it) and its face once it is over. `null` at the other tables. */

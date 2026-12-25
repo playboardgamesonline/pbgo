@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { step } from "./actions"
+import { step } from "./flow"
 import { GAME } from "./game"
 import { deal, draw, layout, newState, opened, playRandomly, reveal, seedOf, take, up, viewOf } from "./test-utils"
 import type { PlayerView, State } from "./types"

@@ -1,4 +1,4 @@
-import { deadlineOf, stepOf, systemAction } from "@pbgo/engine-kit"
+import { deadlineOf, OPENING_DEAL_SECONDS, ROUND_DEAL_SECONDS, stepOf, systemAction } from "@pbgo/engine-kit"
 import { deepFreeze } from "@pbgo/engine-kit/testing"
 import { describe, expect, it } from "vitest"
 import { GAME } from "./game"
@@ -268,15 +268,33 @@ describe("the break between two rounds", () => {
 describe("the look of Three seconds and Blind (pp. 17–18, reading \"The timers online\")", () => {
   const blind = () => layout({ mission: "blind-3", look: true, hands: [["n-1", "n-2", "n-3"], ["n-4", "n-5", "n-6"]] })
 
-  it("starts its clock when the table goes live, and the clock hides the hands", () => {
+  /** The table goes live at `at`, then the clock shows the hands once they are dealt */
+  const looking = (state: State, at: number) => {
+    const due = deadlineOf(GAME, GAME.begin!(state, at))!
+    return stepOf(GAME, GAME.begin!(state, at), { ...due.action, at: due.at }).state
+  }
+
+  it("waits for the hands to be dealt on the boards once the table goes live: nobody sees a hand, bets or is waited for", () => {
     const begun = GAME.begin!(blind(), 1_000)
-    expect(begun.lookClock).toEqual({ endsAt: 6_000, seconds: 5 })
+    expect(begun.dealClock).toEqual({ endsAt: 1_000 + OPENING_DEAL_SECONDS * 1000, seconds: OPENING_DEAL_SECONDS })
     expect(GAME.begin!(begun, 2_000)).toEqual(GAME.begin!(blind(), 2_000))
-    expect(viewOf(begun, "ann").look).toEqual({ seconds: 5 })
-    expect(viewOf(begun, "ann").me!.hand.every((card) => card.type !== null)).toBe(true)
-    const due = deadlineOf(GAME, begun)!
-    expect(due).toEqual({ at: 6_000, action: systemAction("hide", 6_000) })
-    const hidden = stepOf(GAME, begun, { ...due.action, at: due.at })
+    expect(viewOf(begun, "ann").look).toEqual({ seconds: 5, shown: false })
+    expect(viewOf(begun, "ann").me!.hand.every((card) => card.type === null)).toBe(true)
+    expect(waiting(begun)).toEqual([])
+    expect(refusal(() => act(begun, { type: "bet", playerId: "ann", amount: 1 }))).toBe("INVALID_PHASE")
+  })
+
+  it("then shows the hands for the whole look, and the clock hides them", () => {
+    const shownAt = 1_000 + OPENING_DEAL_SECONDS * 1000
+    expect(deadlineOf(GAME, GAME.begin!(blind(), 1_000))).toEqual({ at: shownAt, action: systemAction("show", shownAt) })
+    const shown = looking(blind(), 1_000)
+    expect(shown.dealClock).toBeUndefined()
+    expect(shown.lookClock).toEqual({ endsAt: shownAt + 5_000, seconds: 5 })
+    expect(viewOf(shown, "ann").look).toEqual({ seconds: 5, shown: true })
+    expect(viewOf(shown, "ann").me!.hand.every((card) => card.type !== null)).toBe(true)
+    const due = deadlineOf(GAME, shown)!
+    expect(due).toEqual({ at: shownAt + 5_000, action: systemAction("hide", shownAt + 5_000) })
+    const hidden = stepOf(GAME, shown, { ...due.action, at: due.at })
     expect(hidden.state.look).toBe(false)
     expect(hidden.events.map((entry) => entry.event)).toEqual([{ kind: "hidden" }])
     expect(viewOf(hidden.state, "ann").me!.hand.every((card) => card.type === null)).toBe(true)
@@ -284,8 +302,7 @@ describe("the look of Three seconds and Blind (pp. 17–18, reading \"The timers
   })
 
   it("lets the bets be made while it runs, and ends with the last bet", () => {
-    const begun = GAME.begin!(blind(), 0)
-    const one = act(begun, { type: "bet", playerId: "ann", amount: 1 })
+    const one = act(looking(blind(), 0), { type: "bet", playerId: "ann", amount: 1 })
     expect(one.look).toBe(true)
     const two = act(one, { type: "bet", playerId: "bob", amount: 1 })
     expect(two.look).toBe(false)
@@ -296,16 +313,19 @@ describe("the look of Three seconds and Blind (pp. 17–18, reading \"The timers
     expect(act(blind(), { type: "bet", playerId: "ann", amount: 1 }).look).toBe(false)
   })
 
-  it("refuses the clock's action from a player, and when no look runs", () => {
+  it("refuses the clock's actions from a player, and when no look runs", () => {
+    expect(refusal(() => act(GAME.begin!(blind(), 0), { type: "show", playerId: "ann" } as never))).toBe("INVALID_ACTION")
+    expect(refusal(() => act(blind(), systemAction("show", 0) as never))).toBe("INVALID_PHASE")
     expect(refusal(() => act(blind(), { type: "hide", playerId: "ann" } as never))).toBe("INVALID_ACTION")
     const plain = layout({ hands: [["n-1"], ["n-2"]] })
     expect(refusal(() => act(plain, systemAction("hide", 0) as never))).toBe("INVALID_PHASE")
   })
 
-  it("starts with the deal of a round the clock deals", () => {
+  it("comes once a next round is dealt, the cards of the round before put away first", () => {
     const scored = layout({ hands: [[], []], bets: [0, 0], stage: "scored", sheet: [{ mission: null, bets: [0, 0], tricks: [1, 0], pilis: [1, 0] }] })
     const next = act({ ...scored, missions: [20] }, { type: "deal", playerId: "bob", at: 50_000 } as never)
     expect(next.mission).toBe(20)
-    expect(next.lookClock).toEqual({ endsAt: 53_000, seconds: 3 })
+    expect(next.look).toBe(false)
+    expect(next.dealClock).toEqual({ endsAt: 50_000 + ROUND_DEAL_SECONDS * 1000, seconds: ROUND_DEAL_SECONDS })
   })
 })

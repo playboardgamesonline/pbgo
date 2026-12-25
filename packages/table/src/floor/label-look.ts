@@ -24,10 +24,13 @@ export const LABEL_OPACITY = { rest: 0.8, raised: 1, disabled: 0.4 } as const
 export const LABEL_MIN_PX = 12
 
 /** The arrow, a rounded triangle that points down at the object: its width, its length and the radius of its corners, in world units */
-export const ARROW = { width: 0.3, length: 0.2, round: 0.05 } as const
+export const ARROW = { width: 0.2, length: 0.12, round: 0.035 } as const
+
+/** How much of the label's opacity the arrow keeps: a discreet pointer under the word, which the word leads (the owner, 2026-12-20) */
+export const ARROW_OPACITY = 0.55
 
 /** Between the tip of the arrow and the far edge of the object as the camera sees it, and between the base of the arrow and the lettering, in world units */
-export const LABEL_GAP = { tip: 0.1, lettering: 0.06 } as const
+export const LABEL_GAP = { tip: 0.05, lettering: 0.05 } as const
 
 /** The room an object takes on the table, which the label stands clear of: its width (along its own x), its depth (along its own z), in world units, and how far it is turned about the vertical axis (`yaw`, in radians, the turn of a `Spot`) */
 export type Footprint = { width: number; depth: number; yaw?: number }
@@ -43,15 +46,15 @@ export function reachAlong({ width, depth, yaw = 0 }: Footprint, dx: number, dz:
   return (Math.abs(dx * c - dz * s) * width + Math.abs(dx * s + dz * c) * depth) / 2
 }
 
-/** How far the arrow bobs down toward the object, in world units, and how fast, in radians a second. It never goes past the gap that is left between its tip and the object */
-export const BOB = { reach: 0.06, speed: 3.4 } as const
+/** How far the label (its arrow and its word together) bobs down toward the object, in world units, and how fast, in radians a second: slight and slow. It never goes past the gap that is left between its tip and the object */
+export const BOB = { reach: 0.03, speed: 2.4 } as const
 
 /** The visible half height of the lettering, a share of its size: from the middle of its plane to the foot of its letters, descenders included */
 const LETTER_HALF = 0.4
 
 /** How far the pointer reaches past the lettering and the arrow, in world units, and how far below the tip, toward the object: less than the gap, so it never covers the object */
 const HIT_PAD = 0.14
-const HIT_BELOW_TIP = 0.06
+const HIT_BELOW_TIP = 0.02
 
 /** How much smaller than its size the label is as it appears, and how much bigger it grows as it lifts */
 const APPEAR_FROM = 0.8

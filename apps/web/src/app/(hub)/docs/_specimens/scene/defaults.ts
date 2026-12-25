@@ -1,6 +1,6 @@
 // What the light half of a specimen (its controls) and the heavy half (its scene) both need to know. Plain numbers only: this file imports no code (a type of the engine kit at the most), so the controls can read it without pulling in three.js.
 
-import type { Drawing, LaidTile } from "@pbgo/engine-kit"
+import type { Drawing, LaidTile, RngPosition } from "@pbgo/engine-kit"
 import type { Blend, Unroll } from "@pbgo/table"
 import type { TileName } from "./landscape"
 
@@ -273,7 +273,7 @@ export type PlayState = {
   marker: number
   cup: PlayCupPose
   dice: { shape: DiceShape; count: number; values: number[]; rolls: number }
-  bag: { counts: number[]; rng: number; drawn: number }
+  bag: { counts: number[]; rng: RngPosition; drawn: number }
   text: string
   bet: number | null
   face: number | null

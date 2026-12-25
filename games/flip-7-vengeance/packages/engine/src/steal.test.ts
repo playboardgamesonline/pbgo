@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { step } from "./actions"
+import { step } from "./flow"
 import { type Layout, cardIn, decisionOf, discardTitles, give, hit, kinds, layout, lineTitles, phaseOf, problems, refusal, statusOf, take, waiting } from "./test-utils"
 
 // "Steal" (booklet page 10, and the publisher's FAQ): steal any face up card on the table and add it to your line. The player who flips it may
@@ -32,6 +32,29 @@ describe("a Steal", () => {
     // the Steal goes to the discard pile once its card is taken
     expect(discardTitles(result.state)[0]).toBe("steal")
     expect(problems(result.state)).toEqual([])
+  })
+
+  it("is played on oneself and takes its card in one move, for the holder who can use it: the same as playing it on themselves, then taking the card", () => {
+    const state = holding({ lines: { ana: ["number-2"], bob: ["number-4", "minus-6"], cleo: ["number-11"] } })
+    expect(decisionOf(state).cards).toEqual([cardIn(state, "bob", "number-4"), cardIn(state, "bob", "minus-6"), cardIn(state, "cleo", "number-11")])
+    const card = cardIn(state, "bob", "number-4")
+    const result = step(state, { type: "steal", playerId: "ana", card })
+    expect(kinds(result)).toEqual(["play", "steal"])
+    expect(result.state).toEqual(take(give(state, "ana", "ana"), "ana", card))
+    expect(lineTitles(result.state, "ana")).toEqual(["number-2", "number-4"])
+    // a card she cannot take is refused, and leaves the Steal in her hand
+    expect(refusal(() => take(state, "ana", cardIn(state, "ana", "number-2")))).toBe("INVALID_CHOICE")
+    expect(refusal(() => take(state, "bob", card))).toBe("NOT_YOUR_TURN")
+  })
+
+  it("has no card to take at once for a holder who cannot use it, nor with another card held", () => {
+    // no other line holds a card: ana can only give her Steal away
+    const alone = holding({ players: 4, lines: { ana: ["number-2"] } })
+    expect(decisionOf(alone)).toMatchObject({ targets: ["bob", "cleo", "dan"], cards: [] })
+    expect(refusal(() => take(alone, "ana", cardIn(alone, "ana", "number-2")))).toBe("INVALID_ACTION")
+    const modifier = hit(layout({ lines: { bob: ["number-4"] }, deck: ["minus-4"] }), "ana")
+    expect(decisionOf(modifier).cards).toEqual([])
+    expect(refusal(() => take(modifier, "ana", cardIn(modifier, "bob", "number-4")))).toBe("INVALID_ACTION")
   })
 
   it("refuses a card of the stealer's own line, of a busted line or of nowhere (INVALID_CHOICE), and anybody else (NOT_YOUR_TURN)", () => {

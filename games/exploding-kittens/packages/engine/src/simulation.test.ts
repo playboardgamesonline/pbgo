@@ -1,7 +1,7 @@
 import { inspect, isDeepStrictEqual } from "node:util"
 import { type Rng, createRng, isEngineError, playFor, playOn, viewLog, waitingPlayers } from "@pbgo/engine-kit"
 import { beforeAll, describe, expect, it } from "vitest"
-import { step } from "./actions"
+import { step } from "./flow"
 import { GAME } from "./game"
 import { ORIGINAL_RULES } from "./rules"
 import { deepFreeze, kittensInPlay, living, newState, oneOf, playRandomly, problems, randomAction, reorderKeys, seedOf, typesOf, viewOf } from "./test-utils"
@@ -991,7 +991,7 @@ function fuzz(): void {
         continue
       }
       if (!isDeepStrictEqual(played.state, first.state)) here("apply and step do not agree")
-      const move: Moved = { at, before: sample, action: canon as Action, after: played.state, entries: played.events, events: played.events.map(({ event }) => event) }
+      const move: Moved = { at, before: sample, action: canon as Action, after: played.state, entries: [...played.events], events: played.events.map(({ event }) => event) }
       checkState(at, move.after, expectedCensus)
       checkLean(at, move.after)
       checkFlow(move)
@@ -1082,7 +1082,7 @@ function playGame(size: number, index: number, absent = 0): void {
     seedOf(size * 1000 + index + (counted ? 0 : 50_000)),
     (played) => {
       moves++
-      const entries = played.events
+      const entries = [...played.events]
       const move: Moved = { at: `${label} #${moves}`, before: played.before, action: played.action, after: played.state, entries, events: entries.map(({ event }) => event) }
       events.push(...move.events)
       offer(played.before)

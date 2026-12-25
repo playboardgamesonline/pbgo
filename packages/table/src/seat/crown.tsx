@@ -3,7 +3,8 @@
 import { useFrame } from "@react-three/fiber"
 import { easing } from "maath"
 import { useRef } from "react"
-import { CanvasTexture, type Group, MeshMatcapMaterial, SRGBColorSpace, type Texture, Vector3 } from "three"
+import { type Camera, type Group, Quaternion, MeshMatcapMaterial, type Texture, Vector3 } from "three"
+import { studioLight } from "../model/studio-light"
 import { CROWN_SHAPE, crownGeometry } from "./crown-geometry"
 
 /** The beat the crown takes now and then: how much brighter it grows at its top */
@@ -13,32 +14,38 @@ const SPIN = 0.7
 /** Scratch vectors of the frame loop, so that it allocates nothing */
 const CENTRE = new Vector3()
 const AWAY = new Vector3()
+const TO = new Vector3()
+const UP = new Vector3()
+const NORMAL = new Vector3()
+const FLAT = new Vector3()
+const TURN = new Quaternion()
+const STANDS = new Vector3()
+const VERTICAL = new Vector3(0, 1, 0)
 
 /**
- * The light the crown is drawn in, a matcap: a soft studio light from the top left, a little shade toward the bottom right, painted on a canvas. A matcap needs no light in the scene, so the crown looks the same on every board, lit or not, and its colours (the gold going to
- * orange of `crownGeometry`) are multiplied by it.
+ * Where a thing that stands on the table at `at` is to go, along the table, to be seen `reach` farther from the camera and straight above it on the screen (`out`, at the height of `at`), and the way up it is to stand (`up`) so that it is seen upright: the points
+ * seen straight above `at` lie in the plane through the camera, `at` and the screen's up, and the thing goes along the table and rises in that plane. Standing on the vertical of the table it would lean toward the side of the screen it is on.
  */
-function studioMatcap() {
-  const c = document.createElement("canvas")
-  c.width = c.height = 256
-  const ctx = c.getContext("2d")!
-  const g = ctx.createRadialGradient(96, 78, 6, 128, 128, 132)
-  g.addColorStop(0, "#ffffff")
-  g.addColorStop(0.25, "#fbf8f2")
-  g.addColorStop(0.6, "#ebe6dd")
-  g.addColorStop(0.85, "#cbc4b8")
-  g.addColorStop(1, "#9c9488")
-  ctx.fillStyle = g
-  ctx.fillRect(0, 0, 256, 256)
-  const texture = new CanvasTexture(c)
-  texture.colorSpace = SRGBColorSpace
-  return texture
+export function screenUp(camera: Camera, at: Vector3, reach: number, out: Vector3, up: Vector3): void {
+  camera.getWorldPosition(TO)
+  TO.subVectors(at, TO)
+  UP.set(0, 1, 0).applyQuaternion(camera.getWorldQuaternion(TURN))
+  NORMAL.crossVectors(TO, UP).normalize()
+  // along the table, in that plane, away from the camera
+  FLAT.set(NORMAL.z, 0, -NORMAL.x)
+  if (FLAT.lengthSq() < 1e-12) FLAT.set(TO.x, 0, TO.z)
+  if (FLAT.lengthSq() < 1e-12) FLAT.set(0, 0, -1)
+  FLAT.normalize()
+  if (FLAT.x * TO.x + FLAT.z * TO.z < 0) FLAT.negate()
+  out.copy(at).addScaledVector(FLAT, reach)
+  // the vertical of the table, laid in that plane
+  up.set(0, 1, 0).addScaledVector(NORMAL, -NORMAL.y).normalize()
 }
 
 /** The mesh and its material, one of each for every crown of the page: the beat follows the clock, so it is the same for all. Built on first use, in the browser */
 let shared: { geometry: ReturnType<typeof crownGeometry>; material: MeshMatcapMaterial } | null = null
 function crownMesh() {
-  shared ??= { geometry: crownGeometry(), material: new MeshMatcapMaterial({ matcap: studioMatcap(), vertexColors: true }) }
+  shared ??= { geometry: crownGeometry(), material: new MeshMatcapMaterial({ matcap: studioLight(), vertexColors: true }) }
   return shared
 }
 
@@ -67,7 +74,6 @@ export function TurnCrown({
   size = 0.9,
   reach = 0,
   yaw = 0,
-  along = false,
   marker,
 }: {
   show: boolean
@@ -75,8 +81,6 @@ export function TurnCrown({
   size?: number
   reach?: number
   yaw?: number
-  /** The crown stands at the top of the avatar in its own frame (its least z), not at its top on the screen: for a plate that keeps the slant of its seat, whose name runs up the screen from the avatar at a side of the table (`upright` of `Seat`) */
-  along?: boolean
   marker?: TurnMarker | null
 }) {
   const anchor = useRef<Group>(null)
@@ -89,18 +93,12 @@ export function TurnCrown({
     if (!g || !a) return
     easing.damp(g.scale, "x", show ? size : 0.0001, 0.25, dt)
     g.scale.y = g.scale.z = g.scale.x
-    // the crown's middle goes `reach` and half its own radius from the avatar's centre, straight away from the camera along the table: just behind the top of the avatar on the screen
-    if (along) AWAY.set(0, 0, -(reach + CROWN_SHAPE.radius * 0.5 * g.scale.x))
-    else {
-      a.getWorldPosition(CENTRE)
-      AWAY.set(CENTRE.x - camera.position.x, 0, CENTRE.z - camera.position.z)
-      if (AWAY.lengthSq() < 1e-9) AWAY.set(0, 0, -1)
-      AWAY.normalize()
-        .multiplyScalar(reach + CROWN_SHAPE.radius * 0.5 * g.scale.x)
-        .add(CENTRE)
-      a.worldToLocal(AWAY)
-    }
-    g.position.set(AWAY.x, 0.05 + (show ? (0.5 + 0.5 * Math.sin(clock.elapsedTime * 2)) * 0.06 : 0), AWAY.z)
+    // the crown stands `reach` and half its own radius from the avatar's centre, along the table, the way the screen shows going up from it, and rises straight up the screen: centred above the avatar and upright at every seat, for any turn of the camera and of the plate
+    a.getWorldPosition(CENTRE)
+    screenUp(camera, CENTRE, reach + CROWN_SHAPE.radius * 0.5 * g.scale.x, AWAY, STANDS)
+    AWAY.addScaledVector(STANDS, 0.05 + (show ? (0.5 + 0.5 * Math.sin(clock.elapsedTime * 2)) * 0.06 : 0))
+    g.position.copy(a.worldToLocal(AWAY))
+    g.quaternion.setFromUnitVectors(VERTICAL, STANDS).premultiply(a.getWorldQuaternion(TURN).invert())
     if (!marker) {
       spin.current?.rotateY(dt * SPIN)
       crownMesh().material.color.setScalar(1 + GLOW_BEAT * Math.pow(0.5 + 0.5 * Math.sin(clock.elapsedTime * 3.4), 6))

@@ -1,7 +1,7 @@
 // What only Courtisans knows about its board, for `pnpm check:board courtisans` (`docs/scripts.md`): how many seats are checked, the situations the windows are photographed in, what the viewer presses and the cases that the engine's debug commands rig.
 // The tool does the rest (seats, windows, frames, reload, the start, an absent player). Plain JavaScript, read by Node: no import of the game's code, since the board's files are TypeScript for the bundler.
 
-// The other seats, and the viewer when the plan has nothing to press, play with the engine's own player (`turn`): it reads the missions and plays a whole turn, as an absent player would be played. A game is a few dozen moves long.
+// The other seats, and the viewer when the plan has nothing to press, play with the engine's own player (`turn`): it plays a whole turn, as an absent player would be played. A game is a few dozen moves long.
 const engine = () => null
 
 // Where the controls of the board lie, from what the board offers: the world is the table's, x to the right and z toward the viewer (`world` is the middle of a control, `size` its extent along x, y and z)
@@ -132,9 +132,9 @@ const config = {
     find: ({ label, pressables, state }) => still(state, label, where({ label, pressables, state })),
   },
 
-  // The cases of the Rig the table folder of the debug panel, each recorded as frames: one table serves all of them, `turn` and `over` after. The missions are read and the banquet begins
+  // The cases of the Rig the table folder of the debug panel, each recorded as frames: one table serves all of them, `turn` and `over` after. 
   scenarios: {
-    missions: ({ table, record }) => record(() => table.rig("missions"), { seconds: 5 }),
+    turn: ({ table, record }) => record(() => table.rig("turn"), { seconds: 5 }),
   },
 }
 

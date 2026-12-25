@@ -30,7 +30,7 @@ The end screen tells the same distinction. A table that lost together (`coop` is
 - The board announces it with the `defeat` kind of [announcement](../../design/04-in-game/06-announcements.md): `winnerAnnouncement` gives the `kind` along with the sentence, the template announces with it, and nobody is shown with it.
 - The [end screen](../../design/04-in-game/07-game-over.md) puts the players on a podium by their `rank`: players who share a rank share a step, so a tie is told by giving the same rank, and a game with teams tells which team each player was on by giving the members of a team the rank of their team (the winning team is first). A table that lost together has no podium and no crown, and says "Defeat"; `defeatTitle` is the words of the announcement.
 - The share image names the whole table under no crown, with `shareHeadlineDefeat`, and the share text is `lostWith`.
-- Those three words are labels of the platform in `UI_TEXTS`, in English until the language pass (`ENGLISH_ONLY_TEXTS` of `@pbgo/studio-kit`), that a game's Copy overwrites like the others. A game that wants the words of its own universe writes them there.
+- Those three words are labels of the platform in `UI_TEXTS`, that a game's Copy overwrites like the others. A game that wants the words of its own universe writes them there.
 
 From `packages/engine-kit/src/outcomes.ts`, the rules above in code:
 
@@ -55,22 +55,24 @@ Scores over several rounds: the game goes on until somebody reaches a target, th
 | `leaders(totals, wins)` | The seats that hold the best total, in seat order: all of them when tied, none when there is no seat | |
 | `ranks(totals, wins)` | The rank of each seat from 1: a tie shares a rank and the next ones are skipped (1, 2, 2, 4) | |
 | `roundsOutcome(totals, rule)` | `{ over: false }`, or `{ over: true, winners }` with the winning seats | |
+| `scoreOfRounds(rounds, rule)` | `{ totalsOf, isOver, winnersOf, progress }` of a state, from where it keeps its rounds and its rule: what a game over several rounds puts in its definition | |
+| `rankedResults({ seats, totals, wins, winners, detail })` | The `Results` ranked by total, the best first and a tie in seat order; `detail(seat)` gives the lines of a player's score | |
 
 - Store the scores of each round, `rounds[round][seat]`, and derive the totals with `sumRounds`, never store the totals as well ([Lean state](09-state.md#lean-state)).
 - The game is over once some total reaches the target or goes above it, and the winner is the best total, not necessarily that one. A tie for the best total is settled by `tie` (a tie for another place does not matter), and a game with no seat is never over.
-- `winners` and `leaders` are seats, not player ids: `Results.winners` are ids, so map them with the game's seats. `ranks` feeds `PlayerResult.rank`.
+- `winners` of `roundsOutcome` and `leaders` are seats, not player ids; `winnersOf` of `scoreOfRounds` gives the ids that `Results.winners` takes. `ranks` feeds `PlayerResult.rank`.
 
-From `games/flip-7/packages/engine/src/machine.ts`, where the rule comes from an option and the winners become player ids:
+From `games/flip-7/packages/engine/src/machine.ts`, where the rule comes from an option:
 
 ```ts
 export function rulesOf(s: State): RoundsRule {
   return { target: targetOf(s), wins: "high", tie: "playOn" }
 }
-// …
-export function winnersOf(s: State): string[] {
-  const outcome = roundsOutcome(totalsOf(s), rulesOf(s))
-  return outcome.over ? outcome.winners.map((seat) => playerAt(s.seats, seat)) : []
-}
+
+export const { totalsOf, isOver, winnersOf, progress } = scoreOfRounds<State>(
+  (s) => s.rounds,
+  (s) => rulesOf(s),
+)
 ```
 
 ## Objectives
@@ -108,7 +110,7 @@ The shared tools give an opening one piece, the camera's entrance, and an ending
 - The `start` and `victory` announcements and the `GameOver` panel, which the shared UI draws over the board ([Announcements](../../design/04-in-game/06-announcements.md), [Game over](../../design/04-in-game/07-game-over.md)). The template announces the start when a game begins and the victory when `phase` is `over`, then shows `GameOver` once the announcement is done.
 - The photo of the finished table for the share image ([Share photo](../02-components/01-table.md#share-photo)).
 
-A sequence of a game's own is a state in the game's component, not something in `@pbgo/table`. Time belongs to the board: an engine has no clock ([Not built yet](../03-not-built-yet.md#what-the-contract-leaves-out)), so a timer lives in a component, and the state it advances is presentation only. The board of Courtisans has two sequences, in `games/courtisans/src/components/game/game.tsx` and `board/`:
+A sequence of a game's own is a state in the game's component, not something in `@pbgo/table`. Its timer lives in a component and the state it advances is presentation only: the time that counts for the rules is the engine's own clock ([Timers](../02-components/20-timers.md)). The board of Courtisans has two sequences, in `games/courtisans/src/components/game/game.tsx` and `board/`:
 
 - The opening is a step, typed `OpeningStep` in `board/scene.tsx` (`"unroll"`, `"deal"`, `"missions"` or `null`), that the board moves forward with timers once the scene reports it is mounted (`onReady`). The scene reads it to decide what to draw and where cards come from: the mat unrolls, the cards are dealt, the missions are shown. Its pieces are in the same file: the shared `Playmat`, asked to roll out (`unrolling`) and telling when it is out (`onUnrolled`), and the two `Pile`s, put on the mat once it is out and coming in from above, a `stagger` apart (`enter`).
 - The ending is `useEndingSequence` in `board/ending.ts`: a list of steps, each a time and a patch of an `EndingState`, played with timers once the game is over. The scene reads that state to draw each step (`board/ending3d.tsx`), and a button jumps to the final state.

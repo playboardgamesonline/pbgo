@@ -1,5 +1,5 @@
 import { type PlayerInfo, type Rng, createRng, keyOfId } from "@pbgo/engine-kit"
-import { step } from "./actions"
+import { step } from "./flow"
 import { CATALOGUE, type CardKey, cardType } from "./catalogue"
 import { GAME } from "./game"
 import { isOver } from "./machine"
@@ -310,6 +310,7 @@ export function randomAction(state: State, rng: Rng): Action {
     case "turn":
       return phase.canStay && rng() < 0.4 ? { type: "stay", playerId } : { type: "hit", playerId }
     case "target":
+      if (phase.cards.length > 0 && rng() < 0.5) return { type: "steal", playerId, card: phase.cards[Math.floor(rng() * phase.cards.length)]! }
       return { type: "target", playerId, target: phase.targets[Math.floor(rng() * phase.targets.length)]! }
     case "steal":
       return { type: "steal", playerId, card: phase.cards[Math.floor(rng() * phase.cards.length)]! }

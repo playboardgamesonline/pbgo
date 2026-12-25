@@ -14,7 +14,7 @@ export type SessionUpdate = { response: NextResponse; signedIn: boolean }
  * Lets the request through, with the session renewed when it had to be, and says whether the visitor is signed in. What it asks is the claims of the token, which it checks against the project's public key and not against the
  * Auth server (the projects sign with asymmetric keys), so a token whose session was ended on the server (the member signed out their other devices, or turned on the second step, which ends every session that has not passed it)
  * still reads as signed in until it expires, up to an hour. `confirm` asks the Auth server too, for the one page that sends a signed-in visitor somewhere that sends a visitor who is not back (the front page): a session the Auth
- * server does not know is then no session, and its cookies are taken off the device, here, where a response can always write them (a page cannot be trusted to: it went on bouncing between `/` and `/home` for as long as the token
+ * server does not know is then no session, and its cookies are taken off the device, here, where a response can always write them (a page cannot be trusted to: it went on bouncing between `/` and `/play` for as long as the token
  * lived). An answer that is not "no such session" (the Auth server is down, or slow) leaves the cookies alone.
  */
 export async function updateSession(request: NextRequest, { confirm = false }: { confirm?: boolean } = {}): Promise<SessionUpdate> {

@@ -77,8 +77,11 @@ export function floorColours(tone: string, lift: number, disabled = false, quiet
 /** The size of the letters of a label that must fit `width` on one line: the one asked for, or smaller when the text is long (a word in another language). A letter of the table's bold rounded font is about 0.62 of its height wide. */
 export function fitLabel(text: string, width: number, preferred: number): number {
   const length = Math.max(1, Array.from(text).length)
-  return Math.min(preferred, Math.max(0.1, width) / (length * 0.62))
+  return Math.min(preferred, Math.max(0.05, width) / (length * 0.62))
 }
+
+/** The room a pad of `width` leaves its label, between the two sides of its outline: a little air on each side, a share of the width, so that a small pad (a button beside the hand on the screen, less than a unit wide) keeps it for its words */
+export const labelRoom = (width: number, border: number) => width - 2 * border - Math.min(0.2, width * 0.08)
 
 /** The thickness of the rim's outline, in world units, for a pad of `width` by `depth`: thin, never more than a tenth of the short side */
 export const rimThickness = (width: number, depth: number) => Math.min(0.09, Math.min(width, depth) / 10)

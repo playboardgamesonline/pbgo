@@ -15,6 +15,7 @@ import {
 } from "@pbgo/core/lib/platform-survey"
 import { readRatingMemory } from "@pbgo/core/lib/session-rating"
 import { SatisfactionSurvey, type SatisfactionMark, type SatisfactionStep } from "@pbgo/ui/platform/satisfaction-survey"
+import { localeOfPath } from "@/lib/i18n/locales"
 import { useCookieLocale } from "@/lib/i18n/site-locale"
 import { SURVEY_TEXTS } from "@/lib/i18n/survey"
 import { useQueue } from "@/lib/matchmaking"
@@ -25,11 +26,11 @@ const ASK_DELAY = 20_000
 const THANKS_FOR = 2_000
 
 /** The pages it never comes up on: the sign-in and its steps, the legal pages and the docs (read, not used), the settings (a window of their own). */
-const QUIET_PAGES = ["/login", "/signup", "/auth", "/logout", "/legal", "/docs", "/me/settings", "/settings"]
+const QUIET_PAGES = ["/login", "/signup", "/auth", "/logout", "/legal", "/privacy", "/terms", "/docs", "/me/settings", "/settings"]
 const quietPage = (path: string) => QUIET_PAGES.some((page) => path === page || path.startsWith(`${page}/`))
 /** On a phone the card would cover the foot of the home's play zone, its Play button: there it waits for another page. */
 const PHONE = "(max-width: 767px)"
-const coversPlay = (path: string) => path === "/home" && window.matchMedia(PHONE).matches
+const coversPlay = (path: string) => path === "/play" && window.matchMedia(PHONE).matches
 
 /**
  * How a member likes the platform, asked now and then in the bottom right corner of the hub (the layout mounts it once). Only a signed-in member, only on the hub (never on a game's screen, so never during a game and never to a
@@ -58,7 +59,7 @@ export function PlatformSurvey() {
     if (member) writePlatformSurveyMemory(platformDayActive(readPlatformSurveyMemory(), Date.now()))
   }, [member])
 
-    const ready = !!member && reporting && settled && !searching && !quietPage(pathname) && !asked
+    const ready = !!member && reporting && settled && !searching && !quietPage(localeOfPath(pathname).path) && !asked
   useEffect(() => {
     if (!ready) return
     const timer = setTimeout(() => {

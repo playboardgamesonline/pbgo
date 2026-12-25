@@ -10,9 +10,11 @@ import { DebugSlot } from "@pbgo/core/components/game/debug-controls"
 import { useDebugFolder } from "@pbgo/core/components/game/debug-folders"
 import { GameOver, winnerAnnouncement } from "@pbgo/core/components/game/game-over"
 import { GameHud, groupTurns, Ticker, TurnInfo, useAnnouncements } from "@pbgo/core/components/game/hud"
-import { useMoveClock } from "@pbgo/core/components/game/use-move-clock"
+import { useMoveClock, useToldLog } from "@pbgo/core/components/game/use-move-clock"
+import { useMoves } from "@pbgo/core/components/game/use-moves"
 import { StalledTurn } from "@pbgo/core/components/game/stalled-turn"
 import { useSkin, useText } from "@pbgo/core/components/skin-provider"
+import { pointsKey } from "@pbgo/core/lib/game-over"
 import type { ClientDebugCommand } from "@pbgo/core/lib/api"
 import { useApi } from "@pbgo/core/lib/binding-context"
 import type { PublicGame } from "@pbgo/core/lib/game-types"
@@ -61,8 +63,8 @@ function RoundStatus({ catalog }: { catalog: ClientCatalog }) {
   const { view } = useGame<PlayerView>()
   return (
     <>
-      <TurnInfo icon="round" text={catalog.words.round} values={{ number: view.round }} />
-      <TurnInfo icon="goal" text={catalog.words.endsAt} values={{ points: view.target }} />
+      <TurnInfo picture={catalog.backUrl} text={catalog.words.round} values={{ number: view.round }} />
+      <TurnInfo text={catalog.words.endsAt} values={{ points: view.target }} />
     </>
   )
 }
@@ -90,7 +92,7 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
   const { busy, playing } = useMoveClock(timeline, held)
   const settings = useAnnouncementSettings()
   const { announce, element: announcement, current } = useAnnouncements(settings, { paused: busy })
-  const [sending, setSending] = useState(false)
+  const { send, sending } = useMoves<{ type: string } & Record<string, unknown>>(game, onUpdate)
   const previous = useRef<{ round: number; turn: string | null; phase: string } | null>(null)
   const played = useRef<number | null>(null)
 
@@ -112,7 +114,7 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
     previous.current = { round: view.round, turn, phase: phase.kind }
     if (phase.kind === "over") {
       if (before?.phase !== "over") {
-        const { phrase, detail, winners, kind } = winnerAnnouncement(game, view, [t("winnerTitle")], (points) => t("pointsShort", { points }), t("defeatTitle"))
+        const { phrase, detail, winners, kind } = winnerAnnouncement(game, view, [t("winnerTitle")], (points) => t(pointsKey(points), { points }), t("defeatTitle"))
         announce(phrase, kind, { subtitle: detail, sound: kind === "victory" ? "victory" : undefined, seats: seatsFor(winners) })
       }
       return
@@ -189,18 +191,6 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
     }),
   })
 
-  async function send(action: { type: string } & Record<string, unknown>) {
-    if (sending) return
-    setSending(true)
-    try {
-      onUpdate(await api.action(game.code, action))
-    } catch (e) {
-      toast.error((e as Error).message)
-    } finally {
-      setSending(false)
-    }
-  }
-
   // The next round is dealt by the engine's clock, at the end of the break: no board deals it (`docs/design/04-in-game/10-turn-and-round-end.md`). Only a table that was counted before the break existed, and so has no clock, is still dealt by its dealer's board
   const dealDue = phase.kind === "between" && !phase.clock && phase.dealer === meId && !busy && !sending && !held
   useEffect(() => {
@@ -212,15 +202,17 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
   // The break is said once the count of the round has played out on the table
   const rest = phase.kind === "between" && !busy ? { round: view.round, endsAt: phase.clock ? deadlineAt : null } : null
 
+  // The history says each line once the table has shown it
+  const told = useToldLog(log, timeline, busy, held)
   const history = useMemo(() => {
-    const events = log.map((line) => line.event)
+    const events = told.map((line) => line.event)
     const actors = actorsOf(events)
     const context = { words: catalog.words }
     return groupTurns(
       events.map((event, i) => ({ event, actor: actors[i] ?? null })),
       { actor: (entry) => entry.actor, render: (entry) => sentenceOf(entry.event, context) },
     )
-  }, [log, catalog])
+  }, [told, catalog])
 
   return (
     <GameHud
@@ -248,7 +240,7 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
       <Scene
         view={view}
         catalog={catalog}
-        pointsText={(points) => t("pointsShort", { points })}
+        pointsText={(points) => t(pointsKey(points), { points })}
         onReveal={(position) => void send({ type: "reveal", position })}
         onTake={() => void send({ type: "take" })}
         onDraw={() => void send({ type: "draw" })}

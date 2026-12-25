@@ -1,10 +1,14 @@
 import type { PlayedGame } from "@pbgo/accounts"
+import type { MemberSeat, NamedPartner, TableSeat } from "@pbgo/core/lib/career"
 import type { Person } from "@pbgo/core/lib/friends"
 import { MAX_GROUP_MEMBERS } from "@pbgo/core/lib/groups"
 import { DEMO_AVATARS } from "@pbgo/accounts/demo-avatars"
 import type { Friend } from "@pbgo/ui/friends"
 import type { Group } from "@pbgo/ui/groups"
 import type { Conversation, FriendRequest } from "@pbgo/ui/social"
+import type { UiWords } from "@pbgo/ui/words"
+import type { AsideGame, HomeTable } from "./home-aside"
+import type { PublicTableRow } from "./public-table-rows"
 
 // The made-up friends, requests, conversations and games of the demo account of development (`@pbgo/accounts/demo`), in a file of their own so that the browser loads
 // them in development only (`use-social.ts`): nothing here ever reaches a deployment, where that account does not exist.
@@ -97,10 +101,82 @@ const O = {
 } as const
 
 // The games of the demo account: what a finished game says of itself is what a real one has (`playedGameOf`): the table as it was played (ranked or normal, its speed, how long it lasted, its expansions), the score where the game counts points and how many sat at it.
-export const DEMO_GAMES: readonly PlayedGame[] = [
+const TEMPLATES: readonly PlayedGame[] = [
   { id: "g3", slug: "courtisans", name: "Courtisans", playedAt: "2026-10-28T21:12:00Z", opponents: [O.marly, O.max], state: "finished", result: "won", rank: 1, points: 18, score: 31, ranked: true, playerCount: 3, durationSeconds: 1680, pace: "normal", expansions: ["Diplomats & Confidants"] },
   { id: "g4", slug: "love-letter", name: "Love Letter", playedAt: "2026-10-27T19:30:00Z", opponents: [O.ines, O.sam, O.tom], state: "finished", result: "lost", rank: 3, ranked: false, playerCount: 4, durationSeconds: 540, pace: "fast" },
   { id: "g5", slug: "hanabi", name: "Hanabi", playedAt: "2026-10-24T20:00:00Z", opponents: [O.zoe], state: "finished", result: "won", score: 23, ranked: false, playerCount: 2, durationSeconds: 1320, pace: "none", expansions: ["Black Powder"] },
   { id: "g6", slug: "courtisans", name: "Courtisans", playedAt: "2026-10-22T22:48:00Z", opponents: [O.herve, O.lina, O.max], state: "finished", result: "lost", rank: 2, points: -12, score: 19, ranked: true, playerCount: 4, durationSeconds: 2100, pace: "slow" },
   { id: "g7", slug: "skyjo", name: "Skyjo", playedAt: "2026-10-19T17:15:00Z", opponents: [O.sam, O.ines], state: "finished", result: "draw", rank: 1, points: 0, score: 42, ranked: true, playerCount: 3, durationSeconds: 960, pace: "async" },
 ]
+
+/** How many days ago each made-up game ended: two months of game nights, with quiet days and busy ones. */
+const DAYS_AGO = [0, 0, 1, 3, 3, 3, 3, 4, 6, 6, 8, 10, 10, 10, 11, 13, 17, 17, 18, 18, 18, 20, 24, 25, 25, 27, 27, 31, 31, 31, 31, 31, 34, 38, 38, 41, 45, 45, 45, 46, 48, 52, 52, 55]
+
+/** The games of the demo account, the latest first, counted back from the day the server started so that they are always recent: the ones above in turn, the wins, the losses and who sat at the table changing from one to the next. */
+export const DEMO_GAMES: readonly PlayedGame[] = DAYS_AGO.map((days, index) => {
+  const game = TEMPLATES[(index * 3 + (index % 4)) % TEMPLATES.length]!
+  const won = (index * 7) % 11 < 6
+  const playedAt = ago(days * 24 * 60 + 25 + (index % 5) * 47, Date.now())
+  if (game.rank === undefined) return { ...game, id: `g${index}`, playedAt, result: won ? "won" : "lost" }
+  const rank = won ? 1 : 2 + (index % (game.playerCount! - 1))
+  return { ...game, id: `g${index}`, playedAt, result: won ? "won" : "lost", rank, ...(game.points === undefined ? {} : { points: won ? 14 + (index % 9) : -8 - (index % 7) }) }
+})
+
+/** The seats of the tables the demo account played at, its own and the ones of its friends, as the database would tell them, and who each friend is: what its career is made of. The places the account did not take go to the friends in turn. */
+export function demoTableSeats(game?: string): { seats: MemberSeat[]; others: TableSeat[]; people: ReadonlyMap<string, Pick<NamedPartner, "nickname" | "avatarUrl" | "handle">> } {
+  const games = DEMO_GAMES.filter((played) => game === undefined || played.slug === game)
+  const people = new Map(Object.values(O).map((person) => [person.nickname as string, { nickname: person.nickname, avatarUrl: person.avatarUrl, handle: "handle" in person ? person.handle : null }]))
+  return {
+    seats: games.map((played) => ({ id: played.id, finishedAt: played.playedAt, outcome: played.rank === undefined ? (played.result === "won" ? "coop_win" : "coop_loss") : played.result === "won" ? "win" : "loss", place: played.rank ?? null, seconds: played.durationSeconds ?? null })),
+    others: games.flatMap((played, index): TableSeat[] => {
+      if (played.rank === undefined) return played.opponents.map((opponent) => ({ gameId: played.id, userId: opponent.nickname, outcome: played.result === "won" ? ("coop_win" as const) : ("coop_loss" as const), place: null }))
+      const free = Array.from({ length: played.opponents.length + 1 }, (_, place) => place + 1).filter((place) => place !== played.rank)
+      return played.opponents.map((opponent, seat) => {
+        const place = free[(seat + index) % free.length]!
+        return { gameId: played.id, userId: opponent.nickname, outcome: place === 1 ? ("win" as const) : ("loss" as const), place }
+      })
+    }),
+    people,
+  }
+}
+
+/** The open tables the demo account's home shows under what's new: as many as a page shows at the most, on the games it has in turn, hosted by its friends, one of them ranked and one of them full. None when it has no game. */
+export function demoTables(games: readonly AsideGame[]): HomeTable[] {
+  if (games.length === 0) return []
+  const plans = [
+    { host: MARLY, mode: "normal", seated: [MARLY, ZOE, TOM], seats: 4, pace: "normal", expansions: ["Thor's Hammer"] },
+    { host: HERVE, mode: "ranked", seated: [HERVE, JADE], seats: 6, pace: "normal", expansions: [] },
+    { host: LINA, mode: "normal", seated: [LINA], seats: 5, pace: "fast", expansions: ["Avalanche of Colors", "Black Powder"] },
+    { host: MAX, mode: "normal", seated: [MAX, INES, SAM], seats: 3, pace: "slow", expansions: [] },
+  ] as const
+  return plans.map((plan, index) => {
+    const game = games[index % games.length]!
+    const code = `DEMO${index + 1}`
+    const seated = plan.seated.map((person) => ({ name: person.nickname, avatarUrl: person.avatarUrl }))
+    return { id: `${game.slug}:${code}`, code, game, host: plan.host.nickname, mode: plan.mode, seated, seats: plan.seats, pace: plan.pace, expansions: plan.expansions, joinable: seated.length < plan.seats }
+  })
+}
+
+/** The same made-up tables as the rows of the Tables tab. */
+export function demoTableRows(games: readonly AsideGame[], words: UiWords): PublicTableRow[] {
+  return demoTables(games).map((table, index) => ({
+    id: table.id,
+    game: table.game.slug,
+    code: table.code,
+    gameName: table.game.name,
+    picture: table.game.picture,
+    logo: table.game.logo,
+    host: table.host,
+    pace: table.pace,
+    expansions: table.expansions,
+    entry: {
+      state: "waiting",
+      seats: Array.from({ length: table.seats }, (_, seat) => (table.seated[seat] ? { ...table.seated[seat], host: seat === 0 } : null)),
+      age: words.openedAgo(`${2 + index * 3} min`),
+      mode: table.mode,
+      facts: [table.game.name, ...table.expansions],
+      action: table.joinable ? "join" : "full",
+      to: `/game/${table.game.slug}/${table.code}`,
+    },
+  }))
+}

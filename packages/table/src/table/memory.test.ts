@@ -238,4 +238,13 @@ describe("orphans: the cards that left and that nobody came back for", () => {
     time = 2000
     expect(memory.departures(300)).toEqual([])
   })
+
+  it("counts no card that goes before it was drawn, and keeps the place that the card with its id left", () => {
+    const memory = createPoseMemory({ now: () => 0 })
+    memory.remember("dealt", group(1, 0, 0), "look", false)
+    memory.remember("played", group(2, 0, 0), "look")
+    memory.remember("played", group(9, 0, 0), "look", false)
+    expect(memory.departures(300).map((one) => [one.id, one.position.x])).toEqual([["played", 2]])
+    expect(memory.recall("dealt", group(0, 0, 0), FAR)?.position.x).toBe(1)
+  })
 })

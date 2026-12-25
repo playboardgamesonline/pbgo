@@ -1,0 +1,17 @@
+import { defineFlow } from "@pbgo/engine-kit"
+import { perform } from "./actions"
+import { autoPlay } from "./autoplay"
+import { type Ctx, isOver, open, waitingFor } from "./machine"
+import { type Action, CLIENT_ACTIONS, type TimeBombEvent, type State } from "./types"
+
+/** The moves of the game, on the flow of the kit: what comes in is checked there, then the rules (`perform`) and the play for an absent player (`autoPlay`) work on a copy of the state. */
+export const FLOW = defineFlow<State, Action, TimeBombEvent, Ctx>({
+  open,
+  clientActions: CLIENT_ACTIONS,
+  isOver,
+  waitingFor,
+  perform,
+  autoPlay,
+})
+
+export const { step, autoPlayStep, autoPlayFor } = FLOW

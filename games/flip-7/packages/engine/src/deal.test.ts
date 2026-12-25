@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { step } from "./actions"
+import { step } from "./flow"
 import { deal, deckTitles, decisionOf, give, kinds, layout, lineTitles, problems, refusal, statusOf, viewOf, waiting } from "./test-utils"
 
 // "How to play" (booklet page 4): the Dealer deals one card face up to each player including themself. If an Action card comes up,

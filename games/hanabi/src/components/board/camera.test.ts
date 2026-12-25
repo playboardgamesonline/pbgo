@@ -1,7 +1,7 @@
-import { cornersOfBox, cornersOfSeenCard, eyeOf, hudBoxes, PLATFORM_HUD, polygonsOverlap, type Quad, type Rect, standingDistance, type Viewport, windowRectOf } from "@pbgo/table"
+import { chairsOf, cornersOfBox, cornersOfSeenCard, eyeOf, hudBoxes, nearFit, NOTICE_ROOM, PLATFORM_HUD, polygonsOverlap, type Quad, type Rect, standingDistance, type Viewport, windowRectOf } from "@pbgo/table"
 import { describe, expect, it } from "vitest"
-import { CAMERA, fitFor } from "./camera"
-import { chairsOf, discardBox, fireworksBox, seenHand, seenQuads, tableLines } from "./layout"
+import { AIR, CAMERA, fitFor } from "./camera"
+import { discardBox, fireworksBox, seenHand, seenQuads, tableLines } from "./layout"
 
 const PLAYERS = [2, 3, 4, 5]
 /** Windows a laptop or a desktop has, the width and the height of the browser's own content */
@@ -29,14 +29,16 @@ const middleOf = (rects: Rect[]) => ({
 })
 
 describe("the camera fitted to a window", () => {
-  it("puts the middle of the table in the middle of the window, for every table on a laptop or a desktop, seated or as a spectator: the viewer's hand stands on the table, nothing is held at the foot of the screen", () => {
+  it("puts the middle of the table in the middle of the room under the band of the notices, for every table on a laptop or a desktop, seated or as a spectator: the viewer's hand stands on the table, nothing is held at the foot of the screen", () => {
     for (const viewport of DESKTOP) {
       for (const players of PLAYERS) {
         for (const seated of [true, false]) {
           const label = `${players} players in ${viewport.width}x${viewport.height}${seated ? "" : ", spectator"}`
           const middle = middleOf(rectsOf(players, viewport, seated, seenQuads(players, seated)))
           expect(Math.abs(middle.x - viewport.width / 2), label).toBeLessThan(0.5)
-          expect(Math.abs(middle.y - viewport.height / 2), label).toBeLessThan(viewport.height * 0.02)
+          const foot = Math.max(nearFit(viewport).gap, AIR * viewport.height)
+          const room = (Math.max(foot, NOTICE_ROOM * viewport.height) + viewport.height - foot) / 2
+          expect(Math.abs(middle.y - room), label).toBeLessThan(viewport.height * 0.02)
         }
       }
     }

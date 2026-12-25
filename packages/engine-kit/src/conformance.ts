@@ -3,6 +3,7 @@ import { beginOf, deadlineOf, SYSTEM_PLAYER } from "./deadline"
 import { isEngineError, isSharedErrorCode } from "./errors"
 import { stepOf, viewLog } from "./log"
 import { applyPreset, defaultOptions, normalizeOptions, type OptionValues } from "./options"
+import { sideSeed, type Seed } from "./rng"
 import { canPlayFor, playFor, waitingPlayers } from "./turns"
 
 // The contract of an engine (`docs/engine/01-the-game/11-the-contract.md`) as a test any engine can run: `conformanceProblems(GAME, options)` plays the game the way the server does and says, in
@@ -79,6 +80,19 @@ export type ConformanceOptions = {
   allowTexts?: boolean
 }
 
+/**
+ * The same table with two hidden cards exchanged, the first and the last of `secrets` that are in the `ids` of the state (the list of the opaque ids, a card at each place: `docs/engine/01-the-game/10-views.md`): a viewer who may see neither must
+ * see no difference. `undefined` when the state has no such list or hides fewer than two cards.
+ */
+function withFacesExchanged(state: unknown, secrets: readonly (string | number)[]): unknown {
+  const ids = (state as { ids?: unknown }).ids
+  if (!Array.isArray(ids)) return undefined
+  const hidden = secrets.filter((secret) => ids.includes(secret))
+  const [one, two] = [hidden[0], hidden.at(-1)]
+  if (one === undefined || one === two) return undefined
+  return { ...(state as object), ids: ids.map((id) => (id === one ? two : id === two ? one : id)) }
+}
+
 /** The problems of a rule that happens many times, said once with how many times and a couple of examples. */
 class Findings {
   private readonly rules = new Map<string, { count: number; examples: string[] }>()
@@ -102,7 +116,12 @@ const STRANGER = "stranger"
 
 type Attempt<T> = { ok: true; value: T } | { ok: false; error: unknown }
 
-type Run = { count: number; overrides: OptionValues; seed: number; label: string }
+type Run = { count: number; overrides: OptionValues; seed: Seed; label: string }
+
+/** The `i`th secret seed of the suite, the kind the server gives a game: always the same, so that a run can be played again */
+const secretSeed = (i: number) => sideSeed("0".repeat(64), i)
+/** What a position of a secret stream holds, and a view or the log never does: the seed */
+const SECRET_IN = /[0-9a-f]{64}/
 
 class Suite {
   readonly found = new Findings()
@@ -230,6 +249,11 @@ class Suite {
     const seated = table(game.minPlayers)
     if (seated.length > 1) refused("the same id twice", [...seated.slice(0, -1), { ...seated[0]!, nickname: "Twin" }])
     refused("an empty id", [{ ...seated[0]!, id: "" }, ...seated.slice(1)])
+    const dealt = (seed: Seed) => {
+      const made = this.attempt("setup", () => game.setup({ players: seated, options: defaults(seated.length), seed, data }))
+      return made.ok ? made.value : undefined
+    }
+    if (deepEqual(dealt(secretSeed(1)), dealt(secretSeed(2))) && !deepEqual(dealt(1), dealt(2))) found.flag("two secret seeds give the same game: a seed is given to the kit as it is (createSaveableRng, sideSeed), never read as a number", "setup")
   }
 
   // ----------------------------------------------------------------------------------------------------------------------------------------------------------- whole games
@@ -240,7 +264,9 @@ class Suite {
     const seeds = this.options.seeds ?? 8
     const variantSeeds = this.options.variantSeeds ?? 2
     const runs: Run[] = []
-    for (const count of this.counts()) for (let i = 1; i <= seeds; i++) runs.push({ count, overrides: {}, seed: 31 * i, label: "default options" })
+    // Every other game is dealt from a secret seed, as the server deals them, and the others from a number, as the tests of a game do
+    const seedOf = (i: number, step: number): Seed => (i % 2 === 0 ? secretSeed(i) : step * i)
+    for (const count of this.counts()) for (let i = 1; i <= seeds; i++) runs.push({ count, overrides: {}, seed: seedOf(i, 31), label: "default options" })
     const seen = new Set<string>()
     for (const [key, def] of Object.entries(game.options ?? {})) {
       const values = def.type === "number" ? [def.min, def.max] : def.type === "choice" ? def.choices.map((c) => c.value) : [true, false]
@@ -249,7 +275,7 @@ class Suite {
           const normalized = JSON.stringify(normalizeOptions(game.options, { [key]: value }, { playerCount: count }))
           if (normalized === JSON.stringify(normalizeOptions(game.options, {}, { playerCount: count })) || seen.has(`${count}:${normalized}`)) continue
           seen.add(`${count}:${normalized}`)
-          for (let i = 1; i <= variantSeeds; i++) runs.push({ count, overrides: { [key]: value }, seed: 17 * i, label: `${key} = ${String(value)}` })
+          for (let i = 1; i <= variantSeeds; i++) runs.push({ count, overrides: { [key]: value }, seed: seedOf(i, 17), label: `${key} = ${String(value)}` })
         }
       }
     }
@@ -392,6 +418,7 @@ class Suite {
     }
     for (const viewer of [...ids, null, STRANGER]) this.checkView(state, stored, viewer, over.value, at)
     this.checkStandings(state, ids, at)
+    this.checkSharedScores(state, ids, at)
     this.checkProgress(state, at)
   }
 
@@ -415,6 +442,31 @@ class Suite {
       return
     }
     if (rows.some((row) => typeof row.score !== "number" || !Number.isFinite(row.score))) found.flag("a standing has a score that is not a finite number", at)
+  }
+
+  /**
+   * The scores that players have together, when the view says them (`sharedScores`): there for every viewer or for none, the same for each (a list that differs would tell a secret team), each holding players of the table in seat
+   * order, nobody in two of them, with finite numbers.
+   */
+  private checkSharedScores(state: unknown, ids: string[], at: string) {
+    const { game, found } = this
+    const seen: unknown[] = []
+    for (const viewer of [...ids, null]) {
+      const view = this.attempt(at, () => game.view(state, viewer) as { sharedScores?: unknown } | null)
+      if (view.ok && view.value?.sharedScores !== undefined) seen.push(view.value.sharedScores)
+    }
+    if (seen.length === 0) return
+    if (seen.length !== ids.length + 1) found.flag("the view carries shared scores for some viewers and not for others", at)
+    if (seen.some((scores) => !deepEqual(scores, seen[0]))) found.flag("the shared scores are not the same for every viewer", at)
+    const scores = seen[0] as { players?: unknown; score?: unknown; of?: unknown }[]
+    if (!Array.isArray(scores) || scores.some((shared) => !Array.isArray(shared?.players) || shared.players.length === 0)) {
+      found.flag("a shared score names no player", at)
+      return
+    }
+    const named = scores.flatMap((shared) => shared.players as string[])
+    if (new Set(named).size !== named.length) found.flag("a player is in two shared scores", at)
+    if (scores.some(({ players }) => !deepEqual(players, ids.filter((id) => (players as string[]).includes(id))))) found.flag("the players of a shared score are not players of the table in seat order", at)
+    if (scores.some(({ score, of }) => !Number.isFinite(score) || (of !== undefined && !Number.isFinite(of)))) found.flag("a shared score is not a finite number", at)
   }
 
   /** How far the game has come, when the definition says it (`progress`): a number from 0 to 100 at every state, and the same for the same state. */
@@ -441,6 +493,7 @@ class Suite {
     if (problems.length) found.flag("a view is not plain JSON: it cannot cross the network as it is", `${at}, ${who}: ${problems[0]}`)
     if (!this.same(at, () => game.view(stored, viewer), result.value)) found.flag("a view changes once jsonb has reordered the keys of the state: an order comes from the keys of an object", `${at}, ${who}`)
     if (table(Math.max(this.game.maxPlayers, 1)).some((p) => JSON.stringify(result.value).includes(p.nickname))) found.flag("a view holds a nickname: names are the table's, a view keeps the ids", `${at}, ${who}`)
+    if (SECRET_IN.test(JSON.stringify(result.value) ?? "")) found.flag("a view holds the seed or the position of a stream: both are as secret as the hands", `${at}, ${who}`)
     const results = (result.value as { results?: unknown } | null)?.results
     if (over && (results === null || results === undefined)) found.flag("the view of a finished game carries no results", `${at}, ${who}`)
     if (!over && results !== null && results !== undefined) found.flag("the view carries results before the game is over", `${at}, ${who}`)
@@ -448,6 +501,8 @@ class Suite {
     const json = JSON.stringify(result.value)
     const leaked = secrets.find((secret) => json.includes(JSON.stringify(secret)))
     if (leaked !== undefined) found.flag("a view shows what its viewer must not know", `${at}, ${who}: ${leaked}`)
+    const other = withFacesExchanged(state, secrets)
+    if (other !== undefined && !this.same(at, () => game.view(other, viewer), result.value)) found.flag("a view changes with a hidden card: it tells what the card is, though not its id", `${at}, ${who}`)
   }
 
   // ----------------------------------------------------------------------------------------------------------------------------------------------------------------- the log
@@ -503,6 +558,7 @@ class Suite {
     for (const viewer of [...ids, null]) {
       const secrets = this.options.secretsFor?.(after as never, viewer) ?? []
       const json = JSON.stringify(viewLog(events, viewer))
+      if (SECRET_IN.test(json)) found.flag("the log holds the seed or the position of a stream: both are as secret as the hands", at)
       const leaked = secrets.find((secret) => json.includes(JSON.stringify(secret)))
       if (leaked !== undefined) found.flag("the log shows what its viewer must not know", `${at}, ${viewer === null ? "a spectator" : `seat ${viewer}`}: ${leaked}`)
     }
@@ -601,10 +657,10 @@ class Suite {
  * Plays an engine the way the server does and checks the contract on every step. The sentences it returns are the rules the engine breaks; an engine that keeps the contract gets `[]`.
  *
  * - The definition: its bounds, its actions, its options and presets, that the server can play for an absent player, and that it carries no words.
- * - `setup`: a table it cannot play (no player, too few, too many, the same id twice, an empty id) is refused with `INVALID_PLAYERS`; a seed gives the same game.
- * - Whole games, for several table sizes, seeds and variants of each option, played with `autoPlayFor` until they end: at every step the state is plain JSON, `isOver` and `waitingFor`
+ * - `setup`: a table it cannot play (no player, too few, too many, the same id twice, an empty id) is refused with `INVALID_PLAYERS`; a seed gives the same game, and two secret seeds two games.
+ * - Whole games, for several table sizes, seeds (the secret ones the server gives, and numbers) and variants of each option, played with `autoPlayFor` until they end: at every step the state is plain JSON, `isOver` and `waitingFor`
  *   are sound (a list of the seated players, in seat order, nobody once the game is over), every view works for each seat, a spectator and a stranger, shows no result before the end and
- *   all of them at the end, and leaks none of the `secretsFor`; when a view carries `standings` they hold each player once, in seat order, with a finite score, the same for every viewer; the step does not write to the state it was given, gives the same state twice, plays the same once `jsonb` has reordered the keys,
+ *   all of them at the end, and leaks none of the `secretsFor` nor the seed; when a view carries `standings` they hold each player once, in seat order, with a finite score, the same for every viewer, and `sharedScores` hold players of the table, nobody twice, the same for every viewer; the step does not write to the state it was given, gives the same state twice, plays the same once `jsonb` has reordered the keys,
  *   moves the game on, and never asks `Math.random` or `Date.now`; the results hold each player once, with ranks, winners and lines of score in order (a table that plays together, `coop`,
  *   wins or loses as one: every player at rank 1 with the table's score, and everybody among the winners or nobody).
  * - `progress`, when the definition has one: a number from 0 to 100 at every state, the same once `jsonb` has reordered the keys.

@@ -69,8 +69,8 @@ import { useText, useWords } from "../skin-provider";
 export type { GameOverView } from "./game-over-panels";
 export type { PodiumPlace, ResultDetailRenderer } from "./game-over-parts";
 
-// The end screen, in the game's look: a card centered on the screen, over a light veil (`GameOverVeil`), which the visitor closes to look at the table and opens again (`ResultsButton`). It wears what a game gives its screens: the surface, line, corners and ink
-// of `UI_THEME.gameOver`, the ring and the name colours of `UI_THEME.seat` (the pictures are always round), the game's art at its head, its crown and the platform's Geist. From the top: the winner on the game's art, how the game ended for the visitor and who
+// The end screen, in the platform's hand and the game's colours: its type and its corners are the platform's (`brand-type`: Geist, one weight, smoothed corners), its background, ink and accent the game's. A card centered on the screen, over a light veil (`GameOverVeil`), which the visitor closes to look at the table and opens again (`ResultsButton`). It wears what a game gives its screens: the surface and ink
+// of `UI_THEME.gameOver`, the ring and the name colours of `UI_THEME.seat` (the pictures are always round), the game's art at its head, and its crown. From the top: the winner on the game's art, how the game ended for the visitor and who
 // won; a switch to the scores and the history; the other places in rows and what the game gave the visitor, counting up; for a guest, the invitation to make an account; on the foot, half on and half off, the share, "Rematch" and "Continue". Pure presentation,
 // no game context: the connected `GameOver` feeds it from the game, the design docs with samples. The names and the score lines are what the players and the game wrote; every other word is the platform's, in the visitor's language (`useText`, `useWords`).
 
@@ -409,7 +409,7 @@ export function ResultsButton({
       <PrimaryButton
         onClick={onOpen}
         className={cn(
-          "pointer-events-auto h-12 w-auto max-w-none rounded-xl px-6 text-base font-semibold tracking-[-0.01em]! normal-case! shadow-[0_4px_14px_rgb(0_0_0/30%)] hover:scale-100",
+          "brand-type pointer-events-auto h-12 w-auto max-w-none rounded-xl px-6 text-base font-semibold tracking-[-0.01em]! normal-case! shadow-[0_4px_14px_rgb(0_0_0/30%)] hover:scale-100",
           className,
         )}
       >
@@ -431,8 +431,8 @@ export type GameOverCardProps = {
   theme: GameOverTheme;
   /** The game's look for the pictures of its players (`UI_THEME.seat` over its defaults, `seatTheme`). */
   seat: SeatTheme;
-  /** The cloth of the table (`useTableCloth`: its colour and its motif, one tile), laid over the whole card, clear at the top and fading at the foot. Absent: the skin's pattern, fainter, in its place. */
-  cloth?: { motif: string; texture: string } | null;
+  /** A picture of the table seen from above with nothing on it (`useTableCapture`): the background of the card, clear at the top and fading into its dark colour. Absent: the skin's pattern, faint, in its place. */
+  table?: string | null;
   /** The skin's pattern, faint on the card. */
   pattern?: string | null;
   /** The mark of a winner (the skin's host icon or a crown), drawn at the size classes it is given; it takes the colour of the text it sits in, which the card sets to its accent. */
@@ -467,8 +467,8 @@ export type GameOverCardProps = {
   onRematch?: () => void;
   /** Leaves the finished game for the platform. Absent: the button is off. */
   onContinue?: () => void;
-  /** Where a guest signs up (`/signup?next=…`): with it, the card invites the visitor to make an account, between the result and the buttons. Absent for a member. */
-  signUpHref?: string;
+  /** Where a guest signs in (`/login?next=…`): with it, the card invites the visitor to sign in, between the result and the buttons. Absent for a member. */
+  signInHref?: string;
   /** The share picture of the result (the table and the places), shown small in the corner of the head. Absent while it is being drawn. */
   shareImage?: string | null;
   /** Opens the share window of the result. Absent while its picture is being drawn. */
@@ -488,10 +488,10 @@ const BUTTON =
   "h-12 max-w-none rounded-xl px-4 text-base font-semibold tracking-[-0.01em]! normal-case! hover:scale-100 active:scale-[0.99]";
 
 /**
- * The invitation of a guest to make an account, at the end of the game they just played: a box of the card's ink with its icon, one line that says what an account gives, a short one under it, and the link to the sign-up. A plain link: the sign-up is the hub's,
+ * The invitation of a guest to sign in, at the end of the game they just played: a box of the card's ink with its icon, one line that says what it gives, and the link to the sign-in, which leads to the sign-up too. A plain link: the sign-in is the hub's,
  * another root layout.
  */
-export function SignUpInvite({ href }: { href: string }) {
+export function SignInInvite({ href }: { href: string }) {
   const t = useText();
   return (
     <div className="flex items-center gap-3 rounded-xl bg-current/[0.07] py-2.5 pr-2.5 pl-3.5">
@@ -505,19 +505,14 @@ export function SignUpInvite({ href }: { href: string }) {
           className="size-4"
         />
       </span>
-      <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="text-sm leading-tight font-semibold">
-          {t("signUpProgress")}
-        </span>
-        <span className="text-xs leading-tight opacity-60">
-          {t("signUpPerks")}
-        </span>
+      <span className="min-w-0 flex-1 text-sm leading-tight font-semibold text-balance">
+        {t("signInToSave")}
       </span>
       <a
         href={href}
-        className="inline-flex h-9 shrink-0 items-center rounded-lg bg-current/15 px-3.5 text-sm font-semibold transition-colors hover:bg-current/25 motion-reduce:transition-none"
+        className="inline-flex h-9 shrink-0 items-center rounded-xl bg-current/15 px-3 text-sm font-semibold transition-colors hover:bg-current/25 motion-reduce:transition-none"
       >
-        {t("signUp")}
+        {t("signIn")}
       </a>
     </div>
   );
@@ -539,8 +534,11 @@ function Champion({
   crown,
   pointsOf,
   own = false,
+  alone = false,
 }: {
   place: PodiumPlace;
+  /** Nobody comes after them (a table that plays together, a game of one player): the head has the whole page, bigger, with the names of its players */
+  alone?: boolean;
   /** What the head is: the winners (default), or the visitor's own place when they did not win */
   own?: boolean;
   crowned: boolean;
@@ -557,11 +555,11 @@ function Champion({
     <div
       role="group"
       aria-label={own ? t("yourPlace") : t("firstPlace")}
-      className="flex flex-col items-center gap-1.5"
+      className={cn("flex flex-col items-center gap-1.5", alone && "gap-4 short:gap-1.5")}
     >
       <div className="flex flex-col items-center gap-1" style={ACCENT}>
         {crowned ? (
-          <Crowned crown={crown} size="size-7" />
+          <Crowned crown={crown} size={alone ? "size-12 short:size-7" : "size-7"} />
         ) : !own ? (
           <span aria-hidden className="h-7" />
         ) : null}
@@ -569,7 +567,13 @@ function Champion({
           entries={entries}
           seat={seat}
           className={
-            entries.length > 3
+            alone
+              ? entries.length > 6
+                ? "size-12 text-lg"
+                : entries.length > 3
+                  ? "size-18 text-2xl short:size-12 short:text-lg"
+                  : "size-24 text-3xl short:size-16 short:text-xl"
+              : entries.length > 3
               ? "size-12 text-lg"
               : entries.length > 1
                 ? "size-16 text-xl"
@@ -577,7 +581,7 @@ function Champion({
           }
         />
       </div>
-      {place.label && (
+      {(place.label || alone) && (
         <p className="ph-mask line-clamp-2 text-center text-sm leading-snug font-semibold text-balance opacity-80">
           {namesOf(entries, meId, words)}
         </p>
@@ -670,7 +674,7 @@ function ViewHead({
         />
       </div>
       <h2
-        className="mt-1 font-display text-4xl leading-none font-bold tracking-[-0.035em] text-balance short:text-3xl"
+        className="mt-1 font-display text-4xl leading-none font-strong tracking-(--tracking-display) text-balance short:text-3xl"
         style={accent ? ACCENT : undefined}
       >
         {title}
@@ -723,19 +727,15 @@ function SharePicture({
   );
 }
 
-/** How the motif of the cloth fades down the card: an eased curve, with no step to read, from the motif whole at the top to the card's flat colour from two thirds of its height */
-/** The light of the card, a second gradient over the cloth's fade: lit at the top, in shade at the foot */
-const CARD_LIGHT = "bg-[linear-gradient(to_bottom,rgb(255_255_255/0.14),rgb(255_255_255/0.04)_30%,rgb(0_0_0/0.12)_65%,rgb(0_0_0/0.32))]"
-
-const CLOTH_FADE =
-  "[mask-image:linear-gradient(to_bottom,black,rgb(0_0_0/88%)_8%,rgb(0_0_0/70%)_18%,rgb(0_0_0/50%)_29%,rgb(0_0_0/32%)_40%,rgb(0_0_0/18%)_51%,rgb(0_0_0/8%)_61%,rgb(0_0_0/2%)_70%,transparent_76%)]";
+/** How the picture of the table goes down into the card's own dark colour: clear at the top, gone at the foot, on an eased curve so that no edge shows */
+const TABLE_FADE = "[mask-image:linear-gradient(to_bottom,black,rgb(0_0_0/0.92)_20%,rgb(0_0_0/0.68)_42%,rgb(0_0_0/0.34)_66%,rgb(0_0_0/0.1)_86%,transparent)]";
 
 /** The round button that sits on the foot of the card, half on it and half off. */
 const ROUND =
   "grid shrink-0 cursor-pointer place-items-center rounded-full transition-colors disabled:cursor-default disabled:opacity-50 motion-reduce:transition-none";
 
 /**
- * The end screen. Over the whole card, the cloth of the table (its colour and its motif), clear at the top and fading into the card's own surface at the foot. At the head the winner's crown and picture, how the game ended for the visitor and who won. Under it the
+ * The end screen. Behind the whole card, a picture of the table itself with nothing on it. At the head the winner's crown and picture, how the game ended for the visitor and who won. Under it the
  * other places, with dots that open the scores and the history in their room; then, apart under a label, what the game gave the visitor, counting up. A guest is invited to sign up. On the foot of the card, half on it and half off, Rematch (wide, the
  * quiet button) and Continue (round, the game's main button, with a big arrow). The table's picture in the corner of the head shares the result. The score of a game that counts no points is not written. `Rematch` says how many of the players still
  * at the table agreed, and a line over the foot says who asked, whom the table waits for and who left (`rematchLine`).
@@ -744,7 +744,7 @@ export function GameOverCard({
   theme,
   seat,
   game,
-  cloth,
+  table,
   pattern,
   crown,
   summary,
@@ -761,7 +761,7 @@ export function GameOverCard({
   voting = false,
   onRematch,
   onContinue,
-  signUpHref,
+  signInHref,
   shareImage,
   onShare,
   onClose,
@@ -790,8 +790,8 @@ export function GameOverCard({
     ...(history && history.length > 0 ? (["history"] as const) : []),
   ];
   const view = views.includes(chosen) ? chosen : "result";
-  // A picture of a player is always round, whatever shape the game gives the seats on its table; the ring and the colour of the names stay the theme's
-  const faces: SeatTheme = { ...seat, shape: "disc" };
+  // A picture of a player is always round, whatever shape the game gives the seats on its table, and its initial is in the card's type; the ring and the colour of the names stay the theme's
+  const faces: SeatTheme = { ...seat, shape: "disc", font: "var(--font-title)" };
   const won = summary.outcome === "win";
   const sub = resultLine(summary, places, winners, meId, words);
   // The card speaks of the visitor first: one who did not win stands at the head with their place, and the winners lead the rows under it with their crown
@@ -893,7 +893,7 @@ export function GameOverCard({
       aria-label={t("resultAlt")}
       {...sectionMotion(motion)}
       className={cn(
-        "pointer-events-auto relative mb-7 flex max-h-[calc(100%-1.75rem)] w-full max-w-md flex-col border font-sans tracking-[-0.01em] shadow-[0_10px_30px_rgb(0_0_0/35%)]",
+        "pointer-events-auto relative brand-type mb-7 flex max-h-[calc(100%-1.75rem)] w-full max-w-md flex-col rounded-[2rem] border shadow-[0_10px_30px_rgb(0_0_0/35%)]",
         className,
       )}
       style={
@@ -905,22 +905,23 @@ export function GameOverCard({
         } as CSSProperties
       }
     >
-      {(cloth || pattern) && (
+      {(table || pattern) && (
         <div
           aria-hidden
           className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"
         >
-          {/* The background of the card is the table's cloth: its motif and texture as one picture, clear at the top and fading softly into the card's flat colour. The texture is drawn near the scale it has on the table, where a card is about a tenth of its tile: smaller, its fibres would blur into the colour */}
-          <div
-            className={cn(
-              "absolute inset-0",
-              CLOTH_FADE,
-              cloth ? "bg-[length:200px_200px,800px_800px]" : "bg-[length:128px_128px] opacity-[0.2]",
-            )}
-            style={{ backgroundImage: cloth ? `url(${cloth.motif}), url(${cloth.texture})` : `url(${pattern})` }}
-          />
-          {/* And a light over it: the top of the card lit, its foot in shade */}
-          <div className={cn("absolute inset-0", CARD_LIGHT)} />
+          {/* The background of the card is a picture of the table itself, seen from above: its motif, its fabric and its light */}
+          {table ? (
+            <div
+              className={cn("absolute inset-0 bg-cover bg-top", TABLE_FADE)}
+              style={{ backgroundImage: `url(${table})` }}
+            />
+          ) : (
+            <div
+              className="absolute inset-0 bg-[length:128px_128px] opacity-[0.12]"
+              style={{ backgroundImage: `url(${pattern})` }}
+            />
+          )}
         </div>
       )}
 
@@ -976,7 +977,7 @@ export function GameOverCard({
               !open && "invisible",
             )}
           >
-            <header className="flex shrink-0 flex-col items-center gap-2.5 text-center short:gap-1.5">
+            <header className={cn("flex shrink-0 flex-col items-center gap-2.5 text-center short:gap-1.5", !result && "flex-1 justify-center pt-2")}>
               {head && (
                 <Champion
                   place={head}
@@ -986,16 +987,17 @@ export function GameOverCard({
                   crown={crown}
                   pointsOf={pointsOf}
                   own={!!myPlace}
+                  alone={!result}
                 />
               )}
               <h2
-                className="mt-1 font-display text-4xl leading-none font-bold tracking-[-0.035em] text-balance short:mt-0 short:text-2xl"
+                className={cn("mt-1 font-display text-4xl leading-none font-strong tracking-(--tracking-display) text-balance short:mt-0 short:text-2xl", !result && "text-6xl")}
                 style={won ? ACCENT : undefined}
               >
                 {summary.title}
               </h2>
               {sub && (
-                <p className="ph-mask -mt-1 text-base leading-snug text-balance opacity-75 short:text-sm">
+                <p className={cn("ph-mask -mt-1 text-base leading-snug text-balance opacity-75 short:text-sm", !result && "mt-0 text-xl font-semibold")}>
                   {sub}
                 </p>
               )}
@@ -1035,9 +1037,9 @@ export function GameOverCard({
           />
         )}
 
-        {(signUpHref || line) && (
+        {(signInHref || line) && (
           <div className="flex shrink-0 flex-col gap-3">
-            {signUpHref && <SignUpInvite href={signUpHref} />}
+            {signInHref && <SignInInvite href={signInHref} />}
             {line && (
               <p
                 role="status"

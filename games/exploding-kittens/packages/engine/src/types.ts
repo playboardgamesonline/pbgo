@@ -1,4 +1,4 @@
-import type { LogEntry, OptionValues, Results, Submissions } from "@pbgo/engine-kit"
+import type { Step, LogEntry, OptionValues, Results, Submissions, RngPosition } from "@pbgo/engine-kit"
 
 /**
  * Exploding Kittens: the types the engine and the board share.
@@ -65,9 +65,9 @@ export type State = {
   /** `ids[card]` is the id the card at index `card` of the catalogue holds now. */
   ids: number[]
   /** Saved position of the stream of the ids (a side stream, see `sideSeed`). */
-  idsRng: number
+  idsRng: RngPosition
   /** Saved position of the stream of the shuffles, steals and automatic plays. */
-  rng: number
+  rng: RngPosition
   /** The draw pile, top first. */
   deck: number[]
   /** The discard, top first: the card played last is `discard[0]`. Public. */
@@ -200,4 +200,4 @@ export type EkEvent =
 export type EkLogEntry = LogEntry<EkEvent>
 
 /** What a step gives back: the new state and what happened, for the platform to keep (the state keeps no log). */
-export type EkStep = { state: State; events: EkLogEntry[] }
+export type EkStep = Step<State, EkEvent>

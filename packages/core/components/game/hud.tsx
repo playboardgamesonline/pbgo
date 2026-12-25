@@ -5,6 +5,7 @@ import { TURNED_STYLE, usePhoneTurn } from "./phone-turn"
 import { useCallback, useEffect, useRef, useState } from "react"
 import type { OptionValues } from "@pbgo/engine-kit"
 import { cn } from "@pbgo/ui/utils"
+import { afterRoundMoment } from "../../lib/round-moment"
 import { playSound } from "../../lib/sound"
 import type { SeatAvatarInput } from "../../lib/seat-avatar"
 import { Chat } from "./chat"
@@ -15,13 +16,33 @@ import { GuestDock, useGameMenu } from "./game-menu"
 import { useHudDock } from "./hud-dock"
 import { TableDebug } from "./table-debug"
 import { TablePlayers } from "./table-players"
+import { useSiteSettings } from "../settings-provider"
+import { useBinding } from "../../lib/binding-context"
+import { cornerLogoHeight } from "../../lib/corner-logo"
+import { BOARD_ASIDE_VW, RAIL } from "../../lib/rail"
+import { RailContext, useRail } from "../../lib/use-rail"
 import { PromptHost } from "./prompt-host"
 import { useAidsSync } from "./aids"
 import { CardHintHost } from "./card-hint-host"
+import { TakeBack } from "./take-back"
 
 // The log of the turns is in its own file, in the game's look; the games keep importing it from here
 export { groupTurns, PlayerName, Ticker, type HistoryTurn } from "./ticker"
 export { TurnInfo, TurnInfoLabel, TurnInfoValue } from "./turn-info"
+
+/**
+ * The game's logo at the top left, where the column of information leaves it the corner; nothing for a game whose Studio has none.
+ */
+function CornerLogo() {
+  const { title, logo } = useSiteSettings()
+  const { Logo } = useBinding()
+  if (!logo) return null
+  return (
+    <div className="absolute top-[max(3rem,env(safe-area-inset-top))] left-[max(3.75rem,env(safe-area-inset-left))] z-10" style={{ height: cornerLogoHeight(logo) }}>
+      <Logo src={logo} alt={title} className="h-full w-auto max-w-none object-contain object-left" />
+    </div>
+  )
+}
 
 /**
  * The top right of the screen, in the platform's look: the dock of the visitor's social panel (the app's, `useHudDock`), whose picture opens the menu of the game (its sound, its language, its setup, its rules, the way out…) with the
@@ -32,16 +53,19 @@ function TableCorner({ gameCode, options, onLeave, className }: { gameCode: stri
   const menu = useGameMenu({ gameCode, options, onLeave })
   const guest = <GuestDock menu={menu} />
   return (
-    <div className={cn("flex flex-col items-end gap-8 short:gap-6", className)}>
+    <div className={cn("flex flex-col items-end gap-8 short:gap-6 rail:contents", className)}>
       {/* eslint-disable-next-line react-hooks/static-components -- the dock is the app's component, given once by the context for the life of the page: it is not made while drawing */}
-      <div className="platform relative z-20 font-sans text-foreground">{Dock ? <Dock menu={menu} fallback={guest} /> : guest}</div>
-      <TablePlayers className="relative z-10" />
+      <div className="platform relative z-20 font-sans text-foreground rail:mb-7 rail:self-end">{Dock ? <Dock menu={menu} fallback={guest} /> : guest}</div>
+      <TablePlayers className="relative z-10 rail:group-has-[[data-slot=social-dock][data-state=open]]/hud:invisible rail:group-has-[[data-slot=social-dock][data-state=open]]/hud:transition-[visibility] rail:group-has-[[data-slot=social-dock][data-state=open]]/hud:delay-250 rail:group-has-[[data-slot=social-dock][data-state=open]]/hud:duration-0 rail:order-2" />
     </div>
   )
 }
 
 /**
- * Standard game screen: the table (children) full screen. What is said around it stands in the corners, so that the cards keep the middle and the bottom: top left the state of the game (`ticker`: whose turn it is, what to do, the round, the history),
+ * Standard game screen: the table (children) full screen. On a computer the right of it is the column of information (`lib/rail`), laid on the table with no card behind it: the social dock, the round, the players with their scores and the crown that turns beside the one who plays, the last turns of the
+ * log, and the chat at its foot, a little wider than the column; the board stands a hair to the left of the middle, clear of it (`RailContext`, `RAIL.centre`), with the game's logo at the top left. The social panel opens over the column and the chat and moves nothing: the header goes over the chat while it is open, and what is under the panel is put away once it is covered (`invisible`, after the time the panel takes), so that nothing shows through it or around it.
+ *
+ * Where the window has no room for the column (a phone, a tablet held upright) the same parts stand in the corners, so that the cards keep the middle and the bottom: top left the state of the game (`ticker`: whose turn it is, what to do, the round, the history),
  * in the game's look; top right the social dock, the one island in the platform's look, with the settings and the way out, and the players of the table with their scores under it; bottom right the chat of the table, which only shows when it has
  * something to say. The players and the chat are still drawn in the platform's look (`platform-look.test.ts` lists what has not moved to the game's yet).
  * `overlay` is for the game's own buttons and panels. The table, the HUD and the overlay are as tall as the window and the cookie banner floats over all of them.
@@ -68,18 +92,32 @@ export function GameHud({
   const turned = usePhoneTurn()
   // The aids the player switched off, kept the same on this device and on their account
   useAidsSync()
+  const rail = useRail()
   // The table fills the whole screen, under the consent banner, which floats over it (`AnalyticsProvider floating`): a canvas that shrank with the banner would reflow the scene. The HUD and the game's overlays are in a layer as
   // tall as the window: the banner passes over them too and moves nothing (the owner's rule). The layer lets the pointer through to the table, and `contents` keeps the overlay's own pointer events
   return (
     <MotionConfig reducedMotion="user">
-      <main className="group/hud relative h-dvh w-full overflow-clip bg-background text-foreground" data-turned={turned || undefined} style={turned ? TURNED_STYLE : undefined}>
-        <div className="absolute inset-0">{children}</div>
+      <main className="group/hud relative h-dvh w-full overflow-clip bg-background text-foreground" data-turned={turned || undefined} data-rail={rail > 0 || undefined} data-corners={rail === 0 || undefined} style={{ ...(turned && TURNED_STYLE), "--rail": `${rail}px`, "--rail-mirror": rail > 0 ? `calc(${rail}px - ${BOARD_ASIDE_VW}vw)` : "0px" } as React.CSSProperties}>
+        <div className="absolute inset-0">
+          <RailContext.Provider value={rail}>{children}</RailContext.Provider>
+        </div>
         <div className="pointer-events-none absolute inset-0">
-          <header className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-4 pt-[max(1.25rem,env(safe-area-inset-top))] pr-[max(1.5rem,env(safe-area-inset-right))] pb-8 pl-[max(1.5rem,env(safe-area-inset-left))] short:gap-2 short:pt-[max(0.75rem,env(safe-area-inset-top))] short:pr-[max(1rem,env(safe-area-inset-right))] short:pl-[max(1rem,env(safe-area-inset-left))]">
+          {rail > 0 && <CornerLogo />}
+          <header
+            className={cn(
+              "pointer-events-none absolute z-20 flex group-has-[[data-slot=social-dock][data-state=open]]/hud:z-40 pt-[max(1.25rem,env(safe-area-inset-top))]",
+              // the foot of the column is the chat's: its field, and its last messages while they show
+              rail > 0
+                ? "inset-y-0 right-0 flex-col pb-20 [transition:padding_250ms_var(--ease-standard),z-index_0s_250ms] group-has-[[data-slot=social-dock][data-state=open]]/hud:[transition:padding_250ms_var(--ease-standard)] motion-reduce:[transition:z-index_0s_250ms] group-has-[[data-chat-shown]]/hud:pb-60"
+                : "inset-x-0 top-0 items-start justify-between gap-4 [transition:z-index_0s_250ms] group-has-[[data-slot=social-dock][data-state=open]]/hud:[transition:none] pr-[max(1.5rem,env(safe-area-inset-right))] pb-8 pl-[max(1.5rem,env(safe-area-inset-left))] short:gap-2 short:pt-[max(0.75rem,env(safe-area-inset-top))] short:pr-[max(1rem,env(safe-area-inset-right))] short:pl-[max(1rem,env(safe-area-inset-left))]",
+            )}
+            style={rail > 0 ? { width: rail, paddingRight: RAIL.margin } : undefined}
+          >
             {ticker}
             <TableCorner className="ml-auto" gameCode={game.code} options={game.options} onLeave={onLeave} />
           </header>
           <CardHintHost />
+          <TakeBack />
           <div className="pointer-events-auto contents">{overlay}</div>
         </div>
         <Chat />
@@ -111,12 +149,21 @@ export function useAnnouncements<T extends string>(settings: Record<T, Announcem
   const current = paused ? null : (queue[0] ?? null)
   // The last announcement of each kind, for the "Play" button of its folder in the debug panel
   const last = useRef<Partial<Record<string, { text: string; subtitle?: string; seats?: SeatAvatarInput[] }>>>({})
+  // What waits for the end of a round to play out (`afterRoundMoment`), called off when the screen goes
+  const held = useRef(new Set<() => void>())
+  useEffect(() => {
+    const waiting = held.current
+    return () => waiting.forEach((off) => off())
+  }, [])
   const announce = useCallback((text: string, type: T, options: { subtitle?: string; sound?: string; seats?: SeatAvatarInput[]; replace?: T[]; first?: boolean } = {}) => {
     last.current[type] = { text, subtitle: options.subtitle, seats: options.seats }
     // A kind that is not drawn (`shown`: the start, the turn) plays its sound and is read out, and draws nothing
     if (latest.current[type]?.shown === false) {
-      if (options.sound && latest.current[type]?.sound) playSound(options.sound, { bus: "alerts" })
-      setSpoken([text, options.subtitle].filter(Boolean).join(". "))
+      const off = afterRoundMoment(() => {
+        if (options.sound && latest.current[type]?.sound) playSound(options.sound, { bus: "alerts" })
+        setSpoken([text, options.subtitle].filter(Boolean).join(". "))
+      })
+      held.current.add(off)
       if (options.replace) setQueue((q) => q.filter((x) => !options.replace!.includes(x.type)))
       return
     }

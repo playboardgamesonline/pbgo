@@ -79,8 +79,8 @@ export function RoundBreakSpecimen({ looks }: { looks: GameLook[] }) {
                     line={moment === "break" ? <>Round {round} is over</> : <>{name(moment === "turn" ? 1 : 2)}&apos;s turn</>}
                     info={
                       <>
-                        <TurnInfo icon="round" text={moment === "break" ? "Next: round {number}" : "Round {number}"} values={{ number: moment === "break" ? round + 1 : round }} />
-                        <TurnInfo icon="goal" text="First to {points}" values={{ points: 200 }} />
+                        <TurnInfo text={moment === "break" ? "Next: round {number}" : "Round {number}"} values={{ number: moment === "break" ? round + 1 : round }} />
+                        <TurnInfo text="First to {points}" values={{ points: 200 }} />
                       </>
                     }
                     turns={[]}

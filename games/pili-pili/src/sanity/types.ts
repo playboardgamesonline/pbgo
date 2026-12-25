@@ -311,9 +311,7 @@ export type Texts = {
     copyFailed?: LocaleString;
     shareFailed?: LocaleString;
     missionsWaiting?: LocaleString;
-    missionsSkipPrompt?: LocaleString;
-    missionsSkipButton?: LocaleString;
-    winsWith?: LocaleString;
+        winsWith?: LocaleString;
     shareHeadline?: LocaleString;
     defeatTitle?: LocaleString;
     shareHeadlineDefeat?: LocaleString;
@@ -398,9 +396,8 @@ export type Texts = {
     rankPointsOf?: LocaleString;
     rewards?: LocaleString;
     results?: LocaleString;
-    signUpProgress?: LocaleString;
-    signUpPerks?: LocaleString;
-    signUp?: LocaleString;
+    signInToSave?: LocaleString;
+    signIn?: LocaleString;
     firstPlace?: LocaleString;
     yourPlace?: LocaleString;
     closeResult?: LocaleString;
@@ -432,11 +429,8 @@ export type Texts = {
   pilisLimit?: LocaleString;
   pilis?: LocaleString;
   betStatus?: LocaleString;
-  roundPilis?: LocaleString;
   joker?: LocaleString;
   bet?: LocaleString;
-  betTitle?: LocaleString;
-  betDescription?: LocaleString;
   jokerTitle?: LocaleString;
   jokerDescription?: LocaleString;
   play?: LocaleString;
