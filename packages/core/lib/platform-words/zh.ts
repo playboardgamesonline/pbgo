@@ -111,6 +111,7 @@ export const zh: PlatformWords = {
     shareResult: "分享结果",
     resultAlt: "对局结果",
     copyImage: "复制图片",
+    shareKept: "图片（含昵称）将在线保留 30 天",
     download: "下载",
     imageCopied: "图片已复制，直接粘贴即可",
     imageError: "无法生成结果图片",

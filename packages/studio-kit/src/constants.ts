@@ -167,6 +167,7 @@ export const UI_TEXTS = [
   { key: "gameExtensions", group: "lobby", title: "Lobby: extensions section", fr: "Extensions" },
   { key: "resultAlt", group: "game", title: "Share: image description", fr: "Résultat de la partie" },
   { key: "copyImage", group: "game", title: "Share: copy image", fr: "Copier l'image" },
+  { key: "shareKept", group: "game", title: "Share: how long the picture is kept", fr: "L'image, avec les pseudos, reste en ligne 30 jours" },
   { key: "download", group: "game", title: "Share: download", fr: "Télécharger" },
   { key: "imageCopied", group: "game", title: "Share: toast copied", fr: "Image copiée, il ne reste plus qu'à la coller" },
   { key: "imageError", group: "game", title: "Share: toast error", fr: "Impossible de générer l'image du résultat" },

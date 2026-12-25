@@ -8,6 +8,7 @@ import {
   INVITATION_RETENTION_DAYS,
   MESSAGE_RETENTION_DAYS,
   PRESENCE_RETENTION_DAYS,
+  SHARE_PICTURE_RETENTION_DAYS,
   TABLE_RETENTION_DAYS,
   UNRANKED_SEAT_RETENTION_MONTHS,
 } from "@pbgo/core/lib/retention"
@@ -109,6 +110,7 @@ export type PrivacyWords = {
     chat: readonly [string, string]
     unranked: readonly [string, Period]
     messages: string
+    shares: string
     requests: string
     invitations: string
     groups: readonly [string, Period]
@@ -219,6 +221,7 @@ export function privacyDoc(locale: LegalLocale, t: PrivacyWords, units: Units, u
               t.howLong.chat,
               [t.howLong.unranked[0], months(t.howLong.unranked[1], UNRANKED_SEAT_RETENTION_MONTHS)],
               [t.howLong.messages, units.days(MESSAGE_RETENTION_DAYS)],
+              [t.howLong.shares, units.days(SHARE_PICTURE_RETENTION_DAYS)],
               [t.howLong.requests, units.days(FRIEND_REQUEST_RETENTION_DAYS)],
               [t.howLong.invitations, units.days(INVITATION_RETENTION_DAYS)],
               [t.howLong.groups[0], days(t.howLong.groups[1], GROUP_IDLE_DAYS)],

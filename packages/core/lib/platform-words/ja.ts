@@ -111,6 +111,7 @@ export const ja: PlatformWords = {
     shareResult: "結果をシェア",
     resultAlt: "ゲームの結果",
     copyImage: "画像をコピー",
+    shareKept: "画像は名前付きで30日間公開されます",
     download: "ダウンロード",
     imageCopied: "画像をコピーしました。貼り付けるだけです",
     imageError: "結果の画像を作成できませんでした",

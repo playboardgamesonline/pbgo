@@ -214,3 +214,11 @@ describe("scrubText and the search of the games", () => {
     for (const value of ["/games", "/games?players=4", "/gamesx?q=lyo"]) expect(scrubText(value), value).toBe(value)
   })
 })
+
+describe("scrubText: the page of a shared game", () => {
+  it("replaces the id, which is all that keeps the page to who has the link, in the page's address and its pictures'", () => {
+    const id = "3f0c6a8e-1b0f-4f4e-a1a2-5d1f0ae3c0aa"
+    expect(scrubText(`https://playboardgamesonline.app/fr/share/flip-7/${id}`)).toBe("https://playboardgamesonline.app/fr/share/flip-7/:id")
+    expect(scrubText(`/share/hanabi/${id}/picture?a=1`)).toBe("/share/hanabi/:id/picture?a=1")
+  })
+})

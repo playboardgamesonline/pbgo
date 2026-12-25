@@ -20,7 +20,7 @@ export const PRIVACY_PT = privacyDoc(
       visit: ["Quando você visita o site", "Como qualquer site, nossos servidores recebem seu endereço IP, seu navegador e a página que você pede, para enviá-la a você e bloquear abusos."],
       play: [
         "Quando você joga",
-        "O nome e a foto com que você joga, as mesas em que se senta e o que acontece nelas (jogadas, pontuações, resultados), e um cookie que reconhece você na sua mesa. O chat vai para os jogadores da sua mesa e não é guardado.",
+        "O nome e a foto com que você joga, as mesas em que se senta e o que acontece nelas (jogadas, pontuações, resultados), e um cookie que reconhece você na sua mesa. O chat vai para os jogadores da sua mesa e não é guardado. Se você compartilha a imagem de uma partida terminada em uma rede social, a imagem, com os nomes da mesa, fica em uma página que qualquer pessoa com o link pode ver.",
       ],
       account: {
         sub: "Quando você tem uma conta",
@@ -110,6 +110,7 @@ export const PRIVACY_PT = privacyDoc(
       chat: ["O chat", "Não é guardado"],
       unranked: ["Partidas não ranqueadas", "{n}, depois só ficam seus totais"],
       messages: "Mensagens",
+      shares: "Imagens de partidas compartilhadas",
       requests: "Pedidos de amizade sem resposta",
       invitations: "Convites",
       groups: ["Grupos", "No máximo {n} sem atividade"],

@@ -1,9 +1,10 @@
 import "server-only"
-import { GROUP_IDLE_DAYS, abandonedTableCutoff, feedbackCutoff, finishedStateCutoff, friendRequestCutoff, invitationCutoff, messageCutoff, presenceCutoff, tableCutoff, unrankedSeatCutoff } from "../lib/retention"
+import { GROUP_IDLE_DAYS, abandonedTableCutoff, feedbackCutoff, finishedStateCutoff, friendRequestCutoff, invitationCutoff, messageCutoff, presenceCutoff, sharePictureCutoff, tableCutoff, unrankedSeatCutoff } from "../lib/retention"
 import { dueAccounts, eraseAccount } from "./account-deletion"
 import { isMissingFunction, isMissingTable } from "./db-error"
 import { FEEDBACK_BATCH_SIZE, removeFeedbackRows, type FeedbackRow } from "./feedback-removal"
 import type { GameRow } from "./games"
+import { purgeSharePictures } from "./share-pictures"
 import { supabaseAdmin } from "./supabase"
 
 /** Feedback goes in batches of this size, so that a request to the Storage API and a `delete` stay small. */
@@ -30,8 +31,8 @@ export type CloseAbandoned = (table: AbandonedTable) => Promise<boolean>
 export type PurgeReport = {
   /** Nothing was deleted: the counts are what a real run would delete now */
   dryRun: boolean
-  /** A table last written before the first, a feedback received before the second, a member last seen before the third, the state of a table that is over before the fourth, the seats of an unranked game that ended before the fifth, a friend request sent before the sixth, an invitation to a table sent before the seventh, a message written before the eighth, is old enough (`lib/retention.ts`) */
-  cutoffs: { tables: string; abandoned: string; feedback: string; presence: string; states: string; seats: string; friendRequests: string; invitations: string; messages: string }
+  /** A table last written before the first, a feedback received before the second, a member last seen before the third, the state of a table that is over before the fourth, the seats of an unranked game that ended before the fifth, a friend request sent before the sixth, an invitation to a table sent before the seventh, a message written before the eighth, a picture shared before the ninth, is old enough (`lib/retention.ts`) */
+  cutoffs: { tables: string; abandoned: string; feedback: string; presence: string; states: string; seats: string; friendRequests: string; invitations: string; messages: string; shares: string }
   tables: number
   /** The tables whose game never ended and that nobody wrote to or was seen at for `ABANDONED_TABLE_HOURS` */
   abandoned: number
@@ -46,6 +47,8 @@ export type PurgeReport = {
   groups: number
   /** The messages between friends, a month after they were written (`friend_messages`, PLT-25) */
   messages: number
+  /** The pictures of finished games that players shared, a month after they were sent, files included (`share_pictures`) */
+  shares: number
   /** The states of tables that are over, whose game is written down (`games.state`) */
   states: number
   /** The seats of unranked games, folded into the totals of their players (`game_participants`) */
@@ -65,7 +68,7 @@ const messageOf = (error: unknown) => (error instanceof Error ? error.message : 
 /**
  * The nightly clean-up of what the Privacy Policy promises (PLT-113): the tables written more than `TABLE_RETENTION_DAYS` ago and, sooner, the tables whose game never ended that everybody left `ABANDONED_TABLE_HOURS` ago, the
  * feedback received more than `FEEDBACK_RETENTION_MONTHS` ago, each feedback with its screenshot, the members' last sight on the site
- * more than `PRESENCE_RETENTION_DAYS` ago, the friend requests that waited longer than `FRIEND_REQUEST_RETENTION_DAYS` (PLT-23), the invitations to a table a day after they were sent (`INVITATION_RETENTION_DAYS`, PLT-109), the messages between friends `MESSAGE_RETENTION_DAYS` after they were written (PLT-25), and, for the games that are written down (PLT-13), the state of a table that is over a day after its last write and the seats of an unranked game a year after it ended. Called by
+ * more than `PRESENCE_RETENTION_DAYS` ago, the friend requests that waited longer than `FRIEND_REQUEST_RETENTION_DAYS` (PLT-23), the invitations to a table a day after they were sent (`INVITATION_RETENTION_DAYS`, PLT-109), the messages between friends `MESSAGE_RETENTION_DAYS` after they were written (PLT-25), the pictures of shared games `SHARE_PICTURE_RETENTION_DAYS` after they were sent, and, for the games that are written down (PLT-13), the state of a table that is over a day after its last write and the seats of an unranked game a year after it ended. Called by
  * `GET /api/cron/purge`, which Vercel Cron runs every night. Idempotent: a run that stops half way (an error, the batch limit) is finished by the next one. The jobs are independent, one that fails is reported in
  * `errors` and does not hold the others back.
  */
@@ -80,8 +83,9 @@ export async function purgeExpired({ now = new Date(), dryRun = false, closeAban
     friendRequests: friendRequestCutoff(now).toISOString(),
     invitations: invitationCutoff(now).toISOString(),
     messages: messageCutoff(now).toISOString(),
+    shares: sharePictureCutoff(now).toISOString(),
   }
-  const report: PurgeReport = { dryRun, cutoffs, tables: 0, abandoned: 0, feedback: 0, presence: 0, friendRequests: 0, invitations: 0, groups: 0, messages: 0, states: 0, seats: 0, screenshots: 0, accounts: 0, accountFeedback: 0, errors: [] }
+  const report: PurgeReport = { dryRun, cutoffs, tables: 0, abandoned: 0, feedback: 0, presence: 0, friendRequests: 0, invitations: 0, groups: 0, messages: 0, shares: 0, states: 0, seats: 0, screenshots: 0, accounts: 0, accountFeedback: 0, errors: [] }
   try {
     report.tables = await purgeTables(cutoffs.tables, dryRun)
   } catch (error) {
@@ -116,6 +120,11 @@ export async function purgeExpired({ now = new Date(), dryRun = false, closeAban
     report.messages = await purgeMessages(cutoffs.messages, dryRun)
   } catch (error) {
     report.errors.push(`messages: ${messageOf(error)}`)
+  }
+  try {
+    report.shares = await purgeSharePictures(cutoffs.shares, dryRun)
+  } catch (error) {
+    report.errors.push(`shares: ${messageOf(error)}`)
   }
   try {
     report.states = await sweep("drop_finished_states", cutoffs.states, dryRun, STATE_BATCH_SIZE)
