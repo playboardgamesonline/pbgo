@@ -46,6 +46,7 @@ A new piece is something of a game table in general. It never copies the art, th
 
 - One subject, larger than the rest, and small pieces at its foot in twos and threes, one of them fallen over.
 - Two uses: a **scene**, for an e-mail, a cover or a news, and a **piece alone** on a transparent ground, for the site.
+- An avatar is a piece alone in front of a plain colour of the palette, by day and not at night: it is cut in a circle and read at 32 pixels, so it has one simple shape and stands out from its ground. `scripts/visuals/avatars.py` draws the six.
 - Room is left for the words beside the picture. No title and no text in it: they would need translating. The logo is the one exception.
 - An object is never slipped between the letters of a title in a picture. The home's title is text, and has its own pieces.
 
