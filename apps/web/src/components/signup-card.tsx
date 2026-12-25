@@ -56,7 +56,7 @@ export function SignupCard({ next, enabled, providers, linkFailed, className }: 
     <AuthCard aria-labelledby="signup-title" className={className}>
       <div className="flex flex-col gap-2 text-center">
         {/* The pieces of the home's title together (`scripts/visuals/join.py`): decorative */}
-        <Image src={pieces} alt="" sizes="11rem" priority className="mx-auto mb-4 h-auto w-44" />
+        <Image src={pieces} alt="" sizes="9rem" priority className="mx-auto mb-4 h-auto w-36" />
         <h1 id="signup-title" className="font-heading text-3xl sm:text-4xl">
           {t.title}
         </h1>
