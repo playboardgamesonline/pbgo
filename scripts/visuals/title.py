@@ -13,9 +13,10 @@ from pathlib import Path
 import bpy
 import numpy as np
 from mathutils import Matrix, Quaternion, Vector
-from PIL import Image, ImageChops
+from PIL import Image, ImageChops, ImageFilter
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import engraving
 import pbgo3d as kit
 
 FPS = 30
@@ -63,6 +64,9 @@ def centred(piece, height):
     return holder
 
 
+# The picture of the die: its side, and how far its middle is from the die, to the left and up, for the room of the throw (`--clip` and `--clip-aside` of the site).
+DIE_SIDE, DIE_ASIDE = 5.0, 1.4
+
 # The die sees the page as a table looked at from above: `right` and `up` on the page, and the reader over it.
 RIGHT, UP, READER = X, Z, -Y
 
@@ -92,8 +96,18 @@ def _hatch():
     return hinges
 
 
+def _bounce(t):
+    """The height of a thing thrown on a table, `t` from 0 to 1: it falls, and jumps three times, less and less."""
+    if t < 0.2:
+        return 1.5 * (1 - (t / 0.2) ** 2)
+    for start, end, top in ((0.2, 0.5, 0.95), (0.5, 0.74, 0.42), (0.74, 0.9, 0.13)):
+        if t < end:
+            return top * (1 - (2 * (t - start) / (end - start) - 1) ** 2)
+    return 0
+
+
 def die():
-    """Flat on its six, it rolls round its place, a face at a time, over the letters next to it, comes home, falls through a trapdoor that opens under it, and is thrown back out of it on its six."""
+    """Flat on its six, it falls through a trapdoor that opens under it, then comes back, thrown from the top left: it rolls and jumps along the diagonal, over the letters, to its place and its six."""
     cube = bpy.data.objects.new("die", kit._die_mesh("pure"))
     bpy.context.scene.collection.objects.link(cube)
     holder = centred(cube, 0)
@@ -101,53 +115,38 @@ def die():
     cube.rotation_mode = "QUATERNION"
     cube.rotation_quaternion = turn(X, -90)
     left, right = _hatch()
-    way = [RIGHT, UP, -RIGHT, -RIGHT, -UP, RIGHT]
-    wait, roll, rest, fall, shut, rise = 2, 44, 3, 11, 5, 21
-    down = wait + roll + rest
-    out = down + fall + shut
-    total = out + rise
+    wait, fall, shut, away, throw, rock = 4, 11, 5, 3, 32, 9
+    out = wait + fall + shut + away
+    total = out + throw + rock
+    heading, far = (RIGHT - UP).normalized(), 6.4
+    axis = READER.cross(heading)
 
-    def rolled(p):
-        """Where the die is after `p` faces: it turns on the edge that touches the page."""
-        spin, place = Quaternion(), Vector()
-        for step in way[: int(p)]:
-            spin, place = turn(READER.cross(step), 90) @ spin, place + step
-        if p < len(way) and p % 1:
-            step = way[int(p)]
-            tip = turn(READER.cross(step), 90 * (p % 1))
-            edge = place + step * 0.5 - READER * 0.5
-            place, spin = edge + tip @ (place - edge), tip @ spin
-        return spin, place
+    def standing(spin, above=0.0):
+        """How far from the page the middle of the die is, so that its lowest corner touches it."""
+        towards = spin.conjugated() @ READER
+        return READER * (0.36 * sum(abs(v) for v in towards) + 0.14 - 0.5 + above)
 
     for i in range(total):
-        if i < down:
-            t = min(1, max(0, i - wait) / roll)
-            # Off at once, then slower and slower, down to the last face it falls on
-            spin, place = rolled(min(len(way), len(way) * (1 - (1 - t) ** 1.7) if t < 1 else len(way)))
-            size = 1
-        elif i < out:
-            t = min(1, (i - down) / fall)
-            spin, place = rolled(len(way))
-            spin, place = turn(X, 16 * t * t) @ spin, Vector((0, 3.0 * t * t, 0)) if t < 0.86 else Vector((0, 60, 0))
-            size = 1 if t < 0.86 else 0.001
-        else:
-            t = (i - out) / (rise - 1)
-            # Thrown up at the reader, it falls back on the page and gives a little
-            up = math.sin(math.pi * min(1, t / 0.72))
-            if t < 0.72:
-                deep = max(0, 1 - t / 0.16)
-                place = Vector((0, 2.2 * deep - 1.5 * up, 0))
-                spin = turn(X, -360 * (1 - t / 0.72) ** 1.5) @ turn(Y, 90 * (1 - t / 0.72))
-            else:
-                place = Vector((0, -0.10 * math.sin(math.pi * (t - 0.72) / 0.28), 0))
-                spin = Quaternion()
-            size = 1
-        key(holder, i, spin, place, size)
-        # The leaves drop under the die, close on the empty well, and are pushed open again
+        size = 1
         if i < out:
-            wide = ease((i - down + 3) / 5, 2) * (1 - ease((i - down - fall + 1) / shut, 2))
+            t = max(0, i - wait) / fall
+            spin, place = turn(X, 16 * t * t), Vector((0, 3.0 * t * t, 0))
+            if t >= 0.86:
+                size = 0.001
+        elif i < out + throw:
+            t = (i - out) / throw
+            left_over = far * (1 - t) ** 1.45
+            # It rolls without sliding, a turn for four of its sides, and swings round as it goes
+            spin = turn(READER, 34 * left_over) @ turn(axis, -90 * left_over)
+            place = -heading * left_over + standing(spin, _bounce(t))
         else:
-            wide = ease((i - out + 2) / 3, 2) * (1 - ease((i - out - 6) / 6, 2))
+            # It nearly goes over its far edge, and falls back
+            t = (i - out - throw) / (rock - 1)
+            spin = turn(axis, 13 * math.sin(math.pi * t) * (1 - 0.4 * t))
+            place = standing(spin)
+        key(holder, i, spin, place, size)
+        # The leaves drop under the die and close on the empty well
+        wide = ease((i - wait + 3) / 5, 2) * (1 - ease((i - wait - fall + 1) / shut, 2))
         key(left, i, turn(Z, 88 * wide), left.location)
         key(right, i, turn(Z, -88 * wide), right.location)
     return total
@@ -181,28 +180,83 @@ A = [
 FINE = 6
 
 
-def _star():
-    """The heights of the heads of the coin, from 0 on the field to about 1, on a sheet 100 wide and 110 high: a slim star of six points, each cut in two facets."""
-    down, across = np.mgrid[0 : 110 * FINE, 0 : 100 * FINE] / FINE
-    x, y = across - 50, 55 - down
-    away, angle = np.hypot(x, y), np.degrees(np.arctan2(y, x)) - 90
-    # Every half point is the same one: from its tip on the first axis to the hollow beside it
-    half = np.radians(np.abs((angle + 30) % 60 - 30))
-    tip, hollow = 46, 15.5
-    side = hollow * math.cos(math.pi / 6), hollow * math.sin(math.pi / 6)
-    facet = 1 + ((side[0] - tip) * away * np.sin(half) - side[1] * away * np.cos(half)) / (side[1] * tip)
-    return np.where(facet > 0, 0.14 + 1.05 * facet, 0)
+def _picture(name, values):
+    """Values from 0 to 1 as an image of Blender."""
+    made = bpy.data.images.new(name, values.shape[1], values.shape[0])
+    made.colorspace_settings.name = "Non-Color"
+    made.pixels.foreach_set(np.dstack([values] * 3 + [np.ones_like(values)])[::-1].astype("f4").ravel())
+    made.update()
+    made.pack()
+    return made
+
+
+def _engraved(metal, polished, cut):
+    """Gives a metal an engraving: brighter where it is polished, dark at the bottom of its lines, and hardly any relief."""
+    tree, slots = metal.node_tree, metal.node_tree.nodes["Principled BSDF"].inputs
+
+    def soft(values, radius):
+        return np.asarray(Image.fromarray((values * 255).astype("uint8")).filter(ImageFilter.GaussianBlur(radius)), float) / 255
+
+    def read(name, values):
+        node = tree.nodes.new("ShaderNodeTexImage")
+        node.image = _picture(name, values)
+        return node.outputs[0]
+
+    def over(below, colour, where):
+        node = tree.nodes.new("ShaderNodeMix")
+        node.data_type = "RGBA"
+        node.inputs[7].default_value = kit._linear(colour)
+        tree.links.new(below, node.inputs[6])
+        tree.links.new(where, node.inputs[0])
+        return node.outputs[2]
+
+    shine = read("polished", polished)
+    colour = over(slots["Base Color"].links[0].from_socket, "#ffd970", shine)
+    tree.links.new(over(colour, "#4a2a06", read("cut", cut)), slots["Base Color"])
+    rough, bump = tree.nodes.new("ShaderNodeMapRange"), tree.nodes.new("ShaderNodeBump")
+    rough.inputs["To Min"].default_value, rough.inputs["To Max"].default_value = 0.34, 0.17
+    tree.links.new(shine, rough.inputs[0])
+    tree.links.new(rough.outputs[0], slots["Roughness"])
+    bump.inputs["Strength"].default_value, bump.inputs["Distance"].default_value = 1, 0.012
+    tree.links.new(read("height", 0.35 + 0.5 * soft(polished, 2.2) - 0.35 * soft(cut, 1.2)), bump.inputs["Height"])
+    tree.links.new(bump.outputs[0], slots["Normal"])
+    return metal
+
+
+def _face(made_of, field, reach, around=128, rings=24):
+    """A sheet laid on the field of the coin, `reach` wide, that shows a picture of one unit."""
+    vertices = [(0, 0, field(0) + 0.0012)]
+    for ring in range(1, rings + 1):
+        away = reach * ring / rings
+        for i in range(around):
+            angle = 2 * math.pi * i / around
+            vertices.append((away * math.cos(angle), away * math.sin(angle), field(away) + 0.0012))
+    faces = [(0, 1 + i, 1 + (i + 1) % around) for i in range(around)]
+    for first in range(1, 1 + (rings - 1) * around, around):
+        for i in range(around):
+            a, b = first + i, first + (i + 1) % around
+            faces.append((a, a + around, b + around, b))
+    mesh = bpy.data.meshes.new("face")
+    mesh.from_pydata(vertices, [], faces)
+    places = mesh.uv_layers.new()
+    for loop in mesh.loops:
+        x, y, _ = vertices[loop.vertex_index]
+        places.data[loop.index].uv = (x + 0.5, y + 0.5)
+    mesh.materials.append(made_of)
+    for face in mesh.polygons:
+        face.use_smooth = True
+    return kit._link("face", mesh)
 
 
 def _unicorn():
-    """The heights of the tails: a unicorn, flattened from a horse's head of Poly Haven (CC0) that was given a horn (`unicorn.png`, on the same sheet as the star)."""
+    """The heights of the tails: a unicorn, flattened from a horse's head of Poly Haven (CC0) that was given a horn (`unicorn.png`, on a sheet 100 wide and 110 high)."""
     return np.asarray(Image.open(Path(__file__).with_name("unicorn.png")), float) / 65535 * 1.1
 
 
-def _relief(height, made_of, tall, deep, field, soft):
-    """Heights struck on a coin: the sheet is `tall` units high, the relief `deep` over the `field`, which is a height at a distance of the middle. `soft` is how worn its edges are."""
+def _relief(height, made_of, tall, deep, field):
+    """Heights struck on a coin: the sheet is `tall` units high, the relief `deep` over the `field`, which is a height at a distance of the middle."""
     height = np.clip(height, 0, None)
-    kernel = np.exp(-np.arange(-9, 10) ** 2 / (2 * soft**2))
+    kernel = np.exp(-np.arange(-5, 6) ** 2 / (2 * 1.6**2))
     for axis in (0, 1):
         height = np.apply_along_axis(lambda row: np.convolve(row, kernel / kernel.sum(), "same"), axis, height)
     unit, step = tall / 110, 1 / FINE
@@ -251,11 +305,13 @@ def coin():
     for face in body.data.polygons:
         if min(math.hypot(*body.data.vertices[v].co[:2]) for v in face.vertices) > dish - 0.001:
             face.material_index = 1
-    parts = [body]
-    for height, soft, side in ((_star(), 3.6, 0), (_unicorn(), 1.6, 180)):
-        relief = _relief(height, polished, 1.0, 0.05, field, soft)
-        relief.matrix_basis = Matrix.Rotation(math.radians(side), 4, "X")
-        parts.append(relief)
+    # The ground of the faces is a deeper gold than the rim, so that the star reads at the size of a letter
+    heads = _face(_engraved(_metal("coin heads", "#bf9620", 0.36, 0.24), *engraving.star()), field, dish - 0.004)
+    tails = _relief(_unicorn(), polished, 0.88, 0.024, field)
+    ring = _face(_engraved(_metal("coin tails", "#bf9620", 0.36, 0.24), *engraving.border()), field, dish - 0.004)
+    for side in (tails, ring):
+        side.matrix_basis = Matrix.Rotation(math.pi, 4, "X")
+    parts = [body, heads, tails, ring]
     holder = kit._group("coin", parts)
     # Its heads face the camera, turned enough to show the edge and up enough to take the light.
     stand = turn(X, 90)
@@ -369,16 +425,18 @@ def cards():
     return total
 
 
-def soften(folder, first, last):
-    """Fades the top and the bottom of the pictures: a suit that leaves melts away instead of being cut by the edge."""
+def soften(folder, first, last, share, sides):
+    """Fades the pictures at some of their `sides`, over a `share` of their width: what comes in or leaves melts away instead of being cut by the edge."""
     for frame in range(first, last + 1):
         path = Path(folder) / f"{frame:04d}.png"
         picture = Image.open(path).convert("RGBA")
-        width, height = picture.size
-        edge = height * 0.16
-        fade = Image.new("L", (1, height))
-        fade.putdata([round(255 * min(1, y / edge, (height - 1 - y) / edge)) for y in range(height)])
-        picture.putalpha(ImageChops.multiply(picture.getchannel("A"), fade.resize((width, height))))
+        side = picture.width
+        ramp = np.clip(np.arange(side) / (side * share), 0, 1)
+        ramps = {"top": ramp[:, None], "bottom": ramp[::-1, None], "left": ramp[None], "right": ramp[None, ::-1]}
+        fade = np.ones((side, side))
+        for name in sides:
+            fade = np.minimum(fade, ramps[name])
+        picture.putalpha(ImageChops.multiply(picture.getchannel("A"), Image.fromarray((fade * 255).astype("uint8"))))
         picture.save(path)
 
 
@@ -397,8 +455,13 @@ if __name__ == "__main__":
         # A piece alone has nothing round it to reflect: two soft panels, over the camera and behind it, draw its shape.
         kit._area("panel", (-1.5, -8, 5), (0, 0, 0), 7, 420, (1, 0.98, 0.95))
         kit._area("front", (-3, -22, 1), (0, 0, 0), 12, 2200, (1, 0.97, 0.92))
-    kit.cutout(EMS[name] * 2)
+    if name == "die":
+        kit.cutout(DIE_SIDE, DIE_ASIDE)
+    else:
+        kit.cutout(EMS[name] * 2)
     print("FRAMES", total)
     kit.frames(folder, first, last, size, samples, shutter=1.0 if name == "suits" else 0.5)
     if name == "suits":
-        soften(folder, first, last)
+        soften(folder, first, last, 0.16, ("top", "bottom"))
+    elif name == "die":
+        soften(folder, first, last, 0.14, ("top", "left"))

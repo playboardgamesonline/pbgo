@@ -595,13 +595,14 @@ def camera(where=(0, -24, 3.4), look=(0, 0, 2.6), lens=43, focus=None, blur=2.2)
     bpy.context.scene.camera = made
 
 
-def cutout(side):
-    """The camera of a piece alone, on a transparent ground: a square picture `side` units wide round the origin."""
+def cutout(side, aside=0.0):
+    """The camera of a piece alone, on a transparent ground: a square picture `side` units wide round the origin, or round a point `aside` to its left and above it."""
     distance, lens = 16, 110
     camera(where=(0, -distance, 0), look=(0, 0, 0), lens=lens)
     view = bpy.context.scene.camera.data
     view.dof.use_dof = False
     view.sensor_width = side * lens / distance
+    view.shift_x, view.shift_y = -aside / side, aside / side
 
 
 def _prepare(samples):
