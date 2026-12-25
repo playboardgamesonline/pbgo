@@ -85,55 +85,139 @@ def die():
 def _metal(name, colour, roughness):
     """A struck metal: bare, with the fine grain of a coin that has been in a pocket."""
     made = kit._principled(name, colour, roughness, 1.0)
-    kit._grain(made, scale=55, strength=0.035)
+    kit._grain(made, scale=55, strength=0.03)
     return made
 
 
-# The figure of the heads, on a square of one unit.
+# The figure of the coin and of the ace, on a square of one unit.
 ONE = [(-0.24, 0.25), (0.03, 0.5), (0.17, 0.5), (0.17, -0.36), (0.31, -0.36), (0.31, -0.5), (-0.23, -0.5), (-0.23, -0.36), (-0.03, -0.36), (-0.03, 0.27), (-0.15, 0.16)]
+
+# The profile of the coin, on a sheet 100 wide and 110 high, y down: a smooth line through the points, those with a third value being corners.
+FACE = [(62, 24), (66.5, 31), (68, 37), (67, 41), (70, 47), (74.6, 53.6), (74.2, 55.6), (70.8, 57.2, 1), (72.2, 60.6), (70.4, 63.2, 1), (71.6, 65.8), (68.8, 69), (70.2, 73.5), (68, 78.5), (62, 80.5)]
+FACE += [(54, 77.5), (49.5, 81), (48, 88), (50.5, 95), (58, 101.5, 1), (44, 106), (29, 101.5, 1), (33.5, 92), (35, 82), (34, 70), (34, 45), (45, 28)]
+HAIR = [(64.5, 27, 1), (60, 31), (54, 38), (51.5, 47), (48, 56), (41.5, 63), (35.5, 70), (31, 72.5), (27, 68), (24.5, 58), (22.5, 48), (23, 36), (28, 25), (37, 17), (48, 13.5), (58, 16), (64, 21.5)]
+BUN = [(27, 46), (20, 43.5), (12.5, 46.5), (8.5, 54), (9.5, 63), (15.5, 69), (23.5, 69.5), (29, 64), (30, 54)]
+# The strands, cut in the hair
+STRANDS = [
+    [(62, 24), (50, 27), (40, 35), (33, 48), (30, 62)],
+    [(57, 19), (44, 21), (34, 30), (28, 43), (27, 56)],
+    [(58, 31), (49, 37), (43, 47), (37, 58), (33, 66)],
+    [(24, 50), (17, 50), (13, 56), (15, 63), (21, 64)],
+    [(25, 57), (20, 55), (18, 59)],
+]
+
+
+def _curve(points, closed=True, steps=14):
+    """A smooth line through the points, straight into its corners."""
+    line, count = [], len(points)
+    for i in range(count if closed else count - 1):
+        before, a, b, after = (points[j % count] if closed else points[min(max(j, 0), count - 1)] for j in (i - 1, i, i + 1, i + 2))
+        out = [0 if len(a) > 2 else (b[k] - before[k]) / 2 for k in (0, 1)]
+        in_ = [0 if len(b) > 2 else (after[k] - a[k]) / 2 for k in (0, 1)]
+        for step in range(steps):
+            t = step / steps
+            p, q, r, w = 2 * t**3 - 3 * t * t + 1, t**3 - 2 * t * t + t, 3 * t * t - 2 * t**3, t**3 - t * t
+            line.append(tuple(p * a[k] + q * out[k] + r * b[k] + w * in_[k] for k in (0, 1)))
+    return line if closed else line + [tuple(points[-1][:2])]
+
+
+def _profile():
+    """The heights of the profile, from 0 on the field to about 1: a woman with her hair in a bun, modelled as a medal is."""
+    import numpy as np
+    from PIL import Image, ImageDraw, ImageFilter
+
+    fine, size = 6, (100 * 6, 110 * 6)
+
+    def sheet(draw):
+        picture = Image.new("L", size, 0)
+        draw(ImageDraw.Draw(picture))
+        return picture
+
+    def blurred(picture, radius):
+        return np.asarray(picture.filter(ImageFilter.GaussianBlur(radius * fine)), float) / 255
+
+    def shape(points):
+        return sheet(lambda pen: pen.polygon([(x * fine, y * fine) for x, y in _curve(points)], fill=255))
+
+    def dome(picture, radius):
+        """Round at its edge and flatter in its middle."""
+        inside = np.asarray(picture) > 0
+        return inside, np.sqrt(sum(np.clip(blurred(picture, radius / k) * 2 - 1, 0, 1) for k in (1, 2, 4)) / 3) * inside
+
+    _, face = dome(shape(FACE), 6)
+    hair_in, hair = dome(shape(HAIR), 5)
+    bun_in, bun = dome(shape(BUN), 3)
+    height = np.where(bun_in, 0.2 + 0.85 * bun, 0.75 * face)
+    height = np.where(hair_in, 0.25 + 0.8 * hair, height)
+
+    def strands(pen):
+        for strand in STRANDS:
+            pen.line([(x * fine, y * fine) for x, y in _curve(strand, closed=False)], fill=255, width=round(1.1 * fine))
+
+    height = np.clip(height - 0.22 * blurred(sheet(strands), 0.5) * (height > 0), 0, None)
+    kernel = np.exp(-np.arange(-6, 7) ** 2 / 8)
+    for axis in (0, 1):
+        height = np.apply_along_axis(lambda row: np.convolve(row, kernel / kernel.sum(), "same"), axis, height)
+    return height[::2, ::2], 2 / fine
+
+
+def _medal(made_of, tall, deep):
+    """The profile as a relief `tall` units high that stands `deep` over z = 0."""
+    height, step = _profile()
+    unit, vertices, faces, index = tall / 93, [], [], {}
+    rows, columns = height.shape
+
+    def corner(row, column):
+        if (row, column) not in index:
+            index[row, column] = len(vertices)
+            vertices.append(((column * step - 43) * unit, (60 - row * step) * unit, float(height[row, column]) * deep - 0.0005))
+        return index[row, column]
+
+    for row in range(rows - 1):
+        for column in range(columns - 1):
+            if height[row : row + 2, column : column + 2].max() > 0.002:
+                faces.append((corner(row + 1, column), corner(row + 1, column + 1), corner(row, column + 1), corner(row, column)))
+    mesh = bpy.data.meshes.new("profile")
+    mesh.from_pydata(vertices, [], faces)
+    mesh.materials.append(made_of)
+    for face in mesh.polygons:
+        face.use_smooth = True
+    return kit._link("profile", mesh)
+
+
+def _struck(rings, made_of):
+    """A flat shape struck in metal and not cut: every edge of its relief is a soft slope."""
+    shape = kit._flat("coin relief", rings, made_of, 0.024)
+    bpy.ops.object.select_all(action="DESELECT")
+    shape.select_set(True)
+    bpy.context.view_layer.objects.active = shape
+    bpy.ops.object.convert(target="MESH")
+    shape = bpy.context.object
+    one = shape.modifiers.new("one", "REMESH")
+    one.mode, one.voxel_size, one.use_smooth_shade = "VOXEL", 0.005, True
+    soft = shape.modifiers.new("soft", "SMOOTH")
+    soft.factor, soft.iterations = 0.5, 6
+    return shape
 
 
 def coin():
-    """A coin of two metals with a milled edge, a figure on its heads and the logo on its tails, tossed towards the camera for two turns."""
-    gold, silver = _metal("coin gold", "#e2b04a", 0.24), _metal("coin silver", "#b9bfc8", 0.34)
-    polished = _metal("coin relief", "#f2f4f7", 0.16)
-    rim, core, thick, reeds = 0.60, 0.425, 0.075, 96
+    """A gold coin with a milled edge, a profile on its heads and a figure on its tails, tossed towards the camera for two turns."""
+    gold, polished = _metal("coin gold", "#ecc05a", 0.30), _metal("coin relief", "#fbd98a", 0.22)
+    rim, thick, reeds = 0.60, 0.075, 96
 
     def milled(radius, height, angle):
         if radius > rim - 0.004:
             radius -= 0.011 * (0.5 + 0.5 * math.cos(reeds * angle))
         return radius * math.cos(angle), radius * math.sin(angle), height
 
-    field = thick - 0.022
-    half = [(core, field - 0.02), (core + 0.008, field), (rim - 0.062, field), (rim - 0.05, thick - 0.004), (rim - 0.04, thick), (rim - 0.016, thick), (rim - 0.004, thick - 0.008), (rim, thick - 0.018)]
-    ring = kit._lathe("coin ring", [(r, -z) for r, z in half] + [(r, z) for r, z in reversed(half)], gold, reeds * 8, milled, True)
-    disc = [(0.0005, field - 0.004), (core - 0.03, field - 0.004), (core - 0.012, field + 0.006), (core - 0.002, field - 0.004), (core, field - 0.02)]
-    middle = kit._lathe("coin core", [(r, -z) for r, z in disc] + [(r, z) for r, z in reversed(disc)], silver, 256, None, True)
-    parts = [ring, middle]
-    figure = [[(x * 0.56, y * 0.56) for x, y in ONE]]
-    for rings, side in ((figure, 0), (kit._logo(0.52), 180)):
-        flip = Matrix.Rotation(math.radians(side), 4, "X")
-        struck = kit._flat("coin relief", rings, polished, 0.022)
-        # Struck and not cut: every edge of the relief is a soft slope
-        bpy.ops.object.select_all(action="DESELECT")
-        struck.select_set(True)
-        bpy.context.view_layer.objects.active = struck
-        bpy.ops.object.convert(target="MESH")
-        struck = bpy.context.object
-        one = struck.modifiers.new("one", "REMESH")
-        one.mode, one.voxel_size, one.use_smooth_shade = "VOXEL", 0.004, True
-        soft = struck.modifiers.new("soft", "SMOOTH")
-        soft.factor, soft.iterations = 0.5, 6
-        struck.matrix_basis = flip @ Matrix.Translation((0, 0, field))
-        parts.append(struck)
-        for k in range(24):
-            angle = 2 * math.pi * k / 24
-            bpy.ops.mesh.primitive_uv_sphere_add(segments=20, ring_count=10, radius=0.017)
-            bead = bpy.context.object
-            bead.data.materials.append(gold)
-            bpy.ops.object.shade_smooth()
-            bead.matrix_basis = flip @ Matrix.Translation((0.482 * math.cos(angle), 0.482 * math.sin(angle), field)) @ Matrix.Scale(0.7, 4, Z)
-            parts.append(bead)
+    field = thick - 0.03
+    half = [(0.0005, field), (0.30, field), (0.49, field), (0.515, field + 0.004), (0.53, thick - 0.004), (0.542, thick)]
+    half += [(rim - 0.016, thick), (rim - 0.004, thick - 0.008), (rim, thick - 0.018)]
+    parts = [kit._lathe("coin", [(r, -z) for r, z in half] + [(r, z) for r, z in reversed(half)], gold, reeds * 8, milled, True)]
+    figure = _struck([[(x * 0.66, y * 0.66) for x, y in ONE]], polished)
+    for relief, side in ((_medal(polished, 0.86, 0.05), 0), (figure, 180)):
+        relief.matrix_basis = Matrix.Rotation(math.radians(side), 4, "X") @ Matrix.Translation((0, 0, field))
+        parts.append(relief)
     holder = kit._group("coin", parts)
     # Its heads face the camera, turned enough to show the edge.
     stand = turn(X, 90)
@@ -188,34 +272,39 @@ def suits():
     return total
 
 
-def _face(suit):
-    """The face of a card: one large suit, and a small one in two corners."""
+def _ace(suit):
+    """The face of an ace: one large suit, and in two corners a 1 over a small one."""
     ink = kit._principled("print", "#0b0b0e" if suit in ("spade", "club") else kit.PALETTE["red"][0], 0.65)
     parts = []
-    for size, x, y, half in ((0.30, 0, 0, 0), (0.085, -0.36, 0.56, 0), (0.085, 0.36, -0.56, math.pi)):
+
+    def mark(rings, x, y, half, lift=0.0):
+        made = kit._flat("card print", rings, ink, 0.002)
+        made.matrix_basis = Matrix.Rotation(half, 4, "Z") @ Matrix.Translation((x, y, lift))
+        parts.append(made)
+
+    for size, x, y, half in ((0.30, 0.02, 0, 0), (0.095, -0.345, 0.37, 0), (0.095, -0.345, 0.37, math.pi)):
         for i, shape in enumerate(kit._suit(suit, size)):
-            mark = kit._flat("card suit", shape, ink, 0.002)
-            mark.matrix_basis = Matrix.Translation((x, y, i * 0.0004)) @ Matrix.Rotation(half, 4, "Z")
-            parts.append(mark)
+            mark(shape, x, y, half, i * 0.0004)
+    for half in (0, math.pi):
+        mark([[(x * 0.2, y * 0.2) for x, y in ONE]], -0.352, 0.59, half)
     return parts
 
 
 def _back(colour):
-    """The back of a card: a panel in a white border, a field of small diamonds and the logo in a round frame."""
+    """The back of a card: a panel in a white border, and a field of small diamonds in a thin frame."""
     white = kit.material("white")
     panel = kit._principled(f"card back {colour}", colour, 0.55)
     parts = [kit._flat("card panel", [kit._rounded(0.87, 1.32, 0.07)], panel, 0.002)]
-    layer = lambda part, z: (setattr(part, "location", (0, 0, z)), parts.append(part))
-    layer(kit._flat("card line", [kit._rounded(0.80, 1.25, 0.045), kit._rounded(0.775, 1.225, 0.035)], white, 0.001), 0.002)
-    step, diamonds = 0.105, []
-    for row in range(-12, 13):
-        for column in range(-8, 9):
-            x, y = (column + (row % 2) / 2) * step, row * step / 2 * 1.15
-            if abs(x) < 0.345 and abs(y) < 0.57 and math.hypot(x, y) > 0.315:
-                diamonds.append([(x, y + 0.030), (x + 0.024, y), (x, y - 0.030), (x - 0.024, y)])
-    layer(kit._flat("card diamonds", diamonds, white, 0.001), 0.002)
-    layer(kit._flat("card ring", [kit._disc(0, 0, 0.285), kit._disc(0, 0, 0.262)], white, 0.001), 0.002)
-    layer(kit._flat("card logo", kit._logo(0.36), white, 0.001), 0.002)
+    step, diamonds = 0.118, []
+    for row in range(-10, 11):
+        for column in range(-4, 5):
+            x, y = (column + (row % 2) / 2) * step, row * step / 2 * 1.2
+            if abs(x) < 0.34 and abs(y) < 0.56:
+                diamonds.append([(x, y + 0.040), (x + 0.031, y), (x, y - 0.040), (x - 0.031, y)])
+    for rings in ([kit._rounded(0.80, 1.25, 0.045), kit._rounded(0.775, 1.225, 0.035)], diamonds):
+        line = kit._flat("card pattern", rings, white, 0.001)
+        line.location.z = 0.002
+        parts.append(line)
     return parts
 
 
@@ -224,7 +313,7 @@ def cards():
     holders = []
     for side in ("face", "back"):
         parts = [kit._flat("card", [kit._rounded(1, 1.45, 0.11)], kit.material("white"), 0.010, 0.006)]
-        for part in _face("spade") if side == "face" else _back("#143a9c"):
+        for part in _ace("spade") if side == "face" else _back("#143a9c"):
             part.location.z += 0.018
             parts.append(part)
         for part in parts:
@@ -269,6 +358,6 @@ if __name__ == "__main__":
     kit._area("front", (-3, -22, 1), (0, 0, 0), 12, {"coin": 8000, "cards": 500}.get(name, 2200), (1, 0.97, 0.92))
     kit.cutout(EMS[name] * 2)
     print("FRAMES", total)
-    kit.frames(folder, first, last, size, samples, ambient=0.25 if name == "coin" else 0, shutter=1.0 if name == "suits" else 0.5)
+    kit.frames(folder, first, last, size, samples, ambient=0.3 if name == "coin" else 0, shutter=1.0 if name == "suits" else 0.5)
     if name == "suits":
         soften(folder, first, last)
