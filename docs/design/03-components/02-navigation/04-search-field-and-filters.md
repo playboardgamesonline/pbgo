@@ -16,7 +16,7 @@ search-field-and-filters
 - `FilterTiles` is what there is to pick, drawn: a figure over its label, or before it (`inline`). The picks are white, and a press on one takes it back. One pick or several is the page's choice.
 - `SeatsFigure` is a round table with its seats, `DialFigure` the part of an hour. An icon does as well.
 
-A page that has a large field of its own, such as the front page, has the same keys at its end and shows no other one: the navbar's comes back once the page's has scrolled away.
+From `md` no page has a field of its own, the front page included: the navbar's is the one search to see. On a phone whose bar has no room for it, the page has a small one.
 
 ## Sending the search
 

@@ -6,7 +6,7 @@ import { Perks } from "@pbgo/ui/platform/stats"
 import { HomeTitle } from "@/components/home-title"
 import { EmptySection, GameShelves } from "@/components/home-sections"
 import { LiveStats } from "@/components/live-stats"
-import { HomeSearchField } from "@/components/site-search-buttons"
+import { PageSearchField } from "@/components/site-search-buttons"
 import { SiteFooter } from "@/components/site-footer"
 import { catalogCardProps } from "@/lib/game-card-props"
 import { HUB_TEXTS } from "@/lib/i18n/hub"
@@ -20,8 +20,8 @@ import { SITE_NAME, SITE_URL } from "@/site"
 
 /**
  * The home: the title with what the platform is under it (its figures and what is free), then the sections of the platform, each with a button to the page of its tab
- * (the shelves of games by kind, party games and the others, first; tables and tournaments in progress, what's new), then the footer. The search is a
- * large field under the title (`HomeSearchField`) that opens the window of the navbar's (`SiteSearch`), whose own field comes into the bar once this one has scrolled away.
+ * (the shelves of games by kind, party games and the others, first; tables and tournaments in progress, what's new), then the footer. The search is
+ * the navbar's, as on every page (`NavSearchButton`); a phone's bar has no room for it, so the page has a small field under the title there (`PageSearchField`).
  */
 export async function HomeView({ locale }: { locale: SiteLocale }) {
   const t = HUB_TEXTS[locale]
@@ -49,8 +49,8 @@ export async function HomeView({ locale }: { locale: SiteLocale }) {
               <HomeTitle lines={t.home.title} />
               <LiveStats className="mt-8" initial={figures} games={entries.filter((entry) => entry.live).length} />
               <Perks className="mt-6" items={t.home.perks} />
-              <div className="mt-12 flex w-full justify-center">
-                <HomeSearchField />
+              <div className="mt-10 w-full md:hidden">
+                <PageSearchField />
               </div>
             </div>
           </section>
