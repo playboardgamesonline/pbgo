@@ -12,5 +12,5 @@ const COVER_WIDTH = 352
 export async function AuthBackdrop() {
   const { entries } = await getCatalog()
   const covers = entries.flatMap(({ live, game }) => (live ? (pictureUrl(game, "cover", COVER_WIDTH) ?? []) : []))
-  return <CoverDrift covers={covers} size="lg" rows={15} className="absolute inset-x-0 top-0 -z-10 h-svh opacity-30" />
+  return <CoverDrift covers={covers} size="lg" rows={15} className="absolute inset-x-0 top-0 -z-10 h-svh opacity-15" />
 }
