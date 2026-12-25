@@ -28,6 +28,17 @@ Then, for each detail you were about to write, ask: **would a player care, or te
 - French uses "tu". Other languages use their own informal address where it is natural.
 - "We" for the platform is fine in news and e-mails; About speaks in the first person ("I").
 
+## Write like a professional
+
+The owner's words on a first draft: « parfois t'es malaisant, t'en fais trop, ou des trucs qui veulent rien dire ». Read each sentence alone, out loud, and keep it only if it passes all four:
+
+1. **It says something.** A fact, a thank you, a wish or a next step. Take the sentence out: if nothing is lost, it stays out.
+2. **It is literal.** An image is not the message: say the goal, not its metaphor (« une seule étoile à suivre : agrandir la communauté » becomes « l'objectif, c'est de faire grandir cette communauté »). When the owner explains an idea with an image, the image is for you, not for the text.
+3. **Someone would really say it.** No greeting-card or literary turn (« que cette fin d'année t'apporte de grandes tablées »), no forced joy (« des fous rires, des revanches et de la bûche »), no list of three for the rhythm.
+4. **It is the right dose.** One light touch in the whole text, in the title or the sign-off. The rest is plain, warm and precise.
+
+A goal is said with what it gives the player: « plus il y a de joueurs, plus il est facile de trouver une partie ».
+
 ## Never
 
 - The back office: the gamemaster, the Studios, Sanity, Supabase, secrets, admin tools, deployments.
