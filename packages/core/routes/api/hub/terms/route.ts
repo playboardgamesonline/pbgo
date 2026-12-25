@@ -10,7 +10,7 @@ import { acceptTerms, hasAcceptedTerms } from "../../../../server/terms"
 const NOTHING = { version: TERMS_VERSION, due: false, required: false }
 
 /**
- * `GET /api/hub/terms`: whether the signed-in member is asked to accept the terms in force, `{ "version": "2026-12-28", "due": true, "required": false }`. `required`: they cannot put it off any more. 401 `NOT_SIGNED_IN`; the demo account is asked nothing, and neither is anybody where migration 0038 is not applied, since no answer could be kept.
+ * `GET /api/hub/terms`: whether the signed-in member is asked to accept the terms in force, `{ "version": "2026-12-28", "due": true, "required": false }`. `required`: they cannot put it off any more. 401 `NOT_SIGNED_IN`; the demo account is asked nothing, and neither is anybody where migration 0039 is not applied, since no answer could be kept.
  */
 export const GET = handle(async (request: Request) => {
   await rateLimit(null, request, "termsRead")
