@@ -111,6 +111,7 @@ export const ko: PlatformWords = {
     shareResult: "결과 공유",
     resultAlt: "게임 결과",
     copyImage: "이미지 복사",
+    shareKept: "이름이 담긴 이미지는 30일 동안 공개됩니다",
     download: "다운로드",
     imageCopied: "이미지를 복사했어요. 붙여 넣기만 하면 돼요",
     imageError: "결과 이미지를 만들지 못했어요",

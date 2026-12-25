@@ -112,6 +112,7 @@ export const ar: PlatformWords = {
     shareResult: "مشاركة النتيجة",
     resultAlt: "نتيجة اللعبة",
     copyImage: "نسخ الصورة",
+    shareKept: "تبقى الصورة، بالأسماء، متاحة على الإنترنت 30 يومًا",
     download: "تنزيل",
     imageCopied: "تم نسخ الصورة، الصقها فقط",
     imageError: "تعذّر إنشاء صورة النتيجة",

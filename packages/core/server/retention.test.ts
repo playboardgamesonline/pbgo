@@ -252,7 +252,7 @@ describe("tables", () => {
 
   it("tells the moments it measured against", async () => {
     const report = await purgeExpired({ now: NOW })
-    expect(report.cutoffs).toEqual({ tables: daysAgo(30), abandoned: hoursAgo(6), feedback: YEAR_AGO, presence: daysAgo(1), states: daysAgo(1), seats: YEAR_AGO, friendRequests: daysAgo(30), invitations: daysAgo(1), messages: daysAgo(30) })
+    expect(report.cutoffs).toEqual({ tables: daysAgo(30), abandoned: hoursAgo(6), feedback: YEAR_AGO, presence: daysAgo(1), states: daysAgo(1), seats: YEAR_AGO, friendRequests: daysAgo(30), invitations: daysAgo(1), messages: daysAgo(30), shares: daysAgo(30) })
   })
 })
 
