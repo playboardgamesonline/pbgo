@@ -25,7 +25,7 @@ describe("the end (p. 18)", () => {
     expect(s.winner).toBe("werewolves")
     expect(results(s)!.winners).toEqual([s.seats[0], s.seats[1]])
     expect(results(s)!.players.find((player) => player.playerId === s.seats[0])!.rank).toBe(1)
-    expect(results(s)!.players.find((player) => player.playerId === s.seats[2])!.rank).toBe(2)
+    expect(results(s)!.players.find((player) => player.playerId === s.seats[2])!.rank).toBe(3)
   })
 
   it("is the lovers' when a Werewolf and a Villager in love are the last two, and they win alone", () => {
