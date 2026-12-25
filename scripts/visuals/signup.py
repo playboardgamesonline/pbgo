@@ -14,9 +14,10 @@ import pbgo3d as kit
 import title
 
 # What the picture shows, in units: from side to side, and from its foot to its top.
-WIDE, HIGH = 6.6, 5.9
-# How far from the middle the table starts to fade, and where nothing is left of it.
-FADE = (1.5, 3.25)
+WIDE, HIGH = 8.8, 4.9
+# The table, a long oval: half its length and half its depth, and between which shares of them it fades out.
+TABLE = (4.3, 2.9)
+FADE = (0.45, 1.0)
 
 
 def drawn(make):
@@ -31,8 +32,8 @@ def drawn(make):
 
 
 def table():
-    """A table of dark blue felt with no edge: it fades out round the pieces, so that the picture sits on any ground."""
-    felt = kit._principled("felt", "#0f2f8f", 0.95)
+    """A table of dark grey felt with no edge: it fades out round the pieces, so that the picture sits on any ground."""
+    felt = kit._principled("felt", "#55565c", 0.95)
     kit._grain(felt, 60, 0.25)
     tree = felt.node_tree
     where, size, fade, clear, mix = (tree.nodes.new(f"ShaderNode{kind}") for kind in ("TexCoord", "VectorMath", "MapRange", "BsdfTransparent", "MixShader"))
@@ -46,7 +47,8 @@ def table():
     tree.links.new(tree.nodes["Principled BSDF"].outputs[0], mix.inputs[1])
     tree.links.new(clear.outputs[0], mix.inputs[2])
     tree.links.new(mix.outputs[0], tree.nodes["Material Output"].inputs[0])
-    top = kit._flat("table", [kit._disc(0, 0, FADE[1])], felt, 0.02)
+    top = kit._flat("table", [kit._disc(0, 0, 1)], felt, 0.02)
+    top.scale = (*TABLE, 1)
     top.location.z = -0.02
 
 
@@ -81,20 +83,21 @@ def scene():
     # A wider fan than in the title: the spade of the ace shows whole.
     face.location.x, back.location.x = face.location.x - 0.16, back.location.x + 0.16
     fan = kit._group("fan", [face, back])
-    fan.location, fan.scale = (-0.45, 0.95, 1.95), (2.35,) * 3
-    put(kit.bag(), 1.5, 0.15, 8, 1.55)
-    put(kit.die("red", 5), -1.0, -1.15, 28, 1.15)
-    put(kit.die("white", 6), 0.28, -1.5, -24)
-    put(kit.pawn("white"), -2.05, -0.75, 0, 1.15)
-    put(kit.pawn("green"), 2.3, -0.95, 0, 1.1)
-    put(kit.tokens(["blue", "white", "red"]), -0.55, -2.15, 0, 0.9)
+    fan.location, fan.scale = (-0.35, 0.95, 1.62), (1.95,) * 3
+    put(kit.bag(), 2.0, 0.35, 8, 1.4)
+    put(kit.die("red", 5), -1.75, -0.75, 28, 1.05)
+    put(kit.die("white", 6), 0.05, -1.25, -24, 0.95)
+    put(kit.die("blue", 3), -2.75, 0.35, 12, 0.8)
+    put(kit.pawn("white"), -2.95, -0.8, 0, 1.0)
+    put(kit.pawn("green"), 3.1, -0.35, 0, 1.0)
+    put(kit.tokens(["blue", "white", "red"]), -0.85, -1.75, 0, 0.9)
     # The coin stands on its edge against the bag, its star to the front
     (coin,) = drawn(title.coin)
-    coin.rotation_mode, coin.scale = "XYZ", (1.2,) * 3
+    coin.rotation_mode, coin.scale = "XYZ", (1.1,) * 3
     coin.rotation_euler = (math.radians(74), 0, math.radians(14))
-    coin.location = (1.3, -1.55, 0.71)
+    coin.location = (1.6, -1.25, 0.65)
     light()
-    kit.camera(where=(-1.2, -24, 6.4), look=(0, 0, 1.45), lens=100)
+    kit.camera(where=(-1.2, -24, 6.4), look=(0, 0, 1.2), lens=100)
     camera = bpy.context.scene.camera.data
     camera.dof.use_dof = False
     camera.sensor_width = 36
