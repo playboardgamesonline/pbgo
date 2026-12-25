@@ -5,6 +5,7 @@ import { Cancel01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { Dialog as DialogPrimitive } from "radix-ui"
 
+import { stayForBanner } from "../outside"
 import { cn } from "../utils"
 import { Dialog, DialogOverlay, DialogPortal, DialogTitle } from "./dialog"
 import { useUiWords } from "./ui-words"
@@ -37,6 +38,7 @@ function SearchWindow({ open, onOpenChange, label, field, foot, dir, children }:
           data-slot="search-window"
           dir={dir}
           aria-describedby={undefined}
+          onInteractOutside={stayForBanner()}
           className={cn(
             "platform fixed z-50 flex flex-col overflow-hidden bg-popover text-popover-foreground outline-none duration-fast data-closed:animate-out data-closed:fade-out-0 data-open:animate-in data-open:fade-in-0",
             "max-md:inset-0",
