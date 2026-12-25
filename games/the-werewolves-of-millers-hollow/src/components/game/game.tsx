@@ -206,7 +206,7 @@ function Status() {
   const night = view.phase === "thief" || view.phase === "cupid" || view.phase === "seer" || view.phase === "wolves" || view.phase === "witch"
   return (
     <>
-      <TurnInfo icon="round" label={night ? WORDS.night(view.night) : WORDS.day(view.day)} />
+      <TurnInfo label={night ? WORDS.night(view.night) : WORDS.day(view.day)} />
       {view.me && <TurnInfo label={WORDS.yourCard} value={ROLE_NAMES[view.me.card.type]} />}
     </>
   )

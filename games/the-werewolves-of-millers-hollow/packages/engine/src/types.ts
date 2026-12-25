@@ -1,4 +1,4 @@
-import type { CardFace, OptionValues, Results, Step, Submissions, Timer } from "@pbgo/engine-kit"
+import type { CardFace, RngPosition, OptionValues, Results, Step, Submissions, Timer } from "@pbgo/engine-kit"
 import type { RoleKey, Special, Winner } from "./roles"
 
 /**
@@ -43,7 +43,7 @@ export type State = {
   /** Player ids in seat order. */
   seats: string[]
   /** Saved position of the stream of the game (the deal, the Little Girl's luck, the choices made at random). */
-  rng: number
+  rng: RngPosition
   /** `cards[card]` is the character of the card at index `card` of the deck (an index of `ROLE_KEYS`). */
   cards: number[]
   /** `ids[card]` is the opaque id the card holds, from a side stream: it says nothing of the character. */

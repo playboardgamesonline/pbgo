@@ -4,7 +4,7 @@ import type { PlayerView } from "@the-werewolves-of-millers-hollow/engine"
 import { useMemo } from "react"
 import { PlayerSeat, Table, Timer, useSettings, Zone, type ZoneCard } from "@pbgo/table"
 import { ROLE_NAMES, WORDS } from "../../lib/words"
-import { CAMERA, PHOTO } from "./camera"
+import { CAMERA } from "./camera"
 import { CLOCK, cardPose, DECK_POSE, LAYOUT_SETTINGS, middlePose, seatBox, seatFrame, seats } from "./layout"
 import { CARD_SIZE, MAT_COLOR, MAT_LAYERS, MAT_LIGHT, MAT_RESOLUTION, backTexture, faceTexture } from "./textures"
 
@@ -73,7 +73,7 @@ type SceneProps = {
 
 export function Scene(props: SceneProps) {
   return (
-    <Table camera={CAMERA} photo={PHOTO} surface={{ color: MAT_COLOR, layers: MAT_LAYERS, resolution: MAT_RESOLUTION, light: MAT_LIGHT }} held={props.held} onLoaded={props.onLoaded}>
+    <Table camera={CAMERA} surface={{ color: MAT_COLOR, layers: MAT_LAYERS, resolution: MAT_RESOLUTION, light: MAT_LIGHT }} held={props.held} onLoaded={props.onLoaded}>
       <World {...props} />
     </Table>
   )

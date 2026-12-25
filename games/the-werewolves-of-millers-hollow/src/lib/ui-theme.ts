@@ -34,7 +34,6 @@ export const UI_THEME: UiTheme = {
   gameOver: {
     surface: `radial-gradient(120% 90% at 50% 0%, #f8f1e1 0%, ${PAPER} 55%, #eadfc4 100%)`,
     border: INK,
-    radius: "0.25rem",
     ink: INK,
     accent: VERMILION_ON_PAPER,
     frame: "#fffdf6",

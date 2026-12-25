@@ -1,4 +1,4 @@
-import { closeStep, createRng, noteEvent, openStep, openSubmissions, pendingSubmissions, type StepContext, startTimer } from "@pbgo/engine-kit"
+import { closeStep, noteEvent, restoreRng, openStep, openSubmissions, pendingSubmissions, type StepContext, startTimer } from "@pbgo/engine-kit"
 import { ROLE_KEYS, type RoleKey, type Winner, sideOf } from "./roles"
 import { type Cause, type Face, NIGHT_STEPS, NOBODY, type NightStep, type Phase, type State, type WerewolfEvent } from "./types"
 
@@ -83,8 +83,11 @@ export function stepsOf(s: State): NightStep[] {
 
 /** How long a step with nobody to act lasts: drawn from the state without moving its stream, so that the same step always gets the same time (and `begin` stays harmless to call again). */
 function idleSeconds(s: State): number {
-  const salt = Math.imul(s.night, 7919) + Math.imul(NIGHT_STEPS.indexOf(s.phase as NightStep) + 1, 104_729)
-  return IDLE_SECONDS.min + Math.floor(createRng((s.rng ^ salt) >>> 0)() * (IDLE_SECONDS.max - IDLE_SECONDS.min + 1))
+  // A copy of the stream, read a little ahead by the night and the step: the state's own stream does not move
+  const draw = restoreRng(s.rng)
+  const skip = (s.night * NIGHT_STEPS.length + NIGHT_STEPS.indexOf(s.phase as NightStep)) % 17
+  for (let i = 0; i < skip; i++) draw()
+  return IDLE_SECONDS.min + Math.floor(draw() * (IDLE_SECONDS.max - IDLE_SECONDS.min + 1))
 }
 
 /** How long the step the game is on lasts. */
