@@ -83,7 +83,7 @@ kit.render("picture.png")
 
 ## The title at Christmas
 
-From 1 December to 6 January, the letter at the right end of the first line of the home's title wears a hat of red velvet and white fur (`TitleHat`). `scripts/visuals/hat.py` draws it. It stands still, takes no room and hides no letter.
+From 1 December to 6 January, the letter at the right end of the first line of the home's title wears a red hat with a white band (`TitleHat`), in lacquer as every piece is. `scripts/visuals/hat.py` draws it. It stands still, takes no room and hides no letter.
 
 ## A piece that moves
 

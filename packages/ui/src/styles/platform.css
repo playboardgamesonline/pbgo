@@ -402,7 +402,7 @@
   }
 }
 
-/* The hat of Christmas (`TitleHat`), a point in the middle of the letter that wears it, which the component finds: the picture's band sits on the top of the letter, and a soft shadow keeps its white fur apart from a white letter */
+/* The hat of Christmas (`TitleHat`), a point in the middle of the letter that wears it, which the component finds: the picture's band sits on the top of the letter, and a soft shadow keeps its white band apart from a white letter */
 @utility title-hat {
   position: absolute;
   width: 0;
@@ -414,15 +414,15 @@
   }
   & > img {
     position: absolute;
-    left: -0.4em;
-    bottom: 0;
-    width: 0.95em;
-    height: 0.95em;
+    left: -0.365em;
+    bottom: 0.035em;
+    width: 0.84em;
+    height: 0.84em;
     max-width: none;
     filter: drop-shadow(0 0.015em 0.02em color-mix(in oklab, var(--background) 60%, transparent));
   }
   &[data-tall="true"] > img {
-    bottom: 0.19em;
+    bottom: 0.225em;
   }
 }
 

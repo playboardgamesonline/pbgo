@@ -82,16 +82,16 @@ def _bounce(t):
 
 
 def die():
-    """Flat on its six, it drops out of sight, then comes back, thrown from above and a little from the left: it rolls over the letters, side after side, to its place and its six."""
+    """Flat on its six, it drops out of sight, then comes back, thrown from above and a little from the left: it rolls over the letters, side after side, to its place, spins there on one corner as a top does, and falls on its six."""
     cube = bpy.data.objects.new("die", kit._die_mesh("pure"))
     bpy.context.scene.collection.objects.link(cube)
     holder = centred(cube, 0)
     # The six faces the camera (-y), its pips in two columns.
     cube.rotation_mode = "QUATERNION"
     cube.rotation_quaternion = turn(X, -90)
-    wait, fall, away, throw, rock = 3, 11, 3, 46, 9
+    wait, fall, away, roll, top = 3, 8, 1, 36, 40
     out = wait + fall + away
-    total = out + throw + rock
+    total = out + roll + top
     heading, far = (RIGHT * 0.5 - UP).normalized(), 5.6
     axis = READER.cross(heading)
 
@@ -100,6 +100,10 @@ def die():
         towards = spin.conjugated() @ READER
         return READER * (0.36 * sum(abs(v) for v in towards) + 0.14 - 0.5 + above)
 
+    # How fast it spins on itself, in degrees a frame: it catches on a corner as it arrives, and slows down. What is left to turn is counted from the end, where it is straight
+    speed = [46 * ease((i - out - roll * 0.6) / (roll * 0.45), 2) * (1 - ease((i - out - roll) / (top - 5), 1.7)) for i in range(total)]
+    left_to_turn = [sum(speed[i:]) for i in range(total)]
+
     for i in range(total):
         size = 1
         if i < out:
@@ -107,17 +111,15 @@ def die():
             t = min(1, max(0, i - wait) / fall)
             spin, place = turn(READER, 100 * t * t) @ turn(X, 150 * t * t), Vector((0, 6 * t * t, 0))
             size = max(0.001, 1 - t**2.2)
-        elif i < out + throw:
-            t = (i - out) / throw
-            left_over = far * (1 - t) ** 1.35
-            # It rolls without sliding, a turn for four of its sides, and swings round a little as it goes
-            spin = turn(READER, 9 * left_over) @ turn(axis, -90 * left_over)
-            place = -heading * left_over + standing(spin, _bounce(t))
         else:
-            # It nearly goes over its far edge, and falls back
-            t = (i - out - throw) / (rock - 1)
-            spin = turn(axis, 13 * math.sin(math.pi * t) * (1 - 0.4 * t))
-            place = standing(spin)
+            t, end = min(1, (i - out) / roll), max(0, i - out - roll) / (top - 1)
+            left_over = far * (1 - t) ** 1.35
+            # It leans on its corner until it slows down, then falls flat, and rocks once
+            lean = 1 - ((end - 0.45) / 0.37) ** 2 if end > 0.45 else 1
+            if end > 0.82:
+                lean = 0.1 * math.sin(math.pi * (end - 0.82) / 0.18)
+            spin = turn(READER, -left_to_turn[i]) @ turn(axis, -170 * left_over) @ turn((RIGHT + UP).normalized(), 50 * lean)
+            place = -heading * left_over + standing(spin, _bounce(t))
         key(holder, i, spin, place, size)
     return total
 
@@ -392,7 +394,7 @@ if __name__ == "__main__":
     else:
         kit.cutout(EMS[name] * 2)
     print("FRAMES", total)
-    kit.frames(folder, first, last, size, samples, shutter={"suits": 1.0, "die": 0.35}.get(name, 0.5))
+    kit.frames(folder, first, last, size, samples, shutter={"suits": 1.0, "die": 0.45}.get(name, 0.5))
     if name == "suits":
         soften(folder, first, last, 0.16, ("top", "bottom"))
     elif name == "die":
