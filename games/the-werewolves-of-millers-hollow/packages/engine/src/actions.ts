@@ -1,4 +1,4 @@
-import { EngineError, allSubmitted, isSystemAction, submit } from "@pbgo/engine-kit"
+import { EngineError, allSubmitted, cleanText, isSystemAction, submit } from "@pbgo/engine-kit"
 import { isWolfRole } from "./roles"
 import {
   type Ctx,
@@ -7,11 +7,11 @@ import {
   canAccuse,
   canBite,
   chooseNow,
+  clearNow,
   close,
   endElection,
   endVote,
   endWolves,
-  enter,
   execute,
   faceOf,
   farmers,
@@ -32,11 +32,14 @@ import {
   pardonNow,
   partnerOf,
   powerSeat,
+  readWall,
   roleOf,
   roleOfCard,
   settle,
   shootNow,
   tell,
+  toVote,
+  WALL_MAX,
 } from "./machine"
 import { type Action, NOBODY, type Phase, type State, TIMEOUT, type WerewolfStep } from "./types"
 
@@ -79,7 +82,7 @@ function actor(s: State, phase: Phase, seat: number): void {
 
 /** The player holds a building's power by day: they live in it, alive, and its single power is not used (`once`), or `NOT_YOUR_TURN` / `POWER_USED`. */
 function dweller(s: State, seat: number, building: "church" | "hovel" | "school" | "barber", once: boolean): void {
-  if (s.phase !== "debate" && s.phase !== "vote") throw new EngineError("INVALID_PHASE")
+  if (s.phase !== "debate" && s.phase !== "vote" && s.phase !== "chain") throw new EngineError("INVALID_PHASE")
   if (occupant(s, building) !== seat) throw new EngineError("NOT_YOUR_TURN")
   if (once && s.used[seat]) throw new EngineError("POWER_USED")
 }
@@ -301,7 +304,7 @@ export function ready(ctx: Ctx, seat: number, at?: number): void {
   expect(s, "debate")
   if (!s.alive[seat]) throw new EngineError("NOT_YOUR_TURN")
   s.ready = submit(s.ready, s.seats[seat]!, true)
-  if (allSubmitted(s.ready)) enter(ctx, "vote", at)
+  if (allSubmitted(s.ready)) toVote(ctx, at)
 }
 
 /**
@@ -310,6 +313,7 @@ export function ready(ctx: Ctx, seat: number, at?: number): void {
  */
 export function vote(ctx: Ctx, seat: number, target: number, at?: number): void {
   const { s } = ctx
+  if (s.phase === "chain") return clear(ctx, seat, target, at)
   if (s.phase !== "election" && s.phase !== "captain" && s.phase !== "vote") throw new EngineError("INVALID_PHASE")
   if (!(s.seats[seat]! in s.votes)) throw new EngineError("CANNOT_VOTE")
   if (target !== NOBODY) {
@@ -324,10 +328,29 @@ export function vote(ctx: Ctx, seat: number, target: number, at?: number): void 
   else endElection(ctx, at)
 }
 
+/** In the chain of "It surely isn't him!", the chooser declares innocent a player who is still standing, never themselves (New Moon p. 9). */
+export function clear(ctx: Ctx, seat: number, target: number, at?: number): void {
+  const { s } = ctx
+  expect(s, "chain")
+  if (s.chooser !== seat) throw new EngineError("NOT_YOUR_TURN")
+  if (target === seat || !s.standing.includes(target)) throw new EngineError("INVALID_TARGET")
+  clearNow(ctx, target, at)
+}
+
+/** A living player writes their line on the wall, or none (`null`), and may write it again until the wall is read (New Moon p. 10). */
+export function write(ctx: Ctx, seat: number, text: string | null, at?: number): void {
+  const { s } = ctx
+  expect(s, "wall")
+  if (!(s.seats[seat]! in s.lines)) throw new EngineError("NOT_YOUR_TURN")
+  const line = text === null || (typeof text === "string" && text.trim() === "") ? "" : cleanText(text, { max: WALL_MAX })
+  s.lines = submit(s.lines, s.seats[seat]!, line)
+  if (allSubmitted(s.lines)) readWall(ctx, at)
+}
+
 /** The Wandering Judge calls a second vote, once in the game; nobody learns it before the first vote is over (Characters p. 8, reading "The Wandering Judge's signal"). */
 export function judge(ctx: Ctx, seat: number): void {
   const { s } = ctx
-  expect(s, "vote")
+  if (s.phase !== "vote" && s.phase !== "chain") throw new EngineError("INVALID_PHASE")
   if (!hasPower(s, seat, "judge")) throw new EngineError("NOT_YOUR_TURN")
   if (s.judgeUsed || s.judgeCalled) throw new EngineError("POWER_USED")
   s.judgeCalled = true
@@ -502,9 +525,13 @@ export function timeout(ctx: Ctx, at: number | undefined): void {
     case "captain":
       return endElection(ctx, at)
     case "debate":
-      return enter(ctx, "vote", at)
+      return toVote(ctx, at)
     case "vote":
       return endVote(ctx, at)
+    case "chain":
+      return clearNow(ctx, anyOf(ctx, s.standing.filter((seat) => seat !== s.chooser)), at)
+    case "wall":
+      return readWall(ctx, at)
     case "pardon":
       return pardonNow(ctx, false, at)
     case "servant":
@@ -663,6 +690,10 @@ export function step(state: State, action: Action): WerewolfStep {
     case "choose":
       expect(s, "scapegoat")
       choose(ctx, seat, livingTargets(s, action.targets), at)
+      break
+    case "write":
+      if (action.text !== null && typeof action.text !== "string") throw new EngineError("INVALID_ACTION")
+      write(ctx, seat, action.text, at)
       break
     default:
       throw new EngineError("INVALID_ACTION")

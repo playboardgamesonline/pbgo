@@ -35,7 +35,7 @@ describe("who sees what", () => {
   })
 
   it("says what the table plays with", () => {
-    expect(playerView(newGame(8), null).mix).toEqual({ wolves: 2, specials: ["thief", "cupid", "littleGirl", "witch", "hunter"], sheriff: true, thief: true, village: false })
+    expect(playerView(newGame(8), null).mix).toEqual({ wolves: 2, specials: ["thief", "cupid", "littleGirl", "witch", "hunter"], sheriff: true, thief: true, village: false, variants: [] })
   })
 
   it("tells a player when it is their step at night", () => {

@@ -3,16 +3,17 @@ import { EngineError, type OptionValues, createRng } from "@pbgo/engine-kit"
 import { step } from "./actions"
 import { GAME } from "./game"
 import { living, winnerOf } from "./machine"
-import { CHARACTERS } from "./roles"
+import { CHARACTERS, VARIANTS } from "./roles"
 import { newGame, seedOf } from "./test-utils"
 import { type Action, CLIENT_ACTIONS, type State } from "./types"
 
-/** Every character of the expansions, the buildings and the Farms, at random: the engine meets every mix a host may pick. */
+/** Every character of the expansions, New Moon's variants, the buildings and the Farms, at random: the engine meets every mix a host may pick. */
 function randomOptions(rand: () => number): OptionValues {
   const options: OptionValues = Object.fromEntries(CHARACTERS.map((character) => [character.key, rand() < 0.5]))
   options.village = rand() < 0.5
   options.farms = options.village === true && rand() < 0.5
   options.sheriff = rand() < 0.7
+  for (const key of VARIANTS) options[key] = rand() < 0.35
   return options
 }
 
@@ -52,6 +53,8 @@ export function randomAction(s: State, rand: () => number): Action {
       return { type, playerId, infect: rand() < 0.5, at }
     case "pardon":
       return { type, playerId, pardon: rand() < 0.5, at }
+    case "write":
+      return { type, playerId, text: rand() < 0.3 ? null : pick(["Not me!", "", "  ", "x".repeat(200), "The baker lies"]), at }
     case "sniff":
     case "shield":
     case "devour":
@@ -74,7 +77,7 @@ function checkInvariants(s: State): void {
   if (s.captain !== null) expect(s.alive[s.captain]).toBe(true)
   if (s.phase !== "over") expect(s.timer).not.toBeNull()
   if (s.phase === "over") expect(s.winner).not.toBeNull()
-  else if (s.phase !== "hunter") expect(winnerOf(s)).toBeNull()
+   else if (s.phase !== "hunter") expect(winnerOf(s)).toBeNull()
 }
 
 describe("whole games with the expansions, played with random moves", () => {

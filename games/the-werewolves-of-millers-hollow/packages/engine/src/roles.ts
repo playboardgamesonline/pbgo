@@ -91,6 +91,14 @@ export const NEEDS_VILLAGE: readonly Special[] = ["pyromaniac", "raven"]
  */
 export const ACTOR_ROLES = ["seer", "fox", "defender", "hunter", "bearTamer", "littleGirl", "knight", "raven"] as const satisfies readonly RoleKey[]
 
+/**
+ * New Moon's variants a table may play with, each a table option, off by default (reading "Which variants of New Moon"): "It surely isn't him!" (`chain`, p. 9), the Writing on the Wall (`wall`, p. 10) and
+ * Lycanthropic Trance (`trance`, p. 20).
+ */
+export const VARIANTS = ["chain", "wall", "trance"] as const
+export type Variant = (typeof VARIANTS)[number]
+export const variantsOf = (options: OptionValues): Variant[] => VARIANTS.filter((key) => options[key] === true)
+
 /** The two sides (p. 3); a pair of lovers of the two sides plays on its own (p. 6). */
 export type Side = "werewolves" | "villagers"
 

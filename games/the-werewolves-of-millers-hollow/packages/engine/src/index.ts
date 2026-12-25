@@ -1,12 +1,15 @@
 export * from "@pbgo/engine-kit"
 export * from "./types"
-export { ACTOR_ROLES, CHARACTERS, ROLE_KEYS, SPECIALS, WOLF_ROLES, dealtSpecials, deckFor, isWolfRole, specialsOf, wolfCount, wolvesFor, type RoleKey, type Side, type Special, type Winner } from "./roles"
+export { ACTOR_ROLES, CHARACTERS, ROLE_KEYS, SPECIALS, VARIANTS, WOLF_ROLES, dealtSpecials, deckFor, isWolfRole, specialsOf, wolfCount, variantsOf, wolvesFor, type RoleKey, type Side, type Special, type Variant, type Winner } from "./roles"
 export { step } from "./actions"
 export { autoPlayFor, autoPlayStep } from "./autoplay"
 export { debugCommands } from "./debug"
 export { GAME } from "./game"
 export {
   CAUGHT_ONE_IN,
+  CHAIN_SECONDS,
+  WALL_MAX,
+  WALL_SECONDS,
   ELECTION_SECONDS,
   IDLE_SECONDS,
   LAST_WORD_SECONDS,

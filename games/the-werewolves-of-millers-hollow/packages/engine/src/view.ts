@@ -1,4 +1,4 @@
-import { wolfCount } from "./roles"
+import { variantsOf, wolfCount } from "./roles"
 import {
   actorsOf,
   faceOf,
@@ -93,7 +93,9 @@ function meOf(s: State, seat: number): MeView {
       judge: hasPower(s, seat, "judge") && !s.judgeUsed && !s.judgeCalled,
     },
     vote: VOTES.includes(s.phase) ? target(s, s.votes[s.seats[seat]!]) : null,
-    canVote: VOTES.includes(s.phase) && s.seats[seat]! in s.votes,
+    canVote: (VOTES.includes(s.phase) && s.seats[seat]! in s.votes) || (s.phase === "chain" && s.chooser === seat),
+    mesmerized: wolf || dead || isOver(s) ? s.seats.filter((_, other) => s.mesmerized[other] === true) : s.mesmerized[seat] ? [s.seats[seat]!] : [],
+    wrote: s.phase === "wall" && typeof s.lines[s.seats[seat]!] === "string",
   }
 }
 
@@ -122,6 +124,7 @@ export function playerView(s: State, playerId: string | null): PlayerView {
   const doneOf = (id: string): boolean => {
     if (VOTES.includes(s.phase)) return s.votes[id] !== null && s.votes[id] !== undefined
     if (s.phase === "debate") return s.ready[id] === true
+    if (s.phase === "wall") return typeof s.lines[id] === "string"
     return false
   }
   const day = isDay(s.phase)
@@ -138,6 +141,7 @@ export function playerView(s: State, playerId: string | null): PlayerView {
       sheriff: s.options.sheriff === true,
       thief: s.specials.includes("thief"),
       village: s.homes.length > 0,
+      variants: variantsOf(s.options),
     },
     players: s.seats.map((id, seat) => ({
       id,
@@ -157,6 +161,8 @@ export function playerView(s: State, playerId: string | null): PlayerView {
     pleaded: s.pleaded,
     innkeeperVote: s.phase === "vote" && innkeeper !== null ? target(s, s.votes[s.seats[innkeeper]!]) : null,
     disgrace: s.disgrace,
+    standing: s.standing.map((seat) => s.seats[seat]!),
+    chooser: target(s, s.chooser),
     canSpeak: viewer !== null && chatOf(s, s.seats[viewer]!).table,
     timer: s.timer === null ? null : { seconds: s.timer.seconds },
     results: results(s),

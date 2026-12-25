@@ -119,6 +119,12 @@ export function setupStep({ players, options, seed = randomSeed() }: SetupArgs):
     shooters: [],
     successor: null,
     after: "night",
+    lastDead: null,
+    standing: [],
+    chooser: null,
+    lines: {},
+    wallDay: 0,
+    mesmerized: options.trance === true ? players.map(() => false) : [],
     winner: null,
   }
   const ctx = open(state)

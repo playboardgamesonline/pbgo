@@ -1,5 +1,5 @@
 import type { CardFace, RngPosition, OptionValues, Results, Step, Submissions, Timer } from "@pbgo/engine-kit"
-import type { RoleKey, Special, Winner } from "./roles"
+import type { RoleKey, Special, Variant, Winner } from "./roles"
 
 /**
  * The Werewolves of Miller's Hollow: the types the engine and the board share.
@@ -27,6 +27,7 @@ export const VAGABOND = -1
  *   dealt, alive or not, so that nobody learns it from the time (reading "Hiding who is still alive at night").
  * - The day: `election` of the Sheriff on the first morning, `captain` of the Farmers from the second, `bailiff` who lodges the Vagabonds, `debate`, `vote`, then what a condemned player sets off: `pardon` (the
  *   Lord), `servant` (the Devoted Servant's moment); and the choices the dead make: `hunter`, `succession` and `captainSuccession`, `scapegoat`.
+ * - New Moon's variants: `chain`, the vote of "It surely isn't him!" (New Moon p. 9), in place of `vote`; `wall`, the Writing on the Wall before the night (p. 10).
  * - `over`.
  */
 export type Phase =
@@ -53,12 +54,14 @@ export type Phase =
   | "bailiff"
   | "debate"
   | "vote"
+  | "chain"
   | "pardon"
   | "servant"
   | "hunter"
   | "succession"
   | "captainSuccession"
   | "scapegoat"
+  | "wall"
   | "over"
 
 /** The steps of the night, in order. */
@@ -85,7 +88,7 @@ export const NIGHT_STEPS = [
 export type NightStep = (typeof NIGHT_STEPS)[number]
 
 /** The steps of the day, in which the living may speak at the table. */
-export const DAY_STEPS = ["election", "captain", "bailiff", "debate", "vote", "pardon", "servant", "hunter", "succession", "captainSuccession", "scapegoat"] as const satisfies readonly Phase[]
+export const DAY_STEPS = ["election", "captain", "bailiff", "debate", "vote", "chain", "pardon", "servant", "hunter", "succession", "captainSuccession", "scapegoat", "wall"] as const satisfies readonly Phase[]
 
 /** Where the game goes once the deaths of a moment are settled: the morning goes to the election or the debate, the vote to the night, a death by the Barber back to the debate. */
 export type After = "morning" | "night" | "debate"
@@ -220,6 +223,16 @@ export type State = {
   successor: number | null
   /** Where the game goes once the deaths of the moment are settled. */
   after: After
+  /** The last player who died, whose left neighbour opens the chain of "It surely isn't him!" (New Moon p. 9), or `null`. */
+  lastDead: number | null
+  /** "It surely isn't him!": the players still standing, in seat order, and the player who clears one of them now. */
+  standing: number[]
+  chooser: number | null
+  /** The Writing on the Wall: the line each living player writes (`""`: none), and the last day it was written (New Moon p. 10). */
+  lines: Submissions<string>
+  wallDay: number
+  /** Lycanthropic Trance: by seat, mesmerized by the Werewolves, alive with no power (New Moon p. 20); empty without the variant. */
+  mesmerized: boolean[]
   /** Who won, once the game is over. */
   winner: Winner | null
 }
@@ -232,6 +245,7 @@ export type State = {
  * - `ready`, `vote` (and the election, and the Farmers' Captain), `judge` (the second vote), `plead` and `pardon` (the Lord), `serve` (the Devoted Servant), `forbid` (Schoolteacher), `confess` (Confessor), `mend`
  *   (Bonesetter), `shave` (Barber), `lodge` (Bailiff): the day.
  * - `shoot` (the dead Hunter), `name` (the dead Sheriff or Captain), `choose` (the dead Scapegoat).
+ * - `write`: a line on the wall (`null`: none). In the chain of "It surely isn't him!", `vote` clears a player who is still standing.
  * - `timeout`: the clock's, at the end of a step; no player sends it.
  */
 export type Action =
@@ -266,6 +280,7 @@ export type Action =
   | { type: "shoot"; playerId: string; target: string | null; at?: number }
   | { type: "name"; playerId: string; target: string; at?: number }
   | { type: "choose"; playerId: string; targets: string[]; at?: number }
+  | { type: "write"; playerId: string; text: string | null; at?: number }
   | { type: "timeout"; playerId: "system"; at: number }
 
 export const CLIENT_ACTIONS = [
@@ -300,6 +315,7 @@ export const CLIENT_ACTIONS = [
   "shoot",
   "name",
   "choose",
+  "write",
 ] as const satisfies readonly Action["type"][]
 
 /** The action of the clock. */
@@ -307,9 +323,10 @@ export const TIMEOUT = "timeout"
 
 /**
  * How a player died: at night (the Werewolves, the poison and the Little Girl's fright look the same in the morning, p. 15), of grief, by the vote, by the Hunter's shot, of the Knight's wound, in the
- * Pyromaniac's fire, by the Barber's razor (theirs, or the Barber's own when they were wrong), or `left`: the Prejudiced Manipulator won and left the game.
+ * Pyromaniac's fire, by the Barber's razor (theirs, or the Barber's own when they were wrong), `left`: the Prejudiced Manipulator won and left the game, or `trance`: a mesmerized player was lynched and
+ * the others die with them (New Moon p. 20).
  */
-export type Cause = "night" | "grief" | "lynch" | "shot" | "disease" | "fire" | "razor" | "left"
+export type Cause = "night" | "grief" | "lynch" | "shot" | "disease" | "fire" | "razor" | "left" | "trance"
 
 /**
  * What happened, for the log of the table: ids and numbers, never words. A seat is an index of the table.
@@ -323,6 +340,7 @@ export type Cause = "night" | "grief" | "lynch" | "shot" | "disease" | "fire" | 
  * - `votes`: the votes once counted, by seat (`NOBODY` for none and for who may not vote), and who they chose (`null` for nobody). `judge`: a second vote is called.
  * - `idiot`: the Village Idiot is revealed and spared. `pardoned`: the Lord pardons. `served`: the Devoted Servant takes the condemned player's card. `confessed`: a card, to the Confessor. `mended`: a power given
  *   back. `shot`: the Hunter's shot.
+ * - `cleared`: in the chain, a player declares another innocent. `wall`: the lines of the wall, in a random order, nobody's name. `mesmerized`: the Werewolves' victim, to them and to the victim.
  * - `disgrace`: the Villagers lose their powers. `solo`: a loner won and left. `end`: who won.
  */
 export type WerewolfEvent =
@@ -360,6 +378,9 @@ export type WerewolfEvent =
   | { type: "confessed"; seat: number; card: Face }
   | { type: "mended"; seat: number }
   | { type: "shot"; seat: number; target: number | null }
+  | { type: "cleared"; seat: number; by: number }
+  | { type: "wall"; lines: string[] }
+  | { type: "mesmerized"; seat: number }
   | { type: "disgrace" }
   | { type: "solo"; seat: number }
   | { type: "end"; winner: Winner }
@@ -426,8 +447,12 @@ export type MeView = {
   powers: { fox: boolean; infect: boolean; burn: boolean; judge: boolean }
   /** The viewer's own vote while it is open (`null`: none). */
   vote: string | null
-  /** The viewer may vote in this vote. */
+  /** The viewer may vote in this vote; in the chain, it is the viewer who clears a player now. */
   canVote: boolean
+  /** Lycanthropic Trance: the mesmerized players, to the Werewolves; the viewer alone, to a mesmerized viewer. */
+  mesmerized: string[]
+  /** The Writing on the Wall: the viewer has written their line. */
+  wrote: boolean
 }
 
 export type PlayerView = {
@@ -435,7 +460,7 @@ export type PlayerView = {
   night: number
   day: number
   /** What the table plays with, which every player knows: the Werewolves, the special characters dealt, the Sheriff, the buildings. */
-  mix: { wolves: number; specials: Special[]; sheriff: boolean; thief: boolean; village: boolean }
+  mix: { wolves: number; specials: Special[]; sheriff: boolean; thief: boolean; village: boolean; variants: Variant[] }
   players: SeatView[]
   /** The viewer at the table, or `null` for anybody outside it. */
   me: MeView | null
@@ -446,6 +471,9 @@ export type PlayerView = {
   innkeeperVote: string | null
   /** The Villagers have lost their powers (New Moon p. 25). */
   disgrace: boolean
+  /** "It surely isn't him!": the players still standing, and who clears one now. */
+  standing: string[]
+  chooser: string | null
   /** The viewer may write in the table's chat now: alive, and in a step of the day (reading "Speaking online"). */
   canSpeak: boolean
   timer: { seconds: number } | null

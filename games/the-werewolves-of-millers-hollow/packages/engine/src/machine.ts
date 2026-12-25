@@ -19,6 +19,11 @@ export const LAST_WORD_SECONDS = 30
 /** The Lord's pardon and the Devoted Servant's moment (readings "The Lord's pardon", "The Devoted Servant's moment"). */
 export const PARDON_SECONDS = 15
 export const SERVANT_SECONDS = 10
+/** A choice of the chain of "It surely isn't him!", and the Writing on the Wall (readings "Which variants of New Moon"). */
+export const CHAIN_SECONDS = 30
+export const WALL_SECONDS = 60
+/** The longest line on the wall, in characters. */
+export const WALL_MAX = 120
 /** A step of the night with nobody to act lasts between these, drawn for each step (reading "Hiding who is still alive at night"). */
 export const IDLE_SECONDS = { min: 5, max: 12 } as const
 /** The Little Girl is caught one night in this many that she spies (reading "Spying online"). */
@@ -44,11 +49,11 @@ export const actingRole = (s: State): RoleKey | null => (s.acting === null ? nul
 const LONERS: readonly RoleKey[] = ["piper", "angel", "manipulator", "whiteWerewolf"]
 
 /**
- * `seat` holds the power of `role` now: alive, the card's (or the Actor's card of the night), and not lost: a Villager's power is gone once the village killed the Elder (New Moon p. 25); a Werewolf's and a loner's
- * stay.
+ * `seat` holds the power of `role` now: alive, not mesmerized (New Moon p. 20), the card's (or the Actor's card of the night), and not lost: a Villager's power is gone once the village killed the Elder (New
+ * Moon p. 25); a Werewolf's and a loner's stay.
  */
 export function hasPower(s: State, seat: number, role: RoleKey): boolean {
-  if (!s.alive[seat]) return false
+  if (!s.alive[seat] || s.mesmerized[seat] === true) return false
   const own = roleOf(s, seat)
   if (own !== role && !(own === "actor" && actingRole(s) === role)) return false
   return !s.disgrace || isWolf(s, seat) || LONERS.includes(role)
@@ -214,6 +219,10 @@ export function secondsOf(s: State): number {
       return Number(s.options.debateSeconds)
     case "vote":
       return VOTE_SECONDS
+    case "chain":
+      return CHAIN_SECONDS
+    case "wall":
+      return WALL_SECONDS
     case "pardon":
       return PARDON_SECONDS
     case "servant":
@@ -242,6 +251,10 @@ export function waitingFor(s: State): string[] {
       return pendingSubmissions(s.votes, s.seats)
     case "debate":
       return pendingSubmissions(s.ready, s.seats)
+    case "wall":
+      return pendingSubmissions(s.lines, s.seats)
+    case "chain":
+      return s.chooser === null ? [] : [s.seats[s.chooser]!]
     case "hunter":
       return [s.seats[s.shooters[0]!]!]
     case "succession":
@@ -272,13 +285,16 @@ export function canAccuse(s: State, voter: number, target: number): boolean {
 
 /**
  * The Werewolves may point at a living player who is not a Werewolf, not their own lover (reading "Who the Werewolves may choose"), and not the Innkeeper the Tavern protects (The Village p. 12), unless the
- * Innkeeper is the last one they could choose (reading "The last guest of the Tavern").
+ * Innkeeper is the last one they could choose (reading "The last guest of the Tavern"); with Lycanthropic Trance, not a player they mesmerized already, unless nobody else is left.
  */
 export function canBite(s: State, wolf: number, target: number): boolean {
   if (s.alive[target] !== true || isWolf(s, target) || partnerOf(s, wolf) === target) return false
   const innkeeper = shelteredInnkeeper(s)
+  const prey = (other: number) => other !== innkeeper && !isWolf(s, other) && partnerOf(s, wolf) !== other
+  // Lycanthropic Trance: a mesmerized player is not chosen again, while somebody else is left (New Moon p. 20)
+  if (s.mesmerized[target] === true) return !living(s).some((other) => prey(other) && !s.mesmerized[other])
   if (target !== innkeeper) return true
-  return !living(s).some((other) => other !== innkeeper && !isWolf(s, other) && partnerOf(s, wolf) !== other)
+  return !living(s).some(prey)
 }
 
 /** The two lovers belong to the two sides. */
@@ -289,7 +305,8 @@ function mixedLovers(s: State): boolean {
 
 /**
  * Who won, or `null` while the game goes on (p. 18; Characters pp. 7, 19; New Moon p. 28; reading "Nobody left"): the Angel; nobody; the Piper once every other living player is charmed; a pair of lovers of the
- * two sides, last two alive; the White Werewolf, last one alive; the Villagers once no Werewolf, Piper or White Werewolf lives; the Werewolves once only Werewolves live.
+ * two sides, last two alive; the White Werewolf, last one alive; the Villagers once no Werewolf, Piper or White Werewolf lives; the Werewolves once only Werewolves live, or with Lycanthropic Trance once one
+ * Villager at most is not mesmerized.
  */
 export function winnerOf(s: State): Winner | null {
   if (s.angelWon) return "angel"
@@ -304,6 +321,8 @@ export function winnerOf(s: State): Winner | null {
   if (wolves === 0 && piper === null) return "villagers"
   // Once only Werewolves live, the Werewolves win; a White Werewolf among them has not won alone, and is not among the winners (reading "The White Werewolf among the last Werewolves")
   if (wolves === alive.length) return "werewolves"
+  // Lycanthropic Trance: the Werewolves win once they mesmerized the second-to-last Villager (New Moon p. 20)
+  if (s.mesmerized.length > 0 && wolves > 0 && alive.filter((seat) => !isWolf(s, seat) && !s.mesmerized[seat]).length <= 1) return "werewolves"
   return null
 }
 
@@ -346,6 +365,7 @@ export function enter(ctx: Ctx, phase: Phase, at: number | undefined): void {
   const voters = phase === "election" ? living(s).filter((seat) => seat !== s.idiot) : phase === "captain" ? farmers(s) : phase === "vote" ? votersOf(s) : []
   s.votes = openSubmissions(voters.map((seat) => s.seats[seat]!))
   s.ready = phase === "debate" ? openSubmissions(livingIds(s)) : {}
+  s.lines = phase === "wall" ? openSubmissions(livingIds(s)) : {}
   if (phase !== "wolves") s.spied = false
   clock(s, at)
 }
@@ -369,9 +389,12 @@ export function startNight(ctx: Ctx, at: number | undefined): void {
   enter(ctx, stepsOf(s)[0]!, at)
 }
 
-/** The step of the night is over: the next one, or the morning. */
+/** The step of the night is over: the next one, or the morning, or the end when the night decided the game. */
 export function nextNightStep(ctx: Ctx, at: number | undefined): void {
   const { s } = ctx
+  // A night may end the game before the morning: the Cursed Wolf-Father infected the last player who was not a Werewolf
+  const winner = winnerOf(s)
+  if (winner !== null) return finish(ctx, winner)
   const steps = stepsOf(s)
   const next = steps[steps.indexOf(s.phase as NightStep) + 1]
   if (next) enter(ctx, next, at)
@@ -410,6 +433,14 @@ export function endWolves(ctx: Ctx): void {
   s.victim = victim
   s.picks = {}
   s.spied = false
+}
+
+/** Lycanthropic Trance: the Werewolves' victim is not killed but loses every power, and only they and the victim know it (New Moon p. 20). */
+function mesmerize(ctx: Ctx, seat: number): void {
+  const { s } = ctx
+  if (s.mesmerized[seat]) return
+  s.mesmerized[seat] = true
+  tell(ctx, { type: "mesmerized", seat }, idsOf(s, [seat, ...livingWolves(s)]))
 }
 
 /** The Werewolves attack `seat`: the Defender's protection, then the Elder's first life, keep them alive (New Moon pp. 25, 27). Whether they die. */
@@ -451,10 +482,16 @@ export function dawn(ctx: Ctx, at: number | undefined): void {
   }
   if (s.wounded !== null && s.alive[s.wounded]) add(s.wounded, "other", "disease")
   s.wounded = null
-  if (victim !== null && (s.caught || (!s.healed && attacked(s, victim)))) add(victim, "wolves", "night")
-  if (s.second !== null && attacked(s, s.second)) add(s.second, "wolves", "night")
+  const bitten: number[] = []
+  if (victim !== null && (s.caught || (!s.healed && attacked(s, victim)))) bitten.push(victim)
+  if (s.second !== null && attacked(s, s.second)) bitten.push(s.second)
+  for (const seat of bitten) {
+    if (s.mesmerized.length === 0) add(seat, "wolves", "night")
+    else mesmerize(ctx, seat)
+  }
   if (s.betrayed !== null && s.shielded !== s.betrayed) add(s.betrayed, "other", "night")
   if (s.poisoned !== null) add(s.poisoned, "poison", "night")
+  // A night of the trance with no death is calm to the village, whoever the Werewolves mesmerized
   if (dead.length === 0) noteEvent(ctx, { type: "calm" })
   for (const { seat, how, cause } of dead) {
     // The Knight's rusty sword: the first Werewolf at their left dies at the next dawn (Characters p. 9)
@@ -490,6 +527,7 @@ export function kill(ctx: Ctx, seat: number, cause: Cause, poisoned = false): vo
   const elder = hasPower(s, seat, "elder")
   const angel = roleOf(s, seat) === "angel" && !s.lovers.includes(seat) && s.day <= 2 && (s.night === 0 || (s.night === 1 && cause !== "lynch" && cause !== "shot" && cause !== "razor"))
   s.alive[seat] = false
+  s.lastDead = seat
   noteEvent(ctx, { type: "death", seat, card: faceOf(s, s.held[seat]!), cause })
   if (hunter) s.shooters.push(seat)
   if (s.sheriff === seat) {
@@ -520,6 +558,8 @@ export function kill(ctx: Ctx, seat: number, cause: Cause, poisoned = false): vo
   if (angel) s.angelWon = true
   const partner = partnerOf(s, seat)
   if (partner !== null) kill(ctx, partner, "grief")
+  // Lycanthropic Trance: a mesmerized player lynched takes every other mesmerized player along (New Moon p. 20)
+  if (cause === "lynch" && s.mesmerized[seat]) for (const other of living(s).filter((other) => s.mesmerized[other])) kill(ctx, other, "trance")
 }
 
 /** The Prejudiced Manipulator wins once every player of the other group is dead, and leaves the game (Characters p. 15); infected, they are a simple Werewolf. */
@@ -539,7 +579,7 @@ function manipulatorWins(ctx: Ctx): void {
 
 /**
  * The deaths of the moment are told: the Manipulator may win, the Hunters shoot, then the game ends or the dead name their successors and the Scapegoat chooses, then the game goes on where it was going: the
- * Judge's second vote or the night after a vote, the debate after the Barber, and in the morning the Bailiff, the election of the Sheriff, the Farmers' Captain and the debate.
+ * Judge's second vote or (after the Writing on the Wall) the night after a vote, the debate after the Barber, and in the morning the Bailiff, the election of the Sheriff, the Farmers' Captain and the debate.
  */
 export function settle(ctx: Ctx, at: number | undefined): void {
   const { s } = ctx
@@ -555,7 +595,11 @@ export function settle(ctx: Ctx, at: number | undefined): void {
       s.judgeCalled = false
       s.judgeUsed = true
       noteEvent(ctx, { type: "judge" })
-      return enter(ctx, "vote", at)
+      return toVote(ctx, at)
+    }
+    if (s.options.wall === true && s.wallDay < s.day) {
+      s.wallDay = s.day
+      return enter(ctx, "wall", at)
     }
     return startNight(ctx, at)
   }
@@ -643,17 +687,69 @@ export function endVote(ctx: Ctx, at: number | undefined): void {
   const goat = best > 0 && top.length > 1 ? powerSeat(s, "scapegoat") : null
   if (goat !== null) chosen = goat
   noteEvent(ctx, { type: "votes", kind: "lynch", votes, chosen })
+  const innkeeper = shelteredInnkeeper(s)
+  if (innkeeper !== null && chosen !== null && votes[innkeeper] === chosen) s.immune = false
+  verdict(ctx, chosen, goat, at)
+}
+
+/** The village has chosen `chosen`, or nobody: the poster comes down, the Scapegoat's choice ends, and the player is condemned. */
+function verdict(ctx: Ctx, chosen: number | null, goat: number | null, at: number | undefined): void {
+  const { s } = ctx
   s.raven = null
   // The Scapegoat's choice held for this vote (and the Judge's second one); a Scapegoat who dies now chooses anew
   if (!s.judgeCalled) s.voters = null
-  const innkeeper = shelteredInnkeeper(s)
-  if (innkeeper !== null && chosen !== null && votes[innkeeper] === chosen) s.immune = false
+  s.standing = []
+  s.chooser = null
   if (chosen === null) {
     s.after = "night"
     return settle(ctx, at)
   }
   if (goat !== null) s.scapegoat = goat
   condemn(ctx, chosen, at)
+}
+
+/** The village votes: the usual vote, or the chain of "It surely isn't him!". */
+export function toVote(ctx: Ctx, at: number | undefined): void {
+  if (ctx.s.options.chain === true) return startChain(ctx, at)
+  enter(ctx, "vote", at)
+}
+
+/**
+ * "It surely isn't him!" (New Moon p. 9; reading "Which variants of New Moon"): every living player stands but the Innkeeper the Tavern protects, whom nobody may condemn; the player at the left of the last one
+ * who died (or a player drawn, before anybody died) clears another, who sits down and clears the next, until one is left standing: the village's choice. Clearing is no vote: the Sheriff's, the Captain's and
+ * the Raven's extra votes, the Scapegoat's tie, the Schoolteacher's and the Scapegoat's bans and the Idiot's lost vote play no part in it.
+ */
+export function startChain(ctx: Ctx, at: number | undefined): void {
+  const { s } = ctx
+  const innkeeper = shelteredInnkeeper(s)
+  s.standing = living(s).filter((seat) => seat !== innkeeper)
+  if (s.standing.length <= 1) return verdict(ctx, s.standing[0] ?? null, null, at)
+  const left = s.lastDead === null ? null : nextLiving(s, s.lastDead, 1)
+  s.chooser = left ?? anyOf(ctx, living(s))
+  enter(ctx, "chain", at)
+}
+
+/** The chooser clears `seat`, who sits down and clears the next; the last one standing is condemned. */
+export function clearNow(ctx: Ctx, seat: number, at: number | undefined): void {
+  const { s } = ctx
+  noteEvent(ctx, { type: "cleared", seat, by: s.chooser! })
+  s.standing = s.standing.filter((other) => other !== seat)
+  if (s.standing.length === 1) return verdict(ctx, s.standing[0]!, null, at)
+  s.chooser = seat
+  clock(s, at)
+}
+
+/** The lines of the wall are read in a random order, with nobody's name (New Moon p. 10); then the night falls. */
+export function readWall(ctx: Ctx, at: number | undefined): void {
+  const { s } = ctx
+  const lines = s.seats.flatMap((id) => (s.lines[id] ? [s.lines[id]!] : []))
+  for (let i = lines.length - 1; i > 0; i--) {
+    const j = Math.floor(ctx.rng() * (i + 1))
+    ;[lines[i], lines[j]] = [lines[j]!, lines[i]!]
+  }
+  s.lines = {}
+  noteEvent(ctx, { type: "wall", lines })
+  startNight(ctx, at)
 }
 
 /**

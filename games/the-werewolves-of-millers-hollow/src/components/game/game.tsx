@@ -1,6 +1,6 @@
 "use client"
 
-import { NIGHT_STEPS, type PlayerView, type WerewolfEvent } from "@the-werewolves-of-millers-hollow/engine"
+import { NIGHT_STEPS, type PlayerView, WALL_MAX, type WerewolfEvent } from "@the-werewolves-of-millers-hollow/engine"
 import dynamic from "next/dynamic"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { toast } from "sonner"
@@ -10,6 +10,7 @@ import { DebugSlot } from "@pbgo/core/components/game/debug-controls"
 import { useDebugFolder } from "@pbgo/core/components/game/debug-folders"
 import { GameOver, winnerAnnouncement } from "@pbgo/core/components/game/game-over"
 import { GameHud, groupTurns, Ticker, TurnInfo, useAnnouncements } from "@pbgo/core/components/game/hud"
+import { askText } from "@pbgo/core/components/game/prompt"
 import { StalledTurn } from "@pbgo/core/components/game/stalled-turn"
 import { useSkin, useText } from "@pbgo/core/components/skin-provider"
 import type { ClientDebugCommand } from "@pbgo/core/lib/api"
@@ -105,6 +106,8 @@ function choiceOf(view: PlayerView, meId: string | null, waiting: readonly strin
         return { pickable: view.players.filter((p) => p.alive && p.home === "farm").map((p) => p.id), count: 1 }
       case "vote":
         return { pickable: others.filter((id) => id !== me.lover), count: 1 }
+      case "chain":
+        return { pickable: view.standing.filter((id) => id !== meId), count: 1 }
       case "hunter":
       case "succession":
         return { pickable: others, count: 1 }
@@ -137,7 +140,7 @@ function ActionPanel({ picked, setPicked, sending, send }: { picked: string[]; s
   const seat = view.players[me.seat]!
   const alive = seat.alive
   const littleGirl = view.phase === "wolves" && (me.card.type === "littleGirl" || me.acting?.type === "littleGirl") && alive
-  const judge = view.phase === "vote" && me.powers.judge
+  const judge = (view.phase === "vote" || view.phase === "chain") && me.powers.judge
   const pleading = view.phase === "pardon" && view.condemned === meId && !view.pleaded
   const lord = view.phase === "pardon" && seat.alive && seat.home === "manor"
   const servant = view.phase === "servant" && alive && me.card.type === "servant" && view.condemned !== meId && me.lover === null
@@ -351,6 +354,34 @@ function ActionPanel({ picked, setPicked, sending, send }: { picked: string[]; s
         </>
       )
       break
+    case "chain":
+      body = (
+        <>
+          <p className="text-sm">{WORDS.standing(view.standing.length)}</p>
+          {waiting.includes(meId) ? single(WORDS.clear, "vote", false) : view.chooser && <p className="text-sm">{WORDS.clearing(nickname(view.chooser))}</p>}
+          {judge && confirm(WORDS.judge, () => send({ type: "judge" }), true)}
+        </>
+      )
+      break
+    case "wall":
+      body = waiting.includes(meId) && (
+        <div className="flex flex-wrap justify-center gap-2">
+          <Button
+            disabled={sending}
+            onClick={() =>
+              void askText({ title: WORDS.wallTitle, description: WORDS.wallHelp, placeholder: WORDS.wallPlaceholder, confirm: WORDS.write, rules: { max: WALL_MAX } }).then(
+                (text) => text !== null && send({ type: "write", text }),
+              )
+            }
+          >
+            {WORDS.write}
+          </Button>
+          <Button variant="secondary" disabled={sending} onClick={() => send({ type: "write", text: null })}>
+            {WORDS.noLine}
+          </Button>
+        </div>
+      )
+      break
     case "pardon":
       body = pleading ? confirm(WORDS.plead, () => send({ type: "plead" }), true) : lord && choice(WORDS.pardon, WORDS.refuse, (pardon) => send({ type: "pardon", pardon }))
       break
@@ -386,6 +417,39 @@ function ActionPanel({ picked, setPicked, sending, send }: { picked: string[]; s
       <div className="pointer-events-auto flex max-w-xl flex-col items-center gap-3 rounded-2xl bg-black/60 px-6 py-4 text-center text-foreground backdrop-blur">
         <p className="font-display text-lg tracking-[0.14em] uppercase">{PHASE_NAMES[view.phase]}</p>
         {body}
+      </div>
+    </div>
+  )
+}
+
+/** The lines of the wall, read before the night (New Moon p. 10): on the table through the night that follows, with nobody's name */
+function Wall() {
+  const { view } = useGame<PlayerView>()
+  const log = useGameLog<WerewolfEvent>()
+  const night = (NIGHT_STEPS as readonly string[]).includes(view.phase)
+  const last = useMemo(() => {
+    for (let i = log.length - 1; i >= 0; i--) {
+      const e = log[i]!.event
+      if (e.type === "wall") return e.lines
+      if (e.type === "day") return null
+    }
+    return null
+  }, [log])
+  if (!night || last === null) return null
+  return (
+    <div className="pointer-events-none absolute inset-x-0 top-24 z-20 flex justify-center px-4">
+      <div className="flex max-w-md flex-col items-center gap-1 rounded-2xl bg-black/60 px-5 py-3 text-center text-foreground backdrop-blur">
+        <p className="font-display text-sm tracking-[0.14em] uppercase">{WORDS.wall}</p>
+        {last.length === 0 ? (
+          <p className="text-sm">{WORDS.emptyWall}</p>
+        ) : (
+          last.map((line, i) => (
+            // a line is typed by a player: session recordings show it masked
+            <p key={i} className="ph-mask text-sm italic">
+              “{line}”
+            </p>
+          ))
+        )}
       </div>
     </div>
   )
@@ -482,9 +546,11 @@ function Table({ onUpdate, onLeave, held = false, onLoaded, deadlineAt = null }:
     return groupTurns(
       log.map((line) => line.event),
       {
-        actor: (e) => (e.type === "death" || e.type === "sheriff" || e.type === "captain" || e.type === "shot" || e.type === "idiot" || e.type === "served" ? idOf(e.seat) : null),
+        actor: (e) => (e.type === "cleared" ? idOf(e.by) : e.type === "death" || e.type === "mesmerized" || e.type === "sheriff" || e.type === "captain" || e.type === "shot" || e.type === "idiot" || e.type === "served" ? idOf(e.seat) : null),
         render: (e) => {
           if (e.type === "death") return `${WORDS.dead} · ${ROLE_NAMES[e.card.type]}`
+          if (e.type === "cleared") return WORDS.cleared(nickname(idOf(e.seat) ?? ""))
+          if (e.type === "mesmerized") return WORDS.mesmerized
           if (e.type === "sheriff") return WORDS.sheriff
           if (e.type === "captain") return WORDS.captain
           if (e.type === "idiot" || e.type === "served") return ROLE_NAMES[e.card.type]
@@ -502,6 +568,7 @@ function Table({ onUpdate, onLeave, held = false, onLoaded, deadlineAt = null }:
       overlay={
         <>
           {announcement}
+          <Wall />
           <ActionPanel picked={picked} setPicked={setPicked} sending={sending} send={send} />
           <StalledTurn onUpdate={onUpdate} />
           {ended && !current && <GameOver onUpdate={onUpdate} history={history} />}

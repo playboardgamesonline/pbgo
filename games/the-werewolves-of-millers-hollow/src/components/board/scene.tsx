@@ -43,7 +43,7 @@ function World({ view, pickable, picked, onPick, deadlineAt }: SceneProps) {
     <>
       {view.players.map((p) => {
         const s = slots.get(p.id)!
-        // The marks of the seat, in words until the art: the Sheriff and the Captain, the house, the Raven's poster, the Manipulator's group, the charmed (to who knows them), the dead
+        // The marks of the seat, in words until the art: the Sheriff and the Captain, the house, the Raven's poster, the Manipulator's group, the charmed and the mesmerized (to who knows them), the dead
         const line = [
           p.sheriff ? WORDS.sheriff : null,
           p.captain ? WORDS.captain : null,
@@ -51,6 +51,7 @@ function World({ view, pickable, picked, onPick, deadlineAt }: SceneProps) {
           p.poster ? WORDS.poster : null,
           p.group === null ? null : WORDS.group(p.group),
           view.me?.charmed.includes(p.id) ? WORDS.charmed : null,
+          view.me?.mesmerized.includes(p.id) ? WORDS.mesmerized : null,
           p.silenced ? WORDS.silenced : null,
           p.alive ? null : WORDS.dead,
         ]
