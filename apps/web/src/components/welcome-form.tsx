@@ -26,7 +26,7 @@ import { changing } from "@/lib/settings-change"
 import { messageOf } from "@/lib/table-door"
 
 /**
- * The card of a new account's first page (`/me/welcome`): its picture, then a username, the one thing it needs, the languages it speaks, where it is and a short bio, which can all be left empty (the Edit profile window has them, and the rest, for later), and the box of the newsletter,
+ * The card of a new account's first page (`/me/welcome`): its picture at the left of its username, the one thing it needs, then a short bio, its city and the languages it speaks, which can all be left empty and say so (the Edit profile window has them, and the rest, for later), and the box of the newsletter,
  * unticked, for an account that has an address. One button saves what was filled in (`POST /api/hub/profile`, whole or not at all) and goes on to `next` with a whole page load, as a sign-in does.
  */
 export function WelcomeForm({
@@ -34,6 +34,7 @@ export function WelcomeForm({
   nickname,
   avatarUrl,
   details,
+  spoken,
   countries,
   cities,
   newsletter,
@@ -44,8 +45,10 @@ export function WelcomeForm({
   nickname: string
   avatarUrl: string | null
   details: ProfileDetails
+  /** The browser's language, which the languages start with when the profile has none: the member sees it there and can take it away. */
+  spoken: string | null
   countries: readonly { code: string; name: string }[]
-  /** The search of a city is on: without it the Location field searches countries only. */
+  /** The search of a city is on: without it there is no City field. */
   cities: boolean
   /** The account has an address: the newsletter can be offered. */
   newsletter: boolean
@@ -56,7 +59,7 @@ export function WelcomeForm({
   const t = EDIT_PROFILE_TEXTS[locale]
   const goOnLabel = useGamePageTexts().continue
   const [name, setName] = useState(nickname)
-  const [languages, setLanguages] = useState<string[]>(details.languages)
+  const [languages, setLanguages] = useState<string[]>(details.languages.length > 0 || spoken === null ? details.languages : [spoken])
   const [country, setCountry] = useState<string | null>(details.country)
   const [city, setCity] = useState<ProfileCity | null>(details.city)
   const [bio, setBio] = useState(details.bio ?? "")
@@ -111,18 +114,13 @@ export function WelcomeForm({
     window.location.assign(next)
   }
 
+  const optional = <span className="font-normal text-muted-foreground">{words.optional}</span>
+
   return (
-    <section aria-labelledby="welcome-title" className="w-full max-w-md rounded-4xl border glass p-8 shadow-float sm:p-10">
-      <div className="flex flex-col items-center gap-2 text-center">
-        <Avatar className="mb-3 size-24">
-          {avatarUrl && <AvatarImage src={avatarUrl} alt="" referrerPolicy="no-referrer" />}
-          <AvatarFallback className="ph-mask text-3xl">{initialsOf(name)}</AvatarFallback>
-        </Avatar>
-        <h1 id="welcome-title" className="font-heading text-3xl sm:text-4xl">
-          {words.title}
-        </h1>
-        <p className="text-balance text-muted-foreground">{words.description}</p>
-      </div>
+    <section aria-labelledby="welcome-title" className="w-full max-w-md rounded-4xl border bg-background p-8 shadow-float sm:p-10">
+      <h1 id="welcome-title" className="text-center font-heading text-3xl sm:text-4xl">
+        {words.title}
+      </h1>
 
       {error && (
         <Alert variant="destructive" className="mt-6">
@@ -130,49 +128,38 @@ export function WelcomeForm({
         </Alert>
       )}
 
-      <form onSubmit={submit} noValidate aria-busy={pending} className="mt-8 flex flex-col gap-5">
-        <Field data-invalid={nameError ? true : undefined}>
-          <FieldLabel htmlFor="welcome-name">{t.username}</FieldLabel>
-          <Input
-            id="welcome-name"
-            className="ph-mask h-12"
-            value={name}
-            onChange={(event) => {
-              setName(event.target.value)
-              setNameError(null)
-            }}
-            maxLength={DISPLAY_NAME_MAX}
-            autoComplete="nickname"
-            // A field called username is where a password manager offers a login: this one is not it
-            data-1p-ignore
-            data-lpignore="true"
-            disabled={pending}
-            aria-invalid={nameError ? true : undefined}
-            aria-describedby={nameError ? "welcome-name-error" : undefined}
-          />
-          <FieldError id="welcome-name-error">{nameError}</FieldError>
-        </Field>
-        <Field>
-          <FieldLabel>{t.languages}</FieldLabel>
-          <LanguagesField value={languages} onChange={setLanguages} disabled={pending} />
-        </Field>
-        <Field>
-          <FieldLabel htmlFor="welcome-location">{t.location}</FieldLabel>
-          <LocationField
-            id="welcome-location"
-            country={country}
-            city={city}
-            countries={countries}
-            cities={cities}
-            disabled={pending}
-            onChange={(place) => {
-              setCountry(place.country)
-              setCity(place.city)
-            }}
-          />
-        </Field>
+      <form onSubmit={submit} noValidate aria-busy={pending} className="mt-6 flex flex-col gap-5">
+        <div className="flex items-start gap-4">
+          <Avatar className="size-20">
+            {avatarUrl && <AvatarImage src={avatarUrl} alt="" referrerPolicy="no-referrer" />}
+            <AvatarFallback className="ph-mask text-2xl">{initialsOf(name)}</AvatarFallback>
+          </Avatar>
+          <Field className="min-w-0 flex-1" data-invalid={nameError ? true : undefined}>
+            <FieldLabel htmlFor="welcome-name">{t.username}</FieldLabel>
+            <Input
+              id="welcome-name"
+              className="ph-mask h-12"
+              value={name}
+              onChange={(event) => {
+                setName(event.target.value)
+                setNameError(null)
+              }}
+              maxLength={DISPLAY_NAME_MAX}
+              autoComplete="nickname"
+              // A field called username is where a password manager offers a login: this one is not it
+              data-1p-ignore
+              data-lpignore="true"
+              disabled={pending}
+              aria-invalid={nameError ? true : undefined}
+              aria-describedby={nameError ? "welcome-name-error" : undefined}
+            />
+            <FieldError id="welcome-name-error">{nameError}</FieldError>
+          </Field>
+        </div>
         <Field data-invalid={bioProblem ? true : undefined}>
-          <FieldLabel htmlFor="welcome-bio">{PROFILE_TEXTS[locale].bio}</FieldLabel>
+          <FieldLabel htmlFor="welcome-bio">
+            {PROFILE_TEXTS[locale].bio} {optional}
+          </FieldLabel>
           <CountedTextarea
             id="welcome-bio"
             className="ph-mask"
@@ -188,6 +175,32 @@ export function WelcomeForm({
             aria-describedby={bioProblem ? "welcome-bio-error" : undefined}
           />
           <FieldError id="welcome-bio-error">{bioProblem}</FieldError>
+        </Field>
+        {cities && (
+          <Field>
+            <FieldLabel htmlFor="welcome-location">
+              {words.city.label} {optional}
+            </FieldLabel>
+            <LocationField
+              id="welcome-location"
+              country={country}
+              city={city}
+              countries={countries}
+              cities
+              cityOnly={words.city}
+              disabled={pending}
+              onChange={(place) => {
+                setCountry(place.country)
+                setCity(place.city)
+              }}
+            />
+          </Field>
+        )}
+        <Field>
+          <FieldLabel>
+            {t.languages} {optional}
+          </FieldLabel>
+          <LanguagesField value={languages} onChange={setLanguages} disabled={pending} />
         </Field>
         {newsletter && (
           <div className="flex items-start gap-3">

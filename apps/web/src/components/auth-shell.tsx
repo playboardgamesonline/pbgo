@@ -7,8 +7,8 @@ import { hrefIn, type SiteLocale } from "@/lib/i18n/locales"
 import { SITE_NAME } from "@/site"
 
 /**
- * The page of the sign-in and the sign-up, the way a game launcher has it: no navbar (`currentOf` of the header draws none on these two addresses), the logo alone at the top left, leading home, the card in the middle of the page on the
- * page's black with the brand's lettering behind it (`AuthBackdrop`), and the quiet foot of the page (`AuthFooter`). The page is as tall as the window (the cookie banner floats over it), and grows when the card is taller than that.
+ * The page of the sign-in and the sign-up, the way a game launcher has it: no navbar (`currentOf` of the header draws none on these two addresses), the logo alone at the top left, leading home, on a black tile that keeps it clear of the covers, the card a little above the middle of the page on the
+ * page's black with the covers of the games drifting behind it (`AuthBackdrop`), and the quiet foot of the page (`AuthFooter`). The page is as tall as the window (the cookie banner floats over it), and grows when the card is taller than that.
  * Both pages put their card in it, so the two stay the same page.
  */
 export function AuthShell({ children, locale = "en" }: { children: ReactNode; locale?: SiteLocale }) {
@@ -16,11 +16,11 @@ export function AuthShell({ children, locale = "en" }: { children: ReactNode; lo
     <div className="relative isolate flex min-h-svh flex-col overflow-hidden">
       <AuthBackdrop />
       <header className="px-gutter pt-gutter">
-        <Link href={hrefIn("/", locale)} aria-label={SITE_NAME} className="inline-flex rounded-lg text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/30">
+        <Link href={hrefIn("/", locale)} aria-label={SITE_NAME} className="inline-flex rounded-tile bg-background p-3 text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/30">
           <Logo className="h-10" />
         </Link>
       </header>
-      <main className="flex flex-1 items-center justify-center px-gutter py-6">{children}</main>
+      <main className="flex flex-1 items-center justify-center px-gutter py-6 lg:pb-[12svh]">{children}</main>
       <AuthFooter locale={locale} />
     </div>
   )

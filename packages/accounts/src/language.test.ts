@@ -14,6 +14,7 @@ import {
   languageFromCookies,
   languageOf,
   matchPlatformLanguage,
+  spokenLanguageOf,
   planLanguage,
   resolveLanguage,
   type PlatformLanguage,
@@ -77,6 +78,18 @@ describe("SPOKEN_LANGUAGES", () => {
     expect(SPOKEN_LANGUAGES[0]).toEqual({ id: "en", name: "English" })
     expect(SPOKEN_LANGUAGES.find(({ id }) => id === "fr")).toEqual({ id: "fr", name: "Français" })
     expect(SPOKEN_LANGUAGES.find(({ id }) => id === "zh")).toEqual({ id: "zh", name: "中文 (简体)" })
+  })
+})
+
+describe("spokenLanguageOf", () => {
+  it("is the browser's first language, a regional form as its language", () => {
+    expect(spokenLanguageOf("fr-CA,fr;q=0.9,en;q=0.8")).toBe("fr")
+    expect(spokenLanguageOf("en;q=0.5,pt-BR")).toBe("pt")
+    expect(spokenLanguageOf("en-GB,fr;q=0.9")).toBe("en")
+  })
+
+  it("guesses nothing from the others, nor from a header that says nothing", () => {
+    for (const header of ["sv,en;q=0.8", "*", "", null, undefined]) expect(spokenLanguageOf(header)).toBeNull()
   })
 })
 

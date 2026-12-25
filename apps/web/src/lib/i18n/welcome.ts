@@ -1,20 +1,74 @@
+import type { CityWords } from "@/components/location-field"
 import type { SiteLocale } from "./locales"
 
-// The words of the first page of a new account (`/me/welcome`, `WelcomeForm`) in each language of the hub. Its fields have the words of the Edit profile window (`EDIT_PROFILE_TEXTS`), and its button those of a game's page.
+// The words of the first page of a new account (`/me/welcome`, `WelcomeForm`) in each language of the hub. Its other fields have the words of the Edit profile window (`EDIT_PROFILE_TEXTS`), and its button those of a game's page.
 
-export type WelcomeTexts = { title: string; description: string }
+export type WelcomeTexts = {
+  title: string
+  /** After the name of a field that may stay empty. */
+  optional: string
+  city: CityWords
+}
 
 export const WELCOME_TEXTS: Record<SiteLocale, WelcomeTexts> = {
-  en: { title: "Welcome!", description: "Pick a username. The rest is optional." },
-  fr: { title: "Bienvenue !", description: "Choisis ton nom d'utilisateur. Le reste est facultatif." },
-  es: { title: "¡Hola!", description: "Elige tu nombre de usuario. Lo demás es opcional." },
-  de: { title: "Willkommen!", description: "Wähle deinen Benutzernamen. Der Rest ist freiwillig." },
-  zh: { title: "欢迎！", description: "选一个用户名，其他内容可以不填。" },
-  ja: { title: "ようこそ！", description: "ユーザー名を決めよう。ほかの項目は任意です。" },
-  ru: { title: "Добро пожаловать!", description: "Выбери имя пользователя. Остальное — по желанию." },
-  ar: { title: "مرحبًا!", description: "اختر اسم المستخدم. الباقي اختياري." },
-  bn: { title: "স্বাগতম!", description: "একটি ইউজারনেম বেছে নাও। বাকিটা ঐচ্ছিক।" },
-  hi: { title: "स्वागत है!", description: "अपना यूज़रनेम चुनो। बाकी वैकल्पिक है।" },
-  pt: { title: "Boas-vindas!", description: "Escolha seu nome de usuário. O resto é opcional." },
-  ko: { title: "환영해요!", description: "사용자 이름을 정해 주세요. 나머지는 선택이에요." },
+  en: {
+    title: "Welcome!",
+    optional: "(optional)",
+    city: { label: "City", search: "Search cities...", prompt: "Type the first letters of your city.", none: "No city matches." },
+  },
+  fr: {
+    title: "Bienvenue !",
+    optional: "(optionnel)",
+    city: { label: "Ville", search: "Rechercher une ville...", prompt: "Tape les premières lettres de ta ville.", none: "Aucune ville trouvée." },
+  },
+  es: {
+    title: "¡Hola!",
+    optional: "(opcional)",
+    city: { label: "Ciudad", search: "Buscar una ciudad...", prompt: "Escribe las primeras letras de tu ciudad.", none: "Ninguna ciudad coincide." },
+  },
+  de: {
+    title: "Willkommen!",
+    optional: "(optional)",
+    city: { label: "Stadt", search: "Stadt suchen...", prompt: "Gib die ersten Buchstaben deiner Stadt ein.", none: "Keine Stadt gefunden." },
+  },
+  zh: {
+    title: "欢迎！",
+    optional: "（选填）",
+    city: { label: "城市", search: "搜索城市...", prompt: "输入你所在城市的前几个字母。", none: "没有匹配的城市。" },
+  },
+  ja: {
+    title: "ようこそ！",
+    optional: "（任意）",
+    city: { label: "都市", search: "都市を検索...", prompt: "都市名の最初の数文字を入力してください。", none: "一致する都市がありません。" },
+  },
+  ru: {
+    title: "Добро пожаловать!",
+    optional: "(необязательно)",
+    city: { label: "Город", search: "Найти город...", prompt: "Введи первые буквы своего города.", none: "Город не найден." },
+  },
+  ar: {
+    title: "مرحبًا!",
+    optional: "(اختياري)",
+    city: { label: "المدينة", search: "ابحث عن مدينة...", prompt: "اكتب الحروف الأولى من مدينتك.", none: "لا توجد مدينة مطابقة." },
+  },
+  bn: {
+    title: "স্বাগতম!",
+    optional: "(ঐচ্ছিক)",
+    city: { label: "শহর", search: "শহর খোঁজো...", prompt: "তোমার শহরের প্রথম কয়েকটি অক্ষর লেখো।", none: "কোনো শহর মেলেনি।" },
+  },
+  hi: {
+    title: "स्वागत है!",
+    optional: "(वैकल्पिक)",
+    city: { label: "शहर", search: "शहर खोजो...", prompt: "अपने शहर के पहले कुछ अक्षर लिखो।", none: "कोई शहर नहीं मिला।" },
+  },
+  pt: {
+    title: "Boas-vindas!",
+    optional: "(opcional)",
+    city: { label: "Cidade", search: "Buscar cidades...", prompt: "Digite as primeiras letras da sua cidade.", none: "Nenhuma cidade encontrada." },
+  },
+  ko: {
+    title: "환영해요!",
+    optional: "(선택)",
+    city: { label: "도시", search: "도시 검색...", prompt: "도시 이름의 첫 글자를 입력해 주세요.", none: "일치하는 도시가 없어요." },
+  },
 }

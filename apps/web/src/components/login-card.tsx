@@ -17,7 +17,7 @@ import { ProviderRow } from "@/components/provider-row"
 import { useAuthTexts, useHrefIn } from "@/lib/i18n/site-locale"
 
 /**
- * The sign-in, the card in the middle of the page of the sign-in and the sign-up (`AuthShell`: no navbar, the brand's lettering behind it): a centred title, a username and a password, then, under "or continue with", one button per provider that the project has switched on
+ * The sign-in, the card in the middle of the page of the sign-in and the sign-up (`AuthShell`: no navbar, the covers of the games behind it): a centred title, a username and a password, then, under "or continue with", one button per provider that the project has switched on
  * (`providers`), side by side with nothing on them but the provider's small mark. A press on a provider leaves for it, and it sends the visitor back to `/auth/callback` and on to `next`; the
  * password signs in on the spot and a whole page load takes the visitor on to `next` (the cookies hold the session, so the proxy and the server see it), or, for a member whose account asks for a second step, to this page again, which asks for the code. Without a
  * member with no password, or who does not remember it, goes on with their address alone (`useEmailWayIn`: a code by e-mail, which makes the account of an address that has none). Without a
@@ -82,7 +82,7 @@ export function LoginCard({
     window.location.assign((await secondStepNeeded()) ? `${hrefIn("/login")}?next=${encodeURIComponent(target)}` : target)
   }
 
-  const card = cn("w-full max-w-md rounded-4xl border glass p-8 shadow-float sm:p-10", className)
+  const card = cn("w-full max-w-md rounded-4xl border bg-background p-8 shadow-float sm:p-10", className)
   if (email.after !== null) return <section className={card}>{email.after}</section>
   return (
     <section aria-labelledby="login-title" className={card}>

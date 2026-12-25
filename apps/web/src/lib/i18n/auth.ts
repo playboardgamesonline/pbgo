@@ -30,7 +30,7 @@ export type AuthTexts = {
     title: string
     metaTitle: string
     email: string
-    /** Who may make an account, after the sentence of the Terms. */
+    /** How the sentence of the Terms (`accept`) ends where an account is made, in place of its last part: the visitor confirms their age. */
     age: string
     unavailable: string
     already: string
@@ -71,7 +71,7 @@ export type AuthTexts = {
 export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
   en: {
     tagline: "Keep your games, your friends and your stats on every device.",
-    accept: ["By continuing you accept the ", " and the ", "."],
+    accept: ["By continuing I accept the ", " and the ", "."],
     signIn: {
       title: "Sign in",
       metaTitle: "Sign in",
@@ -88,7 +88,7 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
       title: "Create an account",
       metaTitle: "Create an account",
       email: "E-mail",
-      age: "You must be 13 or older.",
+      age: ", and I confirm that I am 13 or older.",
       unavailable: "Creating an account is not available on this site yet.",
       already: "Already have an account?",
       signIn: "Sign in",
@@ -122,7 +122,7 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
   },
   fr: {
     tagline: "Garde tes parties, tes amis et tes stats sur tous tes appareils.",
-    accept: ["En continuant, tu acceptes les ", " et la ", "."],
+    accept: ["En continuant, j'accepte les ", " et la ", "."],
     signIn: {
       title: "Connexion",
       metaTitle: "Connexion",
@@ -139,7 +139,7 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
       title: "Créer un compte",
       metaTitle: "Créer un compte",
       email: "E-mail",
-      age: "Tu dois avoir 13 ans ou plus.",
+      age: ", et je certifie avoir 13 ans ou plus.",
       unavailable: "La création de compte n'est pas encore disponible sur ce site.",
       already: "Tu as déjà un compte ?",
       signIn: "Connecte-toi",
@@ -173,7 +173,7 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
   },
   es: {
     tagline: "Guarda tus partidas, tus amigos y tus estadísticas en todos tus dispositivos.",
-    accept: ["Al continuar aceptas los ", " y la ", "."],
+    accept: ["Al continuar, acepto las ", " y la ", "."],
     signIn: {
       title: "Iniciar sesión",
       metaTitle: "Iniciar sesión",
@@ -190,7 +190,7 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
       title: "Crear una cuenta",
       metaTitle: "Crear una cuenta",
       email: "Correo",
-      age: "Debes tener 13 años o más.",
+      age: " y confirmo que tengo 13 años o más.",
       unavailable: "Aún no se pueden crear cuentas en este sitio.",
       already: "¿Ya tienes una cuenta?",
       signIn: "Inicia sesión",
@@ -224,7 +224,7 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
   },
   de: {
     tagline: "Behalte deine Partien, Freunde und Statistiken auf jedem Gerät.",
-    accept: ["Mit dem Fortfahren akzeptierst du die ", " und die ", "."],
+    accept: ["Mit dem Fortfahren akzeptiere ich die ", " und die ", "."],
     signIn: {
       title: "Anmelden",
       metaTitle: "Anmelden",
@@ -241,7 +241,7 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
       title: "Konto erstellen",
       metaTitle: "Konto erstellen",
       email: "E-Mail",
-      age: "Du musst mindestens 13 Jahre alt sein.",
+      age: " und bestätige, dass ich mindestens 13 Jahre alt bin.",
       unavailable: "Konten können auf dieser Seite noch nicht erstellt werden.",
       already: "Du hast schon ein Konto?",
       signIn: "Anmelden",
@@ -275,7 +275,7 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
   },
   zh: {
     tagline: "在所有设备上保留你的对局、好友和数据。",
-    accept: ["继续即表示你接受", "和", "。"],
+    accept: ["继续即表示我接受", "和", "。"],
     signIn: {
       title: "登录",
       metaTitle: "登录",
@@ -292,7 +292,7 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
       title: "创建账户",
       metaTitle: "创建账户",
       email: "邮箱",
-      age: "你必须年满 13 岁。",
+      age: "，并确认我已年满 13 岁。",
       unavailable: "本站暂不支持创建账户。",
       already: "已有账户？",
       signIn: "登录",
@@ -343,7 +343,7 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
       title: "アカウントを作成",
       metaTitle: "アカウントを作成",
       email: "メールアドレス",
-      age: "13 歳以上である必要があります。",
+      age: "に同意し、13 歳以上であることを確認したものとみなされます。",
       unavailable: "このサイトではまだアカウントを作成できません。",
       already: "アカウントをお持ちですか？",
       signIn: "ログイン",
@@ -377,7 +377,7 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
   },
   ru: {
     tagline: "Сохраняй партии, друзей и статистику на всех устройствах.",
-    accept: ["Продолжая, ты принимаешь ", " и ", "."],
+    accept: ["Продолжая, я принимаю ", " и ", "."],
     signIn: {
       title: "Вход",
       metaTitle: "Вход",
@@ -394,7 +394,7 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
       title: "Создать аккаунт",
       metaTitle: "Создать аккаунт",
       email: "E-mail",
-      age: "Тебе должно быть не меньше 13 лет.",
+      age: " и подтверждаю, что мне не меньше 13 лет.",
       unavailable: "Создание аккаунтов на этом сайте пока недоступно.",
       already: "Уже есть аккаунт?",
       signIn: "Войти",
@@ -428,7 +428,7 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
   },
   ar: {
     tagline: "احتفظ بألعابك وأصدقائك وإحصاءاتك على كل أجهزتك.",
-    accept: ["بالمتابعة فإنك توافق على ", " و", "."],
+    accept: ["بالمتابعة أوافق على ", " و", "."],
     signIn: {
       title: "تسجيل الدخول",
       metaTitle: "تسجيل الدخول",
@@ -445,7 +445,7 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
       title: "إنشاء حساب",
       metaTitle: "إنشاء حساب",
       email: "البريد الإلكتروني",
-      age: "يجب أن يكون عمرك 13 عامًا أو أكثر.",
+      age: " وأؤكد أن عمري 13 عامًا أو أكثر.",
       unavailable: "إنشاء الحسابات غير متاح على هذا الموقع بعد.",
       already: "لديك حساب بالفعل؟",
       signIn: "سجّل الدخول",
@@ -479,7 +479,7 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
   },
   bn: {
     tagline: "তোমার খেলা, বন্ধু আর পরিসংখ্যান রাখো সব ডিভাইসে।",
-    accept: ["চালিয়ে গেলে তুমি ", " ও ", " মেনে নিচ্ছ।"],
+    accept: ["চালিয়ে গেলে আমি ", " ও ", " মেনে নিচ্ছি।"],
     signIn: {
       title: "সাইন ইন",
       metaTitle: "সাইন ইন",
@@ -496,7 +496,7 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
       title: "অ্যাকাউন্ট তৈরি করো",
       metaTitle: "অ্যাকাউন্ট তৈরি করো",
       email: "ই-মেইল",
-      age: "তোমার বয়স অন্তত ১৩ বছর হতে হবে।",
+      age: " মেনে নিচ্ছি এবং নিশ্চিত করছি যে আমার বয়স অন্তত ১৩ বছর।",
       unavailable: "এই সাইটে এখনো অ্যাকাউন্ট তৈরি করা যায় না।",
       already: "আগে থেকেই অ্যাকাউন্ট আছে?",
       signIn: "সাইন ইন করো",
@@ -530,7 +530,7 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
   },
   hi: {
     tagline: "अपने गेम, दोस्त और आँकड़े हर डिवाइस पर साथ रखो।",
-    accept: ["आगे बढ़कर तुम ", " और ", " स्वीकार करते हो।"],
+    accept: ["आगे बढ़ने पर मुझे ", " और ", " स्वीकार हैं।"],
     signIn: {
       title: "साइन इन",
       metaTitle: "साइन इन",
@@ -547,7 +547,7 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
       title: "खाता बनाओ",
       metaTitle: "खाता बनाओ",
       email: "ई-मेल",
-      age: "तुम्हारी उम्र कम से कम 13 साल होनी चाहिए।",
+      age: " स्वीकार हैं और मेरी उम्र कम से कम 13 साल है।",
       unavailable: "इस साइट पर अभी खाता बनाना उपलब्ध नहीं है।",
       already: "पहले से खाता है?",
       signIn: "साइन इन करो",
@@ -581,7 +581,7 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
   },
   pt: {
     tagline: "Guarde suas partidas, seus amigos e suas estatísticas em todos os dispositivos.",
-    accept: ["Ao continuar, você aceita os ", " e a ", "."],
+    accept: ["Ao continuar, aceito os ", " e a ", "."],
     signIn: {
       title: "Entrar",
       metaTitle: "Entrar",
@@ -598,7 +598,7 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
       title: "Criar uma conta",
       metaTitle: "Criar uma conta",
       email: "E-mail",
-      age: "Você precisa ter 13 anos ou mais.",
+      age: " e confirmo que tenho 13 anos ou mais.",
       unavailable: "Ainda não é possível criar contas neste site.",
       already: "Já tem uma conta?",
       signIn: "Entre",
@@ -649,7 +649,7 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
       title: "계정 만들기",
       metaTitle: "계정 만들기",
       email: "이메일",
-      age: "13세 이상이어야 합니다.",
+      age: "에 동의하고 만 13세 이상임을 확인하는 것으로 간주됩니다.",
       unavailable: "이 사이트에서는 아직 계정을 만들 수 없습니다.",
       already: "이미 계정이 있나요?",
       signIn: "로그인",

@@ -49,7 +49,7 @@ export function SignupCard({ next, enabled, providers, linkFailed, className }: 
     }
   }
 
-  const card = cn("w-full max-w-md rounded-4xl border glass p-8 shadow-float sm:p-10", className)
+  const card = cn("w-full max-w-md rounded-4xl border bg-background p-8 shadow-float sm:p-10", className)
   if (email.after !== null) return <section className={card}>{email.after}</section>
   return (
     <section aria-labelledby="signup-title" className={card}>

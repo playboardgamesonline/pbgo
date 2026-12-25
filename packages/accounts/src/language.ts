@@ -121,6 +121,17 @@ export function matchPlatformLanguage(languages: string | readonly string[] | nu
 }
 
 /**
+ * The language that a browser says its owner speaks: the first of its languages (the header `Accept-Language`), and it alone, since the others are often there by default (English most of all). Null when it is not one of the `SPOKEN_LANGUAGES`: nothing is guessed. It only fills a field that
+ * the member sees and can change.
+ */
+export function spokenLanguageOf(header: string | null | undefined): PlatformLanguage | null {
+  const [first] = byPreference(header ?? "")
+  if (first === undefined) return null
+  const { language } = partsOf(first)
+  return isPlatformLanguage(language) ? baseLanguageOf(language) : null
+}
+
+/**
  * The key of `user_metadata`, the free object of the account in Supabase Auth, that keeps the visitor's language. It is namespaced because a provider fills keys of
  * its own in the same object at each of its sign-ins (`name`, `picture`, `full_name`, `custom_claims`, and `locale` for some of them): `locale` is theirs,
  * `pbgo_locale` is ours. Nobody outside this module reads or writes it (`languageOf`, `saveLanguage` of `./client`, a new account's `newAccountData`, and the templates of Supabase's e-mails, which read it by this name), so that it can move to a `profiles.locale`
