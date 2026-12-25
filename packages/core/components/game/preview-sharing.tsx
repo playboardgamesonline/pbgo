@@ -1,6 +1,6 @@
 "use client"
 
-import { CopyIcon, DownloadIcon, Share2Icon } from "lucide-react"
+import { CopyIcon, DownloadIcon, Share2Icon, type LucideIcon } from "lucide-react"
 import { useEffect, useMemo } from "react"
 import { toast } from "sonner"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@pbgo/ui/game/dialog"
@@ -8,11 +8,23 @@ import { useSiteSettings } from "../settings-provider"
 import { useText } from "../skin-provider"
 import { copyImage, shareFile, canShare, downloadFile } from "./sharing"
 
-const BUTTON =
-  "inline-flex h-12 cursor-pointer items-center gap-2 rounded-xl px-6 text-lg transition-transform duration-200 hover:scale-[1.04] active:scale-[0.98]"
-const WHITE = "bg-foreground text-background shadow-[0_10px_30px_rgb(0_0_0/55%)]"
-const OUTLINE = "border border-foreground/60 text-foreground hover:bg-foreground/10"
+/** One way to share, a row of the list under the picture: its icon, what it does, the whole width to press. */
+function Option({ icon: Icon, label, onPress }: { icon: LucideIcon; label: string; onPress: () => void }) {
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={onPress}
+        className="flex h-12 w-full cursor-pointer items-center gap-3.5 rounded-xl px-3 text-left text-base tracking-[-0.01em]! normal-case! outline-none transition-colors hover:bg-foreground/10 focus-visible:bg-foreground/10 focus-visible:ring-2 focus-visible:ring-foreground/40 active:bg-foreground/15 motion-reduce:transition-none"
+      >
+        <Icon aria-hidden className="size-5 shrink-0 text-foreground/70" />
+        {label}
+      </button>
+    </li>
+  )
+}
 
+/** The window that shares a finished game: its picture, and under it what can be done with it, in a list. In a short window (a phone held sideways) the list stands beside the picture. */
 export function SharePreview({ file, text, onClose }: { file: File | null; text: string; onClose: () => void }) {
   const { title } = useSiteSettings()
   const t = useText()
@@ -43,37 +55,18 @@ export function SharePreview({ file, text, onClose }: { file: File | null; text:
 
   return (
     <Dialog open={!!file} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="brand-type w-[min(94vw,56rem)] max-w-none gap-5 rounded-3xl border-[0.5px] border-accent-game/50 bg-surface-dark p-6 text-foreground sm:max-w-none">
-        <div>
-          <DialogTitle className="font-heading text-2xl tracking-(--tracking-tight)">{t("shareResult")}</DialogTitle>
-          <DialogDescription className="mt-1 text-foreground/65">{text}</DialogDescription>
-        </div>
+      <DialogContent className="brand-type w-[min(calc(100vw-2rem),26rem)] max-w-none gap-4 rounded-3xl border-[0.5px] border-foreground/15 bg-surface-dark p-4 text-foreground sm:max-w-none short:w-[min(calc(100vw-2rem),40rem)] short:grid-cols-[1.4fr_1fr] short:items-center">
+        <DialogTitle className="px-1 pt-1 font-heading text-lg tracking-(--tracking-tight) short:col-span-2">{t("shareResult")}</DialogTitle>
+        <DialogDescription className="sr-only">{text}</DialogDescription>
         {url && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={url} alt={t("resultAlt")} className="w-full rounded-3xl border-[0.5px] border-foreground/15 shadow-[0_12px_40px_rgb(0_0_0/50%)]" />
+          <img src={url} alt={t("resultAlt")} className="aspect-4/3 w-full rounded-2xl" />
         )}
-        <div className="flex flex-wrap items-center justify-center gap-3">
-          {native && (
-            <button type="button" onClick={share} className={`${BUTTON} ${WHITE}`}>
-              <Share2Icon className="size-4" />
-              {t("share")}
-            </button>
-          )}
-          {copyable && (
-            <button type="button" onClick={copy} className={`${BUTTON} ${OUTLINE}`}>
-              <CopyIcon className="size-4" />
-              {t("copyImage")}
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => file && downloadFile(file)}
-            className={`${BUTTON} ${native ? OUTLINE : WHITE}`}
-          >
-            <DownloadIcon className="size-4" />
-            {t("download")}
-          </button>
-        </div>
+        <ul className="flex flex-col">
+          {native && <Option icon={Share2Icon} label={t("share")} onPress={() => void share()} />}
+          {copyable && <Option icon={CopyIcon} label={t("copyImage")} onPress={() => void copy()} />}
+          <Option icon={DownloadIcon} label={t("download")} onPress={() => file && downloadFile(file)} />
+        </ul>
       </DialogContent>
     </Dialog>
   )

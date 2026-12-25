@@ -14,16 +14,18 @@ type Still = {
   settings: CameraSettings
   width: number
   height: number
+  /** How much farther than the board's own camera the photo is taken from; 1 by default */
+  distance?: number
   /** What is left out of the photo */
   hide: (object: Object3D) => boolean
 }
 
 /** The scene seen by a camera of its own, at the size asked for, without what `hide` leaves out; the canvas is left as it was */
-function takeStill({ gl, scene, camera, settings, width, height, hide }: Still): HTMLCanvasElement {
+function takeStill({ gl, scene, camera, settings, width, height, distance = 1, hide }: Still): HTMLCanvasElement {
   // The photo sees as near and as far as the live camera does
   const { near, far } = camera as PerspectiveCamera
   const photo = new PerspectiveCamera(settings.fov, width / height, near, far)
-  placeCamera(photo, settings, { distanceScale: aspectScale(width / height) })
+  placeCamera(photo, settings, { distanceScale: aspectScale(width / height) * distance })
   photo.updateMatrixWorld()
 
   const masks: Object3D[] = []
@@ -63,7 +65,7 @@ export function SharePhoto({ settings }: SharePhotoProps) {
   const camera = useThree((s) => s.camera)
 
   useEffect(
-    () => setPhotoCapture((width, height) => takeStill({ gl, scene, camera, settings, width, height, hide: (o) => Boolean(o.userData.hiddenInPhoto) })),
+    () => setPhotoCapture((width, height, distance) => takeStill({ gl, scene, camera, settings, width, height, distance, hide: (o) => Boolean(o.userData.hiddenInPhoto) })),
     [gl, scene, camera, settings],
   )
 

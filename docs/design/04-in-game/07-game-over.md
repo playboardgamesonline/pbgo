@@ -79,7 +79,9 @@ game-over
 - Rematch is a vote. It counts the players still at the table who agreed, and is off once the visitor has agreed, while the vote is sent, and when too few players are left.
 - A player who asks for a rematch while the visitor looks at the board is also told at the top of the screen (`RematchRequest`), in the shape of the table's other pills: a fully rounded pill in the card's own surface with their picture, "Ben wants a rematch" and a round Rematch button that agrees.
 - A player who goes on is no longer asked: the rematch of the others is played by those who stayed.
-- The share is off while its picture is being drawn.
+- The share is off while its picture is being drawn, and the picture is drawn again when the window opens.
+- The picture to share (1600 by 1200) is in the game's own look: its logo at the top left of the table, the address of the site and the date at the top right, and at the foot, on the game's dark and in its fonts, the winners under a crown, each name in the colour of its seat, with the others at the right.
+- The window that shares it is narrow (26rem): the picture, then one full row for each thing to do with it (Share, where the device can, Copy the image, Download). On a phone held sideways the rows stand beside the picture.
 - The line that says who asked for a rematch is over the foot, under the invitation of a guest.
 
 ## The rating

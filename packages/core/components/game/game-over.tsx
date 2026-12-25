@@ -8,7 +8,7 @@ import { TurnCrown } from "@pbgo/ui/game/turn-crown"
 import { RankEmblem } from "@pbgo/ui/platform/rank-emblem"
 import { cn } from "@pbgo/ui/utils"
 import { useApi, useBinding } from "../../lib/binding-context"
-import { endingOf, labelledPlacesOf, type Place, summaryOf, type GameOverEntry } from "../../lib/game-over"
+import { endingOf, labelledPlacesOf, type Place, scoredOf, summaryOf, type GameOverEntry } from "../../lib/game-over"
 import type { PublicGame } from "../../lib/game-types"
 import { endMomentLeft } from "../../lib/end-moment"
 import { captureGamePhoto, useTableCapture } from "../../lib/photo"
@@ -26,7 +26,7 @@ import { HostIcon } from "./host-icon"
 import { SharePreview } from "./preview-sharing"
 import { SessionRating } from "./session-rating"
 import { useSeatTheme } from "./seat-label"
-import { generateShareImage, type ShareRow } from "./sharing"
+import { generateShareImage, shareLookOf, type ShareRow } from "./sharing"
 import type { HistoryTurn } from "./ticker"
 import { useRankChange } from "./use-rank-change"
 import { useRematchToasts } from "./use-rematch-toasts"
@@ -77,7 +77,7 @@ export function GameOver({
   const seat = useSeatTheme()
   const theme = useMemo(() => gameOverTheme(UI_THEME?.gameOver), [UI_THEME?.gameOver])
   const { view, game, nickname, color, avatarUrl } = useGame()
-  const { title } = useSiteSettings()
+  const { title, logo } = useSiteSettings()
   const mode = useMotion()
   const goOn = useContinue()
   const [voting, setVoting] = useState(false)
@@ -130,9 +130,9 @@ export function GameOver({
   useEffect(() => () => void (imageUrl && URL.revokeObjectURL(imageUrl)), [imageUrl])
 
   const resultsKey = results ? `${game.code}|${results.coop ?? ""}|${results.winners.join()}|${results.players.map((j) => `${j.playerId}:${j.total}`).join()}` : null
-  useEffect(() => {
-    if (!results) return
-    let cancelled = false
+  // Photographs the table and draws the picture to share
+  async function drawShare() {
+    if (!results) return null
     const lines: ShareRow[] = [...results.players]
       .sort((a, b) => a.rank - b.rank)
       .map((j) => ({
@@ -142,10 +142,15 @@ export function GameOver({
         total: j.total,
         winner: results.winners.includes(j.playerId),
       }))
+    const photo = captureGamePhoto(960, 720)
+    if (photo) setShot(photo.toDataURL("image/jpeg", 0.86))
+    return generateShareImage({ lines, title, lost, scored: scoredOf(results) }, shareLookOf(logo), `${SLUG}-${game.code}`, locale, t)
+  }
+  useEffect(() => {
+    if (!results) return
+    let cancelled = false
     const timer = setTimeout(() => {
-      const photo = captureGamePhoto(960, 720)
-      if (photo) setShot(photo.toDataURL("image/jpeg", 0.86))
-      generateShareImage(lines, SLUG, game.code, title, locale, t, lost)
+      drawShare()
         .then((f) => !cancelled && setImage(f))
         .catch(() => !cancelled && toast.error(t("imageError")))
     }, SHOT_DELAY)
@@ -155,6 +160,13 @@ export function GameOver({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resultsKey, locale])
+
+  /** Opens the window that shares the game, on a picture drawn again from the table as it is now: on a page that was just loaded, the first one was taken before the cards had their faces. */
+  async function openShare() {
+    const file = await drawShare().catch(() => null)
+    if (file) setImage(file)
+    setPreview(true)
+  }
 
   /** Votes for another game: whether it went through (a vote that is refused says why, in a toast, and the button can be pressed again). */
   async function vote(): Promise<boolean> {
@@ -178,7 +190,8 @@ export function GameOver({
   // A table that lost together has no winner to name: the text names the whole table
   const names = (lost ? results.players : results.players.filter((v) => results.winners.includes(v.playerId))).map((v) => nickname(v.playerId)).join(" & ")
   const points = (lost ? results.players[0]?.total : results.players.find((v) => results.winners.includes(v.playerId))?.total) ?? 0
-  const shareText = lost ? t("lostWith", { names, points }) : t("winsWith", { names, points })
+  // The sentence that says the points is for one winner of a game that counts them: a team, a tie or a game with no points is told in two words
+  const shareText = !scoredOf(results) || (!lost && results.winners.length > 1) ? `${names} · ${t(lost ? "defeatTitle" : "victoryTitle")}` : lost ? t("lostWith", { names, points }) : t("winsWith", { names, points })
 
   return (
     <>
@@ -211,7 +224,7 @@ export function GameOver({
               onRematch={() => void vote()}
               onContinue={goOn ?? undefined}
               signInHref={me && !me.tag ? `/login?next=${encodeURIComponent(`/game/${SLUG}`)}` : undefined}
-              onShare={image ? () => setPreview(true) : undefined}
+              onShare={image ? () => void openShare() : undefined}
               renderDetail={renderDetail}
               onClose={() => setOpen(false)}
               emblem={(rank) => <RankEmblem rank={rank} className="size-10 rounded-xl text-xl" style={CREST_STYLE} />}
