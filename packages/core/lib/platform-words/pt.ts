@@ -112,6 +112,7 @@ export const pt: PlatformWords = {
     shareResult: "Compartilhar o resultado",
     resultAlt: "Resultado da partida",
     copyImage: "Copiar a imagem",
+    shareKept: "A imagem, com os nomes, fica online por 30 dias",
     download: "Baixar",
     imageCopied: "Imagem copiada, é só colar",
     imageError: "Não foi possível gerar a imagem do resultado",

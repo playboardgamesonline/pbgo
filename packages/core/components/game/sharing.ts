@@ -6,6 +6,7 @@ import { lengthOf } from "@pbgo/ui/results"
 import type { SocialName } from "@pbgo/ui/brands"
 import { formatDateTime } from "../../lib/format-date"
 import type { Locale } from "../../lib/i18n"
+import { SHARE_PICTURES, sharePath } from "../../lib/share-page"
 import { pointsKey } from "../../lib/game-over"
 import { captureGamePhoto, TABLE_CANVAS_ID } from "../../lib/photo"
 
@@ -296,12 +297,37 @@ export async function generateShareImage(result: ShareResult, look: ShareLook, n
   return new File([blob], `${name}.png`, { type: "image/png" })
 }
 
+/** The picture as a JPEG of the size a shared picture is kept at: a tenth of the weight of the file. */
+async function shareJpeg(file: File): Promise<Blob> {
+  const { width, height } = SHARE_PICTURES.picture
+  const picture = await createImageBitmap(file)
+  const c = document.createElement("canvas")
+  c.width = width
+  c.height = height
+  const ctx = c.getContext("2d")!
+  ctx.imageSmoothingQuality = "high"
+  ctx.drawImage(picture, 0, 0, width, height)
+  picture.close()
+  return new Promise((resolve, reject) => c.toBlob((b) => (b ? resolve(b) : reject(new Error("capture"))), "image/jpeg", 0.9))
+}
+
+/** How long the post waits for the picture to be kept, in milliseconds: past it, it opens with the link of the game */
+const UPLOAD_MOST = 8000
+
+/** Keeps the picture of a finished table on the site and gives the address of its page, for the link of a post; throws when the site does not keep it. */
+export async function uploadShare(slug: string, code: string, file: File, locale: Locale): Promise<string> {
+  const response = await fetch(`/api/${slug}/games/${code}/share`, { method: "POST", headers: { "Content-Type": "image/jpeg" }, body: await shareJpeg(file), signal: AbortSignal.timeout(UPLOAD_MOST) })
+  if (!response.ok) throw new Error(`share ${response.status}`)
+  const { id } = (await response.json()) as { id: string }
+  return `${window.location.origin}${sharePath(slug, id, locale)}`
+}
+
 export function canShare(file: File) {
   return typeof navigator !== "undefined" && !!navigator.canShare?.({ files: [file] })
 }
 
 /**
- * Where a network writes a post about a game, its text and the link of the game filled in: the game's page, whose own preview the network shows, since none of them takes a picture from a link. Instagram has no such address, so its button leads to the site.
+ * Where a network writes a post about a game, its text and its link filled in: the page of the shared game, whose picture the network draws, since none of them takes a picture itself. Instagram has no such address, so its button leads to the site.
  */
 export function socialPostUrl(social: SocialName, text: string, link: string): string {
   const q = encodeURIComponent

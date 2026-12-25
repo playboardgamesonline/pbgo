@@ -27,7 +27,7 @@ import { HostIcon } from "./host-icon"
 import { SessionRating } from "./session-rating"
 import { SharePanel } from "./share-panel"
 import { useSeatTheme } from "./seat-label"
-import { generateShareImage, shareLookOf, type ShareRow } from "./sharing"
+import { generateShareImage, shareLookOf, type ShareRow, uploadShare } from "./sharing"
 import type { HistoryTurn } from "./ticker"
 import { useRankChange } from "./use-rank-change"
 import { useRematchToasts } from "./use-rematch-toasts"
@@ -214,7 +214,7 @@ export function GameOver({
               pattern={decor.pattern}
               table={table}
               shareImage={imageUrl}
-              sharing={sharing && image && imageUrl ? <SharePanel file={image} src={imageUrl} text={shareText} link={gameUrl(SLUG)} onBack={() => setSharing(false)} /> : undefined}
+              sharing={sharing && image && imageUrl ? <SharePanel file={image} src={imageUrl} text={shareText} link={gameUrl(SLUG)} publish={(file) => uploadShare(SLUG, game.code, file, locale)} onBack={() => setSharing(false)} /> : undefined}
               pointsOf={pointsOf}
               game={title}
               crown={(size) => (hostIcon ? <HostIcon className={cn("inline-block shrink-0 bg-current", size)} /> : <TurnCrown still className={size} />)}

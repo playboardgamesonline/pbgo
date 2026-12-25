@@ -112,6 +112,7 @@ export const hi: PlatformWords = {
     shareResult: "नतीजा शेयर करें",
     resultAlt: "गेम का नतीजा",
     copyImage: "इमेज कॉपी करें",
+    shareKept: "तस्वीर, नामों के साथ, 30 दिन ऑनलाइन रहती है",
     download: "डाउनलोड करें",
     imageCopied: "इमेज कॉपी हो गई, बस पेस्ट करें",
     imageError: "नतीजे की इमेज नहीं बन सकी",

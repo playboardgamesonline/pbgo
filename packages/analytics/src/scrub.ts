@@ -23,6 +23,9 @@ const TITLE_CODE = /(^|[^A-Za-z0-9])#[A-Za-z0-9]{3}-[A-Za-z0-9]{3}(?![A-Za-z0-9]
 /** The handle after `/player/` in the address of a profile, up to the end of the path segment: what comes after the segment (`?from=`) is not part of it. */
 const PROFILE_HANDLE = /(\/player\/)[^/?#\s"'<>]+/g
 
+/** The id of a shared game in the address of its page and of its pictures (`/share/<slug>/<id>`): it is all that keeps the page to the people who were given the link. */
+const SHARE_PAGE_ID = /(\/share\/[A-Za-z0-9-]+\/)[0-9a-f]{8}-[0-9a-f-]{27}/g
+
 /** What a member typed in the city search of their profile (`/api/hub/cities?q=lyo`, PLT-139), in the address of the request: the first letters of the place they live in, which no analytics keeps. */
 const CITY_SEARCH_TEXT = /(\/api\/hub\/cities\?(?:[^"'\s<>#]*&)?q=)[^&#"'\s<>]*/g
 
@@ -38,6 +41,7 @@ export const HANDLE_PLACEHOLDER = ":handle"
 /** `value` with the table code removed from the address, the API address and the tab title it appears in. */
 export function scrubText(value: string): string {
   let scrubbed = value
+  if (scrubbed.includes("/share/")) scrubbed = scrubbed.replace(SHARE_PAGE_ID, "$1:id")
   if (scrubbed.includes("/player/")) scrubbed = scrubbed.replace(PROFILE_HANDLE, `$1${HANDLE_PLACEHOLDER}`)
   if (scrubbed.includes("/api/hub/cities")) scrubbed = scrubbed.replace(CITY_SEARCH_TEXT, `$1${QUERY_PLACEHOLDER}`)
   if (scrubbed.includes("/games?")) scrubbed = scrubbed.replace(GAMES_SEARCH_TEXT, `$1${QUERY_PLACEHOLDER}`)

@@ -7,6 +7,7 @@ import {
   INVITATION_RETENTION_DAYS,
   MESSAGE_RETENTION_DAYS,
   PRESENCE_RETENTION_DAYS,
+  SHARE_PICTURE_RETENTION_DAYS,
   TABLE_RETENTION_DAYS,
   UNRANKED_SEAT_RETENTION_MONTHS,
 } from "@pbgo/core/lib/retention"
@@ -54,7 +55,7 @@ export const PRIVACY_EN: LegalDoc = {
           <Sub>When you play</Sub>
           <P>
             The name and picture you play under, the tables you sit at and what happens there (moves, scores, results), and a cookie that recognises you at your table. The chat goes to the players at your
-            table and is not stored.
+            table and is not stored. If you share the picture of a finished game on a social network, the picture, with the names at the table, is kept on a page that anyone with its link can see.
           </P>
 
           <Sub>When you have an account</Sub>
@@ -234,6 +235,7 @@ export const PRIVACY_EN: LegalDoc = {
               ["The chat", "Not stored"],
               ["Unranked games", `${UNRANKED_SEAT_RETENTION_MONTHS} months, then only your totals remain`],
               ["Messages", `${days(MESSAGE_RETENTION_DAYS)}`],
+              ["Shared pictures of games", `${days(SHARE_PICTURE_RETENTION_DAYS)}`],
               ["Friend requests nobody answers", `${days(FRIEND_REQUEST_RETENTION_DAYS)}`],
               ["Invitations", `${days(INVITATION_RETENTION_DAYS)}`],
               ["Groups", `${days(GROUP_IDLE_DAYS)} without activity at most`],

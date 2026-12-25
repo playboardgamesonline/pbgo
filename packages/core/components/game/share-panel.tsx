@@ -2,7 +2,7 @@
 
 import { ArrowLeft01Icon, Copy01Icon, Download01Icon, Share01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
-import { useEffect, useRef } from "react"
+import { useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 import { SOCIAL_NAMES, SocialTile, socialLabel, type SocialName } from "@pbgo/ui/brands"
 import { cn } from "@pbgo/ui/utils"
@@ -20,21 +20,20 @@ function Option({ icon, label, wide = false, onPress }: { icon: IconSvgElement; 
   )
 }
 
-/** How long the post waits for the picture to be copied, in milliseconds */
-const COPY_MOST = 900
-
 const copyable = () => typeof window !== "undefined" && "ClipboardItem" in window && !!navigator.clipboard?.write
 
 /**
- * The page of the end card that shares the game (`sharing` of `GameOverCard`): a button that goes back to the result, the picture, the social networks in their own colours, and what else can be done with it. A network takes no picture from a link, so its button copies the picture first, ready to be pasted in the post, then opens the post with its text and
- * the link of the game; on a phone, Instagram opens the device's own share sheet, which hands it the picture. In a short window (a phone held sideways) the options stand beside the picture.
+ * The page of the end card that shares the game (`sharing` of `GameOverCard`): a button that goes back to the result, the picture, the social networks in their own colours, and what else can be done with it. A network draws the picture of the page a link leads to, so its button keeps the picture on such a page (`publish`: nothing leaves the browser before the press) and opens the post with its text and that link, or
+ * the link of the game (`link`) when the picture could not be kept. Instagram takes no link: on a phone its button opens the device's own share sheet, which hands it the picture, else it copies the picture and opens the site. In a short window (a phone held sideways) the options stand beside the picture.
  */
-export function SharePanel({ file, src, text, link, onBack }: { file: File; src: string; text: string; link: string; onBack: () => void }) {
+export function SharePanel({ file, src, text, link, publish, onBack }: { file: File; src: string; text: string; link: string; publish: (file: File) => Promise<string>; onBack: () => void }) {
   const { title } = useSiteSettings()
   const t = useText()
   const back = useRef<HTMLButtonElement>(null)
   useEffect(() => back.current?.focus({ preventScroll: true }), [])
   const native = canShare(file)
+  // One picture is kept once, whatever the number of networks it is posted on
+  const [published] = useState<{ link: Promise<string> | null }>({ link: null })
 
   async function copy() {
     try {
@@ -56,11 +55,20 @@ export function SharePanel({ file, src, text, link, onBack }: { file: File; src:
 
   async function post(social: SocialName) {
     if (social === "instagram" && native) return share()
-    // Copied before the post opens, since a page that lost the focus cannot write to the clipboard; not waited for long, or the browser would take the new tab for a pop-up
-    if (copyable()) await Promise.race([copy(), new Promise((done) => setTimeout(done, COPY_MOST))])
-    const opened = window.open(socialPostUrl(social, `${title} · ${text}`, link), "_blank")
-    if (opened) opened.opener = null
-    else toast.error(t("shareFailed"))
+    if (social === "instagram" && copyable()) await copy()
+    // Opened within the press, before the picture is sent, or the browser would take the new tab for a pop-up
+    const opened = window.open("", "_blank")
+    if (!opened) return void toast.error(t("shareFailed"))
+    opened.opener = null
+    let to = link
+    if (social !== "instagram") {
+      published.link ??= publish(file)
+      to = await published.link.catch(() => {
+        published.link = null
+        return link
+      })
+    }
+    opened.location.replace(socialPostUrl(social, `${title} · ${text}`, to))
   }
 
   return (
@@ -99,6 +107,7 @@ export function SharePanel({ file, src, text, link, onBack }: { file: File; src:
               </li>
             ))}
           </ul>
+          <p className="text-center text-xs leading-snug text-balance opacity-60">{t("shareKept")}</p>
           <div className="flex flex-wrap gap-2 short:flex-col short:flex-nowrap">
             {native && <Option wide icon={Share01Icon} label={t("share")} onPress={() => void share()} />}
             {copyable() && <Option icon={Copy01Icon} label={t("copyImage")} onPress={() => void copy().then((ok) => ok || toast.error(t("copyFailed")))} />}

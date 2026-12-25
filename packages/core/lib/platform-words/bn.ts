@@ -112,6 +112,7 @@ export const bn: PlatformWords = {
     shareResult: "ফলাফল শেয়ার করুন",
     resultAlt: "গেমের ফলাফল",
     copyImage: "ছবি কপি করুন",
+    shareKept: "নামসহ ছবিটি 30 দিন অনলাইনে থাকে",
     download: "ডাউনলোড",
     imageCopied: "ছবি কপি হয়েছে, শুধু পেস্ট করুন",
     imageError: "ফলাফলের ছবি তৈরি করা যায়নি",
