@@ -114,7 +114,7 @@ function AccountOffer({ slug, draft, providers, onGuest, onSignedIn }: { slug: s
         <>
           <DialogHeader className="relative text-center">
             <DialogTitle className="font-heading text-3xl text-balance">{t.accountTitle}</DialogTitle>
-            <DialogDescription className="text-balance">{t.accountDescription}</DialogDescription>
+            <DialogDescription className="text-balance whitespace-pre-line">{t.accountDescription}</DialogDescription>
           </DialogHeader>
           {error && (
             <Alert variant="destructive">
@@ -129,7 +129,7 @@ function AccountOffer({ slug, draft, providers, onGuest, onSignedIn }: { slug: s
             <Button variant="ghost" size="lg" className="w-full" disabled={off} onClick={onGuest}>
               {t.accountGuest}
             </Button>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs text-balance text-muted-foreground">
               <AcceptTerms flow="signIn" />
             </p>
           </div>
