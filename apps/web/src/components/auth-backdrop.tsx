@@ -17,7 +17,7 @@ export function AuthBackdrop() {
 
 /**
  * What takes its place during the holidays: a night of snow with the fir of the season at its right. A tall picture for a window taller than wide, a wide one for the others, and only the one that shows is loaded. They are light already,
- * so they are served as they are: a second compression would draw bands in the sky.
+ * so they are served as they are: a second compression would draw bands in the sky. On a screen wider than the picture, the star keeps its place at the top and the snow of the foot is what goes.
  */
 export function ChristmasNight() {
   const landscape = getImageProps({ src: wide, alt: "", unoptimized: true }).props
@@ -25,7 +25,7 @@ export function ChristmasNight() {
   return (
     <picture data-full-bleed="" className="pointer-events-none absolute inset-0 -z-10 max-xl:mask-b-from-90%">
       <source media="(orientation: landscape)" srcSet={landscape.src} />
-      <img {...portrait} alt="" className="size-full object-cover object-right-bottom" />
+      <img {...portrait} alt="" className="size-full object-cover object-right-bottom landscape:object-[100%_15%]" />
     </picture>
   )
 }
