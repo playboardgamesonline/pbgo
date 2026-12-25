@@ -15,7 +15,6 @@ import { Field, FieldError, FieldLabel } from "@pbgo/ui/platform/field"
 import { Input } from "@pbgo/ui/platform/input"
 import { Label } from "@pbgo/ui/platform/label"
 import { Spinner } from "@pbgo/ui/platform/spinner"
-import { cn } from "@pbgo/ui/utils"
 import { AuthCard } from "@/components/auth-card"
 import { LanguagesField } from "@/components/languages-field"
 import { LocationField } from "@/components/location-field"
@@ -28,7 +27,7 @@ import { changing } from "@/lib/settings-change"
 import { messageOf } from "@/lib/table-door"
 
 /**
- * The card of a new account's first page (`/me/welcome`), wider than the sign-in's and with no title in sight: its picture at the left of its username, the one thing it needs, then a short bio, its city and the languages it speaks, which can all be left empty and say so (the Edit profile window has them, and the rest, for later), and the box of the newsletter,
+ * The card of a new account's first page (`/me/welcome`), a little wider than the sign-in's and with no title in sight: its picture at the left of its username, the one thing it needs, then a short bio, its city and the languages it speaks, which can all be left empty and say so (the Edit profile window has them, and the rest, for later), and the box of the newsletter,
  * unticked, for an account that has an address. One button saves what was filled in (`POST /api/hub/profile`, whole or not at all) and goes on to `next` with a whole page load, as a sign-in does.
  */
 export function WelcomeForm({
@@ -119,7 +118,7 @@ export function WelcomeForm({
   const optional = <span className="font-normal text-muted-foreground">{words.optional}</span>
 
   return (
-    <AuthCard aria-labelledby="welcome-title" className="max-w-2xl">
+    <AuthCard aria-labelledby="welcome-title" className="max-w-lg">
       <h1 id="welcome-title" className="sr-only">
         {words.title}
       </h1>
@@ -178,34 +177,32 @@ export function WelcomeForm({
           />
           <FieldError id="welcome-bio-error">{bioProblem}</FieldError>
         </Field>
-        <div className={cn("grid gap-6", cities && "sm:grid-cols-2")}>
-          {cities && (
-            <Field>
-              <FieldLabel htmlFor="welcome-location">
-                {words.city.label} {optional}
-              </FieldLabel>
-              <LocationField
-                id="welcome-location"
-                country={country}
-                city={city}
-                countries={countries}
-                cities
-                cityOnly={words.city}
-                disabled={pending}
-                onChange={(place) => {
-                  setCountry(place.country)
-                  setCity(place.city)
-                }}
-              />
-            </Field>
-          )}
+        {cities && (
           <Field>
-            <FieldLabel>
-              {t.languages} {optional}
+            <FieldLabel htmlFor="welcome-location">
+              {words.city.label} {optional}
             </FieldLabel>
-            <LanguagesField value={languages} onChange={setLanguages} disabled={pending} />
+            <LocationField
+              id="welcome-location"
+              country={country}
+              city={city}
+              countries={countries}
+              cities
+              cityOnly={words.city}
+              disabled={pending}
+              onChange={(place) => {
+                setCountry(place.country)
+                setCity(place.city)
+              }}
+            />
           </Field>
-        </div>
+        )}
+        <Field>
+          <FieldLabel>
+            {t.languages} {optional}
+          </FieldLabel>
+          <LanguagesField value={languages} onChange={setLanguages} disabled={pending} />
+        </Field>
         {newsletter && (
           <div className="mb-2 flex items-start gap-3">
             <Checkbox id="welcome-newsletter" checked={news} onCheckedChange={(value) => setNews(value === true)} disabled={pending} className="mt-0.5" />
