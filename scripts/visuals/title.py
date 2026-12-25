@@ -6,9 +6,7 @@ Writes one PNG a frame (`0000.png`…). `title.sh` draws the four and packs them
 The unit is half an em of the title, so a die of one unit is as high as an "o". The moves start and end on the same still pose.
 """
 
-import json
 import math
-import re
 import sys
 from pathlib import Path
 
@@ -20,7 +18,7 @@ import pbgo3d as kit
 
 FPS = 30
 # How many ems of the title the side of the picture is: the piece and the room its move takes. The utilities `title-piece` and `title-cards` of platform.css size it on the page (`--clip`).
-EMS = {"die": 1.0, "coin": 1.0, "suits": 1.3, "cards": 1.3}
+EMS = {"die": 2.0, "coin": 1.4, "suits": 1.3, "cards": 1.3}
 
 X, Y, Z = Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1))
 
@@ -64,108 +62,88 @@ def centred(piece, height):
 
 
 def die():
-    """Rolls from the six to the three, rests a frame, and rolls back to the six: two moves of the same length."""
+    """Flat on its six, it leaps at the camera, spinning, over the letters next to it, falls back, turns once more and stops on the six."""
     cube = bpy.data.objects.new("die", kit._die_mesh("white"))
     bpy.context.scene.collection.objects.link(cube)
     holder = centred(cube, 0)
-    # The six in front (-y) and the two on top: a quarter turn round the vertical brings the three.
+    # The six faces the camera (-y), its pips in two columns.
     cube.rotation_mode = "QUATERNION"
-    cube.rotation_quaternion = turn(Y, 90) @ turn(X, -90)
-    pose = turn(X, 15) @ turn(Z, 24)
-    roll = 48
-    for move, start in enumerate((0, 90)):
-        for i in range(roll):
-            t = i / (roll - 1)
-            s = ease(t, 3.4)
-            spin = turn(Z, start + s * (720 + (90 if move == 0 else 270)))
-            hop = math.sin(math.pi * s)
-            key(holder, move * roll + i, pose @ turn(X, 360 * s) @ spin, (0, 0, 0.12 * hop), 1 + 0.14 * hop)
-    return 2 * roll
+    cube.rotation_quaternion = turn(X, -90)
+    air, land = 46, 18
+    for i in range(air + land):
+        s = ease(i / air, 2.0)
+        up = math.sin(math.pi * min(1, i / air)) ** 1.25
+        # It tips over backwards twice and whirls round itself three times, the last quarter of a turn on the ground
+        whirl = 1080 * s - 80 * (1 - spring((i - air * 0.9) / FPS, 11, 7)) * s
+        if i in (0, air + land - 1):
+            whirl = 0
+        spin = turn(X, -720 * s) @ turn(Z, whirl)
+        key(holder, i, spin, (0, 0, 0.42 * up), 1 + 0.95 * up)
+    return air + land
 
 
-def _strokes(path):
-    """The points of the lines of a drawing of `coin.json` (M, L, C, Q, Z, all absolute)."""
-    points, here, first = [], None, None
-    for command, rest in re.findall(r"([MLCQZ])([^MLCQZ]*)", path):
-        n = [float(v) for v in re.findall(r"-?\d+\.?\d*", rest)]
-        pairs = [Vector(p) for p in zip(n[::2], n[1::2])]
-        if command == "M":
-            here = first = pairs[0]
-            points = [here]
-            pairs = pairs[1:]
-            command = "L"
-        if command == "L":
-            for p in pairs:
-                points.append(p)
-                here = p
-        elif command == "Z":
-            points.append(first)
-        else:
-            step = 3 if command == "C" else 2
-            for k in range(0, len(pairs), step):
-                a, b, c = here, pairs[k], pairs[k + 1]
-                for i in range(1, 11):
-                    t = i / 10
-                    if step == 2:
-                        points.append((1 - t) ** 2 * a + 2 * t * (1 - t) * b + t * t * c)
-                    else:
-                        d = pairs[k + 2]
-                        points.append((1 - t) ** 3 * a + 3 * t * (1 - t) ** 2 * b + 3 * t * t * (1 - t) * c + t**3 * d)
-                here = points[-1]
-    return points
+def _metal(name, colour, roughness):
+    """A struck metal: bare, with the fine grain of a coin that has been in a pocket."""
+    made = kit._principled(name, colour, roughness, 1.0)
+    kit._grain(made, scale=55, strength=0.035)
+    return made
 
 
-def _emblem(side, made_of):
-    drawing = json.loads((Path(__file__).parent / "coin.json").read_text())[side]
-    parts = []
-
-    def line(path, weight, fill=False):
-        ring = [((p.x - 50) / 100 * 0.84, -(p.y - 50) / 100 * 0.84) for p in _strokes(path)]
-        if fill:
-            parts.append(kit._flat("leaf", [ring[:-1]], made_of, 0.012, 0.006))
-            return
-        curve = bpy.data.curves.new("line", "CURVE")
-        curve.dimensions, curve.bevel_depth, curve.bevel_resolution, curve.use_fill_caps = "3D", weight, 3, True
-        spline = curve.splines.new("POLY")
-        spline.points.add(len(ring) - 1)
-        for point, (x, y) in zip(spline.points, ring):
-            point.co = (x, y, 0, 1)
-        curve.materials.append(made_of)
-        parts.append(kit._link("line", curve))
-
-    line(drawing["outline"], 0.017)
-    for group, weight in (("detail", 0.012), ("fine", 0.009)):
-        for path in drawing[group]:
-            line(path, weight)
-    for path in drawing["leaves"]:
-        line(path, 0, True)
-    return parts
+# The figure of the heads, on a square of one unit.
+ONE = [(-0.24, 0.25), (0.03, 0.5), (0.17, 0.5), (0.17, -0.36), (0.31, -0.36), (0.31, -0.5), (-0.23, -0.5), (-0.23, -0.36), (-0.03, -0.36), (-0.03, 0.27), (-0.15, 0.16)]
 
 
 def coin():
-    """Tossed for two turns, from the top to the bottom, and it lands with a small bounce."""
-    gold = kit.material("gold")
-    dark = kit._principled("gold engraving", "#a8741f", 0.4, 0.85)
-    rim, thick = 0.60, 0.055
-    profile = [(0.01, -thick + 0.03), (rim - 0.1, -thick + 0.03), (rim - 0.085, -thick), (rim - 0.02, -thick), (rim, -thick + 0.02)]
-    body = kit._lathe("coin", profile + [(r, -z) for r, z in reversed(profile)], gold, 160)
-    parts = [body]
-    for name, side in (("heads", 0), ("tails", 180)):
-        for part in _emblem(name, dark):
-            part.matrix_basis = Matrix.Rotation(math.radians(side), 4, "X") @ Matrix.Translation((0, 0, thick - 0.028))
-            parts.append(part)
+    """A coin of two metals with a milled edge, a figure on its heads and the logo on its tails, tossed towards the camera for two turns."""
+    gold, silver = _metal("coin gold", "#e2b04a", 0.24), _metal("coin silver", "#b9bfc8", 0.34)
+    polished = _metal("coin relief", "#f2f4f7", 0.16)
+    rim, core, thick, reeds = 0.60, 0.425, 0.075, 96
+
+    def milled(radius, height, angle):
+        if radius > rim - 0.004:
+            radius -= 0.011 * (0.5 + 0.5 * math.cos(reeds * angle))
+        return radius * math.cos(angle), radius * math.sin(angle), height
+
+    field = thick - 0.022
+    half = [(core, field - 0.02), (core + 0.008, field), (rim - 0.062, field), (rim - 0.05, thick - 0.004), (rim - 0.04, thick), (rim - 0.016, thick), (rim - 0.004, thick - 0.008), (rim, thick - 0.018)]
+    ring = kit._lathe("coin ring", [(r, -z) for r, z in half] + [(r, z) for r, z in reversed(half)], gold, reeds * 8, milled, True)
+    disc = [(0.0005, field - 0.004), (core - 0.03, field - 0.004), (core - 0.012, field + 0.006), (core - 0.002, field - 0.004), (core, field - 0.02)]
+    middle = kit._lathe("coin core", [(r, -z) for r, z in disc] + [(r, z) for r, z in reversed(disc)], silver, 256, None, True)
+    parts = [ring, middle]
+    figure = [[(x * 0.56, y * 0.56) for x, y in ONE]]
+    for rings, side in ((figure, 0), (kit._logo(0.52), 180)):
+        flip = Matrix.Rotation(math.radians(side), 4, "X")
+        struck = kit._flat("coin relief", rings, polished, 0.022)
+        # Struck and not cut: every edge of the relief is a soft slope
+        bpy.ops.object.select_all(action="DESELECT")
+        struck.select_set(True)
+        bpy.context.view_layer.objects.active = struck
+        bpy.ops.object.convert(target="MESH")
+        struck = bpy.context.object
+        one = struck.modifiers.new("one", "REMESH")
+        one.mode, one.voxel_size, one.use_smooth_shade = "VOXEL", 0.004, True
+        soft = struck.modifiers.new("soft", "SMOOTH")
+        soft.factor, soft.iterations = 0.5, 6
+        struck.matrix_basis = flip @ Matrix.Translation((0, 0, field))
+        parts.append(struck)
+        for k in range(24):
+            angle = 2 * math.pi * k / 24
+            bpy.ops.mesh.primitive_uv_sphere_add(segments=20, ring_count=10, radius=0.017)
+            bead = bpy.context.object
+            bead.data.materials.append(gold)
+            bpy.ops.object.shade_smooth()
+            bead.matrix_basis = flip @ Matrix.Translation((0.482 * math.cos(angle), 0.482 * math.sin(angle), field)) @ Matrix.Scale(0.7, 4, Z)
+            parts.append(bead)
     holder = kit._group("coin", parts)
-    # Its heads face the camera.
+    # Its heads face the camera, turned enough to show the edge.
     stand = turn(X, 90)
-    pose = turn(Z, 16) @ turn(X, 4)
-    air, land = 48, 16
+    pose = turn(Z, 24) @ turn(X, 7)
+    air, land = 44, 16
     for i in range(air + land):
-        s = ease(i / (air - 1), 2.6)
-        up = math.sin(math.pi * s)
-        settle = 1 - 0.07 * math.exp(-7 * (i - air) / FPS) * math.sin(22 * (i - air) / FPS) if i >= air else 1
-        if i == air + land - 1:
-            settle = 1
-        key(holder, i, pose @ turn(X, 720 * s) @ stand, (0, 0, 0.1 * up), settle * (1 + 0.3 * up))
+        s = ease(i / air, 2.0)
+        up = math.sin(math.pi * min(1, i / air))
+        wobble = 13 * math.exp(-5 * (i - air) / FPS) * math.sin(24 * (i - air) / FPS) if air <= i < air + land - 1 else 0
+        key(holder, i, pose @ turn(X, wobble - 720 * s) @ stand, (0, 0, 0.3 * up), 1 + 0.45 * up)
     return air + land
 
 
@@ -189,16 +167,16 @@ def _pillow(shapes, made_of):
 
 
 def suits():
-    """The wheel of the four suits goes round once, from the heart to the heart, a little past it and back."""
+    """The wheel of the four suits goes round three times, as a slot machine does, from the heart to the heart, a little past it and back."""
     pieces = []
     for name, colour in (("heart", "red"), ("spade", "white"), ("diamond", "red"), ("club", "white")):
         size = {"heart": 0.63, "spade": 0.60, "diamond": 0.60, "club": 0.68}[name]
         parts = [_pillow(kit._suit(name, size), kit.material(colour))]
         pieces.append(kit._group(name, parts))
-    radius, total = 1.55, 66
+    radius, total = 1.55, 78
     for i in range(total):
         t = i / (total - 1)
-        place = 4 * ease(t / 0.86, 2.4) + (0.09 * math.sin(math.pi * (t - 0.74) / 0.26) ** 2 if t > 0.74 else 0)
+        place = 12 * ease(t / 0.86, 2.4) + (0.09 * math.sin(math.pi * (t - 0.74) / 0.26) ** 2 if t > 0.74 else 0)
         for k, piece in enumerate(pieces):
             angle = (k - place) * 90
             away = (angle + 180) % 360 - 180
@@ -210,70 +188,58 @@ def suits():
     return total
 
 
+def _face(suit):
+    """The face of a card: one large suit, and a small one in two corners."""
+    ink = kit._principled("print", "#0b0b0e" if suit in ("spade", "club") else kit.PALETTE["red"][0], 0.65)
+    parts = []
+    for size, x, y, half in ((0.30, 0, 0, 0), (0.085, -0.36, 0.56, 0), (0.085, 0.36, -0.56, math.pi)):
+        for i, shape in enumerate(kit._suit(suit, size)):
+            mark = kit._flat("card suit", shape, ink, 0.002)
+            mark.matrix_basis = Matrix.Translation((x, y, i * 0.0004)) @ Matrix.Rotation(half, 4, "Z")
+            parts.append(mark)
+    return parts
+
+
+def _back(colour):
+    """The back of a card: a panel in a white border, a field of small diamonds and the logo in a round frame."""
+    white = kit.material("white")
+    panel = kit._principled(f"card back {colour}", colour, 0.55)
+    parts = [kit._flat("card panel", [kit._rounded(0.87, 1.32, 0.07)], panel, 0.002)]
+    layer = lambda part, z: (setattr(part, "location", (0, 0, z)), parts.append(part))
+    layer(kit._flat("card line", [kit._rounded(0.80, 1.25, 0.045), kit._rounded(0.775, 1.225, 0.035)], white, 0.001), 0.002)
+    step, diamonds = 0.105, []
+    for row in range(-12, 13):
+        for column in range(-8, 9):
+            x, y = (column + (row % 2) / 2) * step, row * step / 2 * 1.15
+            if abs(x) < 0.345 and abs(y) < 0.57 and math.hypot(x, y) > 0.315:
+                diamonds.append([(x, y + 0.030), (x + 0.024, y), (x, y - 0.030), (x - 0.024, y)])
+    layer(kit._flat("card diamonds", diamonds, white, 0.001), 0.002)
+    layer(kit._flat("card ring", [kit._disc(0, 0, 0.285), kit._disc(0, 0, 0.262)], white, 0.001), 0.002)
+    layer(kit._flat("card logo", kit._logo(0.36), white, 0.001), 0.002)
+    return parts
+
+
 def cards():
-    """The fan folds up, the pair turns round once, which shows their faces, and the fan opens again on a spring."""
+    """A small fan, one card showing its face and the other its back: it closes and opens again on a spring."""
     holders = []
-    back_blue = kit._principled("card back", "#1a45ad", 0.55)
-    for suit, colour in (("spade", "black"), ("heart", "red")):
-        # `card` faces the camera with its suit; its back is a lattice on blue
-        front = kit.card(suit, 1.0, lean=0)
-        prints = [part for part in front.children if part.name.startswith(("card frame", "card suit"))]
-        body = next(part for part in front.children if part not in prints)
-        body.data.materials[0] = back_blue
-        edge = kit._flat("card face", [kit._rounded(0.94, 1.39, 0.09)], kit.material("white"), 0.002)
-        edge.matrix_basis = Matrix.Translation((0, -0.0185, 0.725)) @ Matrix.Rotation(math.radians(90), 4, "X")
-        edge.parent = front
-        for part in prints:
-            part.data.materials[0] = kit.material("ink" if suit == "spade" else "red")
-            part.location.y -= 0.006
-        back = [kit._flat("card frame", [kit._rounded(0.86, 1.31, 0.065), kit._rounded(0.82, 1.27, 0.05)], kit.material("white"), 0.002)]
-        for slope in (1, -1):
-            for n in range(-9, 10):
-                # A line of the lattice, cut to the frame
-                ends = []
-                for y in (-0.6, 0.6):
-                    ends.append((n * 0.125 + slope * y, y))
-                line = _clip(ends[0], ends[1], 0.385, 0.61)
-                if line:
-                    back.append(kit._tube("lattice", [(*line[0], 0), (*line[1], 0)], 0.0055, kit.material("white")))
-        for part in back:
-            part.matrix_basis = Matrix.Translation((0, 0.0185, 0.725)) @ Matrix.Rotation(math.radians(180), 4, "Z") @ Matrix.Rotation(math.radians(90), 4, "X")
-            part.parent = front
-        holders.append(front)
-    # At rest the backs are seen: the pair is turned half round
-    fold, round_, open_ = 9, 26, 25
-    total = fold + round_ + open_
+    for side in ("face", "back"):
+        parts = [kit._flat("card", [kit._rounded(1, 1.45, 0.11)], kit.material("white"), 0.010, 0.006)]
+        for part in _face("spade") if side == "face" else _back("#143a9c"):
+            part.location.z += 0.018
+            parts.append(part)
+        for part in parts:
+            part.matrix_basis = Matrix.Rotation(math.radians(90), 4, "X") @ Matrix.Translation((0, 0.725, 0)) @ part.matrix_basis
+        holders.append(kit._group("card", parts))
+    close, open_ = 11, 31
+    total = close + open_
     for i in range(total):
-        if i < fold:
-            spread = 1 - ease(i / fold, 2.4)
-        elif i < fold + round_ - 4:
-            spread = 0
-        else:
-            spread = spring((i - fold - round_ + 5) / FPS, 13, 7)
-        if i == total - 1:
+        spread = 1 - ease(i / close, 2.2) if i < close else spring((i - close - 1) / FPS, 12, 6)
+        if i in (0, total - 1):
             spread = 1
-        whole = turn(Z, 180 + 360 * ease((i - fold + 3) / (round_ + 2), 2.5))
-        for card, lean, side, depth in ((holders[0], -13, -0.2, 0.05), (holders[1], 11, 0.2, -0.05)):
-            # Seen from behind, the left and the lean are the other way round, hence the turn of the pair around both
-            tilt = turn(Y, lean * spread)
-            offset = Vector((side * spread, depth, -0.725))
-            faced = turn(Z, math.degrees(whole.angle) if whole.axis.z > 0 else -math.degrees(whole.angle))
-            key(card, i, turn(X, 5) @ turn(Z, -10) @ tilt @ faced, turn(X, 5) @ turn(Z, -10) @ (tilt @ Vector((0, 0, 0)) + offset))
+        for card, lean, side, depth in ((holders[0], -15, -0.29, 0.03), (holders[1], 12, 0.23, -0.03)):
+            tilt = turn(X, 4) @ turn(Z, -9) @ turn(Y, lean * spread)
+            key(card, i, tilt, turn(X, 4) @ turn(Z, -9) @ Vector((side * spread, depth, 0)) + tilt @ Vector((0, 0, -0.725)))
     return total
-
-
-def _clip(a, b, width, height):
-    """The part of a line inside a box, or none."""
-    t0, t1, (dx, dy) = 0.0, 1.0, (b[0] - a[0], b[1] - a[1])
-    for p, q in ((-dx, a[0] + width), (dx, width - a[0]), (-dy, a[1] + height), (dy, height - a[1])):
-        if p == 0:
-            if q < 0:
-                return None
-        elif p < 0:
-            t0 = max(t0, q / p)
-        else:
-            t1 = min(t1, q / p)
-    return None if t1 - t0 < 0.02 else ((a[0] + t0 * dx, a[1] + t0 * dy), (a[0] + t1 * dx, a[1] + t1 * dy))
 
 
 def soften(folder, first, last):
@@ -300,9 +266,9 @@ if __name__ == "__main__":
     kit.light(target=(0, 0, 0), power=1.9)
     # A piece alone has nothing round it to reflect: two soft panels, over the camera and behind it, draw its shape.
     kit._area("panel", (-1.5, -8, 5), (0, 0, 0), 7, 420, (1, 0.98, 0.95))
-    kit._area("front", (-3, -22, 1), (0, 0, 0), 12, {"coin": 8000, "cards": 700}.get(name, 2200), (1, 0.97, 0.92))
+    kit._area("front", (-3, -22, 1), (0, 0, 0), 12, {"coin": 8000, "cards": 500}.get(name, 2200), (1, 0.97, 0.92))
     kit.cutout(EMS[name] * 2)
     print("FRAMES", total)
-    kit.frames(folder, first, last, size, samples)
+    kit.frames(folder, first, last, size, samples, ambient=0.25 if name == "coin" else 0, shutter=1.0 if name == "suits" else 0.5)
     if name == "suits":
         soften(folder, first, last)

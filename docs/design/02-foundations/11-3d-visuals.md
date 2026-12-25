@@ -32,11 +32,11 @@ visual-table
 
 | Piece | Rule |
 | --- | --- |
-| Die | Round edges, carved pips. Opposite sides add up to seven |
-| Card | The suit alone, in the middle and in two corners: no figure, no letter, no number |
+| Die | Round edges, small carved pips. Opposite sides add up to seven |
+| Card | The suit alone, in the middle and in two corners: no figure, no letter, no number. The back is a panel in a white border: small diamonds round the logo |
 | Pawn | The classic one, with a collar and a ball. Never a meeple |
 | Token | Plain, stacked or lying about |
-| Coin | A plain rim in a scene, no suit on it. Seen close, a profile and a star (the home's title) |
+| Coin | Real metal. Plain in a scene. Seen close (the home's title), two metals, a milled edge and a large figure in relief: no portrait, no suit |
 | Bag | Velvet, tied with a cord, no logo |
 | Logo | White letters cut into a black square with round corners, exactly in its middle, standing in the ground |
 

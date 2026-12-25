@@ -126,8 +126,8 @@ def _group(name, parts):
     return holder
 
 
-def _lathe(name, profile, made_of, segments=64, bend=None):
-    """A profile of (radius, height) turned round the vertical axis."""
+def _lathe(name, profile, made_of, segments=64, bend=None, hollow=False):
+    """A profile of (radius, height) turned round the vertical axis. `hollow` is a ring, with no lid, drawn with the segments it is given."""
     vertices, faces, rings = [], [], len(profile)
     for radius, height in profile:
         for k in range(segments):
@@ -137,8 +137,9 @@ def _lathe(name, profile, made_of, segments=64, bend=None):
         for k in range(segments):
             after = (k + 1) % segments
             faces.append((i * segments + k, i * segments + after, (i + 1) * segments + after, (i + 1) * segments + k))
-    faces.append(tuple(reversed(range(segments))))
-    if not bend:
+    if not hollow:
+        faces.append(tuple(reversed(range(segments))))
+    if not bend and not hollow:
         faces.append(tuple(range((rings - 1) * segments, rings * segments)))
     mesh = bpy.data.meshes.new(name)
     mesh.from_pydata(vertices, [], faces)
@@ -146,6 +147,8 @@ def _lathe(name, profile, made_of, segments=64, bend=None):
     for face in mesh.polygons:
         face.use_smooth = len(face.vertices) == 4
     made = _link(name, mesh)
+    if hollow:
+        return made
     smooth = made.modifiers.new("smooth", "SUBSURF")
     smooth.levels = smooth.render_levels = 1
     return made
@@ -197,12 +200,26 @@ def _disc(x, y, radius):
 
 
 def _heart(size, up=1):
-    ring = []
-    for i in range(80):
-        t = 2 * math.pi * i / 80
-        height = 13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t) + 2.5
-        ring.append((size * 16 * math.sin(t) ** 3 / 17, up * size * height / 17))
-    return ring
+    """Two round lobes and two sides almost straight down to a point."""
+    lobe, apart, tip = 0.52, 0.46, -0.94
+    # Where a line from the tip touches the right lobe, whose middle is at (apart, 0.36)
+    middle = Vector((apart, 0.36))
+    away = middle - Vector((0, tip))
+    low = math.atan2(away.y, away.x) - math.asin(lobe / away.length) - math.pi / 2
+    high = math.pi - math.acos(apart / lobe)
+    right = []
+    touch = middle + lobe * Vector((math.cos(low), math.sin(low)))
+    for i in range(16):
+        t = i / 16
+        side = Vector((0, tip)).lerp(touch, t)
+        # A breath of curve, so that the sides are not a triangle's
+        out = Vector((math.cos(low), math.sin(low))) * 0.03 * math.sin(math.pi * t)
+        right.append(side + out)
+    for i in range(33):
+        angle = low + (high - low) * i / 32
+        right.append(middle + lobe * Vector((math.cos(angle), math.sin(angle))))
+    ring = [(p.x, p.y) for p in right] + [(-p.x, p.y) for p in reversed(right[1:-1])]
+    return [(size * x, up * size * y) for x, y in ring]
 
 
 def _stem(size):
@@ -274,7 +291,7 @@ def _die_mesh(colour):
         normal = Vector(side)
         across = Vector((0, 1, 0)) if normal.x else Vector((1, 0, 0))
         along = normal.cross(across)
-        radius = 0.17 if value == 1 else 0.115
+        radius = 0.135 if value == 1 else 0.092
         for a, b in _PIPS[value]:
             where = normal * (0.5 + radius * 0.45) + across * a * 0.23 + along * b * 0.23
             bpy.ops.mesh.primitive_uv_sphere_add(segments=40, ring_count=20, radius=radius, location=where)
@@ -384,10 +401,10 @@ def bag(colour="#ad1d24"):
     return _group("bag", parts)
 
 
-def logo_block(size=3.0):
-    """The logo of the site as a block: white letters cut into a black square with round corners, exactly in its middle."""
+def _logo(height):
+    """The outlines of the letters of the logo, `height` high, round the origin."""
     source = (REPO / "packages/ui/src/platform/logo.tsx").read_text()
-    letters, scale = [], size * 0.77 / 299.9
+    letters, scale = [], height / 299.9
     for outline in re.findall(r'^\s*"(M[^"]+)"', source, re.M):
         numbers = [float(n) for n in re.findall(r"-?(?:\d+\.?\d*|\.\d+)", outline)]
         x, y, ring = 0.0, 0.0, []
@@ -395,6 +412,12 @@ def logo_block(size=3.0):
             x, y = x + dx, y + dy
             ring.append(((x - 140) * scale, -(y - 149.95) * scale))
         letters.append(ring)
+    return letters
+
+
+def logo_block(size=3.0):
+    """The logo of the site as a block: white letters cut into a black square with round corners, exactly in its middle."""
+    letters = _logo(size * 0.77)
     tile = _flat("logo tile", [_rounded(size, size, size * 0.187)] + letters, material("logo-black"), 0.19, 0.004)
     face = _flat("logo letters", [_rounded(size * 0.9, size * 0.9, size * 0.133)], material("logo-white"), 0.10)
     face.matrix_basis = Matrix.Translation((0, 0, 0.079))
@@ -540,11 +563,11 @@ def cutout(side):
     view.sensor_width = side * lens / distance
 
 
-def _prepare(samples):
+def _prepare(samples, ambient=0.0):
     scene = bpy.context.scene
     world = bpy.data.worlds.new("night")
     world.use_nodes = True
-    world.node_tree.nodes["Background"].inputs[0].default_value = (0, 0, 0, 1)
+    world.node_tree.nodes["Background"].inputs[0].default_value = (ambient, ambient, ambient * 1.04, 1)
     scene.world = world
     scene.render.engine = "CYCLES"
     scene.cycles.samples, scene.cycles.use_denoising, scene.cycles.adaptive_threshold = samples, True, 0.03
@@ -564,13 +587,16 @@ def render(out, width=1440, height=720, samples=48, keep=None):
     bpy.ops.render.render(write_still=True)
 
 
-def frames(folder, first, last, size=400, samples=48):
-    """Draws a move, one transparent PNG a frame, blurred by its own speed as a film is."""
-    scene = _prepare(samples)
+def frames(folder, first, last, size=400, samples=48, ambient=0.0, shutter=0.5):
+    """Draws a move, one transparent PNG a frame, blurred by its own speed as a film is.
+
+    `ambient` is a light from everywhere, which bare metal needs to have something to reflect, and `shutter` how much of a frame the blur lasts.
+    """
+    scene = _prepare(samples, ambient)
     scene.render.film_transparent = True
     scene.render.image_settings.color_mode = "RGBA"
     scene.render.resolution_x = scene.render.resolution_y = size
-    scene.render.use_motion_blur, scene.render.motion_blur_shutter = True, 0.5
+    scene.render.use_motion_blur, scene.render.motion_blur_shutter = True, shutter
     scene.render.use_persistent_data = True
     for frame in range(first, last + 1):
         scene.frame_set(frame)

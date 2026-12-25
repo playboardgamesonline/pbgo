@@ -367,7 +367,7 @@
     width: 0.56em;
     height: 0.53em;
     margin-inline: 0.06em 0.02em;
-    --clip: 0.95em;
+    --clip: 2.1em;
   }
   /* A coin is round, and the "o" it stands for goes a little under the baseline */
   &[data-kind="coin"] {
@@ -375,7 +375,7 @@
     height: 0.58em;
     margin-inline: 0.043em -0.015em;
     vertical-align: -0.02em;
-    --clip: 1em;
+    --clip: 1.4em;
   }
   &[data-kind="suits"] {
     width: 0.62em;

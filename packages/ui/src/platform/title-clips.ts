@@ -28,10 +28,10 @@ const FPS = 30
 const COLUMNS = 8
 
 const CLIPS: Record<ClipName, Clip> = {
-  die: { still: dieStill.src, sheet: dieSheet.src, cell: 224, columns: COLUMNS, frames: 96, moves: 2 },
-  coin: { still: coinStill.src, sheet: coinSheet.src, cell: 224, columns: COLUMNS, frames: 64, moves: 1 },
-  suits: { still: suitsStill.src, sheet: suitsSheet.src, cell: 288, columns: COLUMNS, frames: 66, moves: 1 },
-  cards: { still: cardsStill.src, sheet: cardsSheet.src, cell: 240, columns: COLUMNS, frames: 60, moves: 1 },
+  die: { still: dieStill.src, sheet: dieSheet.src, cell: 360, columns: COLUMNS, frames: 64, moves: 1 },
+  coin: { still: coinStill.src, sheet: coinSheet.src, cell: 304, columns: COLUMNS, frames: 60, moves: 1 },
+  suits: { still: suitsStill.src, sheet: suitsSheet.src, cell: 256, columns: COLUMNS, frames: 78, moves: 1 },
+  cards: { still: cardsStill.src, sheet: cardsSheet.src, cell: 256, columns: COLUMNS, frames: 42, moves: 1 },
 }
 
 /** The picture to show `seconds` after a move began, and whether the move is over (it then stays on its last picture). */
