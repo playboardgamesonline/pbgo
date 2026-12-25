@@ -150,7 +150,7 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
     },
     code: {
       title: "Regarde tes e-mails",
-      sent: (n) => [`On a envoyé un code à ${n} chiffres à `, ". Saisis-le ci-dessous ou suis le lien de l'e-mail."],
+      sent: (n) => [`On a envoyé un code à ${n} chiffres à `, ". Saisis-le ci‑dessous ou suis le lien de l'e-mail."],
       label: "Code de confirmation",
       confirm: "Confirmer",
       resend: "Envoyer un nouveau code",

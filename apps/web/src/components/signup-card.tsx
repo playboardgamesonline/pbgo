@@ -1,7 +1,6 @@
 "use client"
 
 import { useState, type ReactNode } from "react"
-import Image from "next/image"
 import Link from "next/link"
 import { AFTER_SIGN_IN, signInProviderOf, type AnyProvider } from "@pbgo/accounts"
 import { signInWith } from "@pbgo/accounts/client"
@@ -12,8 +11,8 @@ import { AcceptTerms } from "@/components/accept-terms"
 import { AuthCard } from "@/components/auth-card"
 import { useEmailWayIn } from "@/components/email-way-in"
 import { ProviderRow } from "@/components/provider-row"
+import { SignupPieces } from "@/components/signup-pieces"
 import { useAuthTexts, useHrefIn } from "@/lib/i18n/site-locale"
-import pieces from "./signup/pieces.webp"
 
 /**
  * The sign-up, the card in the middle of the same page as the sign-in's (`AuthShell`), dressed like it, under a picture of the pieces of a game on a table, with what is free under its title (`perks`): an e-mail address alone (`useEmailWayIn`: its code makes the account, or signs in a member who came here), then, under "or continue with", the
@@ -56,8 +55,7 @@ export function SignupCard({ next, perks, enabled, providers, linkFailed, classN
   return (
     <AuthCard aria-labelledby="signup-title" className={className}>
       <div className="text-center">
-        {/* The pieces of a game on a table (`scripts/visuals/signup.py`): decorative */}
-        <Image src={pieces} alt="" sizes="12rem" priority className="mx-auto mb-4 h-auto w-48" />
+        <SignupPieces />
         <h1 id="signup-title" className="font-heading text-2xl text-balance sm:text-3xl">
           {t.title}
         </h1>

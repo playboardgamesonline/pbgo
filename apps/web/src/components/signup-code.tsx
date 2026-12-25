@@ -9,6 +9,7 @@ import { Button } from "@pbgo/ui/platform/button"
 import { DialogDescription, DialogTitle } from "@pbgo/ui/platform/dialog"
 import { InputOTP, InputOTPGroup, InputOTPSlot, REGEXP_ONLY_DIGITS } from "@pbgo/ui/platform/input-otp"
 import { Spinner } from "@pbgo/ui/platform/spinner"
+import { SignupPieces } from "@/components/signup-pieces"
 import { useAuthTexts, useSiteLocale } from "@/lib/i18n/site-locale"
 
 const HELP = "signup-code-help"
@@ -16,7 +17,7 @@ const HELP = "signup-code-help"
 /**
  * The second step of the way in with an e-mail address (`useEmailWayIn`): the code it received. The visitor types its six digits (or the phone fills them in), and the sixth goes to Supabase Auth by itself; the button is for whoever prefers to press it. A code that works
  * signs the visitor in, a member and a newcomer alike, and what comes after it is the caller's (`onSignedIn`), told whether the account is new. A code that does not is cleared, and the field is ready again. The
- * title is the page's, or the window's when the sign-up is one (`inWindow`: the offer of an account at a table, `useAccountAsk`). The
+ * card keeps the look of the sign-up, its picture included, so that the step changes what is asked and nothing around it; the title is the page's, or the window's when the sign-up is one (`inWindow`: the offer of an account at a table, `useAccountAsk`). The
  * visitor can ask for another code once the minute is over (`waiting` counts it, and the card starts it each time an e-mail goes out), or go back and correct the address. The address is on the screen, so it is masked in recordings.
  */
 export function SignupCode({ email, next, waiting, inWindow = false, onSignedIn, onSent, onBack }: { email: string; next: string; waiting: number; inWindow?: boolean; onSignedIn: (newAccount: boolean) => Promise<void>; onSent: () => void; onBack: () => void }) {
@@ -74,11 +75,12 @@ export function SignupCode({ email, next, waiting, inWindow = false, onSignedIn,
 
   return (
     <>
-      <div className="flex flex-col gap-2 text-center">
-        <Title id={inWindow ? undefined : "signup-title"} className={inWindow ? "font-heading text-3xl" : "font-heading text-3xl sm:text-4xl"}>
+      <div className="text-center">
+        {!inWindow && <SignupPieces />}
+        <Title id={inWindow ? undefined : "signup-title"} className={inWindow ? "font-heading text-3xl" : "font-heading text-2xl text-balance sm:text-3xl"}>
           {t.title}
         </Title>
-        <Help id={HELP} className="text-balance text-muted-foreground">
+        <Help id={HELP} className="mt-2 text-balance text-muted-foreground">
           {t.sent(CODE_LENGTH)[0]}
           <span className="ph-mask text-foreground">{email}</span>
           {t.sent(CODE_LENGTH)[1]}
@@ -132,7 +134,7 @@ export function SignupCode({ email, next, waiting, inWindow = false, onSignedIn,
         </Button>
       </form>
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+      <div className="mt-4 flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
         <Button type="button" variant="ghost" size="sm" disabled={pending !== null || waiting > 0} onClick={resend}>
           {pending === "resend" && <Spinner data-icon="inline-start" />}
           {waiting > 0 ? t.resendIn(waiting) : t.resend}
@@ -142,9 +144,7 @@ export function SignupCode({ email, next, waiting, inWindow = false, onSignedIn,
         </Button>
       </div>
 
-      <p className="mt-8 text-center text-sm text-muted-foreground">
-        {t.spam}
-      </p>
+      <p className="mt-8 text-center text-xs text-balance text-muted-foreground">{t.spam}</p>
     </>
   )
 }
