@@ -29,13 +29,12 @@ export type HubTexts = {
   /** What a list says while it has nothing to show (`COMING_SOON`). */
   empty: Record<"tables" | "tournaments" | "whatsNew", { heading: string; description: string }>
   figures: { online: (count: number) => string; members: (count: number) => string; games: (count: number) => string }
-  /** `people` and `publishers` head the names suggested beside the games. */
-  search: { label: string; placeholder: string; suggested: string; people: string; publishers: string; clear: string }
+  /** `short` is the word of the navbar's button, `people` and `publishers` head the names suggested beside the games. */
+  search: { label: string; short: string; placeholder: string; suggested: string; people: string; publishers: string; clear: string }
   filters: {
     category: string
     categories: string
     clear: string
-    noCategory: string
     duration: string
     /** What a limit of duration says to a screen reader: "Up to 30 minutes". */
     upToMinutes: (minutes: number) => string
@@ -49,10 +48,7 @@ export type HubTexts = {
     /** "4 players", "8+ players". */
     playersSays: (count: number, orMore: boolean) => string
     filters: string
-    moreFilters: string
-    /** What a filter of the bar says while it asks for nothing: "Any". */
-    noMatter: string
-    /** The button of a phone's sheet of filters, from the count of `list.games`: "Show 12 games". */
+    /** The button that launches the search, from the count of `list.games`: "Show 12 games". */
     show: (games: string) => string
   }
   list: {
@@ -115,12 +111,11 @@ const en: HubTexts = {
     members: (n) => (n === 1 ? "member" : "members"),
     games: (n) => (n === 1 ? "game" : "games"),
   },
-  search: { label: "Search games", placeholder: "Search games, designers, publishers...", suggested: "Suggested games", people: "Designers & artists", publishers: "Publishers", clear: "Clear the search" },
+  search: { label: "Search games", short: "Search", placeholder: "Search games, designers, publishers...", suggested: "Suggested games", people: "Designers & artists", publishers: "Publishers", clear: "Clear the search" },
   filters: {
     category: "Category",
     categories: "Categories",
     clear: "Clear",
-    noCategory: "No category yet.",
     duration: "Duration",
     upToMinutes: (m) => `Up to ${m} minutes`,
     longest: "Longest duration",
@@ -131,8 +126,6 @@ const en: HubTexts = {
     players: "Players",
     playersSays: (n, orMore) => (orMore ? `${n}+ players` : n === 1 ? "1 player" : `${n} players`),
     filters: "Filters",
-    moreFilters: "More filters",
-    noMatter: "Any",
     show: (games) => `Show ${games}`,
   },
   list: {
@@ -219,12 +212,11 @@ const fr: HubTexts = {
     members: (n) => (n <= 1 ? "membre" : "membres"),
     games: (n) => (n <= 1 ? "jeu" : "jeux"),
   },
-  search: { label: "Rechercher des jeux", placeholder: "Jeux, auteurs, éditeurs...", suggested: "Jeux suggérés", people: "Auteurs et artistes", publishers: "Éditeurs", clear: "Effacer la recherche" },
+  search: { label: "Rechercher des jeux", short: "Rechercher", placeholder: "Jeux, auteurs, éditeurs...", suggested: "Jeux suggérés", people: "Auteurs et artistes", publishers: "Éditeurs", clear: "Effacer la recherche" },
   filters: {
     category: "Catégorie",
     categories: "Catégories",
     clear: "Effacer",
-    noCategory: "Pas encore de catégorie.",
     duration: "Durée",
     upToMinutes: (m) => `Jusqu'à ${m} minutes`,
     longest: "Durée maximale",
@@ -235,8 +227,6 @@ const fr: HubTexts = {
     players: "Joueurs",
     playersSays: (n, orMore) => (orMore ? `${n} joueurs ou plus` : n === 1 ? "1 joueur" : `${n} joueurs`),
     filters: "Filtres",
-    moreFilters: "Plus de filtres",
-    noMatter: "Peu importe",
     show: (games) => `Voir ${games}`,
   },
   list: {
@@ -345,12 +335,11 @@ const es: HubTexts = {
     members: (n) => (n === 1 ? "miembro" : "miembros"),
     games: (n) => (n === 1 ? "juego" : "juegos"),
   },
-  search: { label: "Buscar juegos", placeholder: "Juegos, autores, editoriales...", suggested: "Juegos sugeridos", people: "Autores y artistas", publishers: "Editoriales", clear: "Borrar la búsqueda" },
+  search: { label: "Buscar juegos", short: "Buscar", placeholder: "Juegos, autores, editoriales...", suggested: "Juegos sugeridos", people: "Autores y artistas", publishers: "Editoriales", clear: "Borrar la búsqueda" },
   filters: {
     category: "Categoría",
     categories: "Categorías",
     clear: "Borrar",
-    noCategory: "Todavía no hay categorías.",
     duration: "Duración",
     upToMinutes: (m) => `Hasta ${m} minutos`,
     longest: "Duración máxima",
@@ -361,8 +350,6 @@ const es: HubTexts = {
     players: "Jugadores",
     playersSays: (n, orMore) => (orMore ? `${n} jugadores o más` : n === 1 ? "1 jugador" : `${n} jugadores`),
     filters: "Filtros",
-    moreFilters: "Más filtros",
-    noMatter: "Da igual",
     show: (games) => `Ver ${games}`,
   },
   list: {
@@ -471,12 +458,11 @@ const de: HubTexts = {
     members: (n) => (n === 1 ? "Mitglied" : "Mitglieder"),
     games: (n) => (n === 1 ? "Spiel" : "Spiele"),
   },
-  search: { label: "Spiele suchen", placeholder: "Spiele, Autoren, Verlage...", suggested: "Vorgeschlagene Spiele", people: "Autoren und Künstler", publishers: "Verlage", clear: "Suche löschen" },
+  search: { label: "Spiele suchen", short: "Suchen", placeholder: "Spiele, Autoren, Verlage...", suggested: "Vorgeschlagene Spiele", people: "Autoren und Künstler", publishers: "Verlage", clear: "Suche löschen" },
   filters: {
     category: "Kategorie",
     categories: "Kategorien",
     clear: "Löschen",
-    noCategory: "Noch keine Kategorie.",
     duration: "Dauer",
     upToMinutes: (m) => `Bis zu ${m} Minuten`,
     longest: "Längste Dauer",
@@ -487,8 +473,6 @@ const de: HubTexts = {
     players: "Spieler",
     playersSays: (n, orMore) => (orMore ? `${n} oder mehr Spieler` : `${n} Spieler`),
     filters: "Filter",
-    moreFilters: "Weitere Filter",
-    noMatter: "Egal",
     show: (games) => `${games} anzeigen`,
   },
   list: {
@@ -589,12 +573,11 @@ const zh: HubTexts = {
     whatsNew: { heading: "暂时没有内容", description: "新游戏和每个版本的更新说明会发布在这里。" },
   },
   figures: { online: () => "位玩家在线", members: () => "位会员", games: () => "款游戏" },
-  search: { label: "搜索游戏", placeholder: "搜索游戏、设计师、出版商...", suggested: "推荐游戏", people: "设计师与美术", publishers: "出版商", clear: "清除搜索" },
+  search: { label: "搜索游戏", short: "搜索", placeholder: "搜索游戏、设计师、出版商...", suggested: "推荐游戏", people: "设计师与美术", publishers: "出版商", clear: "清除搜索" },
   filters: {
     category: "类别",
     categories: "类别",
     clear: "清除",
-    noCategory: "暂无类别。",
     duration: "时长",
     upToMinutes: (m) => `最多 ${m} 分钟`,
     longest: "最长时长",
@@ -605,8 +588,6 @@ const zh: HubTexts = {
     players: "玩家",
     playersSays: (n, orMore) => (orMore ? `${n} 人及以上` : `${n} 人`),
     filters: "筛选",
-    moreFilters: "更多筛选",
-    noMatter: "不限",
     show: (games) => `查看 ${games}`,
   },
   list: {
@@ -688,12 +669,11 @@ const ja: HubTexts = {
     whatsNew: { heading: "まだ読むものはありません", description: "新しいゲームや各リリースのお知らせはここに掲載されます。" },
   },
   figures: { online: () => "人がオンライン", members: () => "人のメンバー", games: () => "個のゲーム" },
-  search: { label: "ゲームを検索", placeholder: "ゲーム、デザイナー、出版社を検索...", suggested: "おすすめのゲーム", people: "デザイナーとアーティスト", publishers: "出版社", clear: "検索をクリア" },
+  search: { label: "ゲームを検索", short: "検索", placeholder: "ゲーム、デザイナー、出版社を検索...", suggested: "おすすめのゲーム", people: "デザイナーとアーティスト", publishers: "出版社", clear: "検索をクリア" },
   filters: {
     category: "カテゴリー",
     categories: "カテゴリー",
     clear: "クリア",
-    noCategory: "カテゴリーはまだありません。",
     duration: "プレイ時間",
     upToMinutes: (m) => `${m}分以内`,
     longest: "最長のプレイ時間",
@@ -704,8 +684,6 @@ const ja: HubTexts = {
     players: "人数",
     playersSays: (n, orMore) => (orMore ? `${n}人以上` : `${n}人`),
     filters: "フィルター",
-    moreFilters: "その他のフィルター",
-    noMatter: "指定なし",
     show: (games) => `${games}を見る`,
   },
   list: {
@@ -811,12 +789,11 @@ const ru: HubTexts = {
     members: (n) => plural("ru", n, { one: "участник", few: "участника", many: "участников", other: "участника" }),
     games: (n) => plural("ru", n, { one: "игра", few: "игры", many: "игр", other: "игры" }),
   },
-  search: { label: "Поиск игр", placeholder: "Игры, авторы, издатели...", suggested: "Предлагаемые игры", people: "Авторы и художники", publishers: "Издатели", clear: "Очистить поиск" },
+  search: { label: "Поиск игр", short: "Поиск", placeholder: "Игры, авторы, издатели...", suggested: "Предлагаемые игры", people: "Авторы и художники", publishers: "Издатели", clear: "Очистить поиск" },
   filters: {
     category: "Категория",
     categories: "Категории",
     clear: "Сбросить",
-    noCategory: "Категорий пока нет.",
     duration: "Длительность",
     upToMinutes: (m) => `До ${m} минут`,
     longest: "Максимальная длительность",
@@ -828,8 +805,6 @@ const ru: HubTexts = {
     playersSays: (n, orMore) =>
       `${orMore ? "от " : ""}${n} ${orMore ? plural("ru", n, { one: "игрока", other: "игроков" }) : plural("ru", n, { one: "игрок", few: "игрока", many: "игроков", other: "игрока" })}`,
     filters: "Фильтры",
-    moreFilters: "Ещё фильтры",
-    noMatter: "Неважно",
     show: (games) => `Показать: ${games}`,
   },
   list: {
@@ -940,12 +915,11 @@ const ar: HubTexts = {
     members: (n) => plural("ar", n, { one: "عضو", two: "عضوان", few: "أعضاء", many: "عضوًا", other: "عضو" }),
     games: (n) => plural("ar", n, { one: "لعبة", two: "لعبتان", few: "ألعاب", many: "لعبة", other: "لعبة" }),
   },
-  search: { label: "ابحث عن الألعاب", placeholder: "ألعاب، مصممون، ناشرون...", suggested: "ألعاب مقترحة", people: "المصممون والرسامون", publishers: "الناشرون", clear: "مسح البحث" },
+  search: { label: "ابحث عن الألعاب", short: "بحث", placeholder: "ألعاب، مصممون، ناشرون...", suggested: "ألعاب مقترحة", people: "المصممون والرسامون", publishers: "الناشرون", clear: "مسح البحث" },
   filters: {
     category: "الفئة",
     categories: "الفئات",
     clear: "مسح",
-    noCategory: "لا توجد فئات بعد.",
     duration: "المدة",
     upToMinutes: (m) => `حتى ${m} دقيقة`,
     longest: "أطول مدة",
@@ -956,8 +930,6 @@ const ar: HubTexts = {
     players: "اللاعبون",
     playersSays: (n, orMore) => (orMore ? `${n} لاعبين أو أكثر` : n === 1 ? "لاعب واحد" : n === 2 ? "لاعبان" : `${n} لاعبين`),
     filters: "عوامل التصفية",
-    moreFilters: "المزيد من عوامل التصفية",
-    noMatter: "لا يهم",
     show: (games) => `عرض ${games}`,
   },
   list: {
@@ -1059,12 +1031,11 @@ const bn: HubTexts = {
     whatsNew: { heading: "এখনো পড়ার মতো কিছু নেই", description: "নতুন গেম আর প্রতিটি রিলিজের খবর এখানে প্রকাশিত হবে।" },
   },
   figures: { online: () => "জন খেলোয়াড় অনলাইনে", members: () => "জন সদস্য", games: () => "টি গেম" },
-  search: { label: "গেম খুঁজুন", placeholder: "গেম, ডিজাইনার, প্রকাশক খুঁজুন...", suggested: "প্রস্তাবিত গেম", people: "ডিজাইনার ও শিল্পী", publishers: "প্রকাশক", clear: "খোঁজা মুছুন" },
+  search: { label: "গেম খুঁজুন", short: "খুঁজুন", placeholder: "গেম, ডিজাইনার, প্রকাশক খুঁজুন...", suggested: "প্রস্তাবিত গেম", people: "ডিজাইনার ও শিল্পী", publishers: "প্রকাশক", clear: "খোঁজা মুছুন" },
   filters: {
     category: "বিভাগ",
     categories: "বিভাগ",
     clear: "মুছুন",
-    noCategory: "এখনো কোনো বিভাগ নেই।",
     duration: "সময়",
     upToMinutes: (m) => `সর্বোচ্চ ${m} মিনিট`,
     longest: "সর্বোচ্চ সময়",
@@ -1075,8 +1046,6 @@ const bn: HubTexts = {
     players: "খেলোয়াড়",
     playersSays: (n, orMore) => (orMore ? `${n} বা তার বেশি খেলোয়াড়` : `${n} জন খেলোয়াড়`),
     filters: "ফিল্টার",
-    moreFilters: "আরও ফিল্টার",
-    noMatter: "যেকোনো",
     show: (games) => `${games} দেখো`,
   },
   list: {
@@ -1181,12 +1150,11 @@ const hi: HubTexts = {
     whatsNew: { heading: "अभी पढ़ने के लिए कुछ नहीं", description: "नए गेम और हर रिलीज़ की जानकारी यहाँ प्रकाशित होगी।" },
   },
   figures: { online: () => "खिलाड़ी ऑनलाइन", members: () => "सदस्य", games: () => "गेम" },
-  search: { label: "गेम खोजें", placeholder: "गेम, डिज़ाइनर, प्रकाशक खोजें...", suggested: "सुझाए गए गेम", people: "डिज़ाइनर और कलाकार", publishers: "प्रकाशक", clear: "खोज साफ़ करें" },
+  search: { label: "गेम खोजें", short: "खोजें", placeholder: "गेम, डिज़ाइनर, प्रकाशक खोजें...", suggested: "सुझाए गए गेम", people: "डिज़ाइनर और कलाकार", publishers: "प्रकाशक", clear: "खोज साफ़ करें" },
   filters: {
     category: "श्रेणी",
     categories: "श्रेणियाँ",
     clear: "साफ़ करें",
-    noCategory: "अभी कोई श्रेणी नहीं।",
     duration: "अवधि",
     upToMinutes: (m) => `${m} मिनट तक`,
     longest: "सबसे लंबी अवधि",
@@ -1197,8 +1165,6 @@ const hi: HubTexts = {
     players: "खिलाड़ी",
     playersSays: (n, orMore) => (orMore ? `${n} या ज़्यादा खिलाड़ी` : `${n} खिलाड़ी`),
     filters: "फ़िल्टर",
-    moreFilters: "और फ़िल्टर",
-    noMatter: "कोई भी",
     show: (games) => `${games} देखो`,
   },
   list: {
@@ -1307,12 +1273,11 @@ const pt: HubTexts = {
     members: (n) => (n === 1 ? "membro" : "membros"),
     games: (n) => (n === 1 ? "jogo" : "jogos"),
   },
-  search: { label: "Buscar jogos", placeholder: "Jogos, autores, editoras...", suggested: "Jogos sugeridos", people: "Autores e artistas", publishers: "Editoras", clear: "Limpar a busca" },
+  search: { label: "Buscar jogos", short: "Buscar", placeholder: "Jogos, autores, editoras...", suggested: "Jogos sugeridos", people: "Autores e artistas", publishers: "Editoras", clear: "Limpar a busca" },
   filters: {
     category: "Categoria",
     categories: "Categorias",
     clear: "Limpar",
-    noCategory: "Ainda não há categorias.",
     duration: "Duração",
     upToMinutes: (m) => `Até ${m} minutos`,
     longest: "Duração máxima",
@@ -1323,8 +1288,6 @@ const pt: HubTexts = {
     players: "Jogadores",
     playersSays: (n, orMore) => (orMore ? `${n} jogadores ou mais` : n === 1 ? "1 jogador" : `${n} jogadores`),
     filters: "Filtros",
-    moreFilters: "Mais filtros",
-    noMatter: "Tanto faz",
     show: (games) => `Ver ${games}`,
   },
   list: {
@@ -1428,12 +1391,11 @@ const ko: HubTexts = {
     whatsNew: { heading: "아직 읽을 소식이 없어요", description: "새 게임과 업데이트 소식이 여기에 올라와요." },
   },
   figures: { online: () => "명 접속 중", members: () => "명의 회원", games: () => "개의 게임" },
-  search: { label: "게임 검색", placeholder: "게임, 디자이너, 출판사 검색...", suggested: "추천 게임", people: "디자이너와 아티스트", publishers: "출판사", clear: "검색어 지우기" },
+  search: { label: "게임 검색", short: "검색", placeholder: "게임, 디자이너, 출판사 검색...", suggested: "추천 게임", people: "디자이너와 아티스트", publishers: "출판사", clear: "검색어 지우기" },
   filters: {
     category: "카테고리",
     categories: "카테고리",
     clear: "지우기",
-    noCategory: "아직 카테고리가 없어요.",
     duration: "플레이 시간",
     upToMinutes: (m) => `최대 ${m}분`,
     longest: "최대 플레이 시간",
@@ -1444,8 +1406,6 @@ const ko: HubTexts = {
     players: "인원",
     playersSays: (n, orMore) => (orMore ? `${n}명 이상` : `${n}명`),
     filters: "필터",
-    moreFilters: "필터 더 보기",
-    noMatter: "상관없음",
     show: (games) => `${games} 보기`,
   },
   list: {

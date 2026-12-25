@@ -40,7 +40,7 @@ import { useMatches } from "@/lib/use-matches"
 import { useCopied } from "@/lib/use-copied"
 import { useSocial } from "@/lib/use-social"
 import { PhoneFriendsButton, PhoneNewsButton } from "./phone-row-buttons"
-import { PhoneSearchField, usePhoneSearchOffer } from "./phone-search"
+import { PhoneSearchButton, SearchFieldButton } from "./site-search-buttons"
 
 /** A phone, upright or sideways: the compact layout of the games (`short`, `packages/core/styles/game.css`) and the screens before the board, which stand upright. */
 const SMALL_SCREEN = "(max-height: 30rem), (max-width: 48rem)"
@@ -65,7 +65,7 @@ const gameIcon = (slug: string) => `/api/catalog/${slug}/icon`
  * and a toast tells who joined or left the group (`useGroupNews`). While the visitor looks for a game (the button of a game's page, `lib/matchmaking.ts`), the closed bar has a small pill for it before the games, and the panel a card at the top, over the tabs. Joining a friend's
  * table is not drawn: a table's code never reaches a friend, and the group is how people play together (the demo account's buttons call the routes, which say it is done). A visitor with no friend at a game has the button that invites a friend in the bar, which copies the address of the sign-in, where a friend can come and sign in.
  */
-export function SiteSocial({ account, game, phone = false, phoneRow = true }: { account: Account; /** The rows of a game's screen for the menu of the picture, above the pages of the account: its sound, its language, its setup, the way out (`HudMenu` of core) */ game?: React.ReactNode; /** A phone's row in place of the closed dock under `md` (the flag `web-app-install`): the picture, which opens the member's space, the news and the friends */ phone?: boolean; /** Whether that row is drawn: a game's page has a bar of its own on a phone (`GamePhoneBar`), and none of it */ phoneRow?: boolean }) {
+export function SiteSocial({ account, game, phone = false, phoneRow = true, searchField = false }: { account: Account; /** The rows of a game's screen for the menu of the picture, above the pages of the account: its sound, its language, its setup, the way out (`HudMenu` of core) */ game?: React.ReactNode; /** A phone's row in place of the closed dock under `md` (the flag `web-app-install`): the picture, which opens the member's space, the news and the friends */ phone?: boolean; /** Whether that row is drawn: a game's page has a bar of its own on a phone (`GamePhoneBar`), and none of it */ phoneRow?: boolean; /** Whether that row has the field of the search in place of its buttons: on the list of the games */ searchField?: boolean }) {
   const social = useSocial(account)
   const locale = useSiteLocale()
   const t = SOCIAL_TEXTS[locale]
@@ -120,8 +120,6 @@ export function SiteSocial({ account, game, phone = false, phoneRow = true }: { 
     setOpenedOn(pathname)
     if (asView && open) closeView()
   }
-  // A page with a search screen (Games, Tables, Tournaments: `PhoneSearch`) has its field after the picture, in place of the news and the friends
-  const search = usePhoneSearchOffer()
   // The search for a game that the visitor has begun, wherever they began it (the button of a game's page, the home's Play): the bar shows it while the panel is closed, and the panel has a card for it
   const queue = useQueue()
   const seconds = useQueueSeconds(queue)
@@ -250,25 +248,25 @@ export function SiteSocial({ account, game, phone = false, phoneRow = true }: { 
   return (
     <>
       {phone && phoneRow && (asView || !open) && (
-        // On a phone the closed dock gives its place to a row across the bar: the picture (with what waits for the member), which opens their space over the page (`MemberSpace`), then, at the right, the news (on the home) and the friends, each a sheet that comes up from the foot of the screen
+        // On a phone the closed dock gives its place to a row across the bar: the picture (with what waits for the member), which opens their space over the page (`MemberSpace`), then, at the right, the search, the news (on the home) and the friends
         <div className="pointer-events-none flex min-w-0 flex-1 items-center gap-2 md:hidden">
           <Link
             href={SPACE_PATH}
             scroll={false}
-            aria-label={t.accountOf(account.nickname, search ? waiting : 0)}
+            aria-label={t.accountOf(account.nickname, searchField ? waiting : 0)}
             className="pointer-events-auto shrink-0 rounded-full p-0.5 ring-2 ring-foreground outline-none focus-visible:ring-ring"
           >
             <Avatar size="lg" className="[--cutout:var(--background)]">
               {picture}
               {/* What waits for the member is on the button of the friends, where the row has it */}
-              {search && <AvatarCount count={waiting} />}
+              {searchField && <AvatarCount count={waiting} />}
             </Avatar>
           </Link>
-          {/* A page with a search screen (Games, Tables, Tournaments) has its search field in place of the two buttons */}
-          {search ? (
-            <PhoneSearchField label={search.label} placeholder={search.placeholder} filters={search.filters} />
+          {searchField ? (
+            <SearchFieldButton />
           ) : (
             <div className="ml-auto flex items-center gap-2">
+              <PhoneSearchButton />
               <PhoneNewsButton />
               <PhoneFriendsButton online={connectedOf(social.friends).length} waiting={waiting} label={PROFILE_TEXTS[locale].friends} onClick={showFriends} />
             </div>

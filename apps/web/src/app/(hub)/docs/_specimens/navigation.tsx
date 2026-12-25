@@ -5,8 +5,8 @@ import { Avatar, AvatarFallback } from "@pbgo/ui/platform/avatar"
 import { Button } from "@pbgo/ui/platform/button"
 import { Logo } from "@pbgo/ui/platform/logo"
 import { Navbar, NavbarBrand, NavbarEnd, NavbarSeparator, NavbarStart, NavbarTab, NavbarTabs } from "@pbgo/ui/platform/navbar"
-import { FilterBarSpecimen } from "./filter-bar-specimen"
 import { NavbarPlayground } from "./navbar-playground"
+import { SearchSpecimen } from "./search-specimen"
 import { Frame } from "./text"
 
 /** The left container of the two navbars below: the brand, then the tabs. On the home the brand is current, else the Games tab is. */
@@ -125,16 +125,17 @@ function NavbarMoving() {
 
 function SearchFieldAndFilters() {
   return (
-    <Frame code={`<FilterBar>
-  <SearchField bare aria-label="Search" value={query} onValueChange={setQuery} onSearch={search} clearLabel="Clear the search" />
-  <FilterSegment label="Players" any="Any" value={value} onClear={clear} clearLabel="Clear">
-    {(close) => <FilterTiles label="Players" className="grid-cols-4" tiles={tiles} picked={picked} onToggle={toggle} />}
-  </FilterSegment>
-  <FilterMore label="More filters">
-    {(close) => <FilterSection icon={HourglassIcon} label="Duration">…</FilterSection>}
-  </FilterMore>
-</FilterBar>`}>
-      <FilterBarSpecimen />
+    <Frame code={`<NavbarSearch aria-label="Search" onClick={open}>Search</NavbarSearch>
+
+<SearchWindow open={isOpen} onOpenChange={setOpen} label="Search" field={
+  <>
+    <SearchField bare autoFocus aria-label="Search" value={query} onValueChange={setQuery} onSearch={search} clearLabel="Clear the search" />
+    <FilterButton aria-label="Filters" aria-expanded={filtering} onClick={toggle}><FilterCount count={picks} /></FilterButton>
+  </>
+}>
+  <SearchSuggestions aria-label="Suggestions">…</SearchSuggestions>
+</SearchWindow>`}>
+      <SearchSpecimen />
     </Frame>
   )
 }

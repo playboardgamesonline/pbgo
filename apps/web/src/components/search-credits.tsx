@@ -15,13 +15,13 @@ export const nameSearch = (name: string): GameFilter => ({ ...NO_FILTER, query: 
 const ROLE_LABELS = { designer: "Designer", artist: "Artist" } as const
 
 /** What a row is as an option of a field's list: its id, whether the arrow keys are on it, and what the pointer does. */
-type Option = { id: string; active: boolean; onMouseEnter: () => void }
+type Option = { id: string; active: boolean; onMouseMove: () => void }
 
 /**
  * The names suggested beside the games (`suggestCredits`): the designers and artists, each with what they do, then the publishers, each with how many games they are on. A press launches the search of that name (`onPick`); the row is
- * a link to its results too, for a new tab. `option` makes them options of the field's list, by their place among all the names; without it they are links of a page (the search screen of a phone).
+ * a link to its results too, for a new tab. `option` makes them options of the field's list, by their place among all the names.
  */
-export function SearchCredits({ people, publishers, option, onPick }: { people: readonly SuggestedCredit[]; publishers: readonly SuggestedCredit[]; option?: (index: number) => Option; onPick: (name: string) => void }) {
+export function SearchCredits({ people, publishers, option, onPick }: { people: readonly SuggestedCredit[]; publishers: readonly SuggestedCredit[]; option: (index: number) => Option; onPick: (name: string) => void }) {
   const t = useHubTexts()
   const locale = useSiteLocale()
   const hrefIn = useHrefIn()
@@ -39,10 +39,10 @@ export function SearchCredits({ people, publishers, option, onPick }: { people: 
         event.preventDefault()
         onPick(name)
       }}
-      {...(option
-        ? // The field keeps the focus, so the list is still there when the press ends
-          { ...option(index), tabIndex: -1, onMouseDown: (event: MouseEvent) => event.preventDefault() }
-        : { option: false })}
+      {...option(index)}
+      tabIndex={-1}
+      // The field keeps the focus, for the arrow keys to go on
+      onMouseDown={(event: MouseEvent) => event.preventDefault()}
     />
   )
   return (

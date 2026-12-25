@@ -16,20 +16,18 @@ type SearchFieldProps = Omit<React.ComponentProps<"input">, "value" | "onChange"
   onValueChange: (value: string) => void
   /** What the button that empties the field does: "Clear the search". */
   clearLabel: string
-  /** The field inside a bar that has the background (`FilterBar`): it draws none of its own. */
+  /** The field at the top of a window (`SearchWindow`), whose background it has: it draws none of its own. */
   bare?: boolean
-  /** The button that empties the field was pressed, after `onValueChange`. */
-  onCleared?: () => void
   /** Enter in the field: launches the search. */
   onSearch?: () => void
 }
 
 /**
- * The field of a search: one flat grey pill, 3rem tall, with a magnifier, the text and, once there is one, the button that empties it. It is the same on a phone, at the
- * top of the search screen, and on a wider screen, at the start of the bar with the filters (`FilterBar`). Enter launches the search (`onSearch`).
+ * The field of a search: one flat grey pill, 3rem tall, with a magnifier, the text and, once there is one, the button that empties it. It is at the
+ * top of the window of the search (`SearchWindow`), with no background of its own there (`bare`). Enter launches the search (`onSearch`).
  * `className` is the pill's.
  */
-function SearchField({ value, onValueChange, clearLabel, onSearch, bare = false, onCleared, className, "aria-label": label, ref, ...props }: SearchFieldProps) {
+function SearchField({ value, onValueChange, clearLabel, onSearch, bare = false, className, "aria-label": label, ref, ...props }: SearchFieldProps) {
   const own = React.useRef<HTMLInputElement>(null)
   React.useImperativeHandle(ref, () => own.current as HTMLInputElement)
   return (
@@ -44,7 +42,7 @@ function SearchField({ value, onValueChange, clearLabel, onSearch, bare = false,
         onSearch?.()
       }}
       className={cn(
-        "flex h-12 min-w-0 flex-1 cursor-text items-center gap-2.5 rounded-full pr-1.5 pl-4 transition-colors",
+        "flex h-12 min-w-0 flex-1 cursor-text items-center gap-2.5 rounded-full ps-4 pe-1.5 transition-colors",
         !bare && "bg-muted focus-within:bg-secondary hover:bg-secondary",
         className
       )}
@@ -73,7 +71,6 @@ function SearchField({ value, onValueChange, clearLabel, onSearch, bare = false,
           className="rounded-full text-muted-foreground"
           onClick={() => {
             onValueChange("")
-            onCleared?.()
             own.current?.focus()
           }}
         >
@@ -85,22 +82,11 @@ function SearchField({ value, onValueChange, clearLabel, onSearch, bare = false,
 }
 
 /**
- * The suggestions of the field, under the bar and over the page (it is placed from the nearest `relative` box, the one round the bar): a list of what the text finds so far, each a link (`SearchSuggestion`), in a glass panel as wide as
- * that box. The page owns what is suggested, which one is active (the arrow keys move it: the field keeps the focus, `aria-activedescendant`) and when the list shows. Give it the `id` the field's
- * `aria-controls` names, and a `label`.
+ * The suggestions of the field, under it in the window of the search (`SearchWindow`): a list of what the text finds so far, each a link (`SearchSuggestion`). The page owns what is suggested and which one is active (the arrow keys move
+ * it: the field keeps the focus, `aria-activedescendant`). Give it the `id` the field's `aria-controls` names, and a label.
  */
 function SearchSuggestions({ className, ...props }: React.ComponentProps<"div">) {
-  return (
-    <div
-      data-slot="search-suggestions"
-      role="listbox"
-      className={cn(
-        "absolute inset-x-0 top-full z-30 mt-2 flex flex-col gap-0.5 border glass [--glass-opacity:97%] nest-3xl/2 shadow-float animate-in fade-in-0 slide-in-from-top-1 duration-fast",
-        className
-      )}
-      {...props}
-    />
-  )
+  return <div data-slot="search-suggestions" role="listbox" className={cn("flex flex-col gap-0.5", className)} {...props} />
 }
 
 type SearchSuggestionProps = Omit<React.ComponentProps<"a">, "children" | "role"> & {
@@ -129,7 +115,7 @@ function SearchSuggestion({ className, picture, pictureFit = "cover", title, det
       role="option"
       aria-selected={active}
       data-active={active ? "" : undefined}
-      className={cn("flex items-center gap-4 rounded-nested p-2 text-left outline-none hover:bg-foreground/10 data-active:bg-foreground/10", className)}
+      className={cn("flex items-center gap-4 rounded-nested p-2 text-start outline-none hover:bg-foreground/10 data-active:bg-foreground/10", className)}
       {...props}
     >
       <span aria-hidden="true" className="flex aspect-4/3 w-24 shrink-0 items-center justify-center overflow-hidden rounded-tile bg-foreground/10">
@@ -184,8 +170,6 @@ type SearchNameSuggestionProps = Omit<React.ComponentProps<"a">, "children" | "r
   /** The address of a brand's logo. */
   mark?: string
   active?: boolean
-  /** Whether it is one of the options of a field's list (the default), or a link in a page. */
-  option?: boolean
 }
 
 const initials = (name: string) =>
@@ -198,13 +182,14 @@ const initials = (name: string) =>
     .toUpperCase()
 
 /** One suggestion that is a name, a person or a brand: smaller than a game's, with a round of initials or a logo in place of a picture. */
-function SearchNameSuggestion({ name, detail, kind, mark, active = false, option = true, className, ...props }: SearchNameSuggestionProps) {
+function SearchNameSuggestion({ name, detail, kind, mark, active = false, className, ...props }: SearchNameSuggestionProps) {
   return (
     <a
       data-slot="search-name-suggestion"
-      {...(option && { role: "option", "aria-selected": active })}
+      role="option"
+      aria-selected={active}
       data-active={active ? "" : undefined}
-      className={cn("flex h-14 items-center gap-3 rounded-nested px-2 text-left outline-none hover:bg-foreground/10 focus-visible:bg-foreground/10 data-active:bg-foreground/10", className)}
+      className={cn("flex h-14 items-center gap-3 rounded-nested px-2 text-start outline-none hover:bg-foreground/10 focus-visible:bg-foreground/10 data-active:bg-foreground/10", className)}
       {...props}
     >
       {kind === "person" ? (
@@ -238,7 +223,7 @@ function SearchSuggestionsAll({ className, children, ...props }: Omit<React.Comp
       role="option"
       aria-selected={false}
       tabIndex={-1}
-      className={cn("flex h-12 items-center gap-3 rounded-nested px-4 text-left text-base text-foreground tabular-nums outline-none hover:bg-foreground/10", className)}
+      className={cn("flex h-12 items-center gap-3 rounded-nested px-4 text-start text-base text-foreground tabular-nums outline-none hover:bg-foreground/10", className)}
       {...props}
     >
       <HugeiconsIcon icon={Search01Icon} strokeWidth={2} className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
