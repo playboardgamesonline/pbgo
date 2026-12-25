@@ -238,7 +238,7 @@ export function SiteHeader() {
           </NavbarStart>
         </div>
         <SiteLocaleProvider locale={locale}>
-          <NavSearchButton onHome={pathname === "/"} />
+          <NavSearchButton />
         </SiteLocaleProvider>
         <div className={cn("flex shrink-0 items-center gap-2", member && appMode && "max-md:min-w-0 max-md:flex-1")}>
           {account.status === "signed-in" ? (
