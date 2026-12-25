@@ -31,7 +31,7 @@ const readKeys = () => (/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘ K" : "
 /** The keys that open the search on this device, once the browser has said which it is. */
 const useKeys = () => useSyncExternalStore(never, readKeys, () => undefined)
 
-/** The field of the navbar, in the middle of the bar, with the keys that open the search too. On the front page (`onHome`) it comes once the page's own field has left the screen. */
+/** The field of the navbar, at the right of the bar, just before the account, with the keys that open the search too. On the front page (`onHome`) it comes once the page's own field has left the screen. */
 export function NavSearchButton({ onHome }: { onHome: boolean }) {
   const opener = useOpener()
   const keys = useKeys()
