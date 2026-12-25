@@ -44,6 +44,7 @@ Then, for each detail you were about to write, ask: **would a player care, or te
 
 - A game is named by its official name, and every game named in a news gets a link to its page (`/game/<slug>`), for the player and for search engines.
 - Numbers are true: count what the registry and the catalog say on the day written about, never from memory.
+- Numbers are written as figures: "3 games", « 3 jeux », never "three" or « trois ».
 
 ## Languages
 

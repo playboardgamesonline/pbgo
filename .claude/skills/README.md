@@ -59,7 +59,7 @@ A game goes through six stages, and `pnpm check:game <slug>` says which it has r
 - `platform-voice` — the voice of everything the platform writes to players (news, changelog, e-mails, About): who we are, who reads, zooming out to what a player cares about, the tone, what is never said, the languages; the three skills below start from it
 - `platform-news` — write a news of the hub: the angle, the structure, a crafted cover above the title (never a raw game screenshot), framed screenshots and mock-ups with a made-up account, the draft in the platform's Sanity project, the French preview to the owner, then every language and the publication on their yes
 - `platform-changelog` — write a day of the changelog: what a player sees or feels, in one paragraph with a greeting and a sign-off, no game named, a draft shown in French before it is published
-- `platform-marketing-mail` — write a marketing e-mail for Loops: only to people who agreed, one message, subject and preview, one button, a draft shown to the owner and sent only on their explicit yes
+- `platform-marketing-mail` — write a marketing e-mail for Loops: who may receive it, one idea, a cheerful tone in the right dose, a visual made for it, one language per reader down to its unsubscribe link, the previews, and a draft the owner sends
 
 ### Third-party skills
 Skills written by a vendor, installed with the `skills` CLI and never edited here: they keep their own names (no category prefix) and `skills-lock.json`, at the root, records the commit each came from. Update them with `npx skills update` from the root, never by hand.
