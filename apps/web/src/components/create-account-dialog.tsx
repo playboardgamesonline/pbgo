@@ -1,12 +1,13 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react"
 import { useRouter } from "next/navigation"
 import { DISPLAY_NAME_MAX, PASSWORD_MIN, RESEND_SECONDS, checkSignup, signInProviderOf, type AnyProvider, type SignupFields, type SignupProblems } from "@pbgo/accounts"
 import { signInWith, signUpWithPassword } from "@pbgo/accounts/client"
 import { trackClient } from "@pbgo/analytics/client"
 import { Alert, AlertDescription } from "@pbgo/ui/platform/alert"
 import { Button } from "@pbgo/ui/platform/button"
+import { CoverDrift } from "@pbgo/ui/platform/cover-drift"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@pbgo/ui/platform/dialog"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@pbgo/ui/platform/field"
 import { Input } from "@pbgo/ui/platform/input"
@@ -15,6 +16,7 @@ import { PasswordInput } from "@pbgo/ui/platform/password-input"
 import { Spinner } from "@pbgo/ui/platform/spinner"
 import { goOnAsGuest, keepDraft, takeDraft, wentOnAsGuest, type TableDraft } from "@/lib/table-ask"
 import { useAuthTexts, useGamePageTexts, useHrefIn, useSiteLocale } from "@/lib/i18n/site-locale"
+import { useSearchIndex } from "@/lib/search-index"
 import { useCountdown } from "@/lib/use-countdown"
 import { AcceptTerms } from "./accept-terms"
 import { ProviderRow } from "./provider-row"
@@ -63,6 +65,9 @@ function AccountOffer({ slug, draft, providers, onGuest }: { slug: string; draft
   const hrefIn = useHrefIn()
   const router = useRouter()
   const [step, setStep] = useState<Step>("email")
+  // The covers of the games that can be played now, behind the head of the window: what the search has already asked for, or asks for once it is open
+  const games = useSearchIndex(locale)
+  const covers = useMemo(() => (games ?? []).flatMap((game) => (game.live && game.pictureFills && game.picture ? [game.picture] : [])), [games])
   const [fields, setFields] = useState<SignupFields>({ email: "", password: "", name: "" })
   const [problems, setProblems] = useState<SignupProblems>({})
   const [sentTo, setSentTo] = useState("")
@@ -147,18 +152,23 @@ function AccountOffer({ slug, draft, providers, onGuest }: { slug: string; draft
         event.preventDefault()
         if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus()
       }}
-      className="max-h-[calc(100svh-2rem)] overflow-y-auto"
+      className="relative max-h-[calc(100svh-2rem)] overflow-x-hidden overflow-y-auto"
     >
-      <Logo className="mx-auto h-12" />
+      <CoverDrift covers={covers} rows={3} className="absolute inset-x-0 top-0 h-36 sm:h-44" />
+      {/* The logo on its own black tile, as the app's icon has it: the letters would be lost over the covers */}
+      <span className="relative mx-auto mt-4 flex size-20 items-center justify-center rounded-tile bg-background shadow-float sm:mt-10">
+        <Logo className="h-14" />
+      </span>
       {step === "code" ? (
         <div>
           <SignupCode email={sentTo} next={window.location.pathname} waiting={waiting} inWindow onSent={() => startWaiting(RESEND_SECONDS)} onBack={() => setStep("password")} />
         </div>
       ) : (
         <>
-          <DialogHeader className="text-center">
+          <DialogHeader className="relative text-center">
             <DialogTitle className="font-heading text-3xl text-balance">{t.accountTitle}</DialogTitle>
-            <DialogDescription className="text-balance">{t.accountDescription}</DialogDescription>
+            {/* Read by then, and its room is for the fields */}
+            <DialogDescription className={step === "password" ? "sr-only" : "text-balance"}>{t.accountDescription}</DialogDescription>
           </DialogHeader>
           {error && (
             <Alert variant="destructive">

@@ -231,6 +231,13 @@
   }
 }
 
+/* The rows of covers behind the head of a window (`CoverDrift`): a row holds its covers twice and moves by one length, so the end is the start. */
+@keyframes cover-drift {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
 @utility ranked-gold {
   color: var(--piece-ink);
   background-color: var(--piece-gold);
