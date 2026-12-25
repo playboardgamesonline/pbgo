@@ -31,11 +31,11 @@ export function AuthShell({ children, locale = "en" }: { children: ReactNode; lo
             <Logo className="h-10" />
           </Link>
         </header>
-        {/* The card is a little above the middle: of the height it leaves, three parts are over it and five under it. Upright, the picture of the holidays is under the card, which leaves it some room */}
-        <main className={cn("flex flex-1 flex-col items-center px-gutter py-6 before:flex-3 after:flex-5", festive && cn("max-xl:portrait:pb-48 lg:landscape:pb-28", BESIDE_THE_NIGHT))}>{children}</main>
+        {/* The card is in the middle of the height. On a wide window during the holidays the foot of the page is under it and keeps its room, so the card goes up when the window is short; upright, the picture of the holidays is under the card, which leaves it some room */}
+        <main className={cn("flex flex-1 flex-col items-center px-gutter py-6 before:flex-1 after:flex-1", festive && cn("max-xl:portrait:pb-48 lg:landscape:after:min-h-20", BESIDE_THE_NIGHT))}>{children}</main>
       </div>
       <div className={cn(festive ? cn("portrait:pt-4 max-lg:pt-4 lg:landscape:absolute lg:landscape:bottom-0", BESIDE_THE_NIGHT) : "xl:absolute xl:start-0 xl:bottom-0 xl:max-w-sm")}>
-        <AuthFooter locale={locale} under={festive} />
+        <AuthFooter locale={locale} low={festive} />
       </div>
     </div>
   )
