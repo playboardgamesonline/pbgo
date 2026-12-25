@@ -141,7 +141,7 @@ function MemberTabs({ address, current, locale, foot = false }: { address: strin
 
 /**
  * The navbar of the hub's own pages (the home, the pages of the tabs and a game's page), fixed to the top of the window in capsule
- * containers kept apart, on the edges of the window: the logo and the tabs on the left, the search in the middle (`NavSearchButton`, which opens the window of the search, `SiteSearch`), the account on the right, with nothing drawn between
+ * containers kept apart, on the edges of the window: the logo and the tabs on the left, the search at the right, just before the account (`NavSearchButton`, which opens the window of the search, `SiteSearch`), the account on the right, with nothing drawn between
  * them. A game's page has a third, the way back to the games, an island of its own at the left of the first one (`NavbarBack`, from `sm`). A page leaves `pt-navbar` under it, and an anchor
  * that lands under it has `scroll-mt-navbar`.
  * The hub's layout mounts it once, and it reads the address to know what is current: the page does not say. That is what lets the fill behind

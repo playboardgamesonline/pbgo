@@ -2,13 +2,13 @@
 
 Modules: `@pbgo/ui/platform/search-field`, `@pbgo/ui/platform/search-window`, `@pbgo/ui/platform/filters`, and `NavbarSearch` of `@pbgo/ui/platform/navbar`
 
-The site has one search. A field in the middle of the navbar opens it, in a window over the page. The window holds a search and launches it: nothing on the page follows what is typed or picked until the visitor sends it.
+The site has one search. A field at the right of the navbar, just before the account, opens it, in a window over the page. The window holds a search and launches it: nothing on the page follows what is typed or picked until the visitor sends it.
 
 ```specimen
 search-field-and-filters
 ```
 
-- `NavbarSearch` is the way in: a grey field between the two islands of the [navbar](02-navbar.md), with the keys that open the search in a small frame at its end (`hint`, a `Kbd` of `@pbgo/ui/platform/kbd`, not drawn under a finger). It is a button: the field where one types is in the window. It stays in the middle of the bar while the islands leave it the room, then gives up its width, down to its magnifier.
+- `NavbarSearch` is the way in: a grey field against the last island of the [navbar](02-navbar.md), with the keys that open the search in a small frame at its end (`hint`, a `Kbd` of `@pbgo/ui/platform/kbd`, not drawn under a finger). It is a button: the field where one types is in the window. It stays against the last island, whatever the width of that one, and gives up its width, down to its magnifier.
 - `SearchWindow` is the window: a line for the field, then what it finds, which scrolls, and a `foot` that does not. It hangs from the same place whatever its height, so the field never moves. On a phone it is the whole screen. Escape, a press outside or the button at the end of its line closes it.
 - `SearchField` is the field: a magnifier, the text and, once there is one, the button that empties it. Enter puts a phone's keyboard away and calls `onSearch`. `bare` leaves the background to the window.
 - `FilterButton` shows the filters in place of what the search finds, and hides them. It is white while they are shown, and `FilterCount` says how many are set.
