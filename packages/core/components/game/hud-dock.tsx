@@ -13,9 +13,10 @@ export type HudMenu = { game: ReactNode; site: ReactNode; windows: ReactNode }
 /**
  * What stands at the top right of a game's screen, in the platform's look: the dock of the visitor's social panel (their friends, their messages), whose picture opens the menu of the game beside the pages of their account. Only the app can
  * draw the dock, since it knows the account and the friends, so it gives core a component through `HudDockProvider` (`GameDock` of apps/web). `menu` is what core wants in the menu of the picture, `fallback` what to draw instead when
- * there is no dock to show (a visitor who is not signed in, a page whose app gave none, such as the gamemaster's preview): the picture alone, in a bar, with the same menu.
+ * there is no dock to show (a page whose app gave none, such as the gamemaster's preview): the picture alone, in a bar, with the same menu. `guest` is the name a visitor
+ * who is not signed in has at the table: the app draws them the same dock (`GuestSocial`), whose picture opens the menu of `GuestMenu`.
  */
-export type HudDock = ComponentType<{ menu: HudMenu; fallback: ReactNode }>
+export type HudDock = ComponentType<{ menu: HudMenu; guest: string; fallback: ReactNode }>
 
 const HudDockContext = createContext<HudDock | null>(null)
 
