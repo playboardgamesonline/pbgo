@@ -42,19 +42,23 @@ const cream = (alpha: number) => `rgba(243,236,214,${alpha})`
 /** The platform, named beside its mark. */
 const PLATFORM = "Play Board Games Online"
 
-/** The image, in pixels, the photo of the table at its top and the margin of everything written on it. */
+/** The image, in pixels: the table over the whole of it */
 const W = 1600
 const H = 1200
-const PHOTO_H = 1010
-/** The photo is taken a little farther than the board stands, so that the logo and the names cover its edges and not the cards. */
-const PHOTO_DISTANCE = 1.14
-/** The same on a phone held upright, whose camera stands nearer for a picture this wide */
-const PHOTO_DISTANCE_UPRIGHT = 1.5
-const PHOTO_FADE = 260
+/** The margin of everything written on it */
 const MARGIN = 64
+/** Where the cards and the players stand in it, clear of what is written at the top and at the foot */
+const TABLE_ROOM = { left: MARGIN, top: 168, right: W - MARGIN, bottom: 930 }
+/** Where the dark of the table begins to come over it, and how much of the table it leaves at the very foot */
+const FOOT = 820
+const FOOT_DARK = 0.88
 /** The side of the black tile the mark of the platform stands on, and the tile's black */
 const TILE = 88
 const TILE_BLACK = "#060606"
+
+/** How wide the crown is, and the gap between it and the names */
+const CROWN = 64
+const CROWN_GAP = 20
 
 /** The rows of the others at the right of the foot: two in a column, three where two would leave a hole, more for a large table, how wide a column is, the gap before it and how tall a row. */
 const rowsFor = (others: number) => (others > 9 ? 4 : others > 6 || others === 3 ? 3 : 2)
@@ -125,27 +129,28 @@ function drawHourglass(ctx: CanvasRenderingContext2D, x: number, y: number, size
   ctx.restore()
 }
 
-/** The photo of the table over the whole width, its foot fading out so that the dark under it has no edge. */
-function fadedPhoto(source: HTMLCanvasElement) {
-  const c = document.createElement("canvas")
-  c.width = W
-  c.height = PHOTO_H
-  const ctx = c.getContext("2d")!
-  const ratio = Math.max(W / source.width, PHOTO_H / source.height)
+/** The photo of the table over the whole image, and the dark of the same table over its foot, where the names are written: an eased curve, so that no edge shows where it begins. */
+function drawTable(ctx: CanvasRenderingContext2D, source: HTMLCanvasElement, ground: string) {
+  const ratio = Math.max(W / source.width, H / source.height)
   const w = source.width * ratio
   const h = source.height * ratio
-  ctx.drawImage(source, (W - w) / 2, (PHOTO_H - h) / 2, w, h)
-  const fade = ctx.createLinearGradient(0, PHOTO_H - PHOTO_FADE, 0, PHOTO_H)
-  // An eased curve, so that no edge shows where it begins
-  for (let i = 0; i <= 8; i++) fade.addColorStop(i / 8, `rgba(0,0,0,${((i / 8) ** 2 * (3 - i / 4)).toFixed(3)})`)
-  ctx.globalCompositeOperation = "destination-out"
-  ctx.fillStyle = fade
-  ctx.fillRect(0, PHOTO_H - PHOTO_FADE, W, PHOTO_FADE)
-  return c
+  ctx.drawImage(source, (W - w) / 2, (H - h) / 2, w, h)
+  const foot = document.createElement("canvas")
+  foot.width = W
+  foot.height = H - FOOT
+  const dark = foot.getContext("2d")!
+  dark.fillStyle = ground
+  dark.fillRect(0, 0, W, H - FOOT)
+  const fade = dark.createLinearGradient(0, 0, 0, H - FOOT)
+  for (let i = 0; i <= 8; i++) fade.addColorStop(i / 8, `rgba(0,0,0,${(Math.min(1, i / 5) ** 2 * (3 - 2 * Math.min(1, i / 5)) * FOOT_DARK).toFixed(3)})`)
+  dark.globalCompositeOperation = "destination-in"
+  dark.fillStyle = fade
+  dark.fillRect(0, 0, W, H - FOOT)
+  ctx.drawImage(foot, 0, FOOT)
 }
 
 /**
- * The picture of a finished game, in the game's own look: its logo at the top left of the table as the players left it, the platform at the top right, and at the foot, on the dark of the table, the winners under a crown, large, with how it ended, and the others at the right in short columns.
+ * The picture of a finished game, in the game's own look: its logo at the top left of the table as the players left it, the platform at the top right, and at the foot, on the dark of the table, the winners, large, with a crown at the right of their names and how it ended, and the others at the right in short columns.
  * A game that counts no points has no score and no rank. `lost`: the table lost together and has no winner, so no crown is drawn, the whole table is named and the headline says defeat.
  */
 export async function shareImage({ lines, title, lost = false, scored, seconds }: ShareResult, look: ShareLook, photo: HTMLCanvasElement | null, locale: Locale, t: ShareText): Promise<Blob> {
@@ -163,7 +168,7 @@ export async function shareImage({ lines, title, lost = false, scored, seconds }
   ctx.fillStyle = look.ground
   ctx.fillRect(0, 0, W, H)
   const source = photo ?? document.querySelector<HTMLCanvasElement>(`#${TABLE_CANVAS_ID} canvas`)
-  if (source) ctx.drawImage(fadedPhoto(source), 0, 0)
+  if (source) drawTable(ctx, source, look.ground)
   const above = ctx.createLinearGradient(0, 0, 0, 240)
   above.addColorStop(0, "rgba(0,0,0,0.45)")
   above.addColorStop(1, "rgba(0,0,0,0)")
@@ -225,15 +230,15 @@ export async function shareImage({ lines, title, lost = false, scored, seconds }
   // The winners, at the left of the foot
   ctx.textAlign = "left"
   if (named.length) {
-    // The crown of the platform, the one its boards and its end screen wear, a little over the names
-    if (crown && winners.length) ctx.drawImage(crown, MARGIN - 6, 916, 92, (92 * crown.naturalHeight) / Math.max(1, crown.naturalWidth))
     // Each name in the colour of its seat, and what stands between two of them in the cream of the texts
     const pieces = named.flatMap((g, i) => [
       ...(i ? [{ text: i === named.length - 1 ? " & " : ", ", color: cream(0.7) }] : []),
       { text: g.nickname, color: lighten(g.color, 0.25) },
     ])
     const names = pieces.map((piece) => piece.text).join("")
-    const room = W - 2 * MARGIN - (columns ? columns * column + 40 : 0)
+    // The crown of the platform, the one its boards and its end screen wear, small, just after the names
+    const worn = crown && winners.length ? CROWN : 0
+    const room = W - 2 * MARGIN - (columns ? columns * column + 40 : 0) - (worn ? worn + CROWN_GAP : 0)
     ctx.font = `400 92px ${look.display}`
     // The names of a whole table are long: the line shrinks until it fits, down to a size that is still read, then it is cut
     const size = Math.max(40, Math.floor(92 * Math.min(1, room / Math.max(ctx.measureText(names).width, 1))))
@@ -243,9 +248,11 @@ export async function shareImage({ lines, title, lost = false, scored, seconds }
       const left = MARGIN + room - x
       if (left < size) break
       ctx.fillStyle = color
-      ctx.fillText(clip(ctx, text, left), x, 1092)
-      x += ctx.measureText(text).width
+      const written = clip(ctx, text, left)
+      ctx.fillText(written, x, 1092)
+      x += ctx.measureText(written).width
     }
+    if (crown && worn) ctx.drawImage(crown, x + CROWN_GAP, 1096 - size * 0.36 - (worn * crown.naturalHeight) / Math.max(1, crown.naturalWidth) / 2, worn, (worn * crown.naturalHeight) / Math.max(1, crown.naturalWidth))
     ctx.font = `400 38px ${look.body}`
     ctx.fillStyle = cream(0.8)
     const points = named[0]!.total
@@ -283,7 +290,7 @@ export async function shareImage({ lines, title, lost = false, scored, seconds }
 }
 
 export async function generateShareImage(result: ShareResult, look: ShareLook, name: string, locale: Locale, t: ShareText) {
-  const blob = await shareImage(result, look, captureGamePhoto(W, PHOTO_H, window.innerHeight > window.innerWidth ? PHOTO_DISTANCE_UPRIGHT : PHOTO_DISTANCE), locale, t)
+  const blob = await shareImage(result, look, captureGamePhoto(W, H, TABLE_ROOM), locale, t)
   return new File([blob], `${name}.png`, { type: "image/png" })
 }
 

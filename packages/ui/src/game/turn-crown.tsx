@@ -1,5 +1,6 @@
 import * as React from "react"
 import still from "../platform/crown.png"
+import tilted from "../platform/crown-tilted.png"
 import { cn } from "../utils"
 import turning from "./crown-turn.webp"
 
@@ -15,7 +16,7 @@ function TurnCrown({ still: calm = false, className, ...props }: { still?: boole
   )
 }
 
-/** The address of the picture of the crown that does not move, for what is drawn outside the page (the share picture). */
-const CROWN_SRC: string = still.src
+/** The address of the picture of the same crown worn beside a name, for what is drawn outside the page (the share picture): seen from 26 degrees above, one of its points toward the reader, leaning 18 degrees to the right. */
+const CROWN_SRC: string = tilted.src
 
 export { CROWN_SRC, TurnCrown }

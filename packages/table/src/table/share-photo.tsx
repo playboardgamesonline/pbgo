@@ -1,10 +1,11 @@
 "use client"
 
-import { setPhotoCapture, setTableCapture } from "@pbgo/core/lib/photo"
+import { type PhotoRoom, setPhotoCapture, setTableCapture } from "@pbgo/core/lib/photo"
 import { useThree } from "@react-three/fiber"
 import { useEffect } from "react"
 import { type Camera, type Object3D, PerspectiveCamera, type Scene, Vector2, type WebGLRenderer } from "three"
 import { aspectScale, type CameraSettings, placeCamera } from "./camera"
+import { contentBox, frameIn } from "./photo-frame"
 
 type Still = {
   gl: WebGLRenderer
@@ -14,18 +15,18 @@ type Still = {
   settings: CameraSettings
   width: number
   height: number
-  /** How much farther than the board's own camera the photo is taken from; 1 by default */
-  distance?: number
+  /** Where what lies on the table is to stand in the photo, in pixels: the photo is framed so that it is centred there and fits; as the board shows it by default */
+  room?: PhotoRoom
   /** What is left out of the photo */
   hide: (object: Object3D) => boolean
 }
 
 /** The scene seen by a camera of its own, at the size asked for, without what `hide` leaves out; the canvas is left as it was */
-function takeStill({ gl, scene, camera, settings, width, height, distance = 1, hide }: Still): HTMLCanvasElement {
+function takeStill({ gl, scene, camera, settings, width, height, room, hide }: Still): HTMLCanvasElement {
   // The photo sees as near and as far as the live camera does
   const { near, far } = camera as PerspectiveCamera
   const photo = new PerspectiveCamera(settings.fov, width / height, near, far)
-  placeCamera(photo, settings, { distanceScale: aspectScale(width / height) * distance })
+  placeCamera(photo, settings, { distanceScale: aspectScale(width / height) })
   photo.updateMatrixWorld()
 
   const masks: Object3D[] = []
@@ -33,6 +34,7 @@ function takeStill({ gl, scene, camera, settings, width, height, distance = 1, h
     if (o.visible && hide(o)) masks.push(o)
   })
   masks.forEach((o) => (o.visible = false))
+  if (room) frameIn(photo, contentBox(scene, photo, settings.distance), width, height, room)
 
   const size = gl.getSize(new Vector2())
   const dpr = gl.getPixelRatio()
@@ -58,14 +60,14 @@ export type SharePhotoProps = {
   settings: CameraSettings
 }
 
-/** Registers the table's photo for the share card of the game over: the table seen from where the board is, at the size asked for, a little farther when the photo is narrower than the board's window. Anything with `userData.hiddenInPhoto` set is left out of it */
+/** Registers the table's photo for the share card of the game over: the table seen from where the board is, at the size asked for, with what lies on it centred in the room asked for. Anything with `userData.hiddenInPhoto` set is left out of it */
 export function SharePhoto({ settings }: SharePhotoProps) {
   const gl = useThree((s) => s.gl)
   const scene = useThree((s) => s.scene)
   const camera = useThree((s) => s.camera)
 
   useEffect(
-    () => setPhotoCapture((width, height, distance) => takeStill({ gl, scene, camera, settings, width, height, distance, hide: (o) => Boolean(o.userData.hiddenInPhoto) })),
+    () => setPhotoCapture((width, height, room) => takeStill({ gl, scene, camera, settings, width, height, room, hide: (o) => Boolean(o.userData.hiddenInPhoto) })),
     [gl, scene, camera, settings],
   )
 
