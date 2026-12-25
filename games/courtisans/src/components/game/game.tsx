@@ -14,6 +14,7 @@ import { useInfoMoments } from "@pbgo/core/components/game/info-moment"
 import { GameHud, groupTurns, Ticker, useAnnouncements } from "@pbgo/core/components/game/hud"
 import { StalledTurn } from "@pbgo/core/components/game/stalled-turn"
 import { useLogSounds } from "@pbgo/core/components/game/use-log-sounds"
+import { useBoardPlaying } from "@pbgo/core/components/game/use-move-clock"
 import { useMoves } from "@pbgo/core/components/game/use-moves"
 import { PrimaryButton } from "@pbgo/core/components/home/screen"
 import { useSkin, useText } from "@pbgo/core/components/skin-provider"
@@ -45,6 +46,9 @@ const Scene3D = dynamic(() => import("../board/scene"), {
 const noop = () => {}
 
 const mustRead = (view: PlayerView) => view.phase !== "over" && !!view.me && !view.players.find((j) => j.id === view.me?.id)?.missionsRead
+
+/** Nobody has played a card yet */
+const untouched = (view: PlayerView) => view.table.length === 0 && view.players.every((player) => player.domain.length === 0)
 
 type GameProps = {
   game: PublicGame
@@ -125,47 +129,40 @@ function BoardContent({
   const { send: sendMove, sending } = useMoves<{ type: string } & Record<string, unknown>>(game, onUpdate)
   const [missionFocus, setMissionFocus] = useState<string | null>(null)
   const { ending, skip } = useEndingSequence(view)
+  // The points are counted on the table before anything says who won: the camera, the rain and the announcement wait for the last one
+  useBoardPlaying(view.phase === "over" && !ending?.spotlight)
   const [openingStep, setOpeningStep] = useState<OpeningStep>(() => (mustRead(view) ? "unroll" : null))
   const [showMissionsButton, setShowMissionsButton] = useState(false)
-  const [confirming, setConfirming] = useState(false)
   const [marker, setMarker] = useState(`${view.phase}:${view.activePlayerId}:${mustRead(view) ? 1 : 0}`)
   const announcementSettings = useAnnouncementSettings()
   const { announce, clear: clearAnnouncements, element: announcementElement, current: announcing } = useAnnouncements(announcementSettings, { paused: openingStep !== null || held })
+  const announceTurn = () => announce(t("yourTurn"), "turn", { sound: "turn", replace: ["turn"], seats: seatsFor(view.me ? [view.me.id] : []) })
+  /** The viewer has read their missions: the table is theirs, and the banquet starts for them, whatever the others are at */
+  const closeOpening = () => {
+    if (openingStep === null) return
+    setShowMissionsButton(false)
+    setOpeningStep(null)
+    if (untouched(view)) announce(catalog.banquetStartText, "start", { sound: "victory", first: true, replace: ["start"] })
+    if (view.me && view.activePlayerId === view.me.id) announceTurn()
+  }
   const currentMarker = `${view.phase}:${view.activePlayerId}:${mustRead(view) ? 1 : 0}`
   if (marker !== currentMarker) {
     const [prevPhase, prevActive, prevRead] = marker.split(":")
     setMarker(currentMarker)
     const turnChanged = prevPhase !== view.phase || prevActive !== String(view.activePlayerId)
-    if (view.phase === "playing" && prevPhase === "missions") {
-      // the server received the reading of EVERY player: the banquet starts for everyone at the same time
-      setShowMissionsButton(false)
-      setOpeningStep(null)
-      announce(catalog.banquetStartText, "start", { sound: "victory", first: true, replace: ["start", "turn"] })
-    } else if (view.phase === "playing" && prevRead === "1" && !mustRead(view)) {
-      // game already started (saved before the banquet waited for everyone): my reading has nobody to wait for
-      setShowMissionsButton(false)
-      setOpeningStep(null)
-    }
-    if (turnChanged && view.phase === "playing" && view.me && view.activePlayerId === view.me.id)
-      announce(t("yourTurn"), "turn", { sound: "turn", replace: ["turn"], seats: seatsFor([view.me.id]) })
-    if (mustRead(view) && prevRead !== "1") {
+    // the missions were read: here a moment ago, or on another screen of this player
+    if (prevRead === "1" && !mustRead(view)) closeOpening()
+    if (turnChanged && view.phase === "playing" && view.me && view.activePlayerId === view.me.id) announceTurn()
+    // a new game on the same screen: it opens again
+    if (mustRead(view) && prevRead !== "1" && untouched(view)) {
       setShowMissionsButton(false)
       setOpeningStep("unroll")
     }
   }
   const intro = openingStep === "missions"
-  const readCount = view.players.filter((j) => j.missionsRead).length
-  const iAmReady = !!view.me && !!view.players.find((j) => j.id === view.me?.id)?.missionsRead
-  const waitingOthers = view.phase === "missions" && iAmReady
   // the unroll and the deal hold the announcement back: no turn is shown until the missions can be read
   const openingHolds = openingStep === "unroll" || openingStep === "deal"
-  const shownTurn = openingHolds
-    ? null
-    : view.phase === "playing"
-      ? view.activePlayerId
-      : view.phase === "missions"
-        ? (view.firstPlayerId ?? null)
-        : null
+  const shownTurn = openingHolds ? null : view.activePlayerId
   const playerCount = view.players.length
 
   const [openingSettings] = useControls(
@@ -205,7 +202,6 @@ function BoardContent({
     "Phases",
     {
       "START · new game": button(() => debugCommand("start")),
-      "MISSIONS · everyone read": button(() => debugCommand("missions")),
       "NEXT TURN · play 3 cards": button(() => debugCommand("turn")),
       "END · play to the end": button(() => debugCommand("over")),
     },
@@ -231,12 +227,12 @@ function BoardContent({
   }, [openingStep, playerCount, ready, held, openingSettings])
 
   const meId = view.me?.id
-  const myTurn = view.phase === "playing" && !!meId && view.activePlayerId === meId
+  const myTurn = view.phase === "playing" && openingStep === null && !!meId && view.activePlayerId === meId
   const selection = rawSelection && view.me?.hand.some((c) => c.id === rawSelection.id) && myTurn ? rawSelection : null
   useLogSounds<CourtisansEvent>({ cues: cuesOf })
   useBoardSounds(ending, missionFocus)
 
-  function debugCommand(command: "start" | "missions" | "turn" | "over") {
+  function debugCommand(command: "start" | "turn" | "over") {
     api
       .debug(game.code, command)
       .then((p) => {
@@ -250,29 +246,20 @@ function BoardContent({
       .catch((e: Error) => toast.error(e.message))
   }
 
-  // The click does not start the banquet: it records my reading. The server moves the game from "missions" to "playing"
-  // when the last player has confirmed, and this phase change, received by all, closes the opening and triggers the announcement (see the marker).
-  async function confirmMissions() {
-    if (confirming) return
-    setConfirming(true)
-    try {
-      await markMissionsRead()
-    } finally {
-      setConfirming(false)
-    }
+  // The table opens at once for the viewer; the server keeps that their missions were read, so that a page that is reloaded does not open again
+  function confirmMissions() {
+    closeOpening()
+    void markMissionsRead()
   }
 
-  // Every player confirms the opening at almost the same time: the server already retries, the client retries too.
-  // If the reading is still not recorded, the player sees it and can click again (otherwise the table would wait for nothing).
+  // Players confirm at almost the same time, and others play meanwhile: the server already retries, the client retries too. A reading that is lost in the end costs nothing: the first card the player plays says it too
   async function markMissionsRead(attempt = 0): Promise<void> {
     try {
       onUpdate(await api.action(game.code, { type: "readMissions" }))
-    } catch (e) {
-      if (attempt < 3) {
-        await new Promise((resolve) => setTimeout(resolve, 300 + Math.random() * 700 * (attempt + 1)))
-        return markMissionsRead(attempt + 1)
-      }
-      toast.error((e as Error).message)
+    } catch {
+      if (attempt >= 3) return
+      await new Promise((resolve) => setTimeout(resolve, 300 + Math.random() * 700 * (attempt + 1)))
+      return markMissionsRead(attempt + 1)
     }
   }
 
@@ -356,15 +343,15 @@ function BoardContent({
         }
         overlay={
           <>
-            {(waitingOthers || (intro && showMissionsButton)) && (
+            {intro && showMissionsButton && (
               <motion.div
                 initial={{ opacity: 0, y: 40 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ type: "spring", stiffness: 160, damping: 20 }}
                 className="absolute right-(--rail) left-(--rail-mirror) bottom-[14%] z-20 flex justify-center"
               >
-                <PrimaryButton onClick={confirmMissions} busy={confirming} waiting={waitingOthers} className="w-auto max-w-none px-10 whitespace-nowrap">
-                  {waitingOthers ? t("missionsWaiting", { read: readCount, total: playerCount }) : catalog.missionsButtonText}
+                <PrimaryButton onClick={confirmMissions} className="w-auto max-w-none px-10 whitespace-nowrap">
+                  {catalog.missionsButtonText}
                 </PrimaryButton>
               </motion.div>
             )}
@@ -372,10 +359,7 @@ function BoardContent({
             {announcementElement}
             {moments}
 
-            <StalledTurn
-              onUpdate={onUpdate}
-              labels={view.phase === "missions" ? { prompt: t("missionsSkipPrompt"), button: t("missionsSkipButton") } : undefined}
-            />
+            <StalledTurn onUpdate={onUpdate} />
 
             <DebugSlot />
 

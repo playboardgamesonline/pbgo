@@ -52,7 +52,6 @@ function play(seed: number, count: number): Summary {
   const rng = createRng(seed * 31 + count)
   const players = Array.from({ length: count }, (_, i) => ({ id: `p${i}`, nickname: `Player ${i}` }))
   let state = GAME.setup({ players, options: {}, seed })
-  for (const { id } of players) state = GAME.apply(state, { type: "readMissions", playerId: id })
 
   // A turn ends when the zones of the turn are all free again: after its last card, or after the card that empties the hand of the last player
   let plays = 0

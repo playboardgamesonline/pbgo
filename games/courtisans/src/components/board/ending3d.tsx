@@ -4,7 +4,7 @@ import type { CourtisansResults, PlayerView } from "@courtisans/engine"
 import { useEffect, useMemo, useState } from "react"
 import { CanvasTexture, Color, SRGBColorSpace, Vector2 } from "three"
 import { useCourtisans } from "../game/context"
-import { Appear, type AuraLook, AURA_FIELDS, AURA_LOOK, Picture, TableText, useSettings, useSettingsVersion } from "@pbgo/table"
+import { Appear, type AuraLook, AURA_FIELDS, AURA_LOOK, Picture, TableText, Upright, useSettings, useSettingsVersion } from "@pbgo/table"
 import { columnX, MAT_D, type DomainZone, TABLE_FAMILIES } from "./layout"
 import type { EndingState } from "./ending"
 import { LETTERING_FONT } from "./font"
@@ -94,11 +94,11 @@ function signTexture(sign: Sign) {
 function Sign({ sign, position, size = 1.15 }: { sign: Sign; position: [number, number, number]; size?: number }) {
   const [texture] = useState(() => signTexture(sign))
   return (
-    <group position={position}>
+    <Upright position={position}>
       <Appear {...LAND}>
         <Picture texture={texture} width={size} aspect={1} />
       </Appear>
-    </group>
+    </Upright>
   )
 }
 
@@ -275,7 +275,7 @@ export function PilePoints({ view, results, ending, zones }: { view: PlayerView;
           const points = r.families.find((d) => d.family === pile.family)?.points ?? 0
           const color = points > 0 ? ENDING_SETTINGS.positiveColor : points < 0 ? ENDING_SETTINGS.negativeColor : ENDING_SETTINGS.zeroColor
           return (
-            <group key={`${j.id}-${i}`} position={pile.position}>
+            <Upright key={`${j.id}-${i}`} position={pile.position.toArray()}>
               <Appear {...LAND}>
                 <TableText
                   text={points > 0 ? `+${points}` : points < 0 ? `−${-points}` : "+0"}
@@ -291,7 +291,7 @@ export function PilePoints({ view, results, ending, zones }: { view: PlayerView;
                   layer={7}
                 />
               </Appear>
-            </group>
+            </Upright>
           )
         })
       })}
@@ -304,7 +304,7 @@ export function MissionSign({ done, points, position }: { done: boolean; points:
   useSettingsVersion()
   if (!done) return <Sign sign="cross" size={1} position={position} />
   return (
-    <group position={position}>
+    <Upright position={position}>
       <Appear {...LAND}>
         <TableText
           text={`+${points}`}
@@ -320,7 +320,7 @@ export function MissionSign({ done, points, position }: { done: boolean; points:
           layer={8}
         />
       </Appear>
-    </group>
+    </Upright>
   )
 }
 
@@ -336,7 +336,7 @@ export function Counters({ view, results, ending, zones }: { view: PlayerView; r
         const piles = r.families.slice(0, ending.pile)
         const total = piles.reduce((s, d) => s + d.points, 0) + (ending.missions ? r.missions.reduce((s, m) => s + m.points, 0) : 0)
         return (
-          <group key={j.id} position={[zone.center.x, ENDING_SETTINGS.counterHeight, zone.center.z]}>
+          <Upright key={j.id} position={[zone.center.x, ENDING_SETTINGS.counterHeight, zone.center.z]}>
             <Appear {...LAND}>
             {ENDING_SETTINGS.counterBackdrop > 0.01 && <Picture texture={roundBg()} width={2.5} aspect={1} lift={-0.02} order={0} color="#02151a" opacity={ENDING_SETTINGS.counterBackdrop} />}
             <TableText
@@ -347,7 +347,7 @@ export function Counters({ view, results, ending, zones }: { view: PlayerView; r
               position={[0, 0, 0]}
             />
             </Appear>
-          </group>
+          </Upright>
         )
       })}
     </>

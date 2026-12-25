@@ -9,7 +9,7 @@ A game's kind is how many players `waitingFor` names at a time and what ends the
 | Kind | How it plays | In the framework | Examples |
 | --- | --- | --- | --- |
 | Turn by turn | One player acts, then the next | `waitingFor` lists one player | Flip 7, Exploding Kittens, Courtisans |
-| Simultaneous step | Several players answer in any order, the last answer ends the step | `waitingFor` lists several players ([Simultaneous steps](#simultaneous-steps)) | The secret bids of the template, the Nope window of Exploding Kittens, the reading of the missions in Courtisans |
+| Simultaneous step | Several players answer in any order, the last answer ends the step | `waitingFor` lists several players ([Simultaneous steps](#simultaneous-steps)) | The secret bids of the template, the Nope window of Exploding Kittens, the bets of Skull King |
 | Without turns | Any player acts at any moment | Not built | The Mind |
 | Timed | A clock closes the wait, and the game plays for the players it was waiting for | A `Timer` in the state, `begin`, `nextDeadline` and a system action ([Timers](../02-components/20-timers.md)) | The template's option `turnSeconds` |
 | Asynchronous | Turns spread over several days | Not built (PLT-30) | |
@@ -48,7 +48,7 @@ The helpers take a definition, or any object that has the turn hooks (`TurnHooks
 
 ## Simultaneous steps
 
-A simultaneous step is one that several players answer in any order, the last answer ending it: secret bids, everybody reading their missions. Keep the answers in the state as `Submissions<T>`; the helpers that open a step, record an answer, list who is pending and reveal the answers are in `packages/engine-kit/src/simultaneous.ts`. The demo's secret bids are the example: `bid` in `template/packages/engine/src/demo/game.ts`, with the `waiting` function above.
+A simultaneous step is one that several players answer in any order, the last answer ending it: secret bids, the picks of a draft. Keep the answers in the state as `Submissions<T>`; the helpers that open a step, record an answer, list who is pending and reveal the answers are in `packages/engine-kit/src/simultaneous.ts`. The demo's secret bids are the example: `bid` in `template/packages/engine/src/demo/game.ts`, with the `waiting` function above.
 
 | Export | What it does | Errors |
 | --- | --- | --- |
