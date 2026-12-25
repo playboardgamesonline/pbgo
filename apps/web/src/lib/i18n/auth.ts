@@ -749,44 +749,44 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
 
 /** The words of the Tables and Tournaments tabs that the hub's words (`HUB_TEXTS`: their empty states) and the navbar's (`CHROME_TEXTS`: their titles) do not have. */
 export type ListTexts = {
-  tables: { search: string; placeholder: string; noMatch: string; tryHint: string; pickGame: string; mode: string; freeSeats: string; show: (n: number) => string }
+  tables: { pickGame: string }
 }
 
 export const LIST_TEXTS: Record<SiteLocale, ListTexts> = {
   en: {
-    tables: { search: "Search tables", placeholder: "Search tables...", noMatch: "No table matches", tryHint: "Try the name of a game or of a host.", pickGame: "Pick a game", mode: "Type", freeSeats: "Free seats", show: (n) => `Show ${n} ${n === 1 ? "table" : "tables"}` },
+    tables: { pickGame: "Pick a game" },
   },
   fr: {
-    tables: { search: "Rechercher des tables", placeholder: "Rechercher des tables...", noMatch: "Aucune table ne correspond", tryHint: "Essaie le nom d'un jeu ou d'un hôte.", pickGame: "Choisir un jeu", mode: "Type", freeSeats: "Places libres", show: (n) => `Voir ${n} ${n <= 1 ? "table" : "tables"}` },
+    tables: { pickGame: "Choisir un jeu" },
   },
   es: {
-    tables: { search: "Buscar mesas", placeholder: "Buscar mesas...", noMatch: "Ninguna mesa coincide", tryHint: "Prueba con el nombre de un juego o de un anfitrión.", pickGame: "Elegir un juego", mode: "Tipo", freeSeats: "Asientos libres", show: (n) => `Ver ${n} ${n === 1 ? "mesa" : "mesas"}` },
+    tables: { pickGame: "Elegir un juego" },
   },
   de: {
-    tables: { search: "Tische suchen", placeholder: "Tische suchen...", noMatch: "Kein Tisch passt", tryHint: "Versuch es mit dem Namen eines Spiels oder eines Gastgebers.", pickGame: "Spiel auswählen", mode: "Art", freeSeats: "Freie Plätze", show: (n) => `${n} ${n === 1 ? "Tisch" : "Tische"} anzeigen` },
+    tables: { pickGame: "Spiel auswählen" },
   },
   zh: {
-    tables: { search: "搜索牌桌", placeholder: "搜索牌桌...", noMatch: "没有匹配的牌桌", tryHint: "试试游戏名或房主的名字。", pickGame: "选择游戏", mode: "类型", freeSeats: "空位", show: (n) => `查看 ${n} 张牌桌` },
+    tables: { pickGame: "选择游戏" },
   },
   ja: {
-    tables: { search: "テーブルを検索", placeholder: "テーブルを検索...", noMatch: "一致するテーブルはありません", tryHint: "ゲーム名やホストの名前で探してみてください。", pickGame: "ゲームを選ぶ", mode: "種類", freeSeats: "空席", show: (n) => `${n}件のテーブルを見る` },
+    tables: { pickGame: "ゲームを選ぶ" },
   },
   ru: {
-    tables: { search: "Поиск столов", placeholder: "Поиск столов...", noMatch: "Подходящих столов нет", tryHint: "Попробуй название игры или имя хозяина.", pickGame: "Выбрать игру", mode: "Тип", freeSeats: "Свободные места", show: (n) => `Показать столы: ${n}` },
+    tables: { pickGame: "Выбрать игру" },
   },
   ar: {
-    tables: { search: "ابحث عن الطاولات", placeholder: "ابحث عن الطاولات...", noMatch: "لا توجد طاولة مطابقة", tryHint: "جرّب اسم لعبة أو اسم مضيف.", pickGame: "اختر لعبة", mode: "النوع", freeSeats: "مقاعد شاغرة", show: (n) => `عرض الطاولات (${n})` },
+    tables: { pickGame: "اختر لعبة" },
   },
   bn: {
-    tables: { search: "টেবিল খোঁজো", placeholder: "টেবিল খোঁজো...", noMatch: "কোনো টেবিল মেলেনি", tryHint: "কোনো খেলার বা হোস্টের নাম দিয়ে চেষ্টা করো।", pickGame: "একটি খেলা বেছে নাও", mode: "ধরন", freeSeats: "খালি আসন", show: (n) => `${n}টি টেবিল দেখো` },
+    tables: { pickGame: "একটি খেলা বেছে নাও" },
   },
   hi: {
-    tables: { search: "टेबल खोजो", placeholder: "टेबल खोजो...", noMatch: "कोई टेबल मेल नहीं खाती", tryHint: "किसी गेम या होस्ट का नाम आज़माओ।", pickGame: "गेम चुनो", mode: "प्रकार", freeSeats: "खाली सीटें", show: (n) => `${n} टेबल देखो` },
+    tables: { pickGame: "गेम चुनो" },
   },
   pt: {
-    tables: { search: "Buscar mesas", placeholder: "Buscar mesas...", noMatch: "Nenhuma mesa corresponde", tryHint: "Tente o nome de um jogo ou de um anfitrião.", pickGame: "Escolher um jogo", mode: "Tipo", freeSeats: "Lugares livres", show: (n) => `Ver ${n} ${n === 1 ? "mesa" : "mesas"}` },
+    tables: { pickGame: "Escolher um jogo" },
   },
   ko: {
-    tables: { search: "테이블 검색", placeholder: "테이블 검색...", noMatch: "일치하는 테이블이 없습니다", tryHint: "게임 이름이나 호스트 이름으로 찾아보세요.", pickGame: "게임 고르기", mode: "유형", freeSeats: "빈자리", show: (n) => `테이블 ${n}개 보기` },
+    tables: { pickGame: "게임 고르기" },
   },
 }

@@ -122,8 +122,6 @@
   /* Layout widths: `max-w-page` (a page that keeps a limit on a wide screen, up to a 1536px window: the pages of the tabs; the hub's lists of games have none, they take the whole window), `max-w-reading` (legal text, forms) */
   --container-page: 96rem;
   --container-reading: 40rem;
-  /* How wide the search bar of the home's hero can be, from the `sm` breakpoint: a little narrower than the title, whose longest line is about 9 times its size wide (`--text-display`), so that on a tablet the bar is never wider than the title; 52rem at most, the width it has on a desktop */
-  --container-hero-bar: min(52rem, calc(var(--text-display) * 8.6));
 
   /* Height of the fixed navbar: its two 3.5rem containers in 1.5rem of padding all around (`p-6`), so 1.5rem from the top and from the sides of the window and 1.5rem of air under them: `h-navbar`, and `pt-navbar` / `scroll-mt-navbar` on what sits under it */
   --spacing-navbar: 6.5rem;
@@ -613,7 +611,7 @@
     /* The grey of every container: a card, a menu, a dialog, and the glass of the navbar, the dock, the bars (`glass`). Two thirds neutral 900 and a third neutral 950 (0.156 of lightness, it was 0.205), a dark grey that is darker than it was and is still not the page's black */
     --card: color-mix(in oklab, var(--color-neutral-900) 66%, var(--color-neutral-950));
     --card-foreground: var(--color-neutral-50);
-    /* A step lighter than the other containers (half way between neutral 900 and 800, 0.205), for what is read before the rest: the glass of the search bar, and a panel that stands raised beside a list */
+    /* A step lighter than the other containers (half way between neutral 900 and 800, 0.205), for what is read before the rest: a panel that stands raised beside a list */
     --card-bar: color-mix(in oklab, var(--color-neutral-900) 50%, var(--color-neutral-800));
     --popover: var(--card);
     --popover-foreground: var(--color-neutral-50);

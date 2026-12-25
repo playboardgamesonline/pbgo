@@ -8,6 +8,7 @@
     ".": "./src/catalog.ts",
     "./articles": "./src/articles.ts",
     "./changelog": "./src/changelog.ts",
+    "./credits": "./src/credits.ts",
     "./editorial": "./src/editorial.ts",
     "./filter": "./src/filter.ts",
     "./picture": "./src/picture.ts",

@@ -22,7 +22,7 @@ export function SortGames() {
 
   return (
     <div className="flex items-center justify-end gap-2">
-      <Label htmlFor="sort-games" className="text-muted-foreground">
+      <Label htmlFor="sort-games" className="text-muted-foreground max-sm:sr-only">
         {t.sort.label}
       </Label>
       <Select

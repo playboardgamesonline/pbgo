@@ -20,7 +20,7 @@ A box takes the step of its role, whatever its size.
 | --- | --- | --- |
 | Surface | `rounded-4xl` | A box that holds other boxes: menu, popover, select, dialog, panels (friends, social, chat), card, game card, cookie banner, login card, an empty state |
 | Panel of a list | `rounded-2xl` | A popover that holds a search and a list: the select with a search, the games, the friends; its rows are one step in (`rounded-xl`) |
-| Bar | `rounded-3xl` | The home's search bar |
+| Bar | `rounded-3xl` | A bar that is not a capsule |
 | Row | `rounded-2xl` | A row of a list and a list of rows (a table), an island, an alert, a menu item |
 | Control | `rounded-xl` | Button, field (input, text area, select trigger, input group), tab bar, a tab of the social panel, a chat bubble |
 | Small control | `rounded-lg` | Small button, toggle, a tab in a tab bar, the buttons and tabs inside a navbar island |

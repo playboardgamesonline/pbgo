@@ -147,7 +147,7 @@ describe("the tabs and the sign-in in every language", () => {
       expect(auth.signIn.title, locale).not.toBe("")
       expect(auth.accept.signUp, locale).toHaveLength(3)
       expect(auth.code.sent(6).join(""), locale).toMatch(/6/)
-      expect(LIST_TEXTS[locale].tables.search, locale).not.toBe("")
+      expect(LIST_TEXTS[locale].tables.pickGame, locale).not.toBe("")
       if (locale !== "en") expect(auth.signUp.submit, locale).not.toBe(AUTH_TEXTS.en.signUp.submit)
     }
   })

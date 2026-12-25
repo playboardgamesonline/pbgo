@@ -4,7 +4,6 @@ import { useCallback, useRef, useState, type ReactNode } from "react"
 import { usePathname, useRouter } from "next/navigation"
 import { createApi } from "@pbgo/core/lib/api"
 import { seatedPath } from "@pbgo/core/lib/site-url"
-import { TableEntry, type TableEntryProps } from "@pbgo/ui/platform/table-entry"
 import { enterBoard } from "@/lib/table-door"
 import { useAgeGate } from "./age-gate"
 import { useSitDown } from "./sit-down"
@@ -64,18 +63,4 @@ export function useJoinTable(slug: string, signedIn: boolean, { stay = false }: 
     </>
   )
   return { join, joining, dialogs }
-}
-
-/**
- * A row of a list that spans games or leads to the table's page (the Tables tab, the home), with its Join button and the plus of its free seats sitting the visitor down at the table `code` of `game` (`useJoinTable`) instead of leading to it. A row that is not
- * one to join (the visitor's own table, a table that is full or played) is drawn as it is.
- */
-export function JoinableTableEntry({ game, code, signedIn, ...entry }: TableEntryProps & { game: string; code: string; signedIn: boolean }) {
-  const { join, dialogs } = useJoinTable(game, signedIn)
-  return (
-    <>
-      <TableEntry {...entry} onJoin={!entry.mine && entry.action === "join" ? () => void join(code) : undefined} />
-      {dialogs}
-    </>
-  )
 }

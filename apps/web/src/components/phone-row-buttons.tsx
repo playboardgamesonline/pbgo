@@ -64,7 +64,7 @@ function keepSeen(id: string) {
 }
 
 /** A button of the row: a glass capsule of its own, as tall as the picture across from it. */
-function RowButton({ className, ...props }: ComponentProps<"button">) {
+export function RowButton({ className, ...props }: ComponentProps<"button">) {
   return (
     <button
       type="button"
