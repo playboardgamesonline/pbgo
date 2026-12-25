@@ -15,6 +15,7 @@ import { Field, FieldError, FieldLabel } from "@pbgo/ui/platform/field"
 import { Input } from "@pbgo/ui/platform/input"
 import { Label } from "@pbgo/ui/platform/label"
 import { Spinner } from "@pbgo/ui/platform/spinner"
+import { cn } from "@pbgo/ui/utils"
 import { AuthCard } from "@/components/auth-card"
 import { LanguagesField } from "@/components/languages-field"
 import { LocationField } from "@/components/location-field"
@@ -27,7 +28,7 @@ import { changing } from "@/lib/settings-change"
 import { messageOf } from "@/lib/table-door"
 
 /**
- * The card of a new account's first page (`/me/welcome`): its picture at the left of its username, the one thing it needs, then a short bio, its city and the languages it speaks, which can all be left empty and say so (the Edit profile window has them, and the rest, for later), and the box of the newsletter,
+ * The card of a new account's first page (`/me/welcome`), wider than the sign-in's and with no title in sight: its picture at the left of its username, the one thing it needs, then a short bio, its city and the languages it speaks, which can all be left empty and say so (the Edit profile window has them, and the rest, for later), and the box of the newsletter,
  * unticked, for an account that has an address. One button saves what was filled in (`POST /api/hub/profile`, whole or not at all) and goes on to `next` with a whole page load, as a sign-in does.
  */
 export function WelcomeForm({
@@ -118,21 +119,18 @@ export function WelcomeForm({
   const optional = <span className="font-normal text-muted-foreground">{words.optional}</span>
 
   return (
-    <AuthCard aria-labelledby="welcome-title">
-      <div className="flex flex-col gap-1 text-center">
-        <h1 id="welcome-title" className="font-heading text-2xl">
-          {words.title}
-        </h1>
-        <p className="text-sm text-balance text-muted-foreground">{words.description}</p>
-      </div>
+    <AuthCard aria-labelledby="welcome-title" className="max-w-2xl">
+      <h1 id="welcome-title" className="sr-only">
+        {words.title}
+      </h1>
 
       {error && (
-        <Alert variant="destructive" className="mt-6">
+        <Alert variant="destructive" className="mb-6">
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}
 
-      <form onSubmit={submit} noValidate aria-busy={pending} className="mt-6 flex flex-col gap-5">
+      <form onSubmit={submit} noValidate aria-busy={pending} className="flex flex-col gap-6">
         <div className="flex items-start gap-4">
           <Avatar className="size-20">
             {avatarUrl && <AvatarImage src={avatarUrl} alt="" referrerPolicy="no-referrer" />}
@@ -180,34 +178,36 @@ export function WelcomeForm({
           />
           <FieldError id="welcome-bio-error">{bioProblem}</FieldError>
         </Field>
-        {cities && (
+        <div className={cn("grid gap-6", cities && "sm:grid-cols-2")}>
+          {cities && (
+            <Field>
+              <FieldLabel htmlFor="welcome-location">
+                {words.city.label} {optional}
+              </FieldLabel>
+              <LocationField
+                id="welcome-location"
+                country={country}
+                city={city}
+                countries={countries}
+                cities
+                cityOnly={words.city}
+                disabled={pending}
+                onChange={(place) => {
+                  setCountry(place.country)
+                  setCity(place.city)
+                }}
+              />
+            </Field>
+          )}
           <Field>
-            <FieldLabel htmlFor="welcome-location">
-              {words.city.label} {optional}
+            <FieldLabel>
+              {t.languages} {optional}
             </FieldLabel>
-            <LocationField
-              id="welcome-location"
-              country={country}
-              city={city}
-              countries={countries}
-              cities
-              cityOnly={words.city}
-              disabled={pending}
-              onChange={(place) => {
-                setCountry(place.country)
-                setCity(place.city)
-              }}
-            />
+            <LanguagesField value={languages} onChange={setLanguages} disabled={pending} />
           </Field>
-        )}
-        <Field>
-          <FieldLabel>
-            {t.languages} {optional}
-          </FieldLabel>
-          <LanguagesField value={languages} onChange={setLanguages} disabled={pending} />
-        </Field>
+        </div>
         {newsletter && (
-          <div className="mb-3 flex items-start gap-3">
+          <div className="mb-2 flex items-start gap-3">
             <Checkbox id="welcome-newsletter" checked={news} onCheckedChange={(value) => setNews(value === true)} disabled={pending} className="mt-0.5" />
             <Label htmlFor="welcome-newsletter" className="text-sm leading-snug font-normal text-muted-foreground">
               {consentIn(NEWSLETTER_CONSENTS, locale)}

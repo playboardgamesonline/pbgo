@@ -15,12 +15,13 @@ export function AuthShell({ children, locale = "en" }: { children: ReactNode; lo
   return (
     <div className="relative isolate flex min-h-svh flex-col overflow-hidden">
       <AuthBackdrop />
-      <header className="px-gutter pt-gutter">
+      {/* On a computer the logo is beside the card and takes no height, so that the card and the foot fit the window */}
+      <header className="px-gutter pt-gutter lg:absolute lg:top-0 lg:left-0">
         <Link href={hrefIn("/", locale)} aria-label={SITE_NAME} className="inline-flex rounded-tile bg-background p-3 text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/30">
           <Logo className="h-10" />
         </Link>
       </header>
-      <main className="flex flex-1 items-center justify-center px-gutter py-6 lg:pb-[12svh]">{children}</main>
+      <main className="flex flex-1 items-center justify-center px-gutter py-6">{children}</main>
       <AuthFooter locale={locale} />
     </div>
   )
