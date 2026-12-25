@@ -18,6 +18,8 @@ export type RankChange = {
   xp?: number | null
   /** The rank points of a ranked game at every seat of the table whose game counted (the seat is the place at the table, the order of its players), the visitor's included: the end screen writes them beside each player. Absent for a normal game. */
   seats?: { seat: number; points: number }[]
+  /** How long the game lasted, in seconds: known to everybody who sits at the table, a guest too. Absent or null while it is not known, or when the start of the game was never told. */
+  seconds?: number | null
 }
 
 /** Nothing is known yet: the game is not written down, or the visitor has no account to rate. */

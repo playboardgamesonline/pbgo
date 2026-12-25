@@ -107,8 +107,14 @@ describe("shareImage", () => {
   it("draws every logo over about the same area, whatever its shape", () => {
     const area = ({ width, height }: { width: number; height: number }) => width * height
     expect(area(shareLogoSize(300, 200))).toBeCloseTo(area(shareLogoSize(1200, 400)))
-    expect(shareLogoSize(3000, 100).width).toBeLessThanOrEqual(380)
-    expect(shareLogoSize(100, 3000).height).toBeLessThanOrEqual(170)
+    expect(shareLogoSize(3000, 100).width).toBeLessThanOrEqual(280)
+    expect(shareLogoSize(100, 3000).height).toBeLessThanOrEqual(120)
+  })
+
+  it("says how long the game lasted, beside the date", async () => {
+    const drawn = stubDocument()
+    await shareImage({ lines: [ADA], title: "Courtisans", scored: true, seconds: 24 * 60 }, LOOK, null, "fr", textsIn("fr"))
+    expect(drawn.slice(0, 3)).toEqual(["Courtisans", SITE, "24 min"])
   })
 
   describe("of a table that lost together", () => {

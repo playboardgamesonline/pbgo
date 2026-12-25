@@ -11,7 +11,7 @@ import { useApi, useBinding } from "../../lib/binding-context"
 import { endingOf, labelledPlacesOf, type Place, scoredOf, summaryOf, type GameOverEntry } from "../../lib/game-over"
 import type { PublicGame } from "../../lib/game-types"
 import { endMomentLeft } from "../../lib/end-moment"
-import { useTableCapture } from "../../lib/photo"
+import { tableDark, useTableCapture } from "../../lib/photo"
 import { rematchOf } from "../../lib/rematch"
 import { seatAvatar } from "../../lib/seat-avatar"
 import { gameOverTheme } from "../../lib/ui-theme"
@@ -98,11 +98,14 @@ export function GameOver({
   const lost = !!results && endingOf(results) === "defeat"
   const me = game.players.find((player) => player.id === game.meId)
   const rematch = rematchOf(game.players, game.replay, game.meId, GAME?.minPlayers ?? 1)
-  // A guest has no rank to move and earns no experience: only a member asks for the points
-  const rank = useRankChange(game.code, !!results && !!me?.tag)
+  // A guest has no rank to move and earns no experience: they are told how long the game lasted, for the share picture
+  const rank = useRankChange(game.code, !!results && !!me)
+  const seconds = rank?.seconds ?? null
   // The table seen from above, with nothing on it: the background of the card. Taken in the next frame, once the board has drawn what it just changed, and again when the window has a new size (a phone turned)
   const captureTable = useTableCapture()
   const [table, setTable] = useState<string | null>(null)
+  // The dark of that table: the ground of the card and of the picture to share, so that both are of one colour with the table
+  const [dark, setDark] = useState<string | null>(null)
   const over = !!results
   useEffect(() => {
     if (!captureTable || !over) return
@@ -123,6 +126,12 @@ export function GameOver({
       window.removeEventListener("resize", onResize)
     }
   }, [captureTable, over])
+  useEffect(() => {
+    if (!table) return
+    let cancelled = false
+    void tableDark(table).then((color) => !cancelled && setDark(color))
+    return () => void (cancelled = true)
+  }, [table])
   // The rank points of every player of a ranked game, by the place they sat at
   const pointsOf = useMemo(() => (rank?.seats?.length ? Object.fromEntries(rank.seats.flatMap(({ seat, points }) => (game.players[seat] ? [[game.players[seat]!.id, points]] : []))) : undefined), [rank, game.players])
   // The share picture, small in the corner of the card
@@ -142,7 +151,7 @@ export function GameOver({
         total: j.total,
         winner: results.winners.includes(j.playerId),
       }))
-    return generateShareImage({ lines, title, lost, scored: scoredOf(results) }, shareLookOf(logo, CROWN_SRC), `${SLUG}-${game.code}`, locale, t)
+    return generateShareImage({ lines, title, lost, scored: scoredOf(results), seconds }, shareLookOf(logo, CROWN_SRC, dark), `${SLUG}-${game.code}`, locale, t)
   }
   useEffect(() => {
     if (!results) return
@@ -157,7 +166,7 @@ export function GameOver({
       clearTimeout(timer)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [resultsKey, locale])
+  }, [resultsKey, locale, dark, seconds])
 
   /** Opens the page of the card that shares the game, on a picture drawn again from the table as it is now: on a page that was just loaded, the first one was taken before the cards had their faces. */
   async function openShare() {
@@ -200,7 +209,7 @@ export function GameOver({
           <div key="result" className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center p-8 short:p-3">
             <GameOverVeil motion={mode} onClose={() => setOpen(false)} />
             <GameOverCard
-              theme={theme}
+              theme={dark ? { ...theme, surface: dark } : theme}
               seat={seat}
               pattern={decor.pattern}
               table={table}

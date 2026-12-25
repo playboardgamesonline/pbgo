@@ -51,3 +51,42 @@ const subscribeTable = (listener: () => void) => {
 
 /** What photographs the table on the screen, or null when there is no board. */
 export const useTableCapture = () => useSyncExternalStore(subscribeTable, () => table, () => null)
+
+/** The dark of a table: this share of its own lightness, between the two bounds (darker than a table that is dark already, and a ground that the cream of the texts is read on), and how saturated at most */
+const DARK = { share: 0.45, least: 0.05, most: 0.12, saturation: 0.6 } as const
+
+/** The colour of the table made dark, from the mean of its picture (red, green and blue, 0 to 255): the same hue, so that what is laid over the table is of one colour with it. */
+export function darkOf(r: number, g: number, b: number): string {
+  const [red, green, blue] = [r / 255, g / 255, b / 255] as const
+  const max = Math.max(red, green, blue)
+  const min = Math.min(red, green, blue)
+  const spread = max - min
+  const light = (max + min) / 2
+  const saturation = spread === 0 ? 0 : spread / (1 - Math.abs(2 * light - 1))
+  const turn = spread === 0 ? 0 : max === red ? ((green - blue) / spread + 6) % 6 : max === green ? (blue - red) / spread + 2 : (red - green) / spread + 4
+  return `hsl(${Math.round(turn * 60)} ${Math.round(Math.min(DARK.saturation, saturation) * 100)}% ${Math.round(Math.min(DARK.most, Math.max(DARK.least, light * DARK.share)) * 100)}%)`
+}
+
+/** The dark of the table in a picture of it with nothing on it (`useTableCapture`); null when the picture cannot be read. */
+export async function tableDark(picture: string): Promise<string | null> {
+  const image = new Image()
+  image.src = picture
+  try {
+    await image.decode()
+  } catch {
+    return null
+  }
+  const side = 24
+  const canvas = document.createElement("canvas")
+  canvas.width = side
+  canvas.height = side
+  const ctx = canvas.getContext("2d", { willReadFrequently: true })
+  if (!ctx) return null
+  ctx.imageSmoothingQuality = "high"
+  ctx.drawImage(image, 0, 0, side, side)
+  const { data } = ctx.getImageData(0, 0, side, side)
+  const sum = [0, 0, 0]
+  for (let i = 0; i < data.length; i += 4) for (const c of [0, 1, 2]) sum[c]! += data[i + c]!
+  const [r, g, b] = sum.map((value) => value / (side * side)) as [number, number, number]
+  return darkOf(r, g, b)
+}

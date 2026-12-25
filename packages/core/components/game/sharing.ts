@@ -1,6 +1,8 @@
 "use client"
 
 import { LOGO_PATH, LOGO_VIEWBOX } from "@pbgo/ui/platform/logo"
+import { HourglassIcon } from "@hugeicons/core-free-icons"
+import { lengthOf } from "@pbgo/ui/results"
 import type { SocialName } from "@pbgo/ui/brands"
 import { formatDateTime } from "../../lib/format-date"
 import type { Locale } from "../../lib/i18n"
@@ -29,6 +31,8 @@ export type ShareResult = {
   lost?: boolean
   /** The game counts points: without them neither a score nor a rank is written */
   scored: boolean
+  /** How long the game lasted, in seconds; nothing is written while it is not known */
+  seconds?: number | null
 }
 
 const SYSTEM_FONT = "system-ui, sans-serif"
@@ -44,19 +48,21 @@ const H = 1200
 const PHOTO_H = 1010
 /** The photo is taken a little farther than the board stands, so that the logo and the names cover its edges and not the cards. */
 const PHOTO_DISTANCE = 1.14
-const PHOTO_FADE = 130
+/** The same on a phone held upright, whose camera stands nearer for a picture this wide */
+const PHOTO_DISTANCE_UPRIGHT = 1.5
+const PHOTO_FADE = 260
 const MARGIN = 64
-/** How tall the mark of the platform is */
-const MARK = 68
+/** The side of the black tile the mark of the platform stands on, and the tile's black */
+const TILE = 88
+const TILE_BLACK = "#060606"
 
 /** The rows of the others at the right of the foot: two in a column, three where two would leave a hole, more for a large table, how wide a column is, the gap before it and how tall a row. */
 const rowsFor = (others: number) => (others > 9 ? 4 : others > 6 || others === 3 ? 3 : 2)
-const COLUMN = 330
 const COLUMN_GAP = 56
 const ROW = 58
 
-/** What the game looks like where `element` stands: its fonts as the browser resolved them, and its dark. */
-export function shareLookOf(logo: string | null, crown: string, element: Element | null = document.querySelector("main")): ShareLook {
+/** What the game looks like where `element` stands: its fonts as the browser resolved them, and `dark`, the dark of its table (`tableDark`), so that the foot of the image is of one colour with the photo; the dark of its screens while it is not known. */
+export function shareLookOf(logo: string | null, crown: string, dark: string | null = null, element: Element | null = document.querySelector("main")): ShareLook {
   const probe = document.createElement("span")
   probe.className = "font-display bg-surface-dark"
   const holder = element ?? document.body
@@ -68,7 +74,7 @@ export function shareLookOf(logo: string | null, crown: string, element: Element
   holder.appendChild(platform)
   const brand = getComputedStyle(platform).fontFamily || SYSTEM_FONT
   platform.remove()
-  const look = { logo, crown, brand, display: style.fontFamily || SYSTEM_FONT, ground: style.backgroundColor || "#0d1729", body: getComputedStyle(holder).fontFamily || SYSTEM_FONT }
+  const look = { logo, crown, brand, display: style.fontFamily || SYSTEM_FONT, ground: dark || style.backgroundColor || "#0d1729", body: getComputedStyle(holder).fontFamily || SYSTEM_FONT }
   probe.remove()
   return look
 }
@@ -87,7 +93,7 @@ function loadPicture(src: string): Promise<HTMLImageElement | null> {
 /** How large a logo is drawn: every logo covers about the same area, whatever its shape. */
 export function shareLogoSize(width: number, height: number) {
   const ratio = width > 0 && height > 0 ? width / height : 2
-  const h = Math.min(170, 380 / ratio, Math.sqrt(38000 / ratio))
+  const h = Math.min(120, 280 / ratio, Math.sqrt(20000 / ratio))
   return { width: h * ratio, height: h }
 }
 
@@ -106,6 +112,19 @@ function clip(ctx: CanvasRenderingContext2D, text: string, room: number) {
   return `${cut.trimEnd()}…`
 }
 
+/** The platform's icon of a length of time, `size` tall, in the colour of the text beside it. */
+function drawHourglass(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, color: string) {
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.scale(size / 24, size / 24)
+  ctx.strokeStyle = color
+  ctx.lineWidth = 2
+  ctx.lineCap = "round"
+  ctx.lineJoin = "round"
+  for (const [, { d }] of HourglassIcon) if (typeof d === "string") ctx.stroke(new Path2D(d))
+  ctx.restore()
+}
+
 /** The photo of the table over the whole width, its foot fading out so that the dark under it has no edge. */
 function fadedPhoto(source: HTMLCanvasElement) {
   const c = document.createElement("canvas")
@@ -117,8 +136,8 @@ function fadedPhoto(source: HTMLCanvasElement) {
   const h = source.height * ratio
   ctx.drawImage(source, (W - w) / 2, (PHOTO_H - h) / 2, w, h)
   const fade = ctx.createLinearGradient(0, PHOTO_H - PHOTO_FADE, 0, PHOTO_H)
-  fade.addColorStop(0, "rgba(0,0,0,0)")
-  fade.addColorStop(1, "rgba(0,0,0,1)")
+  // An eased curve, so that no edge shows where it begins
+  for (let i = 0; i <= 8; i++) fade.addColorStop(i / 8, `rgba(0,0,0,${((i / 8) ** 2 * (3 - i / 4)).toFixed(3)})`)
   ctx.globalCompositeOperation = "destination-out"
   ctx.fillStyle = fade
   ctx.fillRect(0, PHOTO_H - PHOTO_FADE, W, PHOTO_FADE)
@@ -126,10 +145,10 @@ function fadedPhoto(source: HTMLCanvasElement) {
 }
 
 /**
- * The picture of a finished game, in the game's own look: its logo at the top left of the table as the players left it, and at the foot, on the game's dark, the winners under a crown, large, with how it ended, and the others at the right in short columns.
+ * The picture of a finished game, in the game's own look: its logo at the top left of the table as the players left it, the platform at the top right, and at the foot, on the dark of the table, the winners under a crown, large, with how it ended, and the others at the right in short columns.
  * A game that counts no points has no score and no rank. `lost`: the table lost together and has no winner, so no crown is drawn, the whole table is named and the headline says defeat.
  */
-export async function shareImage({ lines, title, lost = false, scored }: ShareResult, look: ShareLook, photo: HTMLCanvasElement | null, locale: Locale, t: ShareText): Promise<Blob> {
+export async function shareImage({ lines, title, lost = false, scored, seconds }: ShareResult, look: ShareLook, photo: HTMLCanvasElement | null, locale: Locale, t: ShareText): Promise<Blob> {
   const [logo, crown] = await Promise.all([
     look.logo ? loadPicture(look.logo) : null,
     lost ? null : loadPicture(look.crown),
@@ -163,22 +182,36 @@ export async function shareImage({ lines, title, lost = false, scored }: ShareRe
     ctx.fillText(title, MARGIN, 116)
   }
 
-  // Where it was played and when, at the top right: the mark of the platform, and beside it its name over the date
-  ctx.font = `600 32px ${look.brand}`
-  const left = W - MARGIN - ctx.measureText(PLATFORM).width
-  ctx.fillStyle = CREAM
-  ctx.fillText(PLATFORM, left, 90)
-  ctx.font = `500 24px ${look.brand}`
-  ctx.fillStyle = cream(0.65)
-  ctx.fillText(formatDateTime(new Date(), locale), left, 126)
+  // Where it was played, when and for how long, at the top right: the mark of the platform on its black tile, in the corner, and at its left, stuck to it, the name over the date and the length of the game
+  const tileX = W - MARGIN - TILE
+  const tileY = MARGIN - 12
+  ctx.fillStyle = TILE_BLACK
+  ctx.beginPath()
+  ctx.roundRect(tileX, tileY, TILE, TILE, 24)
+  ctx.fill()
   const [, , markWidth, markHeight] = LOGO_VIEWBOX.split(" ").map(Number) as [number, number, number, number]
-  const scale = MARK / markHeight
+  const scale = (TILE * 0.6) / markHeight
   ctx.save()
-  ctx.translate(left - 22 - markWidth * scale, 60)
+  ctx.translate(tileX + (TILE - markWidth * scale) / 2, tileY + (TILE - markHeight * scale) / 2)
   ctx.scale(scale, scale)
-  ctx.fillStyle = CREAM
+  ctx.fillStyle = "#ffffff"
   ctx.fill(new Path2D(LOGO_PATH), "evenodd")
   ctx.restore()
+  let end = tileX - 22
+  ctx.textAlign = "right"
+  ctx.font = `600 32px ${look.brand}`
+  ctx.fillStyle = CREAM
+  ctx.fillText(PLATFORM, end, tileY + 37)
+  ctx.font = `500 24px ${look.brand}`
+  ctx.fillStyle = cream(0.75)
+  if (seconds) {
+    const length = lengthOf(seconds)
+    ctx.fillText(length, end, tileY + 73)
+    end -= ctx.measureText(length).width + 30
+    drawHourglass(ctx, end, tileY + 53, 24, cream(0.75))
+    end -= 20
+  }
+  ctx.fillText(formatDateTime(new Date(), locale), end, tileY + 73)
 
   const winners = lines.filter((j) => j.winner)
   // A table that lost together has nobody to crown: it is named whole, and nobody is left for the right of the foot
@@ -186,6 +219,8 @@ export async function shareImage({ lines, title, lost = false, scored }: ShareRe
   const others = lost ? [] : lines.filter((j) => !j.winner)
   const most = rowsFor(others.length)
   const columns = Math.ceil(others.length / most)
+  // Fewer columns have more room each, so that a usual name is read whole beside a score of three digits
+  const column = columns > 2 ? 330 : 400
 
   // The winners, at the left of the foot
   ctx.textAlign = "left"
@@ -198,7 +233,7 @@ export async function shareImage({ lines, title, lost = false, scored }: ShareRe
       { text: g.nickname, color: lighten(g.color, 0.25) },
     ])
     const names = pieces.map((piece) => piece.text).join("")
-    const room = W - 2 * MARGIN - (columns ? columns * COLUMN + 40 : 0)
+    const room = W - 2 * MARGIN - (columns ? columns * column + 40 : 0)
     ctx.font = `400 92px ${look.display}`
     // The names of a whole table are long: the line shrinks until it fits, down to a size that is still read, then it is cut
     const size = Math.max(40, Math.floor(92 * Math.min(1, room / Math.max(ctx.measureText(names).width, 1))))
@@ -221,11 +256,11 @@ export async function shareImage({ lines, title, lost = false, scored }: ShareRe
   const rows = Math.min(most, others.length)
   const top = 1146 - (rows - 1) * ROW
   others.forEach((j, i) => {
-    const left = W - MARGIN - (columns - Math.floor(i / most)) * COLUMN + COLUMN_GAP
-    const right = left + COLUMN - COLUMN_GAP
+    const left = W - MARGIN - (columns - Math.floor(i / most)) * column + COLUMN_GAP
+    const right = left + column - COLUMN_GAP
     const y = top + (i % most) * ROW
     let start = left
-    let end = right
+    let edge = right
     if (scored) {
       ctx.font = `400 30px ${look.body}`
       ctx.textAlign = "left"
@@ -236,19 +271,19 @@ export async function shareImage({ lines, title, lost = false, scored }: ShareRe
       ctx.fillStyle = cream(0.85)
       const score = t(pointsKey(j.total), { points: j.total })
       ctx.fillText(score, right, y)
-      end -= ctx.measureText(score).width + 16
+      edge -= ctx.measureText(score).width + 16
     }
     ctx.textAlign = scored ? "left" : "right"
     ctx.font = `400 40px ${look.display}`
     ctx.fillStyle = lighten(j.color, 0.35)
-    ctx.fillText(clip(ctx, j.nickname, end - start), scored ? start : right, y)
+    ctx.fillText(clip(ctx, j.nickname, edge - start), scored ? start : right, y)
   })
 
   return new Promise((resolve, reject) => c.toBlob((b) => (b ? resolve(b) : reject(new Error("capture"))), "image/png"))
 }
 
 export async function generateShareImage(result: ShareResult, look: ShareLook, name: string, locale: Locale, t: ShareText) {
-  const blob = await shareImage(result, look, captureGamePhoto(W, PHOTO_H, PHOTO_DISTANCE), locale, t)
+  const blob = await shareImage(result, look, captureGamePhoto(W, PHOTO_H, window.innerHeight > window.innerWidth ? PHOTO_DISTANCE_UPRIGHT : PHOTO_DISTANCE), locale, t)
   return new File([blob], `${name}.png`, { type: "image/png" })
 }
 

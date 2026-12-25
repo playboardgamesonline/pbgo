@@ -81,6 +81,18 @@ export type SocialName = keyof typeof SOCIALS
 
 export const SOCIAL_NAMES = Object.keys(SOCIALS) as SocialName[]
 
+/** The colour of each network, where its mark stands white on a tile of it: Simple Icons' too. */
+const SOCIAL_COLOUR: Record<SocialName, string> = { whatsapp: "#25d366", instagram: "#ff0069", threads: "#000000", facebook: "#0866ff", reddit: "#ff4500" }
+
+/** The round tile of a network: its mark, white, on its own colour. `className` gives its size. Decoration, like the mark. */
+export function SocialTile({ social, className }: { social: SocialName; className?: string }) {
+  return (
+    <span data-slot="social-tile" aria-hidden="true" className={cn("grid size-12 shrink-0 place-items-center rounded-full text-white", className)} style={{ backgroundColor: SOCIAL_COLOUR[social] }}>
+      <SocialMark social={social} className="size-1/2" />
+    </span>
+  )
+}
+
 /** How a network writes its name. */
 export const socialLabel = (social: SocialName): string => SOCIALS[social].name
 
