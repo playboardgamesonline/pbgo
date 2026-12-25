@@ -107,11 +107,11 @@ const config = {
       if (phase.kind === "cut" && holder === me) return { label: "cut" }
       return null
     },
-    // Where the controls lie, from what the board offers: the face-down wires of the players the viewer can cut, which lie on the table (y under 0.1). The viewer's own row is never a control, nor is anything of the middle. One the pointer reaches
+    // Where the controls lie, from what the board offers: the face-down wires of the players the viewer can cut, which lie on the table (y under 0.1; the surface of the table, which takes a press of its own, lies under 0). The viewer's own row is never a control, nor is anything of the middle. One the pointer reaches
     // is pressed, once the wires have stopped coming in (a deal sends them from the middle)
     find({ label, pressables }) {
       if (label !== "cut") return undefined
-      const wires = pressables.filter((pressable) => pressable.world && pressable.world[1] < 0.1)
+      const wires = pressables.filter((pressable) => pressable.world && pressable.world[1] >= 0 && pressable.world[1] < 0.1)
       if (!still(wires)) return undefined
       return wires.find((pressable) => pressable.reachable)
     },

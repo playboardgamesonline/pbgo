@@ -57,7 +57,7 @@ export function Game(props: Props) {
   )
 }
 
-/** Under the main line of the ticker: the round and the cuts left in it, and for a player their own wires that still lie face down, by kind (what a player remembers of what they were dealt: the reading validated for p. 9). */
+/** Under the main line of the ticker: the round and the cuts left in it. A player's own wires are counted under their name on the table (`Scene`). */
 function RoundStatus({ catalog }: { catalog: ClientCatalog }) {
   const { view } = useGame<PlayerView>()
   const { words } = catalog
@@ -66,7 +66,6 @@ function RoundStatus({ catalog }: { catalog: ClientCatalog }) {
     <>
       <TurnInfo text={words.round} values={{ number: view.round, rounds: ROUNDS }} />
       <TurnInfo text={words.cutsLeft} values={{ count: left }} />
-      {view.me && <TurnInfo label={words.yourWires} value={fill(words.wireCounts, { safe: view.me.left.safe, defusing: view.me.left.defusing, bomb: view.me.left.bomb })} />}
     </>
   )
 }
