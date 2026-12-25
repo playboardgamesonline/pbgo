@@ -4,17 +4,18 @@ import type { PlayerResult } from "@pbgo/engine-kit"
 import { useEffect, useMemo, useState, type CSSProperties } from "react"
 import { toast } from "sonner"
 import { CREST_COLOURS } from "@pbgo/ui/crest-colours"
-import { TurnCrown } from "@pbgo/ui/game/turn-crown"
+import { CROWN_SRC, TurnCrown } from "@pbgo/ui/game/turn-crown"
 import { RankEmblem } from "@pbgo/ui/platform/rank-emblem"
 import { cn } from "@pbgo/ui/utils"
 import { useApi, useBinding } from "../../lib/binding-context"
 import { endingOf, labelledPlacesOf, type Place, scoredOf, summaryOf, type GameOverEntry } from "../../lib/game-over"
 import type { PublicGame } from "../../lib/game-types"
 import { endMomentLeft } from "../../lib/end-moment"
-import { captureGamePhoto, useTableCapture } from "../../lib/photo"
+import { useTableCapture } from "../../lib/photo"
 import { rematchOf } from "../../lib/rematch"
 import { seatAvatar } from "../../lib/seat-avatar"
 import { gameOverTheme } from "../../lib/ui-theme"
+import { gameUrl } from "../../lib/site-url"
 import { useMotion } from "../../lib/use-motion"
 import { useSiteSettings } from "../settings-provider"
 import { useSkin, useText, useWords } from "../skin-provider"
@@ -23,8 +24,8 @@ import { useGame } from "./context"
 import { AnimatePresence } from "motion/react"
 import { GameOverCard, GameOverVeil, ResultsButton, type ResultDetailRenderer } from "./game-over-card"
 import { HostIcon } from "./host-icon"
-import { SharePreview } from "./preview-sharing"
 import { SessionRating } from "./session-rating"
+import { SharePanel } from "./share-panel"
 import { useSeatTheme } from "./seat-label"
 import { generateShareImage, shareLookOf, type ShareRow } from "./sharing"
 import type { HistoryTurn } from "./ticker"
@@ -82,9 +83,8 @@ export function GameOver({
   const goOn = useContinue()
   const [voting, setVoting] = useState(false)
   const [image, setImage] = useState<File | null>(null)
-  // The photo of the whole table from the visitor's side, as the game left it: the thumbnail of the share in the corner of the card
-  const [shot, setShot] = useState<string | null>(null)
-  const [preview, setPreview] = useState(false)
+  // The page of the card that shares the game is open
+  const [sharing, setSharing] = useState(false)
   // The card can be closed to look at the table as the game left it, and opened again
   const [open, setOpen] = useState(true)
   // The table's moment of the end of the game (the camera to the winners, the rain) plays out before the card comes
@@ -142,9 +142,7 @@ export function GameOver({
         total: j.total,
         winner: results.winners.includes(j.playerId),
       }))
-    const photo = captureGamePhoto(960, 720)
-    if (photo) setShot(photo.toDataURL("image/jpeg", 0.86))
-    return generateShareImage({ lines, title, lost, scored: scoredOf(results) }, shareLookOf(logo), `${SLUG}-${game.code}`, locale, t)
+    return generateShareImage({ lines, title, lost, scored: scoredOf(results) }, shareLookOf(logo, CROWN_SRC), `${SLUG}-${game.code}`, locale, t)
   }
   useEffect(() => {
     if (!results) return
@@ -161,11 +159,11 @@ export function GameOver({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resultsKey, locale])
 
-  /** Opens the window that shares the game, on a picture drawn again from the table as it is now: on a page that was just loaded, the first one was taken before the cards had their faces. */
+  /** Opens the page of the card that shares the game, on a picture drawn again from the table as it is now: on a page that was just loaded, the first one was taken before the cards had their faces. */
   async function openShare() {
     const file = await drawShare().catch(() => null)
     if (file) setImage(file)
-    setPreview(true)
+    setSharing(true)
   }
 
   /** Votes for another game: whether it went through (a vote that is refused says why, in a toast, and the button can be pressed again). */
@@ -195,7 +193,6 @@ export function GameOver({
 
   return (
     <>
-      <SharePreview file={preview ? image : null} text={shareText} onClose={() => setPreview(false)} />
       {/* Now and then, in the corner: how much the player enjoyed the game */}
       <SessionRating game={SLUG} code={game.code} players={game.players.length} ranked={!!rank?.ranked} member={!!me?.tag} theme={theme} motion={mode} enabled={!!me} tucked={open} />
       <AnimatePresence>
@@ -207,7 +204,8 @@ export function GameOver({
               seat={seat}
               pattern={decor.pattern}
               table={table}
-              shareImage={shot ?? imageUrl}
+              shareImage={imageUrl}
+              sharing={sharing && image && imageUrl ? <SharePanel file={image} src={imageUrl} text={shareText} link={gameUrl(SLUG)} onBack={() => setSharing(false)} /> : undefined}
               pointsOf={pointsOf}
               game={title}
               crown={(size) => (hostIcon ? <HostIcon className={cn("inline-block shrink-0 bg-current", size)} /> : <TurnCrown still className={size} />)}
@@ -226,7 +224,10 @@ export function GameOver({
               signInHref={me && !me.tag ? `/login?next=${encodeURIComponent(`/game/${SLUG}`)}` : undefined}
               onShare={image ? () => void openShare() : undefined}
               renderDetail={renderDetail}
-              onClose={() => setOpen(false)}
+              onClose={() => {
+                setOpen(false)
+                setSharing(false)
+              }}
               emblem={(rank) => <RankEmblem rank={rank} className="size-10 rounded-xl text-xl" style={CREST_STYLE} />}
               motion={mode}
             />

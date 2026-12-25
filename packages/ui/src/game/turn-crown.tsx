@@ -15,4 +15,7 @@ function TurnCrown({ still: calm = false, className, ...props }: { still?: boole
   )
 }
 
-export { TurnCrown }
+/** The address of the picture of the crown that does not move, for what is drawn outside the page (the share picture). */
+const CROWN_SRC: string = still.src
+
+export { CROWN_SRC, TurnCrown }

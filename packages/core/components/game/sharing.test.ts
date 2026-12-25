@@ -1,25 +1,26 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
+import { SOCIAL_NAMES } from "@pbgo/ui/brands"
 import type { GameBinding } from "../../lib/binding"
 import type { Locale } from "../../lib/i18n"
 import { baseSkin, fill } from "../../lib/skin"
-import { generateShareImage, shareImage, shareLogoSize, type ShareLook, type ShareRow, type ShareText } from "./sharing"
+import { generateShareImage, shareImage, shareLogoSize, socialPostUrl, type ShareLook, type ShareRow, type ShareText } from "./sharing"
 
 const ADA: ShareRow = { rank: 1, nickname: "Ada", color: "#d94f4f", total: 12, winner: true }
 const BOB: ShareRow = { rank: 2, nickname: "Bob", color: "#4f8bd9", total: 7, winner: false }
 const CY: ShareRow = { rank: 3, nickname: "Cy", color: "#4fd98b", total: -3, winner: false }
 
-const LOOK: ShareLook = { logo: null, display: "Title", body: "Text", ground: "#101010" }
-const SITE = "playboardgamesonline.app"
+const LOOK: ShareLook = { logo: null, display: "Title", body: "Text", ground: "#101010", brand: "Brand", crown: "/crown.png" }
+const SITE = "Play Board Games Online"
 
-/** How many paths the last stubbed canvas started: the crown is the only one the image draws. */
-let paths = 0
+/** How many pictures the last stubbed canvas drew: with no logo and no photo of the table, the crown is the only one. */
+let pictures = 0
 
 /** The font each text of the last stubbed canvas was drawn in, in drawing order like the texts. */
 let fonts: string[] = []
 
 /** A `document` whose canvas records every text drawn on it, in drawing order; the rest of the 2D context does nothing. A letter is 0.4 of the size of its font wide. */
 function stubDocument() {
-  paths = 0
+  pictures = 0
   fonts = []
   const drawn: string[] = []
   const gradient = { addColorStop: () => {} }
@@ -28,7 +29,7 @@ function stubDocument() {
     get: (target, name) => {
       if (name === "fillText") return (text: string) => (fonts.push(String(target.font)), drawn.push(text))
       if (name === "measureText") return (text: string) => ({ width: text.length * 0.4 * Number(/(\d+)px/.exec(String(target.font))?.[1]) })
-      if (name === "beginPath") return () => void (paths += 1)
+      if (name === "drawImage") return () => void (pictures += 1)
       if (name === "createLinearGradient" || name === "createRadialGradient") return () => gradient
       return name in target ? target[name] : () => {}
     },
@@ -43,6 +44,18 @@ function stubDocument() {
     getContext: () => context,
     toBlob: (done: (blob: Blob) => void) => done(new Blob(["png"], { type: "image/png" })),
   }
+  vi.stubGlobal("Path2D", class {})
+  vi.stubGlobal(
+    "Image",
+    class {
+      naturalWidth = 144
+      naturalHeight = 140
+      onload = () => {}
+      set src(_: string) {
+        queueMicrotask(() => this.onload())
+      }
+    },
+  )
   vi.stubGlobal("document", { fonts: { load: async () => [] }, createElement: () => canvas, querySelector: () => null })
   return drawn
 }
@@ -82,9 +95,8 @@ describe("shareImage", () => {
     expect(await drawnTexts("fr", rows, { scored: false })).toEqual(["Courtisans", SITE, "Ada", "Victoire", "Bob"])
   })
 
-  it("crowns nobody when nobody won", async () => {
+  it("names nobody at the left when nobody won", async () => {
     expect(await drawnTexts("fr", [BOB])).toEqual(["Courtisans", SITE, "2", "7 pts", "Bob"])
-    expect(paths).toBe(0)
   })
 
   it("cuts a name that is wider than its row", async () => {
@@ -95,8 +107,8 @@ describe("shareImage", () => {
   it("draws every logo over about the same area, whatever its shape", () => {
     const area = ({ width, height }: { width: number; height: number }) => width * height
     expect(area(shareLogoSize(300, 200))).toBeCloseTo(area(shareLogoSize(1200, 400)))
-    expect(shareLogoSize(3000, 100).width).toBeLessThanOrEqual(520)
-    expect(shareLogoSize(100, 3000).height).toBeLessThanOrEqual(240)
+    expect(shareLogoSize(3000, 100).width).toBeLessThanOrEqual(380)
+    expect(shareLogoSize(100, 3000).height).toBeLessThanOrEqual(170)
   })
 
   describe("of a table that lost together", () => {
@@ -109,9 +121,9 @@ describe("shareImage", () => {
 
     it("draws no crown, where a victory draws one", async () => {
       await drawnTexts("en", together, { lost: true })
-      expect(paths).toBe(0)
+      expect(pictures).toBe(0)
       await drawnTexts("en", [ADA, BOB, CY])
-      expect(paths).toBe(1)
+      expect(pictures).toBe(1)
     })
 
     it("shrinks the names of a long table to fit the image, and leaves a short line as it is", async () => {
@@ -142,5 +154,18 @@ describe("generateShareImage", () => {
     expect(file.name).toBe("courtisans-ABCD.png")
     expect(drawn).toContain("12 Punkte · Sieg")
     expect(drawn).toContain("7 Pkt.")
+  })
+})
+
+describe("socialPostUrl", () => {
+  it("fills the post with the text and the link of the game, encoded", () => {
+    const url = new URL(socialPostUrl("threads", "Ada & Bob · Victory", "https://example.com/game/odin"))
+    expect(url.searchParams.get("text")).toBe("Ada & Bob · Victory")
+    expect(url.searchParams.get("url")).toBe("https://example.com/game/odin")
+    expect(new URL(socialPostUrl("whatsapp", "Ada", "https://example.com")).searchParams.get("text")).toBe("Ada\nhttps://example.com")
+  })
+
+  it("leads to every network over https", () => {
+    for (const social of SOCIAL_NAMES) expect(socialPostUrl(social, "a", "https://example.com")).toMatch(/^https:\/\//)
   })
 })

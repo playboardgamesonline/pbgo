@@ -1,5 +1,7 @@
 "use client"
 
+import { LOGO_PATH, LOGO_VIEWBOX } from "@pbgo/ui/platform/logo"
+import type { SocialName } from "@pbgo/ui/brands"
 import { formatDateTime } from "../../lib/format-date"
 import type { Locale } from "../../lib/i18n"
 import { pointsKey } from "../../lib/game-over"
@@ -16,8 +18,8 @@ export type ShareRow = {
 /** The texts drawn on the image, in the visitor's language: the page's `useText()`, narrowed to the keys the image uses. */
 export type ShareText = (key: "shareHeadline" | "shareHeadlineDefeat" | "victoryTitle" | "defeatTitle" | "pointShort" | "pointsShort", params: { points: number }) => string
 
-/** How the image is dressed: the game's logo, its two fonts and the dark its screens stand on. */
-export type ShareLook = { logo: string | null; display: string; body: string; ground: string }
+/** How the image is dressed: the game's logo, its two fonts and the dark its screens stand on, the platform's font and the picture of its crown. */
+export type ShareLook = { logo: string | null; display: string; body: string; ground: string; brand: string; crown: string }
 
 export type ShareResult = {
   lines: ShareRow[]
@@ -33,8 +35,8 @@ const SYSTEM_FONT = "system-ui, sans-serif"
 const CREAM = "#f3ecd6"
 const cream = (alpha: number) => `rgba(243,236,214,${alpha})`
 
-/** The address the image leads to, for whoever sees it. */
-const SITE = "playboardgamesonline.app"
+/** The platform, named beside its mark. */
+const PLATFORM = "Play Board Games Online"
 
 /** The image, in pixels, the photo of the table at its top and the margin of everything written on it. */
 const W = 1600
@@ -44,27 +46,35 @@ const PHOTO_H = 1010
 const PHOTO_DISTANCE = 1.14
 const PHOTO_FADE = 130
 const MARGIN = 64
+/** How tall the mark of the platform is */
+const MARK = 68
 
-/** The rows of the others at the right of the foot: how many in a column (more for a large table), how wide a column is, the gap before it and how tall a row. */
-const rowsFor = (others: number) => (others > 6 ? 4 : 3)
+/** The rows of the others at the right of the foot: two in a column, three where two would leave a hole, more for a large table, how wide a column is, the gap before it and how tall a row. */
+const rowsFor = (others: number) => (others > 9 ? 4 : others > 6 || others === 3 ? 3 : 2)
 const COLUMN = 330
 const COLUMN_GAP = 56
-const ROW = 54
+const ROW = 58
 
 /** What the game looks like where `element` stands: its fonts as the browser resolved them, and its dark. */
-export function shareLookOf(logo: string | null, element: Element | null = document.querySelector("main")): ShareLook {
+export function shareLookOf(logo: string | null, crown: string, element: Element | null = document.querySelector("main")): ShareLook {
   const probe = document.createElement("span")
   probe.className = "font-display bg-surface-dark"
   const holder = element ?? document.body
   holder.appendChild(probe)
   const style = getComputedStyle(probe)
-  const look = { logo, display: style.fontFamily || SYSTEM_FONT, ground: style.backgroundColor || "#0d1729", body: getComputedStyle(holder).fontFamily || SYSTEM_FONT }
+  const platform = document.createElement("span")
+  platform.className = "brand-type"
+  platform.style.fontFamily = "var(--font-body)"
+  holder.appendChild(platform)
+  const brand = getComputedStyle(platform).fontFamily || SYSTEM_FONT
+  platform.remove()
+  const look = { logo, crown, brand, display: style.fontFamily || SYSTEM_FONT, ground: style.backgroundColor || "#0d1729", body: getComputedStyle(holder).fontFamily || SYSTEM_FONT }
   probe.remove()
   return look
 }
 
-/** The logo, readable by a canvas; null when it does not load. The `q` keeps it apart from the copy of the page, which the browser may have kept without the right to read its pixels. */
-function loadLogo(src: string): Promise<HTMLImageElement | null> {
+/** A picture, readable by a canvas; null when it does not load. The `q` keeps it apart from the copy of the page, which the browser may have kept without the right to read its pixels. */
+function loadPicture(src: string): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
     const image = new Image()
     image.crossOrigin = "anonymous"
@@ -77,23 +87,8 @@ function loadLogo(src: string): Promise<HTMLImageElement | null> {
 /** How large a logo is drawn: every logo covers about the same area, whatever its shape. */
 export function shareLogoSize(width: number, height: number) {
   const ratio = width > 0 && height > 0 ? width / height : 2
-  const h = Math.min(240, 520 / ratio, Math.sqrt(76000 / ratio))
+  const h = Math.min(170, 380 / ratio, Math.sqrt(38000 / ratio))
   return { width: h * ratio, height: h }
-}
-
-function drawCrown(ctx: CanvasRenderingContext2D, cx: number, y: number, l: number) {
-  const h = l * 0.78
-  const x = cx - l / 2
-  ctx.beginPath()
-  ctx.moveTo(x, y + h)
-  ctx.lineTo(x, y + h * 0.25)
-  ctx.lineTo(x + l * 0.27, y + h * 0.55)
-  ctx.lineTo(cx, y)
-  ctx.lineTo(x + l * 0.73, y + h * 0.55)
-  ctx.lineTo(x + l, y + h * 0.25)
-  ctx.lineTo(x + l, y + h)
-  ctx.closePath()
-  ctx.fill()
 }
 
 function lighten(hex: string, t: number) {
@@ -135,10 +130,12 @@ function fadedPhoto(source: HTMLCanvasElement) {
  * A game that counts no points has no score and no rank. `lost`: the table lost together and has no winner, so no crown is drawn, the whole table is named and the headline says defeat.
  */
 export async function shareImage({ lines, title, lost = false, scored }: ShareResult, look: ShareLook, photo: HTMLCanvasElement | null, locale: Locale, t: ShareText): Promise<Blob> {
-  const [logo] = await Promise.all([
-    look.logo ? loadLogo(look.logo) : null,
+  const [logo, crown] = await Promise.all([
+    look.logo ? loadPicture(look.logo) : null,
+    lost ? null : loadPicture(look.crown),
     document.fonts?.load(`400 80px ${look.display}`).catch(() => null),
     document.fonts?.load(`400 30px ${look.body}`).catch(() => null),
+    document.fonts?.load(`600 32px ${look.brand}`).catch(() => null),
   ])
   const c = document.createElement("canvas")
   c.width = W
@@ -166,14 +163,22 @@ export async function shareImage({ lines, title, lost = false, scored }: ShareRe
     ctx.fillText(title, MARGIN, 116)
   }
 
-  // Where it was played, and when
-  ctx.textAlign = "right"
-  ctx.font = `600 32px ${look.body}`
-  ctx.fillStyle = cream(0.9)
-  ctx.fillText(SITE, W - MARGIN, 92)
-  ctx.font = `400 26px ${look.body}`
-  ctx.fillStyle = cream(0.6)
-  ctx.fillText(formatDateTime(new Date(), locale), W - MARGIN, 132)
+  // Where it was played and when, at the top right: the mark of the platform, and beside it its name over the date
+  ctx.font = `600 32px ${look.brand}`
+  const left = W - MARGIN - ctx.measureText(PLATFORM).width
+  ctx.fillStyle = CREAM
+  ctx.fillText(PLATFORM, left, 90)
+  ctx.font = `500 24px ${look.brand}`
+  ctx.fillStyle = cream(0.65)
+  ctx.fillText(formatDateTime(new Date(), locale), left, 126)
+  const [, , markWidth, markHeight] = LOGO_VIEWBOX.split(" ").map(Number) as [number, number, number, number]
+  const scale = MARK / markHeight
+  ctx.save()
+  ctx.translate(left - 22 - markWidth * scale, 60)
+  ctx.scale(scale, scale)
+  ctx.fillStyle = CREAM
+  ctx.fill(new Path2D(LOGO_PATH), "evenodd")
+  ctx.restore()
 
   const winners = lines.filter((j) => j.winner)
   // A table that lost together has nobody to crown: it is named whole, and nobody is left for the right of the foot
@@ -185,10 +190,8 @@ export async function shareImage({ lines, title, lost = false, scored }: ShareRe
   // The winners, at the left of the foot
   ctx.textAlign = "left"
   if (named.length) {
-    if (!lost) {
-      ctx.fillStyle = "#f2c14e"
-      drawCrown(ctx, MARGIN + 32, 944, 64)
-    }
+    // The crown of the platform, the one its boards and its end screen wear, a little over the names
+    if (crown && winners.length) ctx.drawImage(crown, MARGIN - 6, 916, 92, (92 * crown.naturalHeight) / Math.max(1, crown.naturalWidth))
     // Each name in the colour of its seat, and what stands between two of them in the cream of the texts
     const pieces = named.flatMap((g, i) => [
       ...(i ? [{ text: i === named.length - 1 ? " & " : ", ", color: cream(0.7) }] : []),
@@ -251,6 +254,25 @@ export async function generateShareImage(result: ShareResult, look: ShareLook, n
 
 export function canShare(file: File) {
   return typeof navigator !== "undefined" && !!navigator.canShare?.({ files: [file] })
+}
+
+/**
+ * Where a network writes a post about a game, its text and the link of the game filled in: the game's page, whose own preview the network shows, since none of them takes a picture from a link. Instagram has no such address, so its button leads to the site.
+ */
+export function socialPostUrl(social: SocialName, text: string, link: string): string {
+  const q = encodeURIComponent
+  switch (social) {
+    case "whatsapp":
+      return `https://wa.me/?text=${q(`${text}\n${link}`)}`
+    case "threads":
+      return `https://www.threads.com/intent/post?text=${q(text)}&url=${q(link)}`
+    case "facebook":
+      return `https://www.facebook.com/sharer/sharer.php?u=${q(link)}`
+    case "reddit":
+      return `https://www.reddit.com/submit?url=${q(link)}&title=${q(text)}`
+    case "instagram":
+      return "https://www.instagram.com/"
+  }
 }
 
 export async function shareFile(file: File, text: string, title: string) {
