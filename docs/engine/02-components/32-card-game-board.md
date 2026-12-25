@@ -55,7 +55,8 @@ Nothing on the board is a button when an object can be pressed instead.
 | Draw, or take the discard | The pile, under its action label ([Over a pile](27-action-labels.md#over-a-pile)) |
 | Choose a player | That player's cards ([Choosing a player](25-floor-buttons.md#choosing-a-player)) |
 | Read a card of the table that does nothing when pressed | The card: it is held up in 3D in the middle of the screen over a darkened table, and a click lays it back; a card of the hand only rises ([Reading a card](34-card-focus.md)) |
-| Pass, turn the hand, stay: an action with no object | A small round icon button just right of the hand: `HandAction` with an `icon` ([Beside the hand on the screen](25-floor-buttons.md#beside-the-hand-on-the-screen)) |
+| Stay: an action about the cards in front of the player | A small round icon button on the table, just right of those cards: `LineAction` ([Beside the player's own cards](25-floor-buttons.md#beside-the-players-own-cards)) |
+| Pass, turn the hand: an action with no object | A small round icon button just right of the hand: `HandAction` with an `icon` ([Beside the hand on the screen](25-floor-buttons.md#beside-the-hand-on-the-screen)) |
 
 - There is no Play button and no word written in a zone: the light of the zone is the instruction.
 - Pass is a grey cross (`TABLE_ICONS.pass`), Stay an open hand held up (`TABLE_ICONS.stay`). An icon button has no text and no rim; a word is kept for an action no icon says.

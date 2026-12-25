@@ -53,8 +53,8 @@ const config = {
     },
   },
 
-  // What the viewer presses, in the order the game offers it: the draw pile (hit), a zone of a seat to give an action card to (the first hit is rigged to turn a Freeze over, so that there is one to give), the Stay floor button and, once it is the viewer's
-  // to deal, the Deal one (the same pad). Everything else the viewer does is played through the API, to come to the next of these
+  // What the viewer presses, in the order the game offers it: the draw pile (hit), a zone of a seat to give an action card to (the first hit is rigged to turn a Freeze over, so that there is one to give), the Stay button at the right of the viewer's own cards and, once it is the viewer's
+  // to deal, the Deal pad. Everything else the viewer does is played through the API, to come to the next of these
   presses: {
     expect: ["hit", "target", "stay", "deal"],
     max: 40,
@@ -73,12 +73,13 @@ const config = {
       return null
     },
     // Where the controls lie, from what the board offers: the draw pile is far left of the middle (x -2.4, `pilesX`), at the z of the strip between the two piles (z 0.3, `pilesZ`): its top card is what Hit presses (the word over it, a pressable too, lies beyond its far edge, so
-    // the strip is told by its z). Across the strip, in the middle, lies the pad of Stay and of Deal. The areas of the seats, which are pressed to give an action card, are the other pressables (the viewer's own lies in front of them, in the middle)
+    // the strip is told by its z). Across the strip, in the middle, lies the pad of Deal; Stay is the disc at the right of the viewer's cards (z 3.9, `viewerZ`). The areas of the seats, which are pressed to give an action card, are the other pressables (the viewer's own lies in front of them, in the middle)
     find({ label, pressables }) {
       const strip = (pressable) => pressable.world !== null && Math.abs(pressable.world[2] - 0.3) < 0.5
       const at = (low, high) => (pressable) => strip(pressable) && pressable.world[0] > low && pressable.world[0] < high
       if (label === "hit") return pressables.find(at(-4, -1.5))
-      if (label === "stay" || label === "deal") return pressables.find(at(-0.5, 0.5))
+      if (label === "stay") return pressables.find((pressable) => pressable.reachable && pressable.world !== null && Math.abs(pressable.world[2] - 3.9) < 0.6 && pressable.world[0] > 0.4)
+      if (label === "deal") return pressables.find(at(-0.5, 0.5))
       // a target that arises as a round begins lies under the announcement of the round for a few seconds: no area is reachable yet, and the tool waits for one rather than pressing what it cannot reach
       if (label === "target") return pressables.find((pressable) => pressable.reachable)
       return undefined
