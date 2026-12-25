@@ -1,6 +1,7 @@
 import "server-only"
 import { normalizeOptions, outcomesOf, type AnyGameDefinition, type OptionValues, type PlayerOutcome } from "@pbgo/engine-kit"
 import type { CoreView, GameEntry, PlayableGame } from "../lib/binding"
+import { isMissingFunction } from "./db-error"
 import type { GameRow } from "./games"
 import { supabaseAdmin } from "./supabase"
 
@@ -9,7 +10,7 @@ import { supabaseAdmin } from "./supabase"
  * for each player by `outcomesOf`) and what the table knows (who sat where, with which options); the database adds the accounts, which it holds apart, and writes the game and its seats in one transaction (`record_game_result`, migration 0006).
  */
 
-/** Why a game ended. Only `finished` is written for now: the others are for the button that leaves a game, the clock that runs out and a table that is closed (PLT-21), and `abandoned` is the platform's to say, never the engine's. */
+/** Why a game ended. `finished` is a game played to its end and `abandoned` one that nobody will finish (`abandonGame`), which is the platform's to say, never the engine's. The two others are written by nothing yet (the clock that runs out, a table that is closed). */
 export type EndReason = "finished" | "abandoned" | "timeout" | "cancelled"
 
 /** One seat of a game that ended, as `record_game_result` takes it: the seat is the place at the table (the order they sat down), the player the id of that seat, and the rest what the engine's results say of it. */
@@ -20,13 +21,13 @@ export type ResultSeat = {
   avatar_url: string | null
   rank: number | null
   score: number | null
-  outcome: PlayerOutcome
+  outcome: PlayerOutcome | "abandoned"
 }
 
 /** A game that ended, as `record_game_result` takes it (its `p_result`). The fields of the database are the ones of `docs/supabase-and-env.md`, Results. */
 export type GameResultPayload = {
-  /** `coop` when the table wins or loses together, else `elo`: the registry has no field for it yet, so it is the one the engine states */
-  rating_kind: "elo" | "coop"
+  /** `coop` when the table wins or loses together, else `elo`: the registry has no field for it yet, so it is the one the engine states. `none` for a game that was given up, which counts for no rating */
+  rating_kind: "elo" | "coop" | "none"
   end_reason: EndReason
   coop_outcome: "won" | "lost" | null
   coop_score: number | null
@@ -87,6 +88,25 @@ export function gameResultOf(GAME: AnyGameDefinition, row: Pick<GameRow, "player
   }
 }
 
+/**
+ * The game in play at this table as it stands, for one that nobody will finish: every seat with the outcome `abandoned`, no place, and the score its player has now, as the list of the players shows it during the game (`standings`, or the
+ * score a player has with others, `sharedScores`). A game whose scores are secret until its end tells none. Null when the table has no game or no seats.
+ */
+export function abandonedResultOf(GAME: AnyGameDefinition, row: Pick<GameRow, "players" | "options" | "state">, env?: Record<string, string | undefined>): GameResultPayload | null {
+  if (!row.state || !row.players.length) return null
+  const view = GAME.view(row.state, null) as CoreView | null
+  const scoreOf = (playerId: string) => whole(view?.standings?.find((standing) => standing.playerId === playerId)?.score ?? view?.sharedScores?.find((shared) => shared.players.includes(playerId))?.score)
+  return {
+    rating_kind: "none",
+    end_reason: "abandoned",
+    coop_outcome: null,
+    coop_score: null,
+    engine_version: engineVersion(env),
+    options: normalizeOptions(GAME.options, row.options, { playerCount: row.players.length }),
+    participants: row.players.map((player, seat) => ({ seat, player: player.id, name: player.nickname, avatar_url: player.avatarUrl ?? null, rank: null, score: scoreOf(player.id), outcome: "abandoned" })),
+  }
+}
+
 /** What goes to the log when the database refuses: its code and its message, never its detail, which holds the row, names included. */
 const refusal = (error: { code?: string; message?: string }) => ({ code: error.code, message: error.message })
 
@@ -116,6 +136,24 @@ export async function recordGameResult(game: PlayableGame, row: GameRow, context
     if (error) console.error("A game result was not written", { game: game.slug }, refusal(error))
   } catch (error) {
     console.error("A game result was not written", { game: game.slug }, error instanceof Error ? error.message : error)
+  }
+}
+
+/**
+ * Ends the game in play at `row`, which nobody will finish (everybody left, or walked away): writes it down with the scores of the moment and deletes its table, in one transaction guarded by the version of `row` (`abandon_game`, migration 0040).
+ * It is called before the table goes and not from `after()`, since the accounts of the seats are the table's. Says whether the table is gone; false leaves the caller to delete it: a table that moved on meanwhile, a project where the migration
+ * is not applied yet, or a failure, which is logged. Never throws.
+ */
+export async function abandonGame(game: PlayableGame, row: Pick<GameRow, "code" | "version" | "players" | "options" | "state">): Promise<boolean> {
+  try {
+    const result = abandonedResultOf(game.binding.GAME, row)
+    if (!result) return false
+    const { data, error } = await supabaseAdmin().rpc("abandon_game", { p_game: game.slug, p_code: row.code, p_version: row.version, p_result: result })
+    if (error && !isMissingFunction(error)) console.error("A game that was given up was not written", { game: game.slug }, refusal(error))
+    return !error && data === true
+  } catch (error) {
+    console.error("A game that was given up was not written", { game: game.slug }, error instanceof Error ? error.message : error)
+    return false
   }
 }
 

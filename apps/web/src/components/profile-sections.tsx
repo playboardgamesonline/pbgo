@@ -29,6 +29,8 @@ type ProfileSectionsProps = {
   closed?: boolean
   /** The visitor is the member: an empty profile leads to the games, and a member who hides their games is told so. */
   own: boolean
+  /** What the member goes by, for the games that name everybody at the table when somebody else reads them. */
+  nickname?: string
   /** The member chose to show no games to the others: said to them on their own page, where they see everything. */
   hideHistory: boolean
   /** The member chose that only their friends see the page: said to them on their own page. */
@@ -49,7 +51,7 @@ type ProfileSectionsProps = {
  * they spent the most time at, the win rate with a podium of the games they win the most often and, on their own page, their friends); then, side by side from `lg`, the calendar of what they played with the people they play with, and the latest games with their opponents (each with an account links to their profile). The games are the recorded ones (PLT-13). When the member
  * hides their games, another visitor sees the bio, the favourites with no card on them and a line that says so. The member sees everything, with a note that the others do not. A member who has played nothing has an empty state in place of the games.
  */
-export async function ProfileSections({ details, games, career, closed = false, own, hideHistory, privateProfile, friends, recent, allGamesHref, timeFormat, locale = "en" }: ProfileSectionsProps) {
+export async function ProfileSections({ details, games, career, closed = false, own, nickname, hideHistory, privateProfile, friends, recent, allGamesHref, timeFormat, locale = "en" }: ProfileSectionsProps) {
   const t = PROFILE_TEXTS[locale]
   if (closed) {
     return (
@@ -101,7 +103,7 @@ export async function ProfileSections({ details, games, career, closed = false, 
       const entry = catalog.get(place.slug)
       return entry ? [{ ...place, name: entry.game.name, picture: gameThumb(entry.game) }] : []
     })
-  const latest = games.games.filter((game) => game.state === "finished").slice(0, recent)
+  const latest = games.games.filter((game) => game.state !== "in-progress").slice(0, recent)
 
   return (
     <div className="flex flex-col gap-10">
@@ -120,7 +122,7 @@ export async function ProfileSections({ details, games, career, closed = false, 
 
       <Zones figures={figures} playtime={placesOf(playtimePodium(perGame, uiWordsOf(locale)))} winRate={placesOf(winRatePodium(perGame))} friends={friends} locale={locale} />
 
-      {perGame.length === 0 && (
+      {perGame.length === 0 && latest.length === 0 && (
         <Empty className="border">
           <EmptyHeader>
             <EmptyTitle>{t.noGameTitle}</EmptyTitle>
@@ -136,9 +138,9 @@ export async function ProfileSections({ details, games, career, closed = false, 
         </Empty>
       )}
 
-      {(career || latest.length > 0) && perGame.length > 0 && (
+      {((career && perGame.length > 0) || latest.length > 0) && (
         <div className="grid grid-cols-1 items-start gap-x-8 gap-y-10 lg:grid-cols-[20rem_minmax(0,1fr)]">
-          {career && (
+          {career && perGame.length > 0 && (
             <div className="grid min-w-0 grid-cols-1 items-start gap-x-6 gap-y-10 md:grid-cols-2 lg:grid-cols-1 lg:gap-y-8">
               <CareerActivity activity={career.activity} locale={locale} />
               <CareerPartners partners={career.partners} locale={locale} />
@@ -157,7 +159,7 @@ export async function ProfileSections({ details, games, career, closed = false, 
             >
               <div className="flex flex-col gap-2">
                 {latest.map((game) => (
-                  <GameRecord key={game.id} game={game} timeFormat={timeFormat} locale={locale} />
+                  <GameRecord key={game.id} game={game} timeFormat={timeFormat} locale={locale} owner={own ? undefined : nickname} />
                 ))}
               </div>
             </CareerSection>

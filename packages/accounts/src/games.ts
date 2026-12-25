@@ -16,16 +16,17 @@ export type PlayedGame = {
   playedAt: string
   /** The code of the table, for a game in progress. A game that is over has none: its result is kept without the table, which goes. */
   table?: string
-  /** The others at the table. An opponent whose account is still there has a handle, which is where their profile is (`profilePath`): a guest has none, and neither has an account that was deleted. */
-  opponents: readonly { nickname: string; avatarUrl?: string | null; handle?: Handle | null; record?: OpponentRecord | null }[]
-  state: "in-progress" | "finished"
+  /** The others at the table, with the score each had when the game stopped for one that is `unfinished`. An opponent whose account is still there has a handle, which is where their profile is (`profilePath`): a guest has none, and neither has an account that was deleted. */
+  opponents: readonly { nickname: string; avatarUrl?: string | null; handle?: Handle | null; record?: OpponentRecord | null; score?: number }[]
+  /** `unfinished`: it was given up before its end, and is listed and counted in nothing: it has no result, no place and no points, and its scores are the ones of the moment it stopped. */
+  state: "in-progress" | "finished" | "unfinished"
   /** How it ended for the visitor, once it has. */
   result?: "won" | "lost" | "draw"
   /** Their rank at the end, among `opponents.length + 1` players. */
   rank?: number
   /** The rank points the game gave them (+) or took (−): absent where none applied, a game that was not rated or that was played together. */
   points?: number
-  /** Their score, for a game that counts points (the total the engine gives them): absent for one that does not. */
+  /** Their score, for a game that counts points (the total the engine gives them, or what they had when an unfinished game stopped): absent for one that does not. */
   score?: number
   /** The table was played for the rank (a game that counted for it) and not as a normal one. */
   ranked?: boolean
@@ -39,7 +40,7 @@ export type PlayedGame = {
   expansions?: readonly string[]
 }
 
-/** The games that are over. */
+/** The games that were played to their end. */
 const finishedOf = (games: readonly PlayedGame[]): PlayedGame[] => games.filter((game) => game.state === "finished")
 
 /**
@@ -110,7 +111,7 @@ export function figuresOf(rows: readonly GameTotals[]): GameFigures {
   }
 }
 
-/** A game a member finished, as the database tells it (`MemberGameRow` of `@pbgo/core/server/standings`, which this is the part of that the pages list: `@pbgo/accounts` does not import core). */
+/** A game a member finished, or that was given up before its end, as the database tells it (`MemberGameRow` of `@pbgo/core/server/standings`, which this is the part of that the pages list: `@pbgo/accounts` does not import core). */
 export type FinishedGame = {
   id: string
   /** The slug of the game. */
@@ -131,17 +132,18 @@ export type FinishedGame = {
   durationSeconds: number | null
   pace: string
   /** The others at the table, by seat: a seat whose account is gone has no name. The name and the picture are the account's own while it is there, with its handle, else what the seat had. `record` is what their card says of them in the game. */
-  opponents: readonly { name: string | null; avatarUrl: string | null; handle?: Handle | null; record?: OpponentRecord | null }[]
+  opponents: readonly { name: string | null; avatarUrl: string | null; handle?: Handle | null; record?: OpponentRecord | null; score?: number | null }[]
 }
 
 /** What an opponent whose account is gone is called. */
 const FORMER_PLAYER = "Player"
 
 /**
- * A game that was recorded as a row of the visitor's games. It won when it was won (alone or together), drew when it drew, and was lost in every other way: a lost game, a game given up. A game played together has no place, since
+ * A game that was recorded as a row of the visitor's games. It won when it was won (alone or together), drew when it drew, and was lost otherwise; a game that was given up before its end is unfinished, with no result. A game played together has no place, since
  * the table wins or loses as one. `expansions` are the names of the ones it was played with.
  */
 export function playedGameOf(game: FinishedGame, name: string, expansions: readonly string[] = []): PlayedGame {
+  const unfinished = game.outcome === "abandoned"
   const together = game.outcome === "coop_win" || game.outcome === "coop_loss"
   return {
     id: game.id,
@@ -153,13 +155,13 @@ export function playedGameOf(game: FinishedGame, name: string, expansions: reado
       avatarUrl: opponent.avatarUrl,
       ...(opponent.handle ? { handle: opponent.handle } : {}),
       ...(opponent.record ? { record: opponent.record } : {}),
+      ...(unfinished && typeof opponent.score === "number" ? { score: opponent.score } : {}),
     })),
-    state: "finished",
-    result: game.outcome === "win" || game.outcome === "coop_win" ? "won" : game.outcome === "draw" ? "draw" : "lost",
+    state: unfinished ? "unfinished" : "finished",
+    ...(unfinished ? {} : { result: game.outcome === "win" || game.outcome === "coop_win" ? ("won" as const) : game.outcome === "draw" ? ("draw" as const) : ("lost" as const), ranked: game.ranked }),
     ...(together || game.place === null ? {} : { rank: game.place }),
     ...(game.points === null ? {} : { points: game.points }),
     ...(game.score === null ? {} : { score: game.score }),
-    ranked: game.ranked,
     playerCount: game.playerCount,
     ...(game.durationSeconds === null ? {} : { durationSeconds: game.durationSeconds }),
     pace: game.pace,

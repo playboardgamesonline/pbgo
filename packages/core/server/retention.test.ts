@@ -299,6 +299,23 @@ describe("abandoned tables", () => {
     expect(report.abandoned).toBe(0)
   })
 
+  it("has a game in play written down before its table goes, and deletes the others, and the ones that could not be, itself", async () => {
+    h.tables.games = [{ ...unfinished("AAAA", "playing", 8), state: { deck: [] } }, unfinished("BBBB", "playing", 8), unfinished("CCCC", "lobby", 8), unfinished("DDDD", "playing", 1)]
+    const closed: string[] = []
+    const report = await purgeExpired({
+      now: NOW,
+      closeAbandoned: async (row) => {
+        closed.push(`${row.game}/${row.code}/${row.version}`)
+        if (row.code !== "AAAA") return false
+        h.tables.games = h.tables.games!.filter((one) => one.code !== "AAAA")
+        return true
+      },
+    })
+    expect(closed).toEqual(["timebomb/AAAA/12", "timebomb/BBBB/12"])
+    expect(codes()).toEqual(["DDDD"])
+    expect(report).toMatchObject({ abandoned: 3, errors: [] })
+  })
+
   it("counts what it would delete and deletes nothing in a dry run", async () => {
     h.tables.games = [unfinished("AAAA", "playing", 8), unfinished("BBBB", "playing", 1)]
     const report = await purgeExpired({ now: NOW, dryRun: true })
