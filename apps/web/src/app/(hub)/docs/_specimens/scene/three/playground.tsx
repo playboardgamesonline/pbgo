@@ -546,8 +546,7 @@ export function PlaygroundScene({ state, actions }: { state: PlayState; actions:
                 status={state.seat === i ? "Picked" : parts.scoreboard && points > 0 ? `+${points} this round` : undefined}
               />
               {i > 0 && heldHere.length > 0 && (
-                <>
-                  <HandShadow at={frame} radius={HELD_SHADOW.radius(heldHere.length)} opacity={HELD_SHADOW.opacity} />
+                <HandShadow at={frame} radius={HELD_SHADOW.radius(heldHere.length)} opacity={HELD_SHADOW.opacity}>
                   <Zone
                     frame={frame}
                     layout={heldFan(heldHere.length, spot.yaw, CARD_SIZE)}
@@ -561,7 +560,7 @@ export function PlaygroundScene({ state, actions }: { state: PlayState; actions:
                       ...(one.from !== undefined ? { from: topOfDraw(one.from, draw) } : {}),
                     }))}
                   />
-                </>
+                </HandShadow>
               )}
               {/* A seat with no card in it still can be chosen: a pool of light where its cards would lie */}
               {heldState(i) && i > 0 && heldHere.length === 0 && (

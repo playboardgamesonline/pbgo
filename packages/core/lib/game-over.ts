@@ -113,13 +113,13 @@ export function summaryOf(results: Results, playerId: string | null, words: Word
 }
 
 
-const defaultPointsText = (points: number) => fill(DEFAULT_SKIN.texts.pointsShort, { points })
+const defaultPointsText = (points: number) => fill(DEFAULT_SKIN.texts[pointsKey(points)], { points })
 
 /**
  * What a board announces when the game is over, and with which kind of announcement (`kind`: `"victory"`, or `"defeat"` for a table that lost together, `endingOf`).
  * A victory: the first of `phrases`, one short line that leads into the winner (the boards pass the game's `winnerTitle`, "Winner"). Template `{pseudo}` / `{points}`: the announcement keeps what comes
  * before `{pseudo}`, the names and points go in the subtitle. A defeat: `defeatText` (the skin's `defeatTitle`) and the table's points, with nobody to show. A game that counts no points (`scoredOf`) writes none: the names alone, and nothing under a defeat.
- * `pointsText` writes the points in that subtitle: pass `(points) => t("pointsShort", { points })` for the visitor's language (default: English).
+ * `pointsText` writes the points in that subtitle: pass `(points) => t(pointsKey(points), { points })` for the visitor's language (default: English).
  * `winners`: their player ids, in ranking order (for the medallions of the victory announcement, `seatsOf`).
  */
 export function winnerAnnouncement(
@@ -147,12 +147,13 @@ type NamedPlace = { entries: readonly { nickname: string; result: PlayerResult }
 
 /**
  * The line under the title of the end screen: who won, since the title says only how it ended for the visitor. "Ana wins with 9 pts", "Ana and Ben win", "Red team wins" (the name a game gives a place); for the visitor who won alone, where that puts
- * them, "First of 4 with 9 pts"; nothing for a table that plays together (the title says it all), for a draw between everybody and for a table of two with no points, where the title has said who won.
+ * them, "First of 4 with 9 pts"; the score alone for a table that plays together, won or lost ("25 pts"); nothing for a draw between everybody and for a table of two with no points, where the title has said who won.
  */
 export function resultLine(summary: Summary, places: readonly NamedPlace[], winners: readonly string[], meId: string | null, words: Words = ENGLISH_WORDS): string | null {
   const { t } = words
+  if (summary.place === null) return summary.points !== null ? scoreText(summary.points, words) : null
   const first = places[0]
-  if (!first || winners.length === 0 || summary.place === null) return null
+  if (!first || winners.length === 0) return null
   const score = summary.points !== null && first.entries[0] ? scoreText(first.entries[0].result.total, words) : null
   const withScore = (line: string) => (score ? t("withScore", { line, score }) : line)
   if (first.label) return withScore(t("winsOne", { names: first.label }))
@@ -200,8 +201,11 @@ export function winningMargin(places: readonly NamedPlace[], winners: readonly s
   return Math.abs(best.result.total - next.result.total)
 }
 
+/** The text that writes a number of points: one point has its own ("1 pt", "9 pts"). `t(pointsKey(points), { points })` */
+export const pointsKey = (points: number): "pointShort" | "pointsShort" => (Math.abs(points) === 1 ? "pointShort" : "pointsShort")
+
 /** A score as the end screen writes it: "1 pt", "9 pts", "-3 pts". */
-export const scoreText = (points: number, words: Words = ENGLISH_WORDS): string => words.t(Math.abs(points) === 1 ? "pointShort" : "pointsShort", { points })
+export const scoreText = (points: number, words: Words = ENGLISH_WORDS): string => words.t(pointsKey(points), { points })
 
 /** A player's points with a "+" in front of a gain: "+10 pts", "0 pts", "-3 pts". `format` writes the points in the visitor's language. */
 export const pointsLine = (points: number, format: (points: number) => string) => `${points > 0 ? "+" : ""}${format(points)}`

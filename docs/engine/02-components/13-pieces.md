@@ -98,6 +98,7 @@ const meeple = makeFlatPiece({ name: "meeple", outline: fitOutline(corners), hei
 - An outline (`PieceOutline`) is a list of points (`OutlinePoint`, an `[x, y]` pair): the corners of the edge of a flat piece, seen from above and counterclockwise, inside a box one unit wide and high.
 - `regularOutline` makes a regular polygon (a disc is many sides, a hexagon six), `roundedOutline` rounds the corners of an outline, `fitOutline` takes the corners of any drawing, in any size and place, and makes them fit one unit wide, centred, counterclockwise: a game gives the silhouette of its piece and gets the same piece whatever the scale it drew at.
 - `makePiece` is for a piece that is not a silhouette: it takes the geometry of a solid at a size, how tall it is and how wide, and whether it has a top and a bottom. The geometry has the `color` attribute that the piece rewrites as it turns, and one material group for each material.
+- `Model` draws a piece that is a 3D model of the game's own, a GLB file of its Sanity project (Hanabi's card stand, Love Letter's favor token): it is stretched to the box `size` and stands on its foot. `ownLight` gives it the soft studio light of the crown, for a table with no light in its scene; `color` replaces the colours of the file.
 - The shapes of the package: the cube has its corners cut, a pawn is turned on a lathe from a profile, the disc, the square and the hexagon are flat with a rounded edge.
 
 ### Settings

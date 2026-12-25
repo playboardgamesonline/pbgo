@@ -62,21 +62,19 @@ export function domainOf(s: State, seat: number): number[] {
 // --- The phase, who is waited for, the end
 
 /**
- * Where the game is. The banquet starts for everyone at once, when the last player has read their missions, and it is over when nobody holds a card any more: a turn that leaves nobody with a card in hand
- * ends the game, and a player who is up always has one.
+ * Where the game is: the banquet is on until nobody holds a card any more. A turn that leaves nobody with a card in hand ends the game, and a player who is up always has one.
  */
 export function phaseOf(s: State): Phase {
-  if (s.hands.every((hand) => hand.length === 0)) return "over"
-  return s.read.every(Boolean) ? "playing" : "missions"
+  return s.hands.every((hand) => hand.length === 0) ? "over" : "playing"
 }
 
 export function isOver(s: State): boolean {
   return phaseOf(s) === "over"
 }
 
-/** The player of the turn, once the banquet has started. */
+/** The player of the turn, nobody once the game is over. */
 export function activePlayerId(s: State): string | null {
-  return phaseOf(s) === "playing" ? playerAt(s.seats, s.active) : null
+  return isOver(s) ? null : playerAt(s.seats, s.active)
 }
 
 /** The zones where the player of the turn has not played a card yet, in the order of the turn. */
@@ -84,14 +82,9 @@ export function availableZones(s: State): PlayZone[] {
   return (["table", "domain", "opponentDomain"] as const).filter((zone) => !s.zones.includes(zone))
 }
 
-/**
- * Who the game waits for. Public: while the missions are read, every player who has not read theirs, in seat order; then the player of the turn; nobody once the game is over.
- */
+/** Who the game waits for. Public: the player of the turn, and nobody once the game is over. It never waits for the missions to be read. */
 export function waitingFor(s: State): string[] {
-  const phase = phaseOf(s)
-  if (phase === "over") return []
-  if (phase === "missions") return s.seats.filter((_, seat) => !s.read[seat])
-  return [playerAt(s.seats, s.active)]
+  return isOver(s) ? [] : [playerAt(s.seats, s.active)]
 }
 
 /**

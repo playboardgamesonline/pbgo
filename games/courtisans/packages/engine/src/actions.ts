@@ -1,6 +1,6 @@
 import { type SentAction, EngineError, nextSeat, removeFrom, seatOf, seatAtTable } from "@pbgo/engine-kit"
 import { HAND_SIZE } from "./catalogue"
-import { type Ctx, domainOf, emit, handOf, isOver, phaseOf, typeOf, visibleCard } from "./machine"
+import { type Ctx, domainOf, emit, handOf, isOver, typeOf, visibleCard } from "./machine"
 import type { Action, ActionOf, PlayZone, State, Target } from "./types"
 
 /**
@@ -32,7 +32,7 @@ export function zoneOf(s: State, seat: number, target: Target): PlayZone {
   return owner === seat ? "domain" : "opponentDomain"
 }
 
-/** A player says that they have read their missions. The banquet starts when every player has; saying it twice counts once. */
+/** A player says that they have read their missions, whoever's turn it is: the banquet goes on without waiting for it. Saying it twice counts once. */
 export function readMissions(ctx: Ctx, seat: number): void {
   ctx.s.read[seat] = true
 }
@@ -43,7 +43,6 @@ export function readMissions(ctx: Ctx, seat: number): void {
  */
 export function playCard(ctx: Ctx, seat: number, { cardId, target, victimId }: Omit<ActionOf<"playCard">, "type" | "playerId">): void {
   const { s } = ctx
-  if (phaseOf(s) !== "playing") throw new EngineError("INVALID_PHASE", "The banquet has not started")
   if (seat !== s.active) throw new EngineError("NOT_YOUR_TURN", "It is not your turn")
   const hand = handOf(s, seat)
   if (!hand.includes(cardId)) throw new EngineError("UNKNOWN_CARD", "That card is not in your hand")
@@ -51,6 +50,8 @@ export function playCard(ctx: Ctx, seat: number, { cardId, target, victimId }: O
   if (s.zones.includes(zone)) throw new EngineError("ZONE_ALREADY_PLAYED", "You played a card there already this turn")
   if (victimId !== undefined && typeOf(s, cardId).role !== "assassin") throw new EngineError("INVALID_ASSASSINATION", "Only an assassin eliminates a card")
 
+  // who plays has had their missions in front of them
+  s.read[seat] = true
   const playerId = s.seats[seat]!
   removeFrom(hand, cardId)
   if (target.zone === "table") s.table.push({ card: cardId, level: target.level })

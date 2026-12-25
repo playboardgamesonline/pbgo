@@ -1,4 +1,4 @@
-import { playerAt, seatOf } from "@pbgo/engine-kit"
+import { seatOf } from "@pbgo/engine-kit"
 import { activePlayerId, availableZones, courtierOf, domainOf, handOf, isOver, phaseOf, visibleCard } from "./machine"
 import { results } from "./results"
 import type { PlayerView, State, VisiblePlayer } from "./types"
@@ -27,7 +27,6 @@ export function playerView(state: State, viewer: string | null): PlayerView {
     table: s.table.map(({ card, level }) => ({ card: visibleCard(s, card, over), level })),
     deckCount: s.deck.length,
     activePlayerId: activePlayerId(s),
-    firstPlayerId: playerAt(s.seats, s.active),
     availableZones: availableZones(s),
     phase: phaseOf(s),
     // standings: none, the points are secret until the end (the missions are hidden), so `results` is null until the game is over

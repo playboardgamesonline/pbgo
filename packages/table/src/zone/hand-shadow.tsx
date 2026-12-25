@@ -1,7 +1,10 @@
 "use client"
 
-import { useMemo } from "react"
-import { CanvasTexture, SRGBColorSpace } from "three"
+import { useFrame } from "@react-three/fiber"
+import { type ReactNode, useMemo, useRef } from "react"
+import { CanvasTexture, type Group, type MeshBasicMaterial, type Object3D, SRGBColorSpace, Vector3 } from "three"
+import { CARD_NAME } from "../card/name"
+import { presenceOf } from "./hand-presence"
 
 /** How high above the table the shadow lies: over the surface, under everything that stands on it */
 const SHADOW_Y = 0.006
@@ -33,18 +36,40 @@ export type HandShadowProps = {
   radius: number
   /** How dark it is at its middle, 0 to 1 (default 0.26) */
   opacity?: number
+  /** The cards of the hand (its `Zone`): the shadow comes with them as they reach their place, and goes with them */
+  children: ReactNode
 }
 
+const spot = new Vector3()
+
 /**
- * The small round shadow under a hand that is held up: it says that the cards are in the air over the table, and where the hand is when the cards are few. Flat on the table, soft at the edge, drawn under the cards, and it takes no pointer. A board lays it where the fan of
- * the hand stands, with the radius of its width.
+ * The small round shadow under a hand that is held up: it says that the cards are in the air over the table, and where the hand is when the cards are few. Flat on the table, soft at the edge, drawn under the cards, and it takes no pointer. It is wrapped round the cards of the hand and is as dark as they are there: nothing while
+ * they wait to be dealt or fly to the seat, whole once they all stand over it.
  */
-export function HandShadow({ at, radius, opacity = 0.26 }: HandShadowProps) {
+export function HandShadow({ at, radius, opacity = 0.26, children }: HandShadowProps) {
   const map = useMemo(() => discTexture(), [])
+  const hand = useRef<Group>(null)
+  const material = useRef<MeshBasicMaterial>(null)
+  useFrame(() => {
+    if (!hand.current || !material.current) return
+    const away: (number | null)[] = []
+    const look = (object: Object3D) => {
+      if (object.name === CARD_NAME) {
+        if (!object.visible) return void away.push(null)
+        hand.current!.worldToLocal(object.getWorldPosition(spot))
+        away.push(Math.hypot(spot.x - at.x, spot.z - at.z))
+      } else object.children.forEach(look)
+    }
+    look(hand.current)
+    material.current.opacity = opacity * presenceOf(away, radius)
+  })
   return (
-    <mesh position={[at.x, SHADOW_Y, at.z]} rotation-x={-Math.PI / 2} renderOrder={-1} raycast={() => null}>
-      <planeGeometry args={[radius * 2, radius * 2]} />
-      <meshBasicMaterial map={map} transparent opacity={opacity} depthWrite={false} toneMapped={false} />
-    </mesh>
+    <group ref={hand}>
+      <mesh position={[at.x, SHADOW_Y, at.z]} rotation-x={-Math.PI / 2} renderOrder={-1} raycast={() => null}>
+        <planeGeometry args={[radius * 2, radius * 2]} />
+        <meshBasicMaterial ref={material} map={map} transparent opacity={0} depthWrite={false} toneMapped={false} />
+      </mesh>
+      {children}
+    </group>
   )
 }

@@ -44,7 +44,7 @@ describe("GAME (the @pbgo/engine-kit contract)", () => {
   })
 
   it("says how far the game has come: nothing at the start, all of it at the end, more with every card played", () => {
-    let state = GAME.debug!.missions!(newState(4))
+    let state = newState(4)
     expect(GAME.progress!(state)).toBe(0)
     const seen: number[] = []
     while (!GAME.isOver(state)) {

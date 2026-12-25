@@ -319,7 +319,7 @@ export function GameOverSpecimen({ looks }: { looks: readonly GameLook[] }) {
                         together={results.coop}
                         meId={ME}
                         rank={RANKS[rank]}
-                        signUpHref={rank === "guest" ? "/signup" : undefined}
+                        signInHref={rank === "guest" ? "/login" : undefined}
                         history={withHistory === "yes" ? historyFor(Number(count)) : undefined}
                         defaultView={view}
                         rematch={rematchFor(vote, Number(count))}

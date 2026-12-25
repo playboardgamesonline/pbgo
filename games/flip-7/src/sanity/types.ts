@@ -251,9 +251,7 @@ export type Texts = {
     copyFailed?: LocaleString;
     shareFailed?: LocaleString;
     missionsWaiting?: LocaleString;
-    missionsSkipPrompt?: LocaleString;
-    missionsSkipButton?: LocaleString;
-    winsWith?: LocaleString;
+        winsWith?: LocaleString;
     shareHeadline?: LocaleString;
     defeatTitle?: LocaleString;
     shareHeadlineDefeat?: LocaleString;

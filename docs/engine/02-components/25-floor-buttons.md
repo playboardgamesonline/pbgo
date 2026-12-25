@@ -35,6 +35,7 @@ A `FloorButton` is shared: `packages/table/src/floor/floor-button.tsx`. The prop
 | `disabled` | The pad lies flat and dim, takes no pointer and is left out of the Tab order |
 | `rim` | How high the rim rises, in world units (default `RIM_HEIGHT`, 0.2) |
 
+- **Nothing is drawn while nobody may play**: the table opens, puts a round away or deals the next one (`usePlayHeld`), and a button that says "Stop" then belongs to no turn.
 - **Hover, focus and press** all lift the rim; a held press lowers it a little (`LIFT_LEVELS`, `liftTarget` in `lift.ts`). Keyboard focus shows the lift only for a focus the browser draws a ring on (`:focus-visible`), so a pointer press does not leave a pad lifted. A disabled pad never lifts.
 - **Reduced motion.** The rim glides in about a sixth of a second (`stepLift`). A visitor who asks for less motion (`usePrefersReducedMotion`, as every block of the table) gets the lifted state at once, with no glide: the rim is up or it is down, never on its way.
 - **Layers.** The pad lies over the mat and under the cards; the label is drawn over the pad and the rim. The hit area is a flat plane just above the table, so a card or a plate lying over a pad is pressed through only where the board lets it.

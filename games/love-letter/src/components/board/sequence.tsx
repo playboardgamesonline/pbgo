@@ -85,13 +85,15 @@ function paintMark(font: string, colors: { ink: string; outline: string }): HTML
   const g = canvas.getContext("2d")!
   g.font = `700 220px ${font}`
   g.textAlign = "center"
-  g.textBaseline = "middle"
+  // centred by what is drawn, not by the line of the font, so that it stands level with the middle of the medallion
+  const { actualBoundingBoxAscent: up, actualBoundingBoxDescent: down } = g.measureText("?")
+  const y = 128 + (up - down) / 2
   g.lineWidth = 14
   g.lineJoin = "round"
   g.strokeStyle = colors.outline
-  g.strokeText("?", 128, 140)
+  g.strokeText("?", 128, y)
   g.fillStyle = colors.ink
-  g.fillText("?", 128, 140)
+  g.fillText("?", 128, y)
   return canvas
 }
 
@@ -117,8 +119,8 @@ function Question({ at, type, hit, cardScale, medallions }: { at: { card: Pose; 
   )
 }
 
-/** A Guard's question asked of the viewer, on their screen: the medallion and its mark as big as `ON_SCREEN.size` of the screen's half height, a little under the middle (`y`, a share of the half height), over everything (the owner's call, 2026-12-13). Who asks, and what, is said just above it by the moment of information of the kit (`useInfoMoments`, the word `momentGuess`), at `moment` of the screen's height, so that the two stand together in the middle of the screen (the owner's call, 2026-12-16) */
-export const ON_SCREEN = { size: 0.42, y: -0.16, moment: 0.4 }
+/** A Guard's question asked of the viewer, on their screen: the medallion and its mark as big as `ON_SCREEN.size` of the screen's half height, a little above the middle (`y`, a share of the half height), over everything (the owner's call, 2026-12-13). Who asks, and what, is said just above it by the moment of information of the kit (`useInfoMoments`, the word `momentGuess`), at `moment` of the screen's height, so that the two stand together in the middle of the screen (the owner's call, 2026-12-16) */
+export const ON_SCREEN = { size: 0.42, y: 0.04, moment: 0.3 }
 
 function ScreenQuestion({ type, hit, medallions }: { type: CharacterKey; hit: boolean; medallions: Medallions }) {
   return (

@@ -1,5 +1,6 @@
 "use client"
 
+import { usePlayHeld } from "@pbgo/core/lib/round-moment"
 import { usePrefersReducedMotion } from "@pbgo/core/lib/use-motion"
 import { useCursor } from "@react-three/drei"
 import { useFrame } from "@react-three/fiber"
@@ -99,8 +100,13 @@ function padShape(w: number, d: number, border: number) {
  *
  * A canvas takes no keyboard, so each enabled pad also puts one real, visually hidden `<button>` in the page: it takes the Tab key, shows the lift while focused, says `ariaLabel` (or `label`) to a screen reader and presses with Enter or Space. A disabled pad has none.
  * A button is for an action that has no object: a choice between objects is made by pressing the objects, in the `interactive` state, and by a `Hotspot` over a player's cards.
+ * It is not drawn while nobody may play (`usePlayHeld`: the table opens, puts a round away or deals the next one), like everything a player acts with.
  */
-export function FloorButton({ at, width, depth, tone, label, labelHeight = 0.55, ariaLabel, onPress, disabled = false, rim = RIM_HEIGHT }: FloorButtonProps): ReactElement {
+export function FloorButton(props: FloorButtonProps): ReactElement | null {
+  return usePlayHeld() ? null : <ShownButton {...props} />
+}
+
+function ShownButton({ at, width, depth, tone, label, labelHeight = 0.55, ariaLabel, onPress, disabled = false, rim = RIM_HEIGHT }: FloorButtonProps): ReactElement {
   const letters = useLettering()
   const tones = useFloorTones()
   const reduced = usePrefersReducedMotion()

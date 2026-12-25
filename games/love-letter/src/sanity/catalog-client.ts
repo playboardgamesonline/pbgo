@@ -48,6 +48,7 @@ export async function getClientCatalog({ game: module, locale, sanity }: LoaderC
       names,
       texts: cardTexts,
       backUrl: url(game?.cardBack),
+      tokenModel: game?.favorToken ?? null,
       words: Object.fromEntries(WORD_FIELDS.map((field) => [field, translate(texts?.[field], locale)?.trim() || missing(field)])) as Vocabulary,
     }
     reportMissing(module.slug, locale, catalog)

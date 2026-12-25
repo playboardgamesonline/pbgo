@@ -24,6 +24,6 @@ export const GAME: GameDefinition<State, Action, PlayerView, undefined, Courtisa
   view: (state, playerId) => playerView(state, playerId),
   // The cards played out of the cards in play: the platform shows it as how far the game has come
   progress,
-  // For development: say that everybody has read their missions, play a turn or the game out
+  // For development: play a turn or the game out
   debug: debugCommands,
 }

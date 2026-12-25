@@ -87,7 +87,7 @@ export function timelineOf(lines: readonly LogLine<GameEvent>[], instant = false
 | The announcements | `paused: busy` of `useAnnouncements` ([Announcements](../../design/04-in-game/06-announcements.md)) |
 | The words and the points on a plate | The board gives the plate the values of before the move while `busy` |
 | The break between two rounds, with its ring | `rest` of the `Ticker`, given when the move is over ([Turn and round end](../../design/04-in-game/10-turn-and-round-end.md)) |
-| The history | `useToldLog(log, pace, busy, held)` gives the lines the table has shown, each once its beat is over: a move that turns over several cards does not say how it ends before they are seen. The board makes its history from it |
+| The history | `useToldLog(log, pace, busy, held)` gives the lines the table has shown, each once its beat is over: a move that turns over several cards does not say how it ends before they are seen, and a move that deals is told as its cards go out, once the table is open or the former round put away. The board makes its history from it |
 | The end screen | It opens when the last move has played out ([Game over](../../design/04-in-game/07-game-over.md)) |
 
 - What can be pressed is not held back: the viewer whose turn comes may play while the last card of the move before lands, and a move that comes while another plays is over when both are.

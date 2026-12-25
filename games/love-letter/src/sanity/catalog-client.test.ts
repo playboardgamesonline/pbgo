@@ -28,7 +28,7 @@ type Character = { key: string; name: ReturnType<typeof words> | null; text: Ret
 /** A project that holds the ten characters with a picture, a name and a text each, the back, and every word of the board in French and English. */
 function project() {
   return {
-    game: { cardBack: picture("ba") },
+    game: { cardBack: picture("ba"), favorToken: "https://cdn.sanity.io/files/8h6tuu2t/production/token.glb" },
     texts: Object.fromEntries(WORD_FIELDS.map((field) => [field, words({ fr: `${field} (fr)`, en: `${field} (en)` })])),
     characters: CHARACTER_KEYS.map(
       (key): Character => ({ key, name: words({ fr: `${key} fr`, en: `${key} en` }), text: { ...words({ fr: `text of ${key} fr`, en: `text of ${key} en` }), _type: "localeText" } as never, image: picture(key) }),
@@ -88,7 +88,7 @@ describe("the back of the cards", () => {
     expect((await load("en")).backUrl).toMatch(/cdn\.sanity\.io\/images\/8h6tuu2t\/production\/ba0+-760x1060\.webp$/)
     sanity.catalog = { ...project(), game: null }
     expect((await load("en")).backUrl).toBeNull()
-    sanity.catalog = { ...project(), game: { cardBack: null } }
+    sanity.catalog = { ...project(), game: { cardBack: null, favorToken: null } }
     expect((await load("en")).backUrl).toBeNull()
   })
 })
@@ -163,6 +163,7 @@ describe("when Sanity is not there", () => {
   it("is the catalog of markers and no picture for a game with no Sanity client", async () => {
     expect(await load("en", { sanity: null })).toEqual(MISSING_CATALOG)
     expect(MISSING_CATALOG.backUrl).toBeNull()
+    expect(MISSING_CATALOG.tokenModel).toBeNull()
     expect(Object.values(MISSING_CATALOG.faces).every((url) => url === null)).toBe(true)
     expect(MISSING_CATALOG.words.round).toBe("[missing: round]")
     expect(MISSING_CATALOG.names.guard).toBe("[missing: characters.guard.name]")
