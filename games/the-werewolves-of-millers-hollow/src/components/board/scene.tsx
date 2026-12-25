@@ -3,7 +3,7 @@
 import type { PlayerView } from "@the-werewolves-of-millers-hollow/engine"
 import { useMemo } from "react"
 import { PlayerSeat, Table, Timer, useSettings, Zone, type ZoneCard } from "@pbgo/table"
-import { ROLE_NAMES, WORDS } from "../../lib/words"
+import { BUILDING_NAMES, ROLE_NAMES, WORDS } from "../../lib/words"
 import { CAMERA } from "./camera"
 import { CLOCK, cardPose, DECK_POSE, LAYOUT_SETTINGS, middlePose, seatBox, seatFrame, seats } from "./layout"
 import { CARD_SIZE, MAT_COLOR, MAT_LAYERS, MAT_LIGHT, MAT_RESOLUTION, backTexture, faceTexture } from "./textures"
@@ -36,19 +36,32 @@ function World({ view, pickable, picked, onPick, deadlineAt }: SceneProps) {
       onPress: canPick ? () => onPick(p.id) : undefined,
     }
   })
-  const middle = view.me?.middle ?? []
+  // The cards of the middle to the Thief, and the Actor's cards to the Actor
+  const middle = [...(view.me?.middle ?? []), ...(view.me?.aside ?? [])]
 
   return (
     <>
       {view.players.map((p) => {
         const s = slots.get(p.id)!
-        const line = [p.sheriff ? WORDS.sheriff : null, p.alive ? null : WORDS.dead].filter(Boolean).join(" · ")
+        // The marks of the seat, in words until the art: the Sheriff and the Captain, the house, the Raven's poster, the Manipulator's group, the charmed (to who knows them), the dead
+        const line = [
+          p.sheriff ? WORDS.sheriff : null,
+          p.captain ? WORDS.captain : null,
+          p.home ? BUILDING_NAMES[p.home] : null,
+          p.poster ? WORDS.poster : null,
+          p.group === null ? null : WORDS.group(p.group),
+          view.me?.charmed.includes(p.id) ? WORDS.charmed : null,
+          p.silenced ? WORDS.silenced : null,
+          p.alive ? null : WORDS.dead,
+        ]
+          .filter(Boolean)
+          .join(" · ")
         return <PlayerSeat key={p.id} id={p.id} frame={seatFrame(s)} above={seatBox(s)} line={line || undefined} />
       })}
       <Zone layout={view.players.map((p) => cardPose(slots.get(p.id)!, p.card !== null))} size={CARD_SIZE} enter={DECK_POSE} cards={cards} />
       {middle.length > 0 && (
         <Zone
-          layout={middle.map((_, i) => middlePose(i))}
+          layout={middle.map((_, i) => middlePose(i, middle.length))}
           size={CARD_SIZE}
           cards={middle.map((c) => ({ key: `middle:${c.id}`, id: c.id, front: faceTexture(c.type, ROLE_NAMES[c.type]), back }))}
         />

@@ -31,9 +31,9 @@ export function seatBox(seat: SeatSpot): TableBox {
   return onAxis(frameBoxOfPoses([onTable(0, 0, { scale: 0.8 })], CARD_SIZE, seatFrame(seat), { tilt: CAMERA.tilt })!)
 }
 
-/** The cards of the middle, to the Thief: two cards side by side in the middle of the table */
-export function middlePose(index: number): Pose {
-  return onTable((index - 0.5) * 1.6, 0.4, { scale: 0.9 })
+/** The cards of the middle, to the Thief, and the Actor's cards, to the Actor: side by side in the middle of the table */
+export function middlePose(index: number, count = 2): Pose {
+  return onTable((index - (count - 1) / 2) * 1.6, 0.4, { scale: 0.9 })
 }
 
 /** The hourglass of the clock: at the viewer's right, where no seat stands */
