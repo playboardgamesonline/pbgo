@@ -1,16 +1,13 @@
-import { pictureUrl } from "@pbgo/catalog"
-import { getCatalog } from "@pbgo/catalog/server"
-import { CoverDrift } from "@pbgo/ui/platform/cover-drift"
-
-/** How wide the image CDN is asked for a cover: 176px on a computer, twice that for a dense screen. */
-const COVER_WIDTH = 352
+import { Wordmark } from "@pbgo/ui/platform/wordmark"
 
 /**
- * What is behind the sign-in, the sign-up and the first page of an account, on the page's black: the covers of the games that can be played now, hardly there, drifting slowly in tilted rows across the window and fading out toward the foot of the page (`CoverDrift`, as at the head of the window of a table), even and dark enough for the text to lie on them, so that the page shows
- * what the account is for. The shell lays it behind the page without knowing what it draws: this component is the one place to swap it. It is decorative and takes no pointer.
+ * What is behind the sign-in and the sign-up, on the page's black: the name of the brand as big letters across the width of the window, standing on the foot of the page and fading out before it (`Wordmark`, the lettering of the footer
+ * of the other pages). It stands in for the art that the owner will hand over, and this component is the one place to swap it: the shell lays it behind the page without knowing what it draws. It is decorative and takes no pointer.
  */
-export async function AuthBackdrop() {
-  const { entries } = await getCatalog()
-  const covers = entries.flatMap(({ live, game }) => (live ? (pictureUrl(game, "cover", COVER_WIDTH) ?? []) : []))
-  return <CoverDrift covers={covers} size="lg" rows={15} className="absolute inset-x-0 top-0 -z-10 h-svh opacity-8" />
+export function AuthBackdrop() {
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 -z-10">
+      <Wordmark />
+    </div>
+  )
 }

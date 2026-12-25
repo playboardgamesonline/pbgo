@@ -57,7 +57,7 @@ export function SignupCard({ next, enabled, providers, linkFailed, className }: 
       <div className="flex flex-col gap-2 text-center">
         {/* The pieces of the home's title together (`scripts/visuals/join.py`): decorative */}
         <Image src={pieces} alt="" sizes="9rem" priority className="mx-auto mb-4 h-auto w-36" />
-        <h1 id="signup-title" className="font-heading text-3xl sm:text-4xl">
+        <h1 id="signup-title" className="font-heading text-2xl text-balance sm:text-3xl">
           {t.title}
         </h1>
         <p className="text-balance text-muted-foreground">{t.promise}</p>

@@ -1,4 +1,4 @@
-"""The still over "Join the game" in the sign-up card: the pieces of the home's title together, on a transparent ground.
+"""The still over the title of the sign-up card: the pieces of the home's title together, on a transparent ground.
 
 python scripts/visuals/join.py <file.png> [width] [samples]
 """
