@@ -229,7 +229,7 @@ One picture per character of the Studio, not per card of the box: the 21 cards a
 | `mat` (optional) | 1 | `game` › `mat` | any | 2400 |
 | `logo` (`logo-love-letter` also accepted) | 1 | `settings` › `logo` | any | 1024 |
 
-The favor token's 3D model (`FAVOR_TOKEN.glb`) is a file, not an image: no slot places it, it is dropped on the "Favor token 3D model" field of `game` in the Studio. Nothing in the table kit loads a glTF today, so the field only keeps the file until the board decides to use it. The model is the favor token: the Studio has no field for a symbol or a mask.
+The favor token's 3D model (`FAVOR_TOKEN.glb`) is a file, not an image: no slot places it, it is dropped on the "Favor token 3D model" field of `game` in the Studio. The board draws it with the kit's `Model`. The model is the favor token: the Studio has no field for a symbol or a mask.
 
 What the board needs from the faces (read from the owner's pictures for the board step; the geometry is measured on the files, to confirm with a render):
 - The faces are **blank plates**: no name and no text is printed on them, so the board draws the Name and the Card text of the Studio (the language asked, else English: Spanish and German are empty). `paintFace` of the table kit wants a full rectangle and cuts the corners itself: the ten faces and the back are opaque from edge to edge.

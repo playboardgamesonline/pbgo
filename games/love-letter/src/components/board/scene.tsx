@@ -36,6 +36,7 @@ import {
   ScreenHand,
   screenHandLayout,
   type Spot,
+  Model,
   Stack,
   Table,
   type TableBox,
@@ -116,9 +117,16 @@ function statusOf(player: PublicSeat, view: PlayerView, words: ClientCatalog["wo
   return undefined
 }
 
-/** The favor tokens of a player: a stack of discs at the right of the plate, in the `PLATE_TRAILING` the layout keeps for them. A player who has none has no stack, so nothing stands there: the discs are the count */
-function Tokens({ id, count, color }: { id: string; count: number; color: string }) {
-  return <Stack id={`tokens-${id}`} count={count} cap={8} model="disc" size={0.32} at={{ x: 0.42, z: 0 }} color={color} />
+/** The favor tokens of a player: how wide one is, how thick beside its width (the model's own), and how far the next one lies to the right of the one it rests on, so that each can be counted */
+const TOKEN = { size: 0.46, thick: 0.16, step: 0.17, most: 8 }
+
+/** The favor tokens of a player, at the right of the plate, in the `PLATE_TRAILING` the layout keeps for them: the token of the box, one half over the other, the way they are laid down. A player who has none has nothing there: the tokens are the count */
+function Tokens({ id, count, model, color }: { id: string; count: number; model: string | null; color: string }) {
+  if (!model) return <Stack id={`tokens-${id}`} count={count} cap={TOKEN.most} model="disc" size={0.32} at={{ x: 0.42, z: 0 }} color={color} />
+  const height = TOKEN.size * TOKEN.thick
+  return Array.from({ length: Math.min(count, TOKEN.most) }, (_, i) => (
+    <Model key={i} url={model} ownLight size={[TOKEN.size, height, TOKEN.size]} position={[0.2 + TOKEN.size / 2 + i * TOKEN.step, i * height, 0]} />
+  ))
 }
 
 function World({ view, catalog, onAction, busy, choice, step, onChoice, entrances, drawn, reveal, holds, deal, held: onStartScreen }: SceneProps) {
@@ -366,7 +374,7 @@ function World({ view, catalog, onAction, busy, choice, step, onChoice, entrance
               font={lettering.display}
               nameStyle={{ weight: lettering.weight, ...(lit === "selected" ? { glow: theme.accent } : {}) }}
               lineStyle={{ weight: lettering.weight }}
-              trailing={<Tokens id={player.id} count={player.tokens} color={theme.accent} />}
+              trailing={<Tokens id={player.id} count={player.tokens} model={catalog.tokenModel} color={theme.accent} />}
             />
             {/* What stays in front of the player, face up, in a row on the axis of their seat: the Spies they played, the Handmaid that protects them. The other cards they played are in the middle */}
             <Zone

@@ -18,6 +18,8 @@ export type ClientCatalog = {
   texts: Record<CharacterKey, string>
   /** The back of every card: `cardBack` of the `game` document */
   backUrl: string | null
+  /** The favor token, a 3D model (GLB): `favorTokenModel` of the `game` document. While it is missing a token is a plain disc */
+  tokenModel: string | null
   /** The words of the board (`WORD_FIELDS`), in the language asked */
   words: Vocabulary
 }
@@ -28,5 +30,6 @@ export const MISSING_CATALOG: ClientCatalog = {
   names: byKey((key) => missing(`characters.${key}.name`)),
   texts: byKey((key) => missing(`characters.${key}.text`)),
   backUrl: null,
+  tokenModel: null,
   words: Object.fromEntries(WORD_FIELDS.map((field) => [field, missing(field)])) as Vocabulary,
 }
