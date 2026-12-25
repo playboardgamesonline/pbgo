@@ -17,9 +17,9 @@ import {
   effectiveState,
   gameCloth,
   Glide,
-  HandAction,
   Hotspot,
   hotspotOf,
+  LineAction,
   NO_TOUCH,
   Pile,
   pile,
@@ -71,6 +71,7 @@ import {
   LAYOUT_SETTINGS,
   linePoses,
   lines,
+  lyingBox,
   pilePlaces,
   plateBox,
   playerLightBox,
@@ -98,7 +99,7 @@ export type SceneProps = {
   pointsText: (points: number) => string
   /** The viewer turns the next card over (they pressed the draw pile) */
   onHit: () => void
-  /** The viewer stays (they pressed Stay, beside their hand) */
+  /** The viewer stays (they pressed Stay, beside their cards) */
   onStay: () => void
   /** The viewer plays the card they hold on this player */
   onTarget: (playerId: string) => void
@@ -315,6 +316,10 @@ function World({ view, catalog, pointsText, onHit, onStay, onTarget, onSteal, on
               {/* The Action and Modifier cards a Flip Four flips wait, face up, beyond the line on the side of the player, until its four cards are done */}
               <Zone frame={frame} layout={heldPoses(player.held.length, line)} size={CARD_SIZE} cards={held ? [] : player.held.map((card) => cardOf(card, areaState && !stealing ? { state: areaState } : {}))} />
             </LineMoments>
+            {/* On the viewer's turn Stay lies on the table just right of their own cards, an open hand with no word and no rim (the owner, 2026-12-25; Flip 7's): dim while they may not stay (nothing in front of them, or The Zero) */}
+            {myTurn && phase.kind === "turn" && player.id === meId && (
+              <LineAction frame={frame} box={lyingBox(numbers.length, modifiers.length, line)} icon={TABLE_ICONS.stay} ariaLabel={words.stay} disabled={!phase.canStay} onPress={onStay} />
+            )}
             {/* The area of the table that is pressed to play the card the viewer holds on this player: their cards with their plate, and a little room round them. It is invisible. What shows the player the card can be played on is the light that goes
                 round their plate and their cards as they lie (`ZoneGlow` of the kit: the clean light of a zone, the same in every game), lit while they can be chosen, brighter under the pointer, brightest while pressed, a player with no card yet
                 too (their plate and the place of their first card): the cards themselves are barely lit in this game's look (the owner, 2026-12-06: «quand je dois cibler un joueur il faudrait une forme de highlight») */}
@@ -370,19 +375,14 @@ function World({ view, catalog, pointsText, onHit, onStay, onTarget, onSteal, on
       />
       <DiscardPeek at={{ x: discard.x, z: discard.z }} open={peek.open} cards={peekCards(view.discard, names, catalog.faces)} />
 
-      {/* The viewer's hand, held at the bottom left of the screen: the card they play, when they hold one (it flies there from the draw pile, or from the cards a Flip Four set aside), and Stay just right of it on their turn, a quiet round button
-          with an open hand on it and no word, no rim, no glow, as Odin's Pass is (the owner, 2026-12-06: «le bouton stay est moche il doit pas y avoir de contour»), which lies dim while they may not stay (nothing in front of them, or The Zero); the
-          word `stay` is what a screen reader says */}
-      {meId && (viewerHolds || myTurn) && (
+      {/* The viewer's hand, held at the bottom left of the screen: the card they play, when they hold one (it flies there from the draw pile, or from the cards a Flip Four set aside) */}
+      {viewerHolds && (
         <ScreenHand settings={HAND_SETTINGS}>
           {(screen) => {
             const hand = !held && viewerHolds && holding ? [holding.card] : []
             return (
               <>
                 <Zone layout={screenHandLayout(hand.length, screen, CARD_SIZE, HAND_SETTINGS)} size={CARD_SIZE} cards={hand.map((card) => cardOf(card, drag({ key: card.id, local: screen.local, scale: cardScale, dropOn: dropTargets.map(playerDrop), onDrop: (target) => onTarget(String(target).slice(playerDrop("").length)) }), screen.local(dealt)))} />
-                {myTurn && phase.kind === "turn" && (
-                  <HandAction view={screen} count={hand.length} card={CARD_SIZE} hand={HAND_SETTINGS} icon={TABLE_ICONS.stay} label={words.stay} disabled={!phase.canStay} onPress={onStay} />
-                )}
               </>
             )
           }}

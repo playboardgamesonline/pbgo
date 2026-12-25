@@ -11,6 +11,7 @@ import {
   growAreas,
   HOTSPOT_HIT_Y,
   joinBoxes,
+  lineActionRoom,
   onTable,
   type Place,
   plateAbove,
@@ -31,7 +32,7 @@ import {
 } from "@pbgo/table"
 
 /**
- * Where everything lies on the table: Flip 7's layout (`games/flip-7/src/components/board/layout.ts`), with this game's line of Number cards and Modifier cards, no button on the table and the seats at the owner's angles (`SEAT_ARCS` of the kit). Pure: the tests and the camera
+ * Where everything lies on the table: Flip 7's layout (`games/flip-7/src/components/board/layout.ts`), with this game's line of Number cards and Modifier cards, Stay beside the viewer's own cards and the seats at the owner's angles (`SEAT_ARCS` of the kit). Pure: the tests and the camera
  * read it as the scene does.
  */
 
@@ -127,8 +128,8 @@ export const cardScaleOf = (chairs: number): number => byPlayers(chairs, [LAYOUT
 /** How far toward the viewer their own row of Number cards lies at a table of `chairs` chairs */
 export const viewerZOf = (chairs: number): number => byPlayers(chairs, [LAYOUT_SETTINGS.viewerZ3, LAYOUT_SETTINGS.viewerZ8], TABLE_PLAYERS)
 
-/** What a player's line is laid out in: where its row of Number cards lies, which way it faces (the yaw of its frame), how big its cards are (those of every card of the table), and the width it may take before its cards overlap */
-export type Line = { at: Place; yaw: number; scale: number; width: number }
+/** What a player's line is laid out in: where its row of Number cards lies, which way it faces (the yaw of its frame), how big its cards are (those of every card of the table), and the width it may take before its cards overlap. `end` is what its right end keeps free of that width: the viewer's, for the button of Stay beside the last card (`LineAction`) */
+export type Line = { at: Place; yaw: number; scale: number; width: number; end?: number }
 
 /** The frame of a seat, in which everything of the player is laid: the middle of its row of Number cards and the way it faces. The top of the frame, its least z, is toward the middle of the table */
 export const frameOf = (line: Pick<Line, "at" | "yaw">): SeatSpot => ({ x: line.at.x, z: line.at.z, yaw: line.yaw })
@@ -168,10 +169,16 @@ export function lines(spots: ReadonlyMap<string, SeatSpot>, meId: string | null)
         if (Math.max(...shape.map((corner) => corner.z)) > band.min && Math.min(...shape.map((corner) => corner.z)) < band.max) half = Math.min(half, Math.max(CARD.width * scale, Math.min(...shape.map((corner) => Math.abs(corner.x))) - 0.3))
       }
     }
-    out.set(meId, { at: { x: 0, z }, yaw: 0, scale, width: half * 2 })
+    out.set(meId, { at: { x: 0, z }, yaw: 0, scale, width: half * 2, end: Math.min(half, lineActionRoom(CARD.height * scale)) })
   }
   return out
 }
+
+/** What a row of cards is laid in: the room of the line, and the part of it that its right end keeps free */
+type LineRoom = Pick<Line, "scale" | "width" | "end">
+
+/** How far a row as wide as `row` moves to the left of the middle of its line, for the button at the end of the line to have its room: not at all while the row is short enough */
+const aside = (row: number, line: LineRoom): number => Math.min(0, line.width / 2 - (line.end ?? 0) - row / 2)
 
 /**
  * The gap between two cards of a row of `n` that has `width` to spread in, `apart` of it kept for a space that is not a gap (the space before the Modifier cards): as wide as `gap` allows, closer when the row does not fit, and never closer than
@@ -194,13 +201,15 @@ export const modifierSpace = (numbers: number, modifiers: number, line: Pick<Lin
 /**
  * The slots of a line, in the frame of its seat: its `numbers` Number cards (the Special Number cards with them) in the order they came, then its `modifiers` Modifier cards in the order they came, on the right of the Number cards, a little apart
  * (`modifierGap`), in the same row and never over another card (the owner, 2026-12-06). The row is centred on x = 0, the first card on the left, each card a hair higher than the one before so that the ones that overlap never fight for a pixel, and
- * it draws its cards closer, over one another, when it does not fit the room the line may take, the space before the Modifier cards kept.
+ * it draws its cards closer, over one another, when it does not fit the room the line may take, the space before the Modifier cards kept. A long row of the viewer's moves to the left as much as the button at its right end needs (`end`).
  */
-export function linePoses(numbers: number, modifiers: number, line: Pick<Line, "scale" | "width">, face: Face = "up"): Pose[] {
+export function linePoses(numbers: number, modifiers: number, line: LineRoom, face: Face = "up"): Pose[] {
   const n = numbers + modifiers
   const apart = modifierSpace(numbers, modifiers, line)
-  return row(n, { gap: lineGap(n, line, apart), rise: 0.012, scale: line.scale, face }).map((pose, i) => {
-    pose.position.x += (i < numbers ? 0 : apart) - apart / 2
+  const gap = lineGap(n, { scale: line.scale, width: line.width - (line.end ?? 0) }, apart)
+  const x = aside(CARD.width * line.scale + Math.max(0, n - 1) * gap + apart, line)
+  return row(n, { gap, rise: 0.012, scale: line.scale, face }).map((pose, i) => {
+    pose.position.x += x + (i < numbers ? 0 : apart) - apart / 2
     return pose
   })
 }
@@ -221,7 +230,7 @@ export const heldPoses = (n: number, line: Pick<Line, "scale" | "width">): Pose[
 export const cardsBox = (line: Pick<Line, "scale" | "width">, width: number = line.width): TableBox => boxOfRect({ x: 0, z: 0, width, depth: CARD.height * line.scale })
 
 /** The box of the cards of a line as they lie (`linePoses`), in the frame of the seat; for a line with no card, the place of the card that would come first, in the middle of the row */
-export function lyingBox(numbers: number, modifiers: number, line: Pick<Line, "scale" | "width">): TableBox {
+export function lyingBox(numbers: number, modifiers: number, line: LineRoom): TableBox {
   const [half, depth] = [(CARD.width * line.scale) / 2, (CARD.height * line.scale) / 2]
   const xs = linePoses(numbers, modifiers, line).map((pose) => pose.position.x)
   if (xs.length === 0) xs.push(0)
@@ -293,7 +302,7 @@ export type FloorPlan = {
   strip: Pad
 }
 
-/** The floor between the piles of a table of `chairs` chairs, whose piles are of the size of every card of the table. There is no button on the table: Stay is held beside the viewer's hand, and the clock of the break deals the next round */
+/** The floor between the piles of a table of `chairs` chairs, whose piles are of the size of every card of the table. Stay lies beside the viewer's own cards (`lyingBox`), and the clock of the break deals the next round */
 export function floorPlan(chairs: number = FULL_TABLE): FloorPlan {
   const scale = cardScaleOf(chairs)
   const { deck, discard } = pilePlaces()
@@ -482,6 +491,5 @@ export const heldCardPose = (chairs: number = FULL_TABLE): Pose => {
 
 /**
  * How the viewer holds the card they play, at the bottom left of the screen (`ScreenHand`): the kit's hand, a little smaller, since it is one card at a time and the seats at the viewer's sides come down to the foot of the window at a full table.
- * Stay is held just right of it (`HandAction`), where the first card would be when the viewer holds none.
  */
 export const HAND_SETTINGS: ScreenHandSettings = { ...SCREEN_HAND_SETTINGS, size: 0.5 }
