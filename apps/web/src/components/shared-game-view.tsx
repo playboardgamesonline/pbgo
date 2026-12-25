@@ -33,8 +33,15 @@ export async function SharedGameView({ slug, id, locale }: { slug: string; id: s
   if (!game || !kept) notFound()
   return (
     <div className="flex min-h-svh flex-col" lang={locale === "en" ? undefined : locale}>
-      <main dir={directionOf(locale)} className="mx-auto flex w-full max-w-3xl flex-1 flex-col items-center justify-center gap-8 px-gutter pt-28 pb-16">
-        <h1 className="sr-only">{game.name}</h1>
+      <main dir={directionOf(locale)} className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-center gap-6 px-gutter pt-28 pb-16">
+        <h1 className={game.hero.logo ? undefined : "font-heading text-4xl"}>
+          {game.hero.logo ? (
+            // eslint-disable-next-line @next/next/no-img-element -- drawn by the image CDN of the platform's Sanity project, as on the game's page
+            <img src={game.hero.logo} alt={game.name} className="h-auto max-h-24 w-auto max-w-64 object-contain" />
+          ) : (
+            game.name
+          )}
+        </h1>
         {/* eslint-disable-next-line @next/next/no-img-element -- a picture of our own server, made at its size */}
         <img src={sharePicturePath(slug, id, "picture")} {...SHARE_PICTURES.picture} alt={game.name} className="ph-no-capture h-auto w-full rounded-3xl ring-1 ring-border" />
         <Button asChild size="lg">
