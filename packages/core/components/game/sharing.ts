@@ -254,7 +254,7 @@ export async function shareImage({ lines, title, lost = false, scored, seconds }
       ctx.fillText(written, x, 1092)
       x += ctx.measureText(written).width
     }
-    if (crown && worn) ctx.drawImage(crown, x + CROWN_GAP, 1092 - size * 0.5 - (worn * crown.naturalHeight) / Math.max(1, crown.naturalWidth) / 2, worn, (worn * crown.naturalHeight) / Math.max(1, crown.naturalWidth))
+    if (crown && worn) ctx.drawImage(crown, x + CROWN_GAP, 1092 - size * 0.43 - (worn * crown.naturalHeight) / Math.max(1, crown.naturalWidth) / 2, worn, (worn * crown.naturalHeight) / Math.max(1, crown.naturalWidth))
     ctx.font = `400 38px ${look.body}`
     ctx.fillStyle = cream(0.8)
     const points = named[0]!.total
