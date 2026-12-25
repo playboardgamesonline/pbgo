@@ -53,8 +53,8 @@ export async function HomeView({ locale }: { locale: SiteLocale }) {
               refreshed in the browser every half minute, and the games that can be played now, the live ones of the catalog) and what costs nothing (`Perks`), on the page's black,
               flat, and nothing else (no gradient, no table, no grid of thin lines, no game pieces) */}
           <section className="pt-navbar">
-            <div className={cn("mx-auto flex w-full max-w-page flex-col items-center px-gutter pb-12 text-center lg:pt-18", launched ? "pt-20" : "pt-10 sm:pt-14")}>
-              {/* The notice of a game that went live stands in the room over the title, so the title never moves: from `lg` there is enough of it, under that the page keeps more while a launch is told */}
+            <div className={cn("mx-auto flex w-full max-w-page flex-col items-center px-gutter pb-12 text-center", launched ? "pt-24" : "pt-10 sm:pt-14 lg:pt-18")}>
+              {/* The notice of a game that went live stands in the room over the title, so the title never moves as it comes or goes: the page keeps more of it while a launch is told */}
               <div className="relative w-full">
                 <HomeGameNotice locale={locale} />
                 <HomeTitle lines={t.home.title} />
