@@ -70,6 +70,19 @@ async function readActions(gameResultId: string, userId: string): Promise<number
   return seats.reduce((total, seat) => total + (Number.isSafeInteger(Number(seat.actions)) && Number(seat.actions) > 0 ? Number(seat.actions) : 0), 0)
 }
 
+/**
+ * How long the game that has just ended at a table lasted, in seconds: the latest game of the table that ended after `startedAt` (as `readRankChange` tells it), whoever asks. Undefined while the game is not written down, null when its length is not
+ * known. A failure is an unknown length: the end screen goes without it.
+ */
+export async function readGameSeconds({ game, tableCreatedAt, startedAt }: { game: string; tableCreatedAt: string; startedAt: string | null }): Promise<number | null | undefined> {
+  let own = supabaseAdmin().from("game_results").select("duration_s").eq("game", game).eq("table_created_at", tableCreatedAt)
+  if (startedAt) own = own.gt("finished_at", startedAt)
+  const { data, error } = await own.order("finished_at", { ascending: false }).limit(1)
+  if (error) return null
+  const row = (data as Row[] | null)?.[0]
+  return row && (typeof row.duration_s === "number" ? row.duration_s : null)
+}
+
 /** When play began at a table (`games.started_at`, migration 0006), null when it was never told or the project has no such column yet: the game is then the table's latest. */
 export async function readStartedAt(game: string, code: string): Promise<string | null> {
   const { data, error } = await supabaseAdmin().from("games").select("started_at").eq("game", game).eq("code", code).maybeSingle()
