@@ -2,11 +2,11 @@
 // `indexable` flags on is merged and deployed. GET and HEAD only: no account, no cookie, no table, nothing is written. The checks are pure functions of answers that were read already, so that a test hands
 // them fixtures; `checkProduction` reads the answers. Run by Node itself (type stripping, like `scout-state.ts`), hence the `.ts` extensions of the value imports below.
 //
-// What is expected comes from the code that makes it, not from a copy of its words. The title and the lead of the description are `playTitle` and `playLead` (`play-phrase.ts`, which `seo.ts` builds the page
+// What is expected comes from the code that makes it, not from a copy of its words. The title and the lead of the description are `searchTitle` and `playLead` (`play-phrase.ts`, which `seo.ts` builds the page
 // from), and the rest (the canonical address, the robots meta, Open Graph, the JSON-LD, the line of the sitemap) is the shape that `seo.ts` makes: `production-check.test.ts` builds its pages with `gameMetadata`,
 // `gameJsonLd` and `sitemapItems`, so a change of the SEO that this file does not follow fails there. What the page's own components say (the Play button, the Create a table link, the sentence of a game that is
 // not live) is read from their source by the same test.
-import { playLead, playTitle } from "./play-phrase.ts"
+import { playLead, searchTitle } from "./play-phrase.ts"
 import { SANITY_API_VERSION } from "./sanity.ts"
 
 /** Who asks, so that a site's logs can tell these requests from a visitor's. */
@@ -131,7 +131,7 @@ export function pageChecks(game: ProductionGame, site: string, path: string, ans
   const markup = withoutCode(answer.body)
   const text = textOf(markup)
   const canonicalUrl = `${site}${gamePagePath(slug)}`
-  const phrase = playTitle(name)
+  const phrase = searchTitle({ name, live: true })
   const title = /<title\b[^>]*>([\s\S]*?)<\/title>/i.exec(markup)?.[1]
   const description = metaContents(markup, "name", "description")[0]
   const robots = (metaContents(markup, "name", "robots")[0] ?? "").toLowerCase().split(",").map((token) => token.trim())

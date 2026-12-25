@@ -1,5 +1,6 @@
 import Link from "next/link"
 import { type Article, type Block, gamesOfArticle, inLanguage, type NewsGame, type NewsSection, readingMinutesOf, summaryOfArticle, textBlocks } from "@pbgo/catalog/articles"
+import { serializeJsonLd } from "@pbgo/catalog/seo"
 import { ArticleBody } from "@pbgo/core/components/article-body"
 import { Button } from "@pbgo/ui/platform/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@pbgo/ui/platform/empty"
@@ -9,6 +10,7 @@ import { SiteFooter } from "@/components/site-footer"
 import { NewsContact } from "@/components/news-contact"
 import { directionOf, hrefIn, localizedPath, type SiteLocale } from "@/lib/i18n/locales"
 import { NEWS_TEXTS, newsDay } from "@/lib/i18n/news"
+import { articleJsonLd } from "@/lib/i18n/news-metadata"
 
 // The news of the hub, in every language of its pages (`/news`, `/fr/news`…, `/news/<slug>`, `/fr/news/<slug>`…): visual, a cover, then text, captures and clips in turn, and a
 // button to the page of every game a news names, so that each news leads to the games it speaks of. What a news says is written in the platform's Studio (`@pbgo/catalog/articles`).
@@ -205,6 +207,7 @@ export function ArticleView({ article, locale }: { article: Article; locale: Sit
   const parts = partsOf(article.sections.slice(0, close))
   return (
     <div className="flex min-h-svh flex-col">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(articleJsonLd(article, locale)) }} />
       <main className="flex-1 pt-navbar" dir={directionOf(locale)}>
         <article className="flex flex-col gap-8 pt-12 pb-section max-sm:[--gutter:1.5rem]">
           <div className="mx-auto w-full max-w-6xl px-gutter">

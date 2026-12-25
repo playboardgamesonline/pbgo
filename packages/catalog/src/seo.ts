@@ -6,7 +6,7 @@ import type { Metadata, MetadataRoute } from "next"
 import { OG_LOCALES, type Locale } from "@pbgo/core/lib/i18n"
 import { pickLocalized, sharePicture, type CatalogEntry, type Creator } from "./catalog"
 import { indexEntry } from "./filter"
-import { localePath, PAGE_LOCALES, playLead, playTitle, type PageLocale } from "./play-phrase"
+import { localePath, PAGE_LOCALES, playLead, playTitle, searchTitle, type PageLocale } from "./play-phrase"
 import { shelvesWithPages, type ShelfPage } from "./shelves"
 
 /**
@@ -92,7 +92,7 @@ export function gameSeo(entry: CatalogEntry, description: GameSeo["description"]
 
 // The phrase a game's page is found by, "Play Courtisans online" (`playTitle`), and the sentence that opens its description (`playLead`, "Play Courtisans online for free, no download, with friends and players from around the world.", or "…, coming soon." for a game that is not
 // live) are written in `play-phrase.ts`, so that the checks of production (`pnpm check:production`) read the same words. They are exported from here, as ever.
-export { localePath, PAGE_LOCALES, playLead, playTitle, type PageLocale }
+export { localePath, PAGE_LOCALES, playLead, playTitle, searchTitle, type PageLocale }
 
 /** The Open Graph locale of a page's language. */
 const OG_PAGE_LOCALES: Record<PageLocale, string> = {
@@ -189,7 +189,7 @@ const absoluteUrl = (site: string, url: string) => new URL(url, site).href
  * whole: `openGraph` and `twitter` are written out in full, with the type, the site name and the URL again. A key with nothing to say is
  * left out, never set to `undefined`: Next reads a key that is present as an override.
  *
- * The page is found by the phrase "Play <name> online" (`playTitle`): it is the title, and the description opens with the sentence that
+ * The page is found by the phrase "Play <name> online" (`playTitle`): the title is that phrase, with "for free" for a live game (`searchTitle`), and the description opens with the sentence that
  * starts with it (`playLead`) before the game's own text, the lead alone for a game that has none. So a page always has a description.
  *
  * A page that is not indexable still carries its title, description and picture, for the link previews of chats and social networks.
@@ -202,7 +202,7 @@ export function gameMetadata(game: GameSeo, site: { url: string; name: string; i
   const url = pageUrl(site.url, game.slug, game.locale)
   // A page in a language the game has no text in points to the English one, which says the same
   const canonical = game.locales.includes(game.locale) ? url : pageUrl(site.url, game.slug, "en")
-  const phrase = playTitle(game.name, game.locale)
+  const phrase = searchTitle(game, game.locale)
   const title = `${phrase} · ${site.name}`
   const lead = playLead(game, game.locale)
   const description = metaDescription(game.description ? `${lead} ${game.description.text}` : lead)
