@@ -74,6 +74,8 @@ const h = vi.hoisted(() => ({
   seatMember: vi.fn<(game: { slug: string }, code: string, playerId: string, userId: string | null) => Promise<void>>(async () => {}),
   /** What the routes tell the recorder of the games (`results.ts`) once the response has left: a game that ended, one that began, the players the others played for */
   record: vi.fn<(game: { slug: string }, row: { code: string; status: string; version: number }, context?: object) => Promise<void>>(async () => {}),
+  /** Writes down a game that nobody will finish and deletes its table: false, as where migration 0040 is not applied, leaves the delete to the route */
+  abandon: vi.fn<(game: { slug: string }, row: { code: string; status: string; version: number; players: Array<{ id: string }> }) => Promise<boolean>>(async () => false),
   started: vi.fn<(game: { slug: string }, row: { code: string; status: string }) => Promise<void>>(async () => {}),
   takenOver: vi.fn<(game: { slug: string }, code: string, players: readonly string[]) => Promise<void>>(async () => {}),
   /** What the action route tells the recorder once the response has left, for each move a player played themselves: their experience, one point an action (migration 0026) */
@@ -106,7 +108,7 @@ vi.mock("@pbgo/accounts/server", () => ({ getAccount: async () => h.account }))
 vi.mock("./player", () => ({ getPlayerId: async () => h.playerId, getOrCreatePlayerId: async () => h.playerId }))
 vi.mock("./rate-limit", () => ({ rateLimit: async () => {} }))
 vi.mock("./presence", () => ({ markSeen: async () => {}, seatMember: h.seatMember }))
-vi.mock("./results", () => ({ recordGameResult: h.record, markGameStarted: h.started, markTakenOver: h.takenOver, countAction: h.counted }))
+vi.mock("./results", () => ({ abandonGame: h.abandon, recordGameResult: h.record, markGameStarted: h.started, markTakenOver: h.takenOver, countAction: h.counted }))
 vi.mock("./supabase", () => {
   class Filters {
     filters: Record<string, unknown> = {}
@@ -417,6 +419,7 @@ beforeEach(() => {
   h.track.mockReset()
   h.seatMember.mockClear()
   h.record.mockClear()
+  h.abandon.mockClear()
   h.started.mockClear()
   h.takenOver.mockClear()
   h.counted.mockClear()
@@ -1025,6 +1028,7 @@ describe("the result of a game", () => {
     expect(h.record).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ slug: SLUG }), expect.objectContaining({ status: "over" }), { debug: true })
 
     h.record.mockClear()
+    h.abandon.mockClear()
     expect((await call(debug, { command: "over" }, CODE, debuggable)).status).toBe(200)
     await afterResponse()
     expect(h.record).not.toHaveBeenCalled()
@@ -2022,16 +2026,34 @@ describe("leaving a game in progress", () => {
 
   it("does not play a game out alone when the last player who is there leaves: the table is abandoned, and goes", async () => {
     withLeft(["p1", "p2"], 1, ["p1"])
+    const stored0 = stored().version
     h.playerId = "p2"
     const answer = await table(await call(leave))
     // What the leave answered: nobody was left to play for, the game stays where it was
     expect(answer.players.map((player) => player.left)).toEqual([true, true])
     expect(answer.status).toBe("playing")
     expect(answer.view?.turn).toBe(1)
-    // Nobody sits at it and nobody can come back: the table is deleted (PLT-21)
+    // Nobody sits at it and nobody can come back: the table is deleted (PLT-21), once its game was given to the history as it stood, before the response
+    expect(h.abandon).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ slug: SLUG }), expect.objectContaining({ status: "playing", version: stored0 + 1, players: expect.arrayContaining([expect.objectContaining({ id: "p1" })]) }))
     expect(h.rows.has(KEY)).toBe(false)
     await afterResponse()
     expect(h.record).not.toHaveBeenCalled()
+  })
+
+  it("deletes nothing itself when the game was written down and its table went with it, and still says that it is gone", async () => {
+    withLeft(["p1", "p2"], 1, ["p1"])
+    h.playerId = "p2"
+    h.abandon.mockResolvedValueOnce(true)
+    await call(leave)
+    expect(h.rows.has(KEY)).toBe(true)
+    expect(await names()).toContain("table_deleted")
+  })
+
+  it("does not give up a game that somebody is still playing", async () => {
+    withLeft(["p1", "p2", "p3"], 0, ["p1"])
+    h.playerId = "p2"
+    await call(leave)
+    expect(h.abandon).not.toHaveBeenCalled()
   })
 
   it("changes nothing for a player who leaves twice, or a stranger", async () => {

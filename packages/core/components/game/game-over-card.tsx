@@ -471,7 +471,9 @@ export type GameOverCardProps = {
   signInHref?: string;
   /** The share picture of the result (the table and the places), shown small in the corner of the head. Absent while it is being drawn. */
   shareImage?: string | null;
-  /** Opens the share window of the result. Absent while its picture is being drawn. */
+  /** The page that shares the result (`SharePanel`): it takes the place of everything the card says, the buttons of the foot included, until it goes back. */
+  sharing?: ReactNode;
+  /** Opens the page that shares the result. Absent while its picture is being drawn. */
   onShare?: () => void;
   /** The emblem of a rank, the platform's picture of its tier, 2.5rem wide: drawn beside the rank points. Absent: an arrow up or down. */
   emblem?: (rank: Rank) => ReactNode;
@@ -688,7 +690,7 @@ function ViewHead({
   );
 }
 
-/** The table seen from above as the share picture holds it, in the corner of the head, with the share mark over it: a press opens the share window. A dashed frame while the picture is being drawn. */
+/** The picture to share itself, small, in the corner of the head, with the share mark over it: a press opens the page that shares it. A dashed frame while the picture is being drawn. */
 function SharePicture({
   src,
   onShare,
@@ -763,6 +765,7 @@ export function GameOverCard({
   onContinue,
   signInHref,
   shareImage,
+  sharing,
   onShare,
   onClose,
   emblem,
@@ -894,6 +897,7 @@ export function GameOverCard({
       {...sectionMotion(motion)}
       className={cn(
         "pointer-events-auto relative brand-type mb-7 flex max-h-[calc(100%-1.75rem)] w-full max-w-md flex-col rounded-[2rem] border shadow-[0_10px_30px_rgb(0_0_0/35%)]",
+        sharing && "mb-0 max-h-full short:max-w-2xl",
         className,
       )}
       style={
@@ -925,7 +929,7 @@ export function GameOverCard({
         </div>
       )}
 
-      <SharePicture src={shareImage} onShare={onShare} />
+      {!sharing && <SharePicture src={shareImage} onShare={onShare} />}
       {onClose && (
         <button
           type="button"
@@ -945,7 +949,18 @@ export function GameOverCard({
         </button>
       )}
 
-      <div className="relative flex min-h-0 flex-1 flex-col gap-5 px-6 pt-5 pb-16 short:gap-2 short:px-4 short:pt-3 short:pb-10">
+      {sharing && (
+        <animated.div
+          initial={{ opacity: 0, y: travel(motion, 6) }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: fade(motion, 0.2), ease: EASE_STANDARD }}
+          className="relative flex min-h-0 flex-1 flex-col p-4"
+        >
+          {sharing}
+        </animated.div>
+      )}
+
+      <div className={cn("relative flex min-h-0 flex-1 flex-col gap-5 px-6 pt-5 pb-16 short:gap-2 short:px-4 short:pt-3 short:pb-10", sharing && "hidden")}>
         {game && (
           <p className="ph-mask shrink-0 self-center rounded-full bg-black/35 px-3 py-1 text-xs leading-none font-semibold text-white short:hidden">
             {game}
@@ -1053,7 +1068,7 @@ export function GameOverCard({
       </div>
 
       {/* The foot: on the edge of the card, half on it and half off. Rematch is the quiet button; Continue is the round main one with the arrow */}
-      <div className="absolute inset-x-0 bottom-0 z-10 flex translate-y-1/2 items-center justify-center gap-3 px-6">
+      <div className={cn("absolute inset-x-0 bottom-0 z-10 flex translate-y-1/2 items-center justify-center gap-3 px-6", sharing && "hidden")}>
         <PrimaryButton
           onClick={onRematch}
           busy={voting}

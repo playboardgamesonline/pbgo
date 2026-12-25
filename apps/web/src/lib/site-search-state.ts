@@ -53,14 +53,3 @@ export function leaveSiteSearch(): boolean {
   set(false)
   return inStep
 }
-
-// Whether the field that a page has of its own (the front page's, under its title) is on screen: null on a page with none. The navbar's stands back meanwhile, so that there is one search to see.
-let field: boolean | null = null
-
-export const usePageFieldInView = (): boolean | null => useSyncExternalStore(subscribe, () => field, () => null)
-
-export function sayPageField(inView: boolean | null) {
-  if (field === inView) return
-  field = inView
-  listeners.forEach((listener) => listener())
-}

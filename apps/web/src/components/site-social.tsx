@@ -32,21 +32,14 @@ import { useSiteLocale } from "@/lib/i18n/site-locale"
 import { readFolded, writeFolded } from "@/lib/folded-games"
 import { leaveQueue, useQueue, useQueueSeconds } from "@/lib/matchmaking"
 import { searchHelp } from "@/lib/search-help"
-import { useRail } from "@pbgo/core/lib/use-rail"
 import { MESSAGE_MAX_LENGTH } from "@pbgo/core/lib/messages"
 import { useChatThread } from "@/lib/use-chat-thread"
 import { SPACE_PATH, useMemberPhone, useOfferSocial } from "@/lib/member-space"
-import { useMatches } from "@/lib/use-matches"
+import { useGamePanel } from "@/lib/game-panel"
 import { useCopied } from "@/lib/use-copied"
 import { useSocial } from "@/lib/use-social"
 import { PhoneFriendsButton, PhoneNewsButton } from "./phone-row-buttons"
 import { PhoneSearchButton, SearchFieldButton } from "./site-search-buttons"
-
-/** A phone, upright or sideways: the compact layout of the games (`short`, `packages/core/styles/game.css`) and the screens before the board, which stand upright. */
-const SMALL_SCREEN = "(max-height: 30rem), (max-width: 48rem)"
-
-/** How wide the social panel is, in px, where nothing under it is wider. */
-const PANEL_WIDTH = 320
 
 /** The picture of a game on the hub: its icon in the catalog (`docs/catalog.md`). */
 const gameIcon = (slug: string) => `/api/catalog/${slug}/icon`
@@ -99,13 +92,7 @@ export function SiteSocial({ account, game, phone = false, phoneRow = true, sear
   const groups = useGroupActions()
   useGroupNews(preview ? null : account.id)
   const nothing = () => {}
-  // On the screen of a game held on a phone the closed dock is the picture alone: the panel is opened from its menu
-  const smallScreen = useMatches(SMALL_SCREEN)
-  const pictureOnly = game !== undefined && smallScreen
-  // On the screen of a game the panel covers what is under it whole, the chat at the foot included: as wide as the chat where that is wider than the panel (the column of information and 3rem, or 22rem in a corner), and as near the foot of the window as its top is from the top
-  const rail = useRail()
-  const openWidth = game === undefined || smallScreen ? PANEL_WIDTH : Math.max(PANEL_WIDTH, rail > 0 ? rail + 48 : 348)
-  const margin = game === undefined ? undefined : smallScreen ? 24 : 40
+  const { pictureOnly, openWidth, margin } = useGamePanel(game !== undefined)
   // On a phone the friends are a sheet that comes up from the foot of the screen (`BottomSheet`), and not the dock grown into a panel. A link followed from it closes it
   const memberPhone = useMemberPhone()
   const asView = game === undefined && memberPhone

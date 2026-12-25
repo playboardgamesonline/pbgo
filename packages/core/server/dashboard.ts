@@ -192,6 +192,7 @@ export async function loadPlayers(now = new Date()): Promise<Players> {
       .from("game_participants")
       .select("user_id, finished_at")
       .not("user_id", "is", null)
+      .neq("outcome", "abandoned")
       .gte("finished_at", new Date(ms - 30 * day).toISOString())
       .limit(20000),
   ])

@@ -1,4 +1,4 @@
-import { type Area, type AreaSeed, type Between, boxOfRect, byPlayers, chairsOf, cornersOfArea, cornersOfBox, type Field, growAreas, joinBoxes, onTable, type Place, plateAbove, plateBoxOf, pointInFrame, polygonsOverlap, type Pose, type Quad, row, seats as ringOf, type Spot, type TableBox } from "@pbgo/table"
+import { type Area, type AreaSeed, type Between, boxOfRect, byPlayers, chairsOf, cornersOfArea, cornersOfBox, type Field, growAreas, joinBoxes, lineActionRoom, onTable, type Place, plateAbove, plateBoxOf, pointInFrame, polygonsOverlap, type Pose, type Quad, row, seats as ringOf, type Spot, type TableBox } from "@pbgo/table"
 
 /** A seat at the table: where it stands and the yaw that turns what lies there to face the middle, as the player who sits there sees it: the viewer's seat is at yaw 0, a seat across from them at π, one on their left at -π/2 */
 export type SeatSpot = Required<Spot>
@@ -31,7 +31,7 @@ export const LAYOUT_SETTINGS = {
   closest: 0.22,
   /** The cards set aside (a Freeze or a Flip Three flipped during a Flip Three) lie in a row of their own beyond the line, the middle of the row this far from the middle of the line, in cards: 1 is a card's height, so a card of the row and a card of the line touch */
   heldDrop: 1.2,
-  /** The draw pile and the discard, either side of the middle, with the viewer's one button between them: a little below the middle, so that the word over the draw pile clears the plate of the seat at its left at a table of three */
+  /** The draw pile and the discard, either side of the middle, with the card to give between them: a little below the middle, so that the word over the draw pile clears the plate of the seat at its left at a table of three */
   pilesX: 2.38,
   pilesZ: 0.3,
 }
@@ -79,8 +79,8 @@ const FULL_TABLE = TABLE_PLAYERS[1]
 /** The size of every card that lies on a table of `chairs` chairs: the same for the lines of the viewer and of the opponents, the cards set aside, the draw pile, the discard and the action card to give, smaller as the table fills (in steps from three chairs to eight) */
 export const cardScaleOf = (chairs: number): number => byPlayers(chairs, [LAYOUT_SETTINGS.cardScale3, LAYOUT_SETTINGS.cardScale8], TABLE_PLAYERS)
 
-/** What a player's line is laid out in: where it lies, which way it faces (the yaw of its frame), how big its cards are (those of every card of the table), and the width it may take before its cards overlap */
-export type Line = { at: Place; yaw: number; scale: number; width: number }
+/** What a player's line is laid out in: where it lies, which way it faces (the yaw of its frame), how big its cards are (those of every card of the table), and the width it may take before its cards overlap. `end` is what its right end keeps free of that width: the viewer's, for the button of Stay beside the last card (`LineAction`) */
+export type Line = { at: Place; yaw: number; scale: number; width: number; end?: number }
 
 /** The frame of a seat, in which everything of the player is laid: the middle of its line and the way it faces. The top of the frame, its least z, is toward the middle of the table */
 export const frameOf = (line: Pick<Line, "at" | "yaw">): SeatSpot => ({ x: line.at.x, z: line.at.z, yaw: line.yaw })
@@ -117,10 +117,16 @@ export function lines(spots: ReadonlyMap<string, SeatSpot>, meId: string | null)
         if (Math.max(...shape.map((corner) => corner.z)) > band.min && Math.min(...shape.map((corner) => corner.z)) < band.max) half = Math.min(half, Math.max(CARD.width * scale, Math.min(...shape.map((corner) => Math.abs(corner.x))) - 0.3))
       }
     }
-    out.set(meId, { at: { x: 0, z: R.viewerZ }, yaw: 0, scale, width: half * 2 })
+    out.set(meId, { at: { x: 0, z: R.viewerZ }, yaw: 0, scale, width: half * 2, end: Math.min(half, lineActionRoom(CARD.height * scale)) })
   }
   return out
 }
+
+/** What a row of cards is laid in: the room of the line, and the part of it that its right end keeps free */
+type LineRoom = Pick<Line, "scale" | "width" | "end">
+
+/** How far a row as wide as `row` moves to the left of the middle of its line, for the button at the end of the line to have its room: not at all while the row is short enough */
+const aside = (row: number, line: LineRoom): number => Math.min(0, line.width / 2 - (line.end ?? 0) - row / 2)
 
 /** The gap between two cards of a line of `n` that has `width` to spread in: as wide as `gap` allows, closer when the line does not fit, and never closer than `closest`. */
 export function lineGap(n: number, { scale, width }: Pick<Line, "scale" | "width">): number {
@@ -132,8 +138,13 @@ export function lineGap(n: number, { scale, width }: Pick<Line, "scale" | "width
 }
 
 /** The slots of a line of `n` cards, in the frame of its seat: a row centred on x = 0, the first on the left, each card a hair higher than the one before so that the ones that overlap never fight for a pixel. */
-export function linePoses(n: number, line: Pick<Line, "scale" | "width">): Pose[] {
-  return row(n, { gap: lineGap(n, line), rise: 0.012, scale: line.scale })
+export function linePoses(n: number, line: LineRoom): Pose[] {
+  const gap = lineGap(n, { scale: line.scale, width: line.width - (line.end ?? 0) })
+  const x = aside(CARD.width * line.scale + Math.max(0, n - 1) * gap, line)
+  return row(n, { gap, rise: 0.012, scale: line.scale }).map((pose) => {
+    pose.position.x += x
+    return pose
+  })
 }
 
 /** How far beyond the middle of the line, away from the middle of the table, the cards set aside lie, in the frame of the seat */
@@ -147,6 +158,13 @@ export const heldPoses = (n: number, line: Pick<Line, "scale" | "width">): Pose[
 
 /** The box of the line of a seat at the room it may take, in the frame of the seat: what the plate stands above (the `above` of the seat) */
 export const cardsBox = (line: Pick<Line, "scale" | "width">, width: number = line.width): TableBox => boxOfRect({ x: 0, z: 0, width, depth: CARD.height * line.scale })
+
+/** The box of the `n` cards of a line as they lie (`linePoses`), in the frame of the seat; for a line with no card, the place of its first one. Stay lies at its right (`LineAction`) */
+export function lyingBox(n: number, line: LineRoom): TableBox {
+  const half = (CARD.width * line.scale) / 2
+  const xs = linePoses(Math.max(1, n), line).map((pose) => pose.position.x)
+  return { ...cardsBox(line), minX: Math.min(...xs) - half, maxX: Math.max(...xs) + half }
+}
 
 /** The box of the cards set aside, three at the most side by side, in the frame of the seat */
 export const heldBox = (line: Pick<Line, "scale" | "width">): TableBox => boxOfRect({ x: 0, z: heldZ(line), width: Math.min(line.width, CARD.width * line.scale * (1 + (HELD_MAX - 1) * LAYOUT_SETTINGS.gap)), depth: CARD.height * line.scale })
@@ -164,15 +182,15 @@ export function pilePlaces(): { deck: Place; discard: Place } {
 }
 
 /**
- * The strip of the table between the two piles, where the viewer's one button and the card to give lie. It is as deep as the piles and its gaps are one length (`gap`): pile to pad and pad to discard, or pile to card and card to discard.
- * Stay (or Deal) stands in it across its width, and an action card drawn: the two never show at once. Hit is no pad: it is the draw pile, whose top card is pressed.
+ * The strip of the table between the two piles, where the card to give lies. It is as deep as the piles and its gaps are one length (`gap`): pile to pad and pad to discard, or pile to card and card to discard.
+ * Deal, when a round has no clock, stands in it across its width, and an action card drawn: the two never show at once. Hit is no pad: it is the draw pile, whose top card is pressed; Stay lies beside the viewer's own cards (`lyingBox`).
  */
 export const FLOOR = { gap: 0.3 }
 
 export type Pad = { x: number; z: number; width: number; depth: number }
 
 export type FloorPlan = {
-  /** The pad of the action that has no object: Stay on the viewer's turn, Deal for the dealer between two rounds. It lies across the strip, one gap from each pile, and as deep as the piles */
+  /** The pad of the action that has no object: Deal, for the dealer of a round that has no clock. It lies across the strip, one gap from each pile, and as deep as the piles */
   pad: Pad
   /** The action card drawn, face up, at the left of the strip, beside the draw pile, the size of every card of the table */
   card: Place & { scale: number }
@@ -286,7 +304,7 @@ export function zoneAreas(n: number, seated = true): Area[] {
 
 /**
  * Where things stand on a table of `n` players, as the shapes they cover on it: the plate of each seat and its line (a line of three cards for an opponent and of four for the viewer, or all the room the line may take when `full`), the draw pile with its count and the word
- * over it, the discard and the strip between the piles (Stay or the action card to give). The viewer is the first seat; a spectator (`seated` false) has none.
+ * over it, the discard and the strip between the piles (Deal or the action card to give). The viewer is the first seat; a spectator (`seated` false) has none.
  */
 export function tableShapes(n: number, full = false, seated = true): { name: string; shape: Quad }[] {
   const R = LAYOUT_SETTINGS

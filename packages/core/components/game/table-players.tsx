@@ -19,6 +19,7 @@ import { useTurnHeld } from "./turn-held"
  * the display font (the quiet line of the log's status), aligned to the right, over a hairline (the log's, turned the other way), a row for each player with their seat label (the game's `UI_THEME.seat`: its shape, its ring, the colour of its names) in the size of the text beside it (the viewer's own row says "Me" in place of their nickname, which leaves the room to the others), and what they have so far (`view.standings`, in seat
  * order). In the column of information the list is as wide as its longest row and lies against the right edge, the crown at the left of the picture, so that the rows keep their place as it goes round. A gold crown turns beside whoever plays (`TurnCrown` of `@pbgo/ui/game`, the one of the board filmed; still where motion is reduced): it is what says whose turn it is, and it waits for the table like the banner (`useTurnHeld`). Whom the game waits for stays at full strength while the others fade, and a player who is away fades more; when the game waits for nobody, every row is the same. The pointer on a row opens the card of the player (`PlayerCard`, the social side of a seat,
  * in the dock's look). A score that several players have together (`view.sharedScores`: the whole table in a game played on one side, or a team) is written once, larger, at the right of their rows, which a thin brace holds together (`scoreGroups`).
+ * A score stands 2rem at least from the longest name (1.5rem on a phone), so that the two are read as two columns.
  * The air between two rows is the padding of the rows, so that the pointer never crosses a gap between them; and a little air is left at the right of the section.
  */
 export function TablePlayers({ className }: { className?: string }) {
@@ -33,7 +34,7 @@ export function TablePlayers({ className }: { className?: string }) {
       </h2>
       <div aria-hidden className="mt-2 h-px w-full bg-gradient-to-l from-foreground/40 to-transparent short:mt-1.5 rail:hidden" />
       {/* one grid for the groups, so that the braces of two teams stand one over the other whatever the length of their scores */}
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-2.5 gap-y-2 snug:gap-x-2">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 snug:gap-x-2">
         {scoreGroups(game.players, view.sharedScores).map((group) => (
           <div key={group.players[0]?.id} className="col-span-full grid grid-cols-subgrid">
             <div className={cn("flex min-w-0 items-stretch gap-2.5 snug:gap-2", !group.shared && "col-span-full")}>
@@ -89,7 +90,7 @@ function PlayerRow({ player, score }: { player: PublicGame["players"][number]; s
               </motion.span>
             )}
           </AnimatePresence>
-          {score !== undefined && <span className="ml-auto snug:ml-0 font-display text-[length:calc(1.125rem*var(--display-scale,1))] leading-none tabular-nums short:text-[length:calc(1rem*var(--display-scale,1))]">{score}</span>}
+          {score !== undefined && <span className="ml-auto pl-5 short:pl-3 snug:ml-0 snug:pl-0 font-display text-[length:calc(1.125rem*var(--display-scale,1))] leading-none tabular-nums short:text-[length:calc(1rem*var(--display-scale,1))]">{score}</span>}
         </div>
       </PlayerCard>
     </li>

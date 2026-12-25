@@ -38,6 +38,9 @@ export type SocialTexts = {
   inviteToTable: (code: string) => string
   online: string
   accountOf: (name: string, waiting: number) => string
+  /** The panel of a visitor who is not signed in, on the screen of a game: what an account gives. */
+  guestTitle: string
+  guestText: string
 }
 
 const en: SocialTexts = {
@@ -74,6 +77,8 @@ const en: SocialTexts = {
   inviteToTable: (code) => `Online friends come first. One press sends the invitation to table ${code}.`,
   online: "Online",
   accountOf: (name, waiting) => `Account of ${name}${waiting > 0 ? `, ${waiting} waiting` : ""}`,
+  guestTitle: "Play with your friends",
+  guestText: "Create an account to see your friends and who is online, write to them and play as a group.",
 }
 
 const fr: SocialTexts = {
@@ -110,6 +115,8 @@ const fr: SocialTexts = {
   inviteToTable: (code) => `Les amis en ligne d'abord. Un clic envoie l'invitation à la table ${code}.`,
   online: "En ligne",
   accountOf: (name, waiting) => `Compte de ${name}${waiting > 0 ? `, ${waiting} en attente` : ""}`,
+  guestTitle: "Joue avec tes amis",
+  guestText: "Crée un compte pour afficher tes amis, voir qui est en ligne, leur écrire et jouer en groupe.",
 }
 
 const es: SocialTexts = {
@@ -146,6 +153,8 @@ const es: SocialTexts = {
   inviteToTable: (code) => `Los amigos en línea primero. Un clic envía la invitación a la mesa ${code}.`,
   online: "En línea",
   accountOf: (name, waiting) => `Cuenta de ${name}${waiting > 0 ? `, ${waiting} pendientes` : ""}`,
+  guestTitle: "Juega con tus amigos",
+  guestText: "Crea una cuenta para ver a tus amigos y quién está en línea, escribirles y jugar en grupo.",
 }
 
 const de: SocialTexts = {
@@ -182,6 +191,8 @@ const de: SocialTexts = {
   inviteToTable: (code) => `Freunde, die online sind, zuerst. Ein Klick sendet die Einladung an Tisch ${code}.`,
   online: "Online",
   accountOf: (name, waiting) => `Konto von ${name}${waiting > 0 ? `, ${waiting} wartend` : ""}`,
+  guestTitle: "Spiel mit deinen Freunden",
+  guestText: "Erstelle ein Konto, um deine Freunde zu sehen und wer online ist, ihnen zu schreiben und als Gruppe zu spielen.",
 }
 
 const zh: SocialTexts = {
@@ -218,6 +229,8 @@ const zh: SocialTexts = {
   inviteToTable: (code) => `在线好友排在前面。点一下即可发送牌桌 ${code} 的邀请。`,
   online: "在线",
   accountOf: (name, waiting) => `${name} 的账户${waiting > 0 ? `，${waiting} 项待处理` : ""}`,
+  guestTitle: "和好友一起玩",
+  guestText: "创建账户后可以查看好友和谁在线、给他们发消息并组队游戏。",
 }
 
 const ja: SocialTexts = {
@@ -254,6 +267,8 @@ const ja: SocialTexts = {
   inviteToTable: (code) => `オンラインのフレンドが先に表示されます。ワンクリックでテーブル ${code} への招待を送ります。`,
   online: "オンライン",
   accountOf: (name, waiting) => `${name} のアカウント${waiting > 0 ? `、未対応 ${waiting} 件` : ""}`,
+  guestTitle: "フレンドと遊ぼう",
+  guestText: "アカウントを作成すると、フレンドやオンラインの人を確認したり、メッセージを送ったり、グループで遊んだりできます。",
 }
 
 const ru: SocialTexts = {
@@ -290,6 +305,8 @@ const ru: SocialTexts = {
   inviteToTable: (code) => `Сначала друзья в сети. Одно нажатие отправляет приглашение за стол ${code}.`,
   online: "В сети",
   accountOf: (name, waiting) => `Аккаунт ${name}${waiting > 0 ? `, ждут ответа: ${waiting}` : ""}`,
+  guestTitle: "Играй с друзьями",
+  guestText: "Создай аккаунт, чтобы видеть друзей и кто в сети, писать им и играть группой.",
 }
 
 const ar: SocialTexts = {
@@ -326,6 +343,8 @@ const ar: SocialTexts = {
   inviteToTable: (code) => `الأصدقاء المتصلون أولًا. ضغطة واحدة ترسل الدعوة إلى الطاولة ${code}.`,
   online: "متصل",
   accountOf: (name, waiting) => `حساب ${name}${waiting > 0 ? `، ${waiting} بانتظار الرد` : ""}`,
+  guestTitle: "العب مع أصدقائك",
+  guestText: "أنشئ حسابًا لترى أصدقاءك ومن المتصل منهم، وتراسلهم، وتلعب ضمن مجموعة.",
 }
 
 const bn: SocialTexts = {
@@ -362,6 +381,8 @@ const bn: SocialTexts = {
   inviteToTable: (code) => `অনলাইন বন্ধুরা আগে। এক ক্লিকে টেবিল ${code}-এ আমন্ত্রণ যায়।`,
   online: "অনলাইন",
   accountOf: (name, waiting) => `${name}-এর অ্যাকাউন্ট${waiting > 0 ? `, ${waiting}টি অপেক্ষায়` : ""}`,
+  guestTitle: "বন্ধুদের সঙ্গে খেলো",
+  guestText: "বন্ধুদের আর কে অনলাইনে আছে দেখতে, তাদের লিখতে আর দল বেঁধে খেলতে অ্যাকাউন্ট তৈরি করো।",
 }
 
 const hi: SocialTexts = {
@@ -398,6 +419,8 @@ const hi: SocialTexts = {
   inviteToTable: (code) => `ऑनलाइन दोस्त पहले। एक क्लिक से टेबल ${code} का न्योता जाता है।`,
   online: "ऑनलाइन",
   accountOf: (name, waiting) => `${name} का अकाउंट${waiting > 0 ? `, ${waiting} इंतज़ार में` : ""}`,
+  guestTitle: "दोस्तों के साथ खेलो",
+  guestText: "अपने दोस्त और कौन ऑनलाइन है देखने, उन्हें लिखने और ग्रुप में खेलने के लिए अकाउंट बनाओ।",
 }
 
 const pt: SocialTexts = {
@@ -434,6 +457,8 @@ const pt: SocialTexts = {
   inviteToTable: (code) => `Amigos online primeiro. Um clique envia o convite para a mesa ${code}.`,
   online: "Online",
   accountOf: (name, waiting) => `Conta de ${name}${waiting > 0 ? `, ${waiting} pendentes` : ""}`,
+  guestTitle: "Jogue com seus amigos",
+  guestText: "Crie uma conta para ver seus amigos e quem está online, escrever para eles e jogar em grupo.",
 }
 
 const ko: SocialTexts = {
@@ -470,6 +495,8 @@ const ko: SocialTexts = {
   inviteToTable: (code) => `온라인 친구가 먼저 나와요. 한 번 누르면 테이블 ${code} 초대가 가요.`,
   online: "온라인",
   accountOf: (name, waiting) => `${name}의 계정${waiting > 0 ? `, 대기 ${waiting}개` : ""}`,
+  guestTitle: "친구들과 함께 플레이해요",
+  guestText: "계정을 만들면 친구와 누가 온라인인지 보고, 친구에게 메시지를 보내고, 그룹으로 플레이할 수 있어요.",
 }
 
 export const SOCIAL_TEXTS: Record<SiteLocale, SocialTexts> = { en, fr, es, de, zh, ja, ru, ar, bn, hi, pt, ko }

@@ -31,7 +31,7 @@ function Value({ children }: { children: ReactNode }) {
 /**
  * What a player does about the game rather than in it, as the rows of the menu of their picture at the top right of the screen, in the platform's look, each one apart, in two groups by who is looking. `game` is for everyone: the
  * sound, the setup of the game, its aids (each one switched off for the player alone: `AidsWindow`), its rules, a word to the people who make it, and the way out (in red, last). `site` is what a member finds in their account, where it is kept for them (their language, the cookies, the legal notice) and
- * a guest, who has no account, finds here: only the bar of a guest draws it (`GuestDock`). The sound, the setup, the feedback, the language, the cookies and the legal notice open a window (`game-windows.tsx`), the rules open their PDF
+ * a guest, who has no account, finds here: only the menu of a guest draws it (`GuestMenu`). The sound, the setup, the feedback, the language, the cookies and the legal notice open a window (`game-windows.tsx`), the rules open their PDF
  * in a new tab, and the cookies reopen the choice of the banner where analytics are active. The rows go in a `DropdownMenuContent` that the app draws (`HudMenu`), and the windows beside it.
  */
 export function useGameMenu({ gameCode, options, onLeave }: { gameCode: string; options: OptionValues; onLeave: () => void }): HudMenu {
@@ -105,48 +105,61 @@ export function useGameMenu({ gameCode, options, onLeave }: { gameCode: string; 
   return { game, site, windows }
 }
 
-/**
- * What a visitor who is not signed in has at the top right: no friends to show, so no dock, but their picture, in a bar of its own, opens the menu of the game, then what a member has in their account (`site`: the language, the
- * cookies, the legal notice). Nothing of an account is offered, not even to sign in. Its head is the player's: their picture (their initials), their nickname at the table and that they are a guest.
- */
-export function GuestDock({ menu }: { menu: HudMenu }) {
+/** The name of the visitor at this table, as a guest has it: their nickname, or "Guest" for one who has no seat. */
+export function useGuestName(): string {
   const t = useText()
   const { game } = useGame()
-  const me = game.players.find((player) => player.id === game.meId)
-  const name = me?.nickname ?? t("guest")
+  return game.players.find((player) => player.id === game.meId)?.nickname ?? t("guest")
+}
+
+/** The picture of a visitor who is not signed in: their initials, and that they are here. */
+function GuestAvatar({ name, size }: { name: string; size?: "xl" }) {
+  return (
+    <Avatar size={size}>
+      <AvatarFallback className="ph-mask">{initials(name)}</AvatarFallback>
+      <PresenceDot status="online" />
+    </Avatar>
+  )
+}
+
+/**
+ * The picture of a visitor who is not signed in, at the top right, with the menu it opens: the rows of the game, then what a member has in their account (`site`: the language, the cookies, the legal notice). Its head is the player's: their picture
+ * (their initials), their nickname at the table and that they are a guest. `friends` is a row that opens the social panel, where the bar has no button for it (a phone); `children` is what the dock says beside the picture while it is open.
+ */
+export function GuestMenu({ menu, name, friends, align = "end", children }: { menu: HudMenu; name: string; friends?: { label: string; onOpen: () => void }; align?: "start" | "end"; children?: ReactNode }) {
+  const t = useText()
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button type="button" aria-label={t("menu")} className="flex min-w-0 cursor-pointer items-center rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/30">
+          <GuestAvatar name={name} />
+          {children}
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align={align} className="w-72">
+        <DropdownMenuLabel className="flex flex-col items-start gap-3 px-2 pt-2 pb-1.5">
+          <GuestAvatar name={name} size="xl" />
+          <span className="flex max-w-full flex-col gap-0.5">
+            <span className="ph-mask truncate text-base text-foreground">{name}</span>
+            <span className="truncate text-xs">{t("guest")}</span>
+          </span>
+        </DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        {friends && <DropdownMenuItem onSelect={friends.onOpen}>{friends.label}</DropdownMenuItem>}
+        {menu.game}
+        <DropdownMenuSeparator />
+        {menu.site}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+/** The picture alone, in a bar of its own, with the same menu: the top right of a screen whose app gives no dock (`HudDock`), such as the gamemaster's preview. */
+export function GuestDock({ menu, name }: { menu: HudMenu; name: string }) {
   return (
     <>
       <HudBar>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <button
-              type="button"
-              aria-label={t("menu")}
-              className="flex size-10 cursor-pointer items-center justify-center rounded-xl outline-none transition-colors hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/30 data-[state=open]:bg-muted/50"
-            >
-              <Avatar>
-                <AvatarFallback className="ph-mask">{initials(name)}</AvatarFallback>
-                <PresenceDot status="online" />
-              </Avatar>
-            </button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-72">
-            <DropdownMenuLabel className="flex flex-col items-start gap-3 px-2 pt-2 pb-1.5">
-              <Avatar size="xl">
-                <AvatarFallback className="ph-mask">{initials(name)}</AvatarFallback>
-                <PresenceDot status="online" />
-              </Avatar>
-              <span className="flex max-w-full flex-col gap-0.5">
-                <span className="ph-mask truncate text-base text-foreground">{name}</span>
-                <span className="truncate text-xs">{t("guest")}</span>
-              </span>
-            </DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            {menu.game}
-            <DropdownMenuSeparator />
-            {menu.site}
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <GuestMenu menu={menu} name={name} />
       </HudBar>
       {menu.windows}
     </>

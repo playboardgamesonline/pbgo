@@ -70,6 +70,8 @@ Show the French text and the full-page preview, with what you chose and what you
 
 ## Checklist
 
+- [ ] Every sentence passes the four tests of `platform-voice` ("Write like a professional"): it says something, literally, the way a person would, in the right dose.
+- [ ] The close is a heading and one short line (never a paragraph of three lines), then the games if any, with no count of them in the words.
 - [ ] The angle is one sentence a player would repeat; nothing in the text a player would not care about.
 - [ ] The cover is crafted, not a raw game screenshot, and sits above the title.
 - [ ] Every picture is a whole game screen or a clean shot of the interface it is about, few of them; captions say what to look at.

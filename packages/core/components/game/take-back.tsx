@@ -20,16 +20,16 @@ import { PlayerAvatar } from "./player-seat"
 import { useTableLine } from "./table-line"
 import { PlayerName } from "./ticker"
 
-/** At the left of the chat's field (22rem wide, 1.25rem from the edge), and at the left of the social panel while it is open, which is as wide as the chat or a little wider; in the band of the notices on a short viewport */
-const BY_THE_CHAT = cn(
-  "pointer-events-none absolute right-[24.25rem] bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-30 flex transition-[right] duration-slow ease-standard motion-reduce:transition-none",
-  "rail:right-[calc(var(--rail)+5.75rem)] rail:group-has-[[data-slot=social-dock][data-state=open]]/hud:right-[max(calc(var(--rail)+5.75rem),22.75rem)]",
-  "short:inset-x-0 short:top-(--notice) short:bottom-auto short:-translate-y-1/2 short:justify-center",
+/** In the band of the notices, centred over the table as they are, and just under the line of a notice while one is up there */
+const WITH_THE_NOTICES = cn(
+  "pointer-events-none absolute top-(--notice) right-(--rail,0px) left-(--rail-mirror,0px) z-30 flex -translate-y-1/2 justify-center px-4 transition-[top] duration-slow ease-standard motion-reduce:transition-none",
+  "group-has-[[data-hud=notice-shade][data-at=top]]/hud:top-[calc(var(--notice)+3.25rem)]",
+  "group-has-[[data-hud=announcement][data-at=top]]/hud:top-[calc(var(--notice)+8rem)]",
 )
 
 /**
  * Taking a move back (`lib/take-back.ts`), on every board (`GameHud` draws it): once the viewer has made a move that can be undone, a button for the few seconds that it can, with a ring that empties, and Ctrl+Z (Cmd+Z on a Mac). It goes as soon as
- * somebody moves. It stands at the foot of the screen, at the left of the chat's field: by the viewer's hand, where the move was made, and over nobody's cards; on a phone held sideways, whose foot is all hand, in the band of the notices.
+ * somebody moves. It stands at the top of the table, in the band of the notices (the owner, 2026-12-25), and steps under the line of a notice that shows meanwhile.
  * When another player takes theirs back, a line of that band says so, since cards have just moved the wrong way.
  */
 export function TakeBack() {
@@ -55,7 +55,7 @@ export function TakeBack() {
 
   return (
     <>
-      <div className={BY_THE_CHAT} style={{ "--notice": `${INFO_MOMENT.top * 100}%` } as React.CSSProperties}>
+      <div className={WITH_THE_NOTICES} style={{ "--notice": `${INFO_MOMENT.top * 100}%` } as React.CSSProperties}>
         <AnimatePresence>{offered && <TakeBackButton key={`open-${version}`} code={game.code} inMs={shown.inMs} onUpdate={line.onUpdate} />}</AnimatePresence>
       </div>
       <NoticeShade show={!!taken} />
@@ -122,9 +122,9 @@ function TakeBackButton({ code, inMs, onUpdate }: { code: string; inMs: number; 
       data-hud="take-back"
       disabled={sending}
       onClick={() => void press()}
-      initial={{ opacity: 0, y: travel(mode, 12) }}
+      initial={{ opacity: 0, y: -travel(mode, 12) }}
       animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: travel(mode, 8) }}
+      exit={{ opacity: 0, y: -travel(mode, 8) }}
       transition={{ duration: fade(mode, 0.25), ease: EASE_STANDARD }}
       className="group/undo pointer-events-auto flex h-11 cursor-pointer items-center gap-2.5 rounded-full bg-black/60 pr-5 pl-1.5 font-display text-base text-foreground backdrop-blur transition-colors outline-none hover:bg-black/80 focus-visible:ring-2 focus-visible:ring-foreground/60 disabled:cursor-default disabled:opacity-60 motion-reduce:transition-none short:h-10 short:text-sm"
     >

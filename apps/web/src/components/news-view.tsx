@@ -130,6 +130,19 @@ function GamesRow({ games, locale, shape = "block", className }: { games: readon
   )
 }
 
+/** The games in the close of a news: small tiles, centred, three to a line on a phone and five from `md`, where the row is a little wider than the text so that a name such as Courtisans fits. */
+function GamesClose({ games, locale }: { games: readonly NewsGame[]; locale: SiteLocale }) {
+  return (
+    <div className="flex w-full flex-wrap justify-center gap-2 text-start md:w-[calc(100%+5rem)] md:gap-3">
+      {games.map((game) => (
+        <div key={game.slug} className="w-[calc((100%-1rem)/3)] md:w-[calc((100%-3rem)/5)]">
+          <GameButton game={game} locale={locale} shape="tile" />
+        </div>
+      ))}
+    </div>
+  )
+}
+
 /** A picture or a clip of a news with its caption: wide, a little wider than the text, a phone, upright and centred, or a cut-out (a transparent picture of pieces laid over one another), as wide as a wide one with no frame. `inline` is a picture beside its text, as wide as its half of the section. */
 function Media({ section, locale, inline = false }: { section: MediaSection; locale: SiteLocale; inline?: boolean }) {
   const caption = inLanguage(section.caption, locale)
@@ -280,7 +293,7 @@ export function ArticleView({ article, locale }: { article: Article; locale: Sit
                   // In the close, the heading above it asks the question: the button alone
                   <NewsContact key={section.key || i} words={t.contact} bare />
                 ) : (
-                  <GamesRow key={section.key || i} games={section.games} locale={locale} className="w-full" />
+                  <GamesClose key={section.key || i} games={section.games} locale={locale} />
                 ),
               )}
             </div>

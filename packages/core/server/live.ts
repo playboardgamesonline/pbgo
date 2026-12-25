@@ -201,7 +201,7 @@ export async function loadLiveOverview(now = new Date()): Promise<LiveOverview> 
       .order("updated_at", { ascending: false })
       .limit(500),
     db.from("games").select("status, players, created_at, updated_at").or(`created_at.gte.${midnight},updated_at.gte.${midnight}`).limit(5000),
-    db.from("game_results").select("game, table_created_at, finished_at").gte("finished_at", from).limit(5000),
+    db.from("game_results").select("game, table_created_at, finished_at").neq("end_reason", "abandoned").gte("finished_at", from).limit(5000),
   ])
   for (const r of [presence, open, past, day, results]) if (r.error) throw r.error
   const resultRows = (results.data ?? []) as ResultRow[]

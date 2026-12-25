@@ -4,7 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 const purge = vi.hoisted(() => ({
   scheduled: [] as Array<() => unknown>,
   track: vi.fn<(event: string, distinctId: string, properties: object) => Promise<void>>(async () => {}),
-  expired: vi.fn(async (_options?: { dryRun?: boolean }) => ({
+  abandon: vi.fn(async (_game: unknown, _row: unknown) => true),
+  expired: vi.fn(async (_options?: { dryRun?: boolean; closeAbandoned?: CloseAbandoned }) => ({
     dryRun: false,
     cutoffs: { tables: "2026-10-07T03:17:00.000Z", feedback: "2025-11-06T03:17:00.000Z" },
     tables: 2,
@@ -19,11 +20,16 @@ vi.mock("server-only", () => ({}))
 vi.mock("next/server", () => ({ after: (callback: () => unknown) => void purge.scheduled.push(callback) }))
 vi.mock("@pbgo/analytics/server", () => ({ track: purge.track }))
 vi.mock("./retention", () => ({ purgeExpired: purge.expired }))
+vi.mock("./results", () => ({ abandonGame: purge.abandon }))
 
-import { GET } from "../routes/api/cron/purge/route"
+import { purgeRoute } from "../routes/api/cron/purge/route"
+import type { PlayableGame } from "../lib/binding"
 import { MIN_SECRET_LENGTH } from "./admin-session"
 import { cronAuthorized } from "./cron"
+import type { AbandonedTable, CloseAbandoned } from "./retention"
 
+const findGame = vi.fn(async (_slug: string) => null as PlayableGame | null)
+const GET = purgeRoute(findGame)
 const SECRET = "c".repeat(48)
 const call = (headers: Record<string, string> = {}, query = "") => GET(new Request(`http://localhost/api/cron/purge${query}`, { headers }))
 const bearer = (secret = SECRET) => ({ authorization: `Bearer ${secret}` })
@@ -91,15 +97,29 @@ describe("GET /api/cron/purge", () => {
     const response = await call(bearer())
     expect(response.status).toBe(200)
     expect(await response.json()).toMatchObject({ dryRun: false, tables: 2, feedback: 1, screenshots: 1, errors: [] })
-    expect(purge.expired).toHaveBeenCalledWith({ dryRun: false })
+    expect(purge.expired).toHaveBeenCalledWith(expect.objectContaining({ dryRun: false }))
+  })
+
+  it("writes down a game that everybody walked away from with the game of its slug, and leaves one that it does not know to be deleted", async () => {
+    await call(bearer())
+    const close = purge.expired.mock.calls[0]![0]!.closeAbandoned!
+    const table: AbandonedTable = { game: "skyjo", code: "ABC234", version: 3, players: [], options: {}, state: {} }
+    expect(await close(table)).toBe(false)
+    findGame.mockRejectedValueOnce(new Error("a chunk did not load"))
+    expect(await close(table)).toBe(false)
+    expect(purge.abandon).not.toHaveBeenCalled()
+    const game = { slug: "skyjo" } as PlayableGame
+    findGame.mockResolvedValueOnce(game)
+    expect(await close(table)).toBe(true)
+    expect(purge.abandon).toHaveBeenCalledExactlyOnceWith(game, { code: "ABC234", version: 3, players: [], options: {}, state: {} })
   })
 
   it("only counts with ?dry=1", async () => {
     await call(bearer(), "?dry=1")
-    expect(purge.expired).toHaveBeenLastCalledWith({ dryRun: true })
+    expect(purge.expired).toHaveBeenLastCalledWith(expect.objectContaining({ dryRun: true }))
     for (const query of ["?dry=0", "?dry=true", "?dry=", "?dryRun=1"]) {
       await call(bearer(), query)
-      expect(purge.expired, query).toHaveBeenLastCalledWith({ dryRun: false })
+      expect(purge.expired, query).toHaveBeenLastCalledWith(expect.objectContaining({ dryRun: false }))
     }
   })
 

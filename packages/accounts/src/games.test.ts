@@ -155,9 +155,16 @@ describe("playedGameOf", () => {
     ["draw", "draw"],
     ["loss", "lost"],
     ["coop_loss", "lost"],
-    ["abandoned", "lost"],
   ] as const)("reads %s as %s", (outcome, result) => {
     expect(playedGameOf(finished({ outcome }), "Courtisans").result).toBe(result)
+  })
+
+  it("lists a game that was given up as unfinished: the scores of the moment, no result, no place, and no figure counts it", () => {
+    const game = playedGameOf(finished({ outcome: "abandoned", place: null, points: null, score: 142, opponents: [{ name: "Bob", avatarUrl: null, score: 118 }, { name: "Cy", avatarUrl: null, score: null }] }), "Courtisans")
+    expect(game).toMatchObject({ state: "unfinished", score: 142 })
+    expect(game.opponents.map((opponent) => opponent.score)).toEqual([118, undefined])
+    for (const key of ["result", "rank", "points", "ranked"]) expect(key in game, key).toBe(false)
+    expect(statsOf([game])).toMatchObject({ played: 0, wins: 0, winRate: null })
   })
 
   it("has no place for a game played together, nor where the engine ranked nobody", () => {
