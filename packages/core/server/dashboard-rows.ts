@@ -29,6 +29,8 @@ export async function loadRows(now = new Date()): Promise<Rows> {
     db
       .from("game_results")
       .select("game, finished_at, duration_s, player_count, ranked, pace, end_reason, game_participants(user_id)")
+      // The games played to their end: one that was given up is in the history of its players alone
+      .neq("end_reason", "abandoned")
       .gte("finished_at", since)
       .order("finished_at", { ascending: true })
       .limit(20000),

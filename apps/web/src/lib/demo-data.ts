@@ -109,6 +109,12 @@ const TEMPLATES: readonly PlayedGame[] = [
   { id: "g7", slug: "skyjo", name: "Skyjo", playedAt: "2026-10-19T17:15:00Z", opponents: [O.sam, O.ines], state: "finished", result: "draw", rank: 1, points: 0, score: 42, ranked: true, playerCount: 3, durationSeconds: 960, pace: "async" },
 ]
 
+/** A game that nobody finished, with what each player had when it stopped. */
+const unfinishedGame = (playedAt: string): PlayedGame => ({
+  id: "g1", slug: "flip-7-vengeance", name: "Flip 7: With a Vengeance", playedAt, state: "unfinished", score: 142, playerCount: 4, durationSeconds: 780, pace: "normal",
+  opponents: [{ ...O.marly, score: 118 }, { ...O.max, score: 87 }, { ...O.sam, score: 164 }],
+})
+
 /** How many days ago each made-up game ended: two months of game nights, with quiet days and busy ones. */
 const DAYS_AGO = [0, 0, 1, 3, 3, 3, 3, 4, 6, 6, 8, 10, 10, 10, 11, 13, 17, 17, 18, 18, 18, 20, 24, 25, 25, 27, 27, 31, 31, 31, 31, 31, 34, 38, 38, 41, 45, 45, 45, 46, 48, 52, 52, 55]
 
@@ -117,6 +123,8 @@ export const DEMO_GAMES: readonly PlayedGame[] = DAYS_AGO.map((days, index) => {
   const game = TEMPLATES[(index * 3 + (index % 4)) % TEMPLATES.length]!
   const won = (index * 7) % 11 < 6
   const playedAt = ago(days * 24 * 60 + 25 + (index % 5) * 47, Date.now())
+  // The second game was given up before its end, a Flip 7: With a Vengeance far from its 200 points
+  if (index === 1) return unfinishedGame(playedAt)
   if (game.rank === undefined) return { ...game, id: `g${index}`, playedAt, result: won ? "won" : "lost" }
   const rank = won ? 1 : 2 + (index % (game.playerCount! - 1))
   return { ...game, id: `g${index}`, playedAt, result: won ? "won" : "lost", rank, ...(game.points === undefined ? {} : { points: won ? 14 + (index % 9) : -8 - (index % 7) }) }
@@ -124,7 +132,7 @@ export const DEMO_GAMES: readonly PlayedGame[] = DAYS_AGO.map((days, index) => {
 
 /** The seats of the tables the demo account played at, its own and the ones of its friends, as the database would tell them, and who each friend is: what its career is made of. The places the account did not take go to the friends in turn. */
 export function demoTableSeats(game?: string): { seats: MemberSeat[]; others: TableSeat[]; people: ReadonlyMap<string, Pick<NamedPartner, "nickname" | "avatarUrl" | "handle">> } {
-  const games = DEMO_GAMES.filter((played) => game === undefined || played.slug === game)
+  const games = DEMO_GAMES.filter((played) => played.state === "finished" && (game === undefined || played.slug === game))
   const people = new Map(Object.values(O).map((person) => [person.nickname as string, { nickname: person.nickname, avatarUrl: person.avatarUrl, handle: "handle" in person ? person.handle : null }]))
   return {
     seats: games.map((played) => ({ id: played.id, finishedAt: played.playedAt, outcome: played.rank === undefined ? (played.result === "won" ? "coop_win" : "coop_loss") : played.result === "won" ? "win" : "loss", place: played.rank ?? null, seconds: played.durationSeconds ?? null })),

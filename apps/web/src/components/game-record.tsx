@@ -87,17 +87,47 @@ function Opponents({ opponents, label }: { opponents: PlayedGame["opponents"]; l
 }
 
 /**
+ * What everybody had when a game that nobody finished stopped, on a line of its own: the member first, the others by seat, with no order of merit, since the lowest score is the best in some games. A score that the whole table shares is said once. Nothing for a game whose
+ * scores are secret until its end.
+ */
+function ScoresAtStop({ game, owner, locale }: { game: PlayedGame; owner: string; locale: SiteLocale }) {
+  const t = PROFILE_TEXTS[locale]
+  const scores = [{ name: owner, score: game.score }, ...game.opponents.map(({ nickname, score }) => ({ name: nickname, score }))].flatMap(({ name, score }) => (score === undefined ? [] : [{ name, score }]))
+  if (scores.length === 0) return null
+  const shared = scores.length > 1 && scores.every(({ score }) => score === scores[0]!.score)
+  return (
+    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-sm text-muted-foreground tabular-nums">
+      <span className="text-xs">{t.scoreAtStop}</span>
+      {shared ? (
+        <span className="text-foreground">{t.points(scores[0]!.score)}</span>
+      ) : (
+        <ul aria-label={t.scoreAtStop} className="contents">
+          {scores.map(({ name, score }, index) => (
+            <li key={index} className="flex max-w-full items-baseline gap-1.5">
+              <span className="ph-mask truncate">{name}</span>
+              <span className="shrink-0 text-foreground">{t.points(score)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+/**
  * One game of a visitor, as a row, in the language of the recent games of a game's page (`GamePlayerBar`, which shares its small facts: `played-game-bits.tsx`): the game with how its table counted ("Ranked", gold, or "Normal"), under it when it was played (the time written
  * as the member chose, `timeFormat`), how long it lasted, the speed and the expansions it was played with, on one baseline; at the right how many sat at the table with their pictures (the others: no names here, their card is under the pointer), a line, then where
  * the visitor came with the score after it in brackets where the game counts points ("1st (32pts)"), and the rank points it gave or took. A game in progress (its table, and a button to go back to it) has none of that yet; a game with no place (played together) says how it ended instead.
+ * A game that was given up before its end says "Unfinished" in place of how its table counted, and the scores of the moment it stopped under its facts (`ScoresAtStop`); `owner` is what the member is called there, for a list that somebody else reads ("You" without it).
  */
-export function GameRecord({ game, timeFormat = "auto", locale = "en" }: { game: PlayedGame; timeFormat?: TimeFormat; locale?: SiteLocale }) {
+export function GameRecord({ game, timeFormat = "auto", locale = "en", owner }: { game: PlayedGame; timeFormat?: TimeFormat; locale?: SiteLocale; owner?: string }) {
   const t = PROFILE_TEXTS[locale]
   const words = uiWordsOf(locale)
   const placeOf = (rank: number) => (locale === "en" ? ordinal(rank) : words.ordinal(rank))
   const players = game.playerCount ?? game.opponents.length + 1
   // The score of a game that counts points, in brackets after where the visitor came: "1st (32pts)"
   const score = game.score !== undefined ? t.score(game.score) : null
+  const unfinished = game.state === "unfinished"
   const hasResult = game.rank !== undefined || game.result !== undefined || score !== null || game.points !== undefined
   return (
     <Item size="sm">
@@ -111,6 +141,7 @@ export function GameRecord({ game, timeFormat = "auto", locale = "en" }: { game:
             {game.name}
           </Link>
           {game.ranked !== undefined && <Badge variant={game.ranked ? "ranked" : "secondary"}>{words.modes[game.ranked ? "ranked" : "normal"]}</Badge>}
+          {unfinished && <Badge variant="outline">{t.unfinished}</Badge>}
           {game.table && <span className="text-muted-foreground">· {t.table(game.table)}</span>}
         </ItemTitle>
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-sm text-muted-foreground">
@@ -123,6 +154,7 @@ export function GameRecord({ game, timeFormat = "auto", locale = "en" }: { game:
             </span>
           )}
         </div>
+        {unfinished && <ScoresAtStop game={game} owner={owner ?? t.you} locale={locale} />}
       </ItemContent>
       <ItemActions className="gap-3">
         <span className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -139,7 +171,8 @@ export function GameRecord({ game, timeFormat = "auto", locale = "en" }: { game:
             )}
           </>
         ) : (
-          hasResult && (
+          hasResult &&
+          !unfinished && (
             <>
               <Separator orientation="vertical" className="data-vertical:h-6 data-vertical:self-center" />
               {game.rank !== undefined ? (
