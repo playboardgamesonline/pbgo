@@ -104,8 +104,8 @@ describe("the next round", () => {
     // the deck is the same deck, less the cards just dealt: it was not shuffled
     expect(deckTitles(next)[0]).toBe("number-4")
     expect(deckTitles(next)).toEqual(deckTitles(over).slice(3))
-    // every card of the round is on the discard, above what was discarded before
-    expect(discardTitles(next)).toEqual(["number-5", "plus-2", "number-6", "second-chance", "number-12"])
+    // every card of the round is on the discard, above what was discarded before, the last of a line above the others
+    expect(discardTitles(next)).toEqual(["second-chance", "number-6", "plus-2", "number-5", "number-12"])
     expect(problems(next)).toEqual([])
   })
 

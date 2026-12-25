@@ -1,6 +1,7 @@
 "use client"
 
-import { roundWait, useTableMoments } from "../transitions/moments"
+import { gatherWait, pileTop, roundWait, type TablePile, useTableMoments } from "../transitions/moments"
+import { LAYER } from "../transitions/pack"
 import { playSound } from "@pbgo/core/lib/sound"
 import { holdPlay, playHeld, usePlayHeld } from "@pbgo/core/lib/round-moment"
 import { usePrefersReducedMotion } from "@pbgo/core/lib/use-motion"
@@ -116,12 +117,21 @@ const JUMP = 4
 const FRONT = { face: 0.001, overlay: 0.002, gloss: 0.003 }
 const BACK = { face: 0.001, halo: 0.006, shadow: 0.012 }
 
+/** Has a flight of the card `body` leave from the top card of the draw pile */
+function leaveDeck(flight: Flight, body: Group, deck: TablePile) {
+  flight.p0.set(deck.at.x, pileTop(deck, Math.max(1, deck.shown)) + LAYER, deck.at.z)
+  body.parent?.worldToLocal(flight.p0)
+  body.position.copy(flight.p0)
+}
+
 // The landing of a card that bounces: how hard the spring is kicked at full strength, how long it takes to settle and how much it overshoots
 const LAND_KICK = 2.2
 const LAND_SETTLE = 0.32
 const LAND_BOUNCE = 0.35
 // A card whose face is more than this angle from where it must be, in radians, is being turned over, not straightened
 const TURNING = 1.2
+// It is turned over once it is this near, and keeps one pace until then
+const TURNED = 0.02
 
 // What the pressing of a card without a name cannot do: the keyboard has no way to it. Said once, in development
 let warnedNoName = false
@@ -219,6 +229,7 @@ export function Card({
   const hop = useRef(0)
   // When a card put down at once for a visitor who asks for less motion landed, on the clock of the frame, for its light (`landFlare`)
   const landedAt = useRef<number | null>(null)
+  const turnsOver = useRef(false)
   const moved = useRef(false)
   const lastOne = useRef(new Vector3())
   useCursor(hovered && (pressable || draggable), draggable ? "grab" : "pointer")
@@ -309,6 +320,7 @@ export function Card({
   const under = useRef<{ u: number; v: number } | null>(null)
   // A card dealt in the frame a round ends waits, unseen, for the end of the round to play out (`Sweep`): checked on its first frame, once the table has seen the round end
   const fresh = useRef(true)
+  const fromDeck = useRef(false)
   const moments = useTableMoments()
   // A card that came from another place of the table (the memory had it), and how long it still waits unseen at its new place while the cards of a round that ends gather (`Sweep`)
   const recalled = useRef(false)
@@ -344,7 +356,7 @@ export function Card({
     else if (left && g.position.distanceTo(target.position) > CARD_SETTINGS.recallJump) start(g)
     // On its way out the card writes down where it was, for the card with the same id that appears next, and what it looked like, for the sweep of a table that gathers the cards that leave it for good (`sweepTo` of `Table`)
     return () => {
-      if (memory && id !== undefined) memory.remember(id, g, looks.current.hidden ? undefined : { front: looks.current.front, back: looks.current.back, size: looks.current.size })
+      if (memory && id !== undefined) memory.remember(id, g, looks.current.hidden ? undefined : { front: looks.current.front, back: looks.current.back, size: looks.current.size }, !fresh.current)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -384,11 +396,12 @@ export function Card({
         g.position.copy(target.position)
         g.quaternion.copy(target.quaternion)
         g.scale.setScalar(target.scale)
-        waitsHere.current = wait
+        waitsHere.current = gatherWait(moments)
         g.visible = false
       } else if (wait > 0 && flight.current && flight.current.t <= 0) {
         flight.current.t -= wait
         unseen.current = true
+        fromDeck.current = true
         g.visible = false
       }
       // A card that sets out while nobody may play is of the deal: the play opens once it has landed
@@ -401,8 +414,10 @@ export function Card({
     // a card that waits unseen shows itself when it sets out
     if (unseen.current) {
       const out = !flight.current || flight.current.t >= 0
+      // a card of the next deal leaves from the top of the draw pile, which the cards of the last round were just poured on
+      if (out && fromDeck.current && moments?.deck && flight.current) leaveDeck(flight.current, g, moments.deck)
       g.visible = out && !hidden
-      if (out) unseen.current = false
+      if (out) unseen.current = fromDeck.current = false
     }
     if (flight.current) {
       // A visitor who asks for less motion, on a table that says so (`reducedJump`): the card is where it lands as soon as it sets out, and lights up there for a moment instead of flying
@@ -429,9 +444,10 @@ export function Card({
       easing.damp3(g.position, targetTmp, smooth, dt)
       // A card that is turned over where it lies rises as it turns, highest when it stands on its side, and takes the time the game gives a turn
       const angle = held || reduced ? 0 : g.quaternion.angleTo(aim.quaternion)
-      const turning = angle > TURNING
+      if (angle > TURNING) turnsOver.current = true
+      else if (angle < TURNED) turnsOver.current = false
       hop.current = (cardLook.motion.hop ?? 0) * height * Math.sin(Math.min(angle, Math.PI)) ** 2
-      easing.dampQ(g.quaternion, aim.quaternion, turning ? (cardLook.motion.turn ?? smooth) : smooth, dt)
+      easing.dampQ(g.quaternion, aim.quaternion, turnsOver.current ? (cardLook.motion.turn ?? smooth) : smooth, dt)
       easing.damp3(g.scale, scaleTmp.setScalar(aim.scale), smooth, dt)
     }
     // A card in a state takes on its look; a card that has lost its state while it stood raised, grown or dark settles back as a card at rest, and is then left alone

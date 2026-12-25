@@ -48,6 +48,8 @@ export const TRANSITIONS = {
     landMost: 0.6,
     /** How high a card rises on its way, in world units: it turns face down up there */
     arch: 0.75,
+    /** Seconds it takes to turn face down: quick, whatever the length of its way (a card that is already near the middle would seem to turn slowly on the spot) */
+    flip: 0.2,
     /** The heap: how wide it grows with the cards (a share of the width of one), the most its radius is, in world units, and the most a card is turned, in radians */
     loose: 0.36,
     spread: 2.2,
@@ -67,7 +69,7 @@ export const TRANSITIONS = {
     pourStep: 0.035,
     pourMost: 0.6,
     /** Seconds the table breathes once the pack is made, before the next deal: time to talk about the round */
-    pause: 2.5,
+    pause: 1,
     /** The fewest cards that make a pack when a round ends (`round` of `Table`): fewer go their way with no pack */
     least: 3,
   },
@@ -120,6 +122,7 @@ export const TRANSITION_FIELDS = {
     gatherMost: ["last card waits at most (s)", 0, 4, 0.05],
     landMost: ["last card comes down later at most (s)", 0, 3, 0.05],
     arch: ["a card rises", 0, 3, 0.05],
+    flip: ["a card turns face down (s)", 0.05, 1, 0.01],
     loose: ["heap: how loose (of a width)", 0.1, 1, 0.01],
     spread: ["heap: radius at most", 0.5, 6, 0.1],
     turn: ["heap: a card is turned (rad)", 0, 1.5, 0.01],

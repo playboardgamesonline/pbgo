@@ -81,7 +81,7 @@ export const MOTION_STYLES = {
     light: { ...LIGHT, off: 0.2 },
     travel: { curve: CURVES.travel, least: 0.7, most: 0.95, perUnit: 0.025, arch: 0.4, swell: 0.03, turn: 0.08, fold: 0.02 },
     land: 0.15,
-    turn: { seconds: 0.3, hop: 0.22 },
+    turn: { seconds: 0.14, hop: 0.22 },
     stagger: { step: 0.05, most: 0.3, deal: 0.12 },
   },
   /** Cinematic: slow and wide, made to be watched: high arcs, long ease in and out, a deal that is seen card by card */

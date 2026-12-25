@@ -25,7 +25,7 @@ const travel = cubicBezier(...MOTION.travel.curve)
 /** Leaves gently and arrives gently: what is moved by a hand that never lets go of it */
 const carry = cubicBezier(0.6, 0, 0.2, 1)
 const Y = new Vector3(0, 1, 0)
-const Z = new Vector3(0, 0, 1)
+const X = new Vector3(1, 0, 0)
 const clamp = (v: number, low = 0, high = 1) => Math.min(high, Math.max(low, v))
 const share = (time: number, start: number, duration: number) => clamp((time - start) / Math.max(1e-3, duration))
 const mix = (a: number, b: number, t: number) => a + (b - a) * t
@@ -46,13 +46,17 @@ export type GatherOptions = {
   top?: number
   /** The piles that stay on the table meanwhile: the heap lies over those it covers */
   piles?: readonly LyingPile[]
+  /** They end face up, where the game lays its cards so (default: face down) */
+  up?: boolean
+  /** How high each card is to lie in the end among the others, where the game shows them in an order: kept as far as no card has to pass through another */
+  rank?: readonly number[]
   /** Seconds the table stays as it is first */
   wait?: number
 }
 
-/** The order to take the cards in, the nearest of the middle first: from the `top`, never a card from under another; from the `bottom`, never one before those it lies on */
-export function takeOrder(from: readonly Pose[], at: { x: number; z: number }, reach: number, end: "top" | "bottom"): number[] {
-  const far = from.map(({ position: p }) => Math.hypot(p.x - at.x, p.z - at.z))
+/** The order to take the cards in, the nearest of the middle first (or by `rank`, the lowest first): from the `top`, never a card from under another; from the `bottom`, never one before those it lies on */
+export function takeOrder(from: readonly Pose[], at: { x: number; z: number }, reach: number, end: "top" | "bottom", rank?: readonly number[]): number[] {
+  const far = rank ?? from.map(({ position: p }) => Math.hypot(p.x - at.x, p.z - at.z))
   // how many cards each one waits for, and which ones wait for it
   const waits = from.map(() => 0)
   const frees: number[][] = from.map(() => [])
@@ -111,17 +115,18 @@ export function heapPlaces(from: readonly Pose[], at: { x: number; z: number }, 
 }
 
 /** What the cards lying at `from` do, one pose each, to end on one pile */
-export function gatherPlan(from: readonly Pose[], { size, at, settle = at, over, top, piles = [], wait = 0 }: GatherOptions, s: GatherSettings = TRANSITIONS.roundEnd): GatherPlan {
+export function gatherPlan(from: readonly Pose[], { size, at, settle = at, over, top, piles = [], up: faceUp = false, rank, wait = 0 }: GatherOptions, s: GatherSettings = TRANSITIONS.roundEnd): GatherPlan {
   const count = from.length
   if (count === 0) return { length: 0, pose: (out) => out }
   const scale = at.scale ?? 1
   const width = size.width * scale
   const height = size.height * scale
+  const lasting = faceUp ? Math.PI : 0
   const random = seeded(count * 31 + 7)
 
   const reach = Math.hypot(width, height)
   // the height of each card in the heap and in the pile, the lowest first
-  const order = takeOrder(from, at, reach, "bottom")
+  const order = takeOrder(from, at, reach, "bottom", rank)
   const slotOf: number[] = []
   order.forEach((card, slot) => (slotOf[card] = slot))
 
@@ -135,8 +140,10 @@ export function gatherPlan(from: readonly Pose[], { size, at, settle = at, over,
   // how each card starts: the way it is turned, the face it shows, and what is left of its pose once these two are taken away (a card of a hand that stands, a lean)
   const starts = from.map((pose, card) => {
     const head = new Vector3(0, 1, 0).applyQuaternion(pose.quaternion)
-    const yaw = Math.hypot(head.x, head.z) > 0.05 ? Math.atan2(-head.x, -head.z) : 0
     const over = new Vector3(0, 0, 1).applyQuaternion(pose.quaternion).y > 0 ? Math.PI : 0
+    // the head of a card that lies face up is where the foot of one that lies face down is (`onTable`)
+    const way = over ? -1 : 1
+    const yaw = Math.hypot(head.x, head.z) > 0.05 ? Math.atan2(way * head.x, way * head.z) : 0
     const rest = lying(new Quaternion(), yaw, over).invert().multiply(pose.quaternion)
     // it keeps a little of the way it was turned, and chance does the rest
     const loose = clamp(yaw * 0.2, -s.turn, s.turn) + (random() * 2 - 1) * s.turn
@@ -184,14 +191,14 @@ export function gatherPlan(from: readonly Pose[], { size, at, settle = at, over,
         // one held in the hand, near the camera, only comes down, all along its way: carried across at that height it would leave the screen
         const high = lies + s.arch
         out.position.set(mix(start.position.x, place.x, t), mix(mix(start.position.y, high, isHeld[card] ? t : up), lies, down), mix(start.position.z, place.z, t))
-        lying(out.quaternion, mix(yaw, loose, t), shows * (1 - smooth(share(time, leaves[card]! + ramp * 0.4, flight - ramp * 0.8)))).multiply(turned.identity().slerp(rest, 1 - smooth(clamp(t * 2))))
+        lying(out.quaternion, mix(yaw, loose, t), mix(shows, lasting, smooth(share(time, leaves[card]! + ramp - s.flip / 2, s.flip)))).multiply(turned.identity().slerp(rest, 1 - smooth(clamp(t * 2))))
         out.scale = mix(start.scale, scale, t)
         return out
       }
       if (time < rises) {
         const t = carry(share(time, groups + s.groupMost * inside[card]!, s.group))
         out.position.set(mix(place.x, at.x + edge.x, t), lies, mix(place.z, at.z + edge.z, t))
-        lying(out.quaternion, mix(loose, edge.yaw, t), 0)
+        lying(out.quaternion, mix(loose, edge.yaw, t), lasting)
         out.scale = scale
         return out
       }
@@ -199,7 +206,7 @@ export function gatherPlan(from: readonly Pose[], { size, at, settle = at, over,
       const fall = share(time, falls(slot), s.fall)
       const uneven = 1 - away
       out.position.set(mix(at.x, settle.x, away) + edge.x * uneven, mix(mix(lies, above + slot * LAYER, away), foot + (slot + 1) * layer, fall * fall), mix(at.z, settle.z, away) + edge.z * uneven)
-      lying(out.quaternion, mix(edge.yaw, settle.yaw ?? 0, away), 0)
+      lying(out.quaternion, mix(edge.yaw, settle.yaw ?? 0, away), lasting)
       out.scale = mix(scale, settle.scale ?? 1, away)
       return out
     },
@@ -208,7 +215,7 @@ export function gatherPlan(from: readonly Pose[], { size, at, settle = at, over,
 
 const DOWN = onTable(0, 0, { face: "down" }).quaternion
 const part = new Quaternion()
-/** A card that lies on the table turned by `yaw`, its back up; `over` turns it about its long side, half a turn showing its front */
+/** A card that lies on the table turned by `yaw`, its back up; `over` turns it head over foot, half a turn showing its front: it is then as `onTable` lays a card face up, with no turn on itself */
 function lying(out: Quaternion, yaw: number, over: number): Quaternion {
-  return out.setFromAxisAngle(Y, yaw).multiply(part.setFromAxisAngle(Z, over)).multiply(DOWN)
+  return out.setFromAxisAngle(Y, yaw).multiply(part.setFromAxisAngle(X, over)).multiply(DOWN)
 }

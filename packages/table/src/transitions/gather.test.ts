@@ -58,6 +58,24 @@ describe("gatherPlan", () => {
     })
   })
 
+  it("ends face up, on a discard pile that keeps the cards so", () => {
+    const plan = gatherPlan(table(8), { size, at, settle: { x: 3, z: 0 }, up: true })
+    for (let card = 0; card < 8; card++) expect(plan.pose(blank(), card, plan.length).quaternion.angleTo(onTable(0, 0, { face: "up" }).quaternion)).toBeLessThan(1e-6)
+  })
+
+  it("turns no card on itself: one that lies straight comes to the heap, face down, about as straight as it lay", () => {
+    for (const face of ["up", "down"] as const) {
+      const from = Array.from({ length: 5 }, (_, i) => onTable(i * 1.2 - 2.4, 0, { face }))
+      const plan = gatherPlan(from, { size, at })
+      for (let time = 0; time < plan.length; time += 1 / 30)
+        from.forEach((_, card) => {
+          // the long side of the card, which a card turned head over foot keeps in its plane
+          const side = new Vector3(1, 0, 0).applyQuaternion(plan.pose(blank(), card, time).quaternion)
+          expect(side.x).toBeGreaterThan(0.9)
+        })
+    }
+  })
+
   it("never jumps: from one frame to the next no card goes farther than a quick hand would take it", () => {
     const plan = gatherPlan(table(40), { size, at, settle: { x: 4, z: -2, yaw: 1 }, wait: 0.5 })
     for (let card = 0; card < 40; card += 3) {

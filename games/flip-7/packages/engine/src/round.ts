@@ -151,12 +151,12 @@ export function endRound(ctx: Ctx): void {
 }
 
 /**
- * A round starts: the cards of the last one go to the discard, everybody is back in, and the dealer deals. The first turn is the player
+ * A round starts: the cards of the last one go to the discard, the last of each line above the others as it lay, everybody is back in, and the dealer deals. The first turn is the player
  * on the left of the dealer.
  */
 export function startRound(ctx: Ctx): void {
   const { s } = ctx
-  s.discard = [...s.lines.flat(), ...s.discard]
+  s.discard = [...s.lines.flat().reverse(), ...s.discard]
   s.lines = s.seats.map(() => [])
   s.status = s.seats.map((): Status => "active")
   delete s.break

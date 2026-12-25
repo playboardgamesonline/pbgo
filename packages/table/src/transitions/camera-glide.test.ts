@@ -6,7 +6,7 @@ import { winnersFocus } from "./winners-focus"
 const BASE: CameraSettings = { tilt: 40, yaw: 0, distance: 20, fov: 30, targetX: 0, targetZ: 1 }
 
 describe("the camera of the end of a game", () => {
-  it("comes to the side of the winner, so that what lies in front of them is read upright", () => {
+  it("goes to the side it is given, a little closer", () => {
     const camera = { ...BASE }
     glideCamera(camera, BASE, { x: 0, z: -6, yaw: Math.PI }, 1, 0.7)
     expect(camera).toEqual({ ...BASE, yaw: 180, targetX: 0, targetZ: -6, distance: 14 })
@@ -14,7 +14,7 @@ describe("the camera of the end of a game", () => {
     expect(camera).toEqual(BASE)
   })
 
-  it("does not turn for the viewer, and takes the shortest way round for the others", () => {
+  it("does not turn for the side it is on, and takes the shortest way round to the others", () => {
     expect(turnTo(BASE, { yaw: 0 })).toBe(0)
     expect(turnTo(BASE, { yaw: Math.PI / 2 })).toBeCloseTo(90)
     expect(turnTo(BASE, { yaw: (3 * Math.PI) / 2 })).toBeCloseTo(-90)
@@ -24,13 +24,20 @@ describe("the camera of the end of a game", () => {
 })
 
 describe("winnersFocus", () => {
-  it("is the place and the side of the winner", () => {
-    expect(winnersFocus([{ x: 4, z: 1, yaw: 1 }])).toEqual({ x: 4, z: 1, yaw: expect.closeTo(1) })
+  it("is the place of the winner, seen from the middle of the table", () => {
+    expect(winnersFocus([{ x: 4, z: 1, yaw: 1 }])).toEqual({ x: 4, z: 1, yaw: expect.closeTo(1 - Math.PI) })
+  })
+
+  it("does not turn to the player across the table, and turns half round to the viewer", () => {
+    expect(turnTo(BASE, winnersFocus([{ x: 0, z: -6, yaw: Math.PI }])!)).toBeCloseTo(0)
+    expect(Math.abs(turnTo(BASE, winnersFocus([{ x: 0, z: 6, yaw: 0 }])!))).toBeCloseTo(180)
+    expect(turnTo(BASE, winnersFocus([{ x: 6, z: 0, yaw: Math.PI / 2 }])!)).toBeCloseTo(-90)
   })
 
   it("is between two winners who sit together, and nowhere when they sit apart or nobody won", () => {
     const together = winnersFocus([{ x: 2, z: 5, yaw: 0.4 }, { x: -2, z: 5, yaw: -0.4 }], 6)
-    expect(together).toEqual({ x: 0, z: 5, yaw: expect.closeTo(0) })
+    expect(together).toMatchObject({ x: 0, z: 5 })
+    expect(Math.abs(together!.yaw)).toBeCloseTo(Math.PI)
     expect(winnersFocus([{ x: 6, z: 0, yaw: 1.5 }, { x: -6, z: 0, yaw: -1.5 }], 6)).toBeNull()
     expect(winnersFocus([])).toBeNull()
   })

@@ -84,7 +84,7 @@ function answerOnly(ctx: Ctx, frame: FrameOf<"resolve">): void {
  */
 export function startRound(ctx: Ctx): void {
   const { s } = ctx
-  s.discard = [...s.lines.flat(), ...s.discard]
+  s.discard = [...s.lines.flat().reverse(), ...s.discard]
   s.lines = s.seats.map(() => [])
   s.status = s.seats.map((): Status => "active")
   s.stack = [{ kind: "deal", given: 0 }]

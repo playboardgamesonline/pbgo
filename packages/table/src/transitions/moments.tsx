@@ -12,6 +12,8 @@ import { Coins, Confetti, Fireworks, Petals, Streamers, type CelebrationProps } 
 import { type CameraGoal, turnTo } from "./camera-glide"
 import { TableSpot, WinnerCamera } from "./end"
 import { type EndState, endStart, endStep } from "./end-state"
+import type { Texture } from "three"
+import type { CardSize } from "../card/geometry"
 import type { PileAt } from "./pack"
 import { type Celebration, TRANSITIONS } from "./settings"
 import { tableView, TurnContext, useTableView, ViewContext } from "./view"
@@ -35,10 +37,22 @@ export type TableMoments = {
   poured: (cards: number) => void
   /** Until when, in seconds of `performance.now`, a card dealt now waits before it sets out: the end of a round plays first. 0 for none */
   dealAfter: number
+  /** Until when a card that went to another place of the table waits unseen there: its cards are gathered first, and it shows once they are in place */
+  showAfter: number
 }
 
 /** A pile as the table knows it */
-export type TablePile = { key: string; at: PileAt; count: number; shown: number; limit: number; y: number; step: number }
+export type TablePile = {
+  key: string
+  at: PileAt
+  count: number
+  shown: number
+  limit: number
+  y: number
+  step: number
+  /** What its cards look like, and what empties it at once: a pile that a new round leaves with nothing gives its cards to those that gather (none: it keeps them) */
+  gives?: { look: { front: Texture; back: Texture; size: CardSize }; take: () => void }
+}
 
 /** How high the top card of a pile lies when it holds `count` */
 export const pileTop = (pile: Pick<TablePile, "limit" | "y" | "step">, count: number): number => pile.y + (Math.min(count, pile.limit) - 1) * pile.step
@@ -52,6 +66,7 @@ function newMoments(turnBy: (turn: number) => void): TableMoments {
     piles: new Map(),
     deck: null,
     dealAfter: 0,
+    showAfter: 0,
     turnBy,
     onPoured: (run) => {
       listeners.add(run)
@@ -100,9 +115,10 @@ function unplacePile(moments: TableMoments, key: string): void {
   if (moments.deck?.key === key) moments.deck = null
 }
 
-/** The next deal waits until `until`, in seconds of `performance.now`: the end of a round plays first */
-export function holdDeal(moments: TableMoments, until: number): void {
+/** The next deal waits until `until`, in seconds of `performance.now`, and what the round put elsewhere on the table until `shown`: the end of a round plays first */
+export function holdDeal(moments: TableMoments, until: number, shown: number): void {
   moments.dealAfter = until
+  moments.showAfter = shown
 }
 
 /** Says where a player sits and on which side, for the camera of the end of the game */
@@ -119,20 +135,25 @@ export function useSeatPlace(id: string, at: { x: number; z: number; yaw?: numbe
 }
 
 /** Says where a pile lies and how many cards it holds and shows: the fullest pile of the table is its draw pile */
-export function usePilePlace({ key, at, count, shown, limit, y, step }: TablePile): void {
+export function usePilePlace({ key, at, count, shown, limit, y, step, gives }: TablePile): void {
   const moments = useTableMoments()
   const { x, z, yaw, scale } = at
   useEffect(() => {
     if (!moments) return
-    placePile(moments, { key, at: { x, z, yaw, scale }, count, shown, limit, y, step })
+    placePile(moments, { key, at: { x, z, yaw, scale }, count, shown, limit, y, step, gives })
     return () => unplacePile(moments, key)
-  }, [moments, key, x, z, yaw, scale, count, shown, limit, y, step])
+  }, [moments, key, x, z, yaw, scale, count, shown, limit, y, step, gives])
 }
 
 /** Seconds a card dealt now waits for the end of the round to play out: 0 when none plays */
 export function roundWait(moments: TableMoments | null): number {
   if (!moments || moments.dealAfter <= 0) return 0
   return Math.max(0, (moments.dealAfter - performance.now() / 1000) * MOTION_CLOCK.scale)
+}
+
+/** Seconds a card that went to another place as the round ended waits unseen there: until the cards are gathered */
+export function gatherWait(moments: TableMoments | null): number {
+  return moments ? Math.max(0, (moments.showAfter - performance.now() / 1000) * MOTION_CLOCK.scale) : 0
 }
 
 const RAIN: Record<Exclude<Celebration, "none">, (props: CelebrationProps) => ReactNode> = { confetti: Confetti, coins: Coins, petals: Petals, streamers: Streamers, fireworks: Fireworks }
@@ -147,7 +168,7 @@ export type TableCelebration = {
 
 /**
  * The end of a game on the table: when the game ends while the table is open (not a table opened on a game already over) and the board has played its last move out (`useBoardBusy`: the count of the points comes before the winner), the camera turns
- * round the table to the winners' side (`WinnerCamera`; it stays when they sit apart), the table darkens around them (`TableSpot`) and it rains on them (`TRANSITIONS.end.celebration`, what falls stays on the table). The end screen waits for it (`startEndMoment`). Nothing for a table that lost together, and no camera and no rain for a visitor who asks for less
+ * round the table until it looks from its middle at the winners (`WinnerCamera`; it stays when they sit apart), the table darkens around them (`TableSpot`) and it rains on them (`TRANSITIONS.end.celebration`, what falls stays on the table). The end screen waits for it (`startEndMoment`). Nothing for a table that lost together, and no camera and no rain for a visitor who asks for less
  * motion.
  */
 export function GameEnd({ live, base, celebration }: { live: { readonly current: CameraSettings }; base: CameraSettings; celebration?: TableCelebration }) {

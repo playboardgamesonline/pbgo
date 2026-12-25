@@ -70,8 +70,8 @@ export function Pile({ frame, count: held, size, back, top, limit = LIMIT, enter
   const ink = useOptionalSiteSettings()?.theme.foreground ?? INK
   // what the game counts, but at the end of a round: the pile keeps its cards until those of the table are put back on it
   const own = useId()
-  const count = useRoundPile(own, held)
-  const n = Math.max(0, Math.min(Math.floor(count), limit))
+  const { count, drawn, take } = useRoundPile(own, held, limit)
+  const n = Math.max(0, drawn)
   const at = pileLabelAt(frame, size, options.scale)
   const layout = pile(n, { ...options, face: "down", topFace: top?.front ? "up" : "down" })
   // What the visitor does to the word over the pile, which lights the top card as it lights the word, and whether the pointer is over the top card, which lights the word
@@ -100,8 +100,9 @@ export function Pile({ frame, count: held, size, back, top, limit = LIMIT, enter
   const cards: ZoneCard[] = Array.from({ length: n }, (_, i) => (i === n - 1 ? { ...topCard, key: `pile-${i}`, front: topCard?.front ?? back, back } : { key: `pile-${i}`, front: back, back }))
   // At the opening of the table, the pile falls card by card down a tower before it lies (`dropPlanTo`); while the start screen is up it is not there yet
   useOpeningPile(n)
+  const gives = useMemo(() => ({ look: { front: back, back, size }, take }), [back, size, take])
   // the fullest pile of the table is its draw pile, where the cards go at the end of a round
-  usePilePlace({ key: own, at: { x: frame?.x ?? 0, z: frame?.z ?? 0, yaw: frame?.yaw ?? 0, scale: options.scale ?? 1 }, count: Math.floor(held), shown: Math.floor(count), limit, y: options.y ?? RESTING_HEIGHT, step: options.step ?? PILE_STEP })
+  usePilePlace({ key: own, at: { x: frame?.x ?? 0, z: frame?.z ?? 0, yaw: frame?.yaw ?? 0, scale: options.scale ?? 1 }, count: Math.floor(held), shown: n < Math.min(Math.floor(count), limit) ? n : Math.floor(count), limit, y: options.y ?? RESTING_HEIGHT, step: options.step ?? PILE_STEP, gives })
   const opening = useOpening()
   const [dropped, setDropped] = useState(false)
   const falling = !!opening && !dropped && !enter
