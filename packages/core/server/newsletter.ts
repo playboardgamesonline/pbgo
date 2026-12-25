@@ -1,7 +1,4 @@
 import "server-only"
-import { NEWSLETTER_AT_SIGNUP_KEY } from "@pbgo/accounts"
-import { LANGUAGE_KEY } from "@pbgo/accounts/language"
-import { consentIn, NEWSLETTER_CONSENTS } from "../lib/consents"
 import { LOOPS_LISTS, type NewsletterSource } from "../lib/newsletter"
 import { deleteContact, setListMembership, type LoopsDeps } from "./loops-contacts"
 import { supabaseAdmin } from "./supabase"
@@ -47,21 +44,3 @@ export async function withdrawNewsletter(member: { userId: string; email?: strin
 
 /** An account that is deleted takes its contact of Loops with it (the row of the table goes with the account, `on delete cascade`). */
 export const forgetNewsletterContact = (userId: string, deps?: LoopsDeps) => deleteContact(userId, deps)
-
-/**
- * The box of the sign-up, once the address is confirmed: an account whose metadata says it was ticked (`NEWSLETTER_AT_SIGNUP_KEY`) gets the newsletter, with the consent of the sign-up and the day it was ticked, and the key is taken off so that
- * it is claimed once. Called by the link of the confirmation e-mail (`/auth/confirm`) and by the code of the sign-up (`POST /api/hub/newsletter`, `source: "signup"`). True when it subscribed the member.
- */
-export async function claimSignupNewsletter(userId: string, deps?: LoopsDeps): Promise<boolean> {
-  const admin = supabaseAdmin().auth.admin
-  const { data, error } = await admin.getUserById(userId)
-  if (error || !data.user) return false
-  const user = data.user
-  const ticked = (user.user_metadata as Record<string, unknown> | undefined)?.[NEWSLETTER_AT_SIGNUP_KEY]
-  if (typeof ticked !== "string" || !user.email || !user.email_confirmed_at) return false
-  // The words of the box were in the language of the sign-up page, which the account keeps as its own
-  const consentText = consentIn(NEWSLETTER_CONSENTS, (user.user_metadata as Record<string, unknown>)[LANGUAGE_KEY])
-  await subscribeNewsletter({ userId, email: user.email }, "signup", consentText, deps)
-  await admin.updateUserById(userId, { user_metadata: { [NEWSLETTER_AT_SIGNUP_KEY]: null } })
-  return true
-}

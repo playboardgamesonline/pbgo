@@ -123,6 +123,106 @@ export const CONFIRM_SIGNUP_WORDS: MailWords<SignupLine> = {
   },
 }
 
+/** The code that signs a member in (`signInWithEmailCode`): what changes from Confirm signup, whose template of Loops and subject it keeps. */
+export const SIGN_IN_CODE_WORDS: MailWords<Exclude<SignupLine, "subject">> = {
+  en: {
+    preheader: "Type it on the page you came from.",
+    title: "Your sign-in code",
+    lead: "Type this code on the page you came from to sign in to {site}.",
+    orClick: "Or sign in with a click:",
+    button: "Sign in",
+    notYou: "Did not ask to sign in? Ignore this e-mail: nothing happens without the code.",
+  },
+  fr: {
+    preheader: "Tape-le sur la page d'où tu viens.",
+    title: "Ton code de connexion",
+    lead: "Tape ce code sur la page d'où tu viens pour te connecter à {site}.",
+    orClick: "Ou connecte-toi d'un clic :",
+    button: "Me connecter",
+    notYou: "Tu n'as pas demandé à te connecter ? Ignore cet e-mail : rien ne se passe sans le code.",
+  },
+  es: {
+    preheader: "Escríbelo en la página de la que vienes.",
+    title: "Tu código de acceso",
+    lead: "Escribe este código en la página de la que vienes para iniciar sesión en {site}.",
+    orClick: "O inicia sesión con un clic:",
+    button: "Iniciar sesión",
+    notYou: "¿No has pedido iniciar sesión? Ignora este correo: no pasa nada sin el código.",
+  },
+  de: {
+    preheader: "Gib ihn auf der Seite ein, von der du kommst.",
+    title: "Dein Anmeldecode",
+    lead: "Gib diesen Code auf der Seite ein, von der du kommst, um dich bei {site} anzumelden.",
+    orClick: "Oder melde dich mit einem Klick an:",
+    button: "Anmelden",
+    notYou: "Du wolltest dich nicht anmelden? Ignoriere diese E-Mail: Ohne den Code passiert nichts.",
+  },
+  zh: {
+    preheader: "请在刚才的页面输入。",
+    title: "你的登录验证码",
+    lead: "在刚才的页面输入此验证码，即可登录 {site}。",
+    orClick: "或者点击登录：",
+    button: "登录",
+    notYou: "没有请求登录？请忽略这封邮件：没有验证码，什么都不会发生。",
+  },
+  ja: {
+    preheader: "元のページで入力してください。",
+    title: "ログインコード",
+    lead: "元のページでこのコードを入力すると、{site} にログインできます。",
+    orClick: "またはクリックでログイン：",
+    button: "ログイン",
+    notYou: "ログインを依頼していない場合は、このメールを無視してください。コードがなければ何も起こりません。",
+  },
+  ru: {
+    preheader: "Введи его на странице, с которой ты пришёл(ла).",
+    title: "Твой код для входа",
+    lead: "Введи этот код на странице, с которой ты пришёл(ла), чтобы войти на {site}.",
+    orClick: "Или войди одним нажатием:",
+    button: "Войти",
+    notYou: "Не запрашивал(а) вход? Просто проигнорируй это письмо: без кода ничего не произойдёт.",
+  },
+  ar: {
+    preheader: "اكتبه في الصفحة التي أتيت منها.",
+    title: "رمز تسجيل الدخول",
+    lead: "اكتب هذا الرمز في الصفحة التي أتيت منها لتسجيل الدخول إلى {site}.",
+    orClick: "أو سجّل الدخول بنقرة واحدة:",
+    button: "تسجيل الدخول",
+    notYou: "لم تطلب تسجيل الدخول؟ تجاهل هذه الرسالة: لا يحدث شيء من دون الرمز.",
+  },
+  bn: {
+    preheader: "যে পাতা থেকে এসেছ, সেখানে এটি লেখো।",
+    title: "তোমার সাইন ইন কোড",
+    lead: "{site}-এ সাইন ইন করতে, যে পাতা থেকে এসেছ সেখানে এই কোডটি লেখো।",
+    orClick: "অথবা এক ক্লিকে সাইন ইন করো:",
+    button: "সাইন ইন করো",
+    notYou: "সাইন ইন করতে চাওনি? এই ই-মেইলটি উপেক্ষা করো: কোড ছাড়া কিছুই হবে না।",
+  },
+  hi: {
+    preheader: "इसे उस पेज पर डालो जहाँ से तुम आए हो।",
+    title: "तुम्हारा साइन इन कोड",
+    lead: "{site} में साइन इन करने के लिए, यह कोड उस पेज पर डालो जहाँ से तुम आए हो।",
+    orClick: "या एक क्लिक में साइन इन करो:",
+    button: "साइन इन करो",
+    notYou: "तुमने साइन इन करने को नहीं कहा? इस ई-मेल को अनदेखा करो: कोड के बिना कुछ नहीं होगा।",
+  },
+  pt: {
+    preheader: "Digite-o na página de onde você veio.",
+    title: "Seu código de acesso",
+    lead: "Digite este código na página de onde você veio para entrar no {site}.",
+    orClick: "Ou entre com um clique:",
+    button: "Entrar",
+    notYou: "Não pediu para entrar? Ignore este e-mail: nada acontece sem o código.",
+  },
+  ko: {
+    preheader: "보고 있던 페이지에 입력해 주세요.",
+    title: "로그인 코드",
+    lead: "보고 있던 페이지에 이 코드를 입력하면 {site}에 로그인돼요.",
+    orClick: "또는 클릭 한 번으로 로그인하세요:",
+    button: "로그인",
+    notYou: "로그인을 요청하지 않으셨나요? 이 이메일은 무시하셔도 돼요. 코드 없이는 아무 일도 일어나지 않아요.",
+  },
+}
+
 type ChangeLine = "subject" | "preheader" | "title" | "lead" | "button" | "notYou"
 
 /** Change email address: the words in every language. `{email}`, `{newEmail}` and `{site}` are filled in. */
@@ -251,11 +351,11 @@ export const changeEmailParts = (_site: AuthTemplateSite, vars: ChangeEmailVaria
 
 /** What Supabase Auth's Send Email hook sends (Authentication › Hooks): the account and what the e-mail must carry. Only what we read. */
 export type AuthHookPayload = {
-  user: { email?: string | null; new_email?: string | null; user_metadata?: Record<string, unknown> | null }
+  user: { email?: string | null; email_confirmed_at?: string | null; new_email?: string | null; user_metadata?: Record<string, unknown> | null }
   email_data: { token?: string; token_hash?: string; token_new?: string; token_hash_new?: string; redirect_to?: string; email_action_type?: string; site_url?: string }
 }
 
-/** The kinds of e-mail Supabase asks the site for: the sign-up's code (also sent as `magiclink` to an address not confirmed yet) and the change of address. Any other kind (reset, invite, reauthentication) is not used by the site. */
+/** The kinds of e-mail Supabase asks the site for: the sign-up's code, the code that signs a member in (`magiclink`, also sent to an address not confirmed yet, which reads the sign-up's words) and the change of address. Any other kind (reset, invite, reauthentication) is not used by the site. */
 export type AuthMailKind = "signup" | "email_change"
 export const authMailKindOf = (action: string | undefined): AuthMailKind | null =>
   action === "signup" || action === "magiclink" ? "signup" : action === "email_change" ? "email_change" : null
@@ -283,9 +383,9 @@ export const signupLink = (siteUrl: string, tokenHash: string, redirectTo: strin
 export const emailChangeLink = (supabaseUrl: string, tokenHash: string, redirectTo: string | undefined) =>
   `${trimSlash(supabaseUrl)}/auth/v1/verify?token=${encodeURIComponent(tokenHash)}&type=email_change${redirectTo ? `&redirect_to=${encodeURIComponent(redirectTo)}` : ""}`
 
-/** The values of Confirm signup in one language. */
-export const confirmSignupVariables = (site: Pick<MailSite, "siteName">, language: MailLanguage, code: string, link: string): ConfirmSignupVariables => ({
-  ...fillAll(CONFIRM_SIGNUP_WORDS[language], { code, site: site.siteName }),
+/** The values of Confirm signup in one language, or of the code that signs in somebody who is a member already. */
+export const confirmSignupVariables = (site: Pick<MailSite, "siteName">, language: MailLanguage, code: string, link: string, member = false): ConfirmSignupVariables => ({
+  ...fillAll({ ...CONFIRM_SIGNUP_WORDS[language], ...(member ? SIGN_IN_CODE_WORDS[language] : {}) }, { code, site: site.siteName }),
   code,
   link,
   questions: MAIL_COMMON[language].questions,
@@ -312,7 +412,7 @@ export function composeAuthMails(site: MailSite & { supabaseUrl: string }, paylo
   const email = user.email ?? ""
   if (kind === "signup") {
     if (!email || !data.token_hash) return []
-    const variables = confirmSignupVariables(site, language, data.token ?? "", signupLink(linkOrigin(data.redirect_to, site.origin), data.token_hash, data.redirect_to))
+    const variables = confirmSignupVariables(site, language, data.token ?? "", signupLink(linkOrigin(data.redirect_to, site.origin), data.token_hash, data.redirect_to), data.email_action_type === "magiclink" && Boolean(user.email_confirmed_at))
     const parts = confirmSignupParts(site, variables)
     const text = textOf(site, [variables.lead, variables.code, `${variables.orClick} ${variables.link}`, variables.notYou], variables.questions)
     return [{ to: email, template: "confirm-signup", variables, subject: parts.subject, text, html: mailLayout(site, parts, language) }]

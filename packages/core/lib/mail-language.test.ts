@@ -1,6 +1,6 @@
 import { PLATFORM_LANGUAGES } from "@pbgo/accounts"
 import { describe, expect, it } from "vitest"
-import { CHANGE_EMAIL_WORDS, CONFIRM_SIGNUP_WORDS } from "./auth-mail-templates"
+import { CHANGE_EMAIL_WORDS, CONFIRM_SIGNUP_WORDS, SIGN_IN_CODE_WORDS } from "./auth-mail-templates"
 import { DELETION_WORDS } from "./deletion-mail"
 import { EMAIL_CODE_WORDS } from "./email-code-mail"
 import { FEEDBACK_FIXED_WORDS } from "./feedback-fixed-mail"
@@ -8,7 +8,7 @@ import { FRIEND_REQUEST_WORDS } from "./friend-request-mail"
 import { LAUNCH_WORDS } from "./launch-mail"
 import { MAIL_COMMON, MAIL_LANGUAGES, mailDate, mailGreeting, mailLanguageOf, requestMailLanguage } from "./mail-language"
 
-const ALL = { MAIL_COMMON, DELETION_WORDS, EMAIL_CODE_WORDS, LAUNCH_WORDS, FEEDBACK_FIXED_WORDS, FRIEND_REQUEST_WORDS, CONFIRM_SIGNUP_WORDS, CHANGE_EMAIL_WORDS }
+const ALL = { MAIL_COMMON, DELETION_WORDS, EMAIL_CODE_WORDS, LAUNCH_WORDS, FEEDBACK_FIXED_WORDS, FRIEND_REQUEST_WORDS, CONFIRM_SIGNUP_WORDS, SIGN_IN_CODE_WORDS, CHANGE_EMAIL_WORDS }
 
 describe("the languages of the e-mails", () => {
   it("are the platform's, English (UK) reading English, and English for anything else", () => {

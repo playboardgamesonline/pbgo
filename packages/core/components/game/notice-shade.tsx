@@ -20,6 +20,7 @@ export function NoticeShade({ show, middle }: { show: boolean; middle?: number }
           key={middle ?? "top"}
           aria-hidden
           data-hud="notice-shade"
+          data-at={middle === undefined ? "top" : "middle"}
           className="pointer-events-none absolute inset-0 z-[1]"
           style={style}
           initial={{ opacity: 0 }}

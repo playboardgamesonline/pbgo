@@ -86,7 +86,7 @@ const config = {
   },
 
   // What the viewer presses, in the order the game offers it: the draw pile (hit), the area of a seat to play a card on (the first hit is rigged to turn a Just One More over), the cards a Steal, a Discard and a Swap can reach (rigged in turn), and
-  // Stay, held beside the hand. Everything else the viewer does is played through the API, to come to the next of these; the clock of the break deals the next round
+  // Stay, on the table at the right of the viewer's own cards. Everything else the viewer does is played through the API, to come to the next of these; the clock of the break deals the next round
   presses: {
     expect: ["hit", "target", "steal", "discard", "swap", "stay"],
     max: 50,
@@ -117,8 +117,8 @@ const config = {
       }
       return null
     },
-    // Where the controls lie, from what the board offers: the draw pile left of the middle (x about -1.95, or -1 while the discard pile is empty), at the z of the piles (`pilesZ`); Stay, held in the frame of the hand on the screen (far above the
-    // table, near the camera); the areas of the seats, invisible planes a card's height above the table and larger than a card; the cards that can be chosen, lying on the table
+    // Where the controls lie, from what the board offers: the draw pile left of the middle (x about -1.95, or -1 while the discard pile is empty), at the z of the piles (`pilesZ`); Stay, a disc in the plane of the table at the
+    // right of the viewer's cards; the areas of the seats, invisible planes a card's height above the table and larger than a card; the cards that can be chosen, lying on the table
     find({ label, pressables }) {
       const world = (pressable) => pressable.world
       // a card, which has a thickness: neither the plane under the whole table that takes a tap beside everything, nor the one over a name a Steal is given to
@@ -126,7 +126,7 @@ const config = {
       const area = (pressable) => world(pressable) && world(pressable)[1] > 0.3 && world(pressable)[1] < 0.5 && Math.max(pressable.size?.[0] ?? 0, pressable.size?.[2] ?? 0) > 1.4 && pressable.reachable
       // the top card of the draw pile, which stands as high as the pile is thick, or the word over it
       if (label === "hit") return pressables.find((pressable) => world(pressable) && pressable.reachable && world(pressable)[1] < 2 && world(pressable)[0] < -0.4 && Math.abs(world(pressable)[2] - 0.35) < 1.6)
-      if (label === "stay") return pressables.find((pressable) => world(pressable) && world(pressable)[1] > 2)
+      if (label === "stay") return pressables.find((pressable) => world(pressable) && pressable.reachable && world(pressable)[2] > 4 && world(pressable)[0] > 0.4 && world(pressable)[1] < 0.2)
       if (label === "target") return pressables.find(area)
       // a card that can be chosen: a Steal takes from another line, a Discard and a Swap from any; the second card of a Swap is the lowest, since the first stands picked, lifted, and takes a press too (it puts it back)
       const cards = pressables.filter(onTable)

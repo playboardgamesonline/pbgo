@@ -186,6 +186,7 @@ export const PRIVACY_FR: LegalDoc = {
               ["Terminer une connexion avec Steam ou la vérification d'une adresse e-mail", "10 minutes"],
               ["Retenir votre réponse au bandeau des cookies", "13 mois"],
               ["Garder votre recherche de table", "Jusqu'à la fermeture de l'onglet"],
+              ["Garder la table que vous ouvrez pendant votre connexion, ou votre choix de continuer en invité", "Jusqu'à la fermeture de l'onglet"],
             ]}
           />
           <Sub>Vos choix sur cet appareil</Sub>

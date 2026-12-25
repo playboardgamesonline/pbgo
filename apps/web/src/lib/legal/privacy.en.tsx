@@ -188,6 +188,7 @@ export const PRIVACY_EN: LegalDoc = {
               ["Completing a sign-in with Steam or the check of an e-mail address", "10 minutes"],
               ["Remembering your answer to the cookie banner", "13 months"],
               ["Keeping your search for a table", "Until you close the tab"],
+              ["Keeping the table you are opening while you sign in, or your choice to go on as a guest", "Until you close the tab"],
             ]}
           />
           <Sub>Your choices on this device</Sub>

@@ -1,4 +1,4 @@
-import { chairsOf, cornersOfArea, cornersOfBox, hotspotOf, polygonsOverlap, type Quad, SEAT_SETTINGS } from "@pbgo/table"
+import { chairsOf, cornersOfArea, cornersOfBox, hotspotOf, lineActionPlace, polygonsOverlap, type Quad, SEAT_SETTINGS } from "@pbgo/table"
 import { describe, expect, it } from "vitest"
 import {
   CARD,
@@ -17,6 +17,7 @@ import {
   lineGap,
   linePoses,
   lines,
+  lyingBox,
   pilePlaces,
   plateBox,
   seatSpots,
@@ -159,6 +160,18 @@ describe("the lines of the players", () => {
       expect(all.get("p0")!.yaw).toBe(0)
       expect(all.get("p0")!.width, `${n} players`).toBeLessThanOrEqual(LAYOUT_SETTINGS.viewerWidth)
       expect(all.get("p0")!.width, `${n} players`).toBeGreaterThanOrEqual(CARD.width * all.get("p0")!.scale * 4)
+    }
+  })
+
+  it("keep the room of the button of Stay at the right of the viewer's cards, however many they are", () => {
+    for (const n of SIZES) {
+      const line = lines(seatSpots(ids(n), "p0"), "p0").get("p0")!
+      for (let cards = 0; cards <= 12; cards++) {
+        const box = lyingBox(cards, line)
+        const button = lineActionPlace(box)
+        expect(button.x + button.size / 2, `${n} players, ${cards} cards`).toBeLessThanOrEqual(line.width / 2 + 1e-6)
+        expect(box.minX, `${n} players, ${cards} cards`).toBeGreaterThanOrEqual(-line.width / 2 - 1e-6)
+      }
     }
   })
 

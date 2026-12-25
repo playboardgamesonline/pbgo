@@ -1,3 +1,4 @@
+import type { AnyProvider } from "@pbgo/accounts"
 import type { TableSettingsInput } from "@pbgo/core/lib/table-settings"
 import type { HelperOption, ModeOption } from "@pbgo/ui/platform/lobby-settings"
 import { playerRange } from "@pbgo/ui/tables"
@@ -51,6 +52,7 @@ export function GameLobby({
   helpers = [],
   modes = [],
   signedIn = false,
+  providers = null,
   flat = false,
   className,
   locale = "en",
@@ -66,6 +68,8 @@ export function GameLobby({
   /** The modes of the game, rules a table is played with or without: a row each in the settings, kept with the expansions as the engine's options. */
   modes?: readonly ModeOption[]
   signedIn?: boolean
+  /** What the sign-in offers, for the window that offers an account to a guest who opens a table (`TableCreator`). */
+  providers?: readonly AnyProvider[] | null
   /** The panel stands inside the container of the open tables and draws no surface of its own (`LobbyPanel`). */
   flat?: boolean
   className?: string
@@ -95,6 +99,7 @@ export function GameLobby({
       modes={modes}
       languages={languageOptions(locale)}
       signedIn={signedIn}
+      providers={providers}
       flat={flat}
       className={className}
     />

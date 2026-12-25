@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation"
 import { ArrowLeft02Icon, Cards01Icon, PlayIcon, Medal01Icon, MeetingRoomIcon, TrophyIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
 import { useFeatureFlag } from "@pbgo/analytics/client"
+import { WELCOME_PATH } from "@pbgo/accounts"
 import { useAccount } from "@pbgo/accounts/client"
 import { findGame } from "@pbgo/games/registry"
 import { Button } from "@pbgo/ui/platform/button"
@@ -79,10 +80,11 @@ const isShelfPage = (pathname: string) => pathname.startsWith("/games/")
 /**
  * What the bar marks as current on a page of the hub, from its address: the logo on the front page, a tab on the page of that tab (Profile and Career on the member's own pages, `/me/profile` and `/career`), Games on a
  * game's page on the hub (`/game/<slug>`, or `/<slug>`), and nothing on the other pages of an account (`/me`: the settings, when their address is the page), a public profile (`/player/<nickname>-<tag>`), a shared game (`/share/<slug>/<id>`), the way into the docs (`/docs`) and the legal pages (`/privacy`, `/terms` and `/legal`, in the languages they are written in), which have the bar and no tab; the changelog (`/changelog`, in every language) and the news (`/news`, `/news/<slug>`) are the What's new tab, and the page of a shelf (`/games/party`) marks Games. `null` on a
- * page that has no bar (the sign-in and the sign-up, which are a page of their own with the logo alone (`AuthShell`), the pages of a doc, which have a side menu of their own, the 404).
+ * page that has no bar (the sign-in, the sign-up and the first page of a new account, which are a page of their own with the logo alone (`AuthShell`), the pages of a doc, which have a side menu of their own, the 404).
  */
 function currentOf(pathname: string): SiteCurrent | null {
   if (pathname === "/" || pathname === "/play") return "home"
+  if (pathname === WELCOME_PATH) return null
   if (pathname === "/me" || pathname.startsWith("/me/")) return SITE_TABS.find((tab) => tab.href === pathname)?.id ?? "account"
   if (pathname.startsWith("/player/")) return "player"
   if (pathname.startsWith("/share/")) return "share"

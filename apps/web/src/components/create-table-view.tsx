@@ -5,6 +5,7 @@ import { getPlayableGame } from "@pbgo/games"
 import { playerRange } from "@pbgo/ui/tables"
 import { LeaveCreate } from "@/components/create-sheet"
 import { TableCreator } from "@/components/table-creator"
+import { accountOffer } from "@/lib/account-offer"
 import { ageStatesOfGame, lockedExpansions } from "@/lib/age-state"
 import { lockUnplayed } from "@/lib/expansion-locks"
 import { engineOptionKeys, getExpansions, getViewerTable } from "@/lib/game-activity"
@@ -23,7 +24,7 @@ export async function CreateTableView({ slug, locale = "en" }: { slug: string; l
   if (!game.live && (process.env.VERCEL_ENV === "production" || (await getPlayableGame(game.slug)) === null)) return <LeaveCreate />
   const account = await getAccount()
   const range = playerRange(game.minPlayers, game.maxPlayers)
-  const [viewerTable, offered, ages, played] = await Promise.all([getViewerTable(game.slug, range.max, null), getExpansions(game.slug), ageStatesOfGame(game.slug, account), engineOptionKeys(game.slug)])
+  const [viewerTable, offered, ages, played, providers] = await Promise.all([getViewerTable(game.slug, range.max, null), getExpansions(game.slug), ageStatesOfGame(game.slug, account), engineOptionKeys(game.slug), accountOffer(account)])
   if (viewerTable) return <LeaveCreate />
   const expansions = lockUnplayed(lockedExpansions(offered, ages), played)
 
@@ -37,6 +38,7 @@ export async function CreateTableView({ slug, locale = "en" }: { slug: string; l
       modes={game.modes}
       languages={languageOptions(locale)}
       signedIn={account !== null}
+      providers={providers}
       flat
       sheet
       className="h-auto flex-1 overflow-visible pt-2 pb-0 [--card-spacing:--spacing(6)]"

@@ -17,7 +17,8 @@ import { safeNext } from "./redirect"
 import { syncLanguage } from "./language-sync"
 import { isChangingLanguage } from "./set-language"
 import { ACCOUNT_SETTINGS_PATH, SETTINGS_MESSAGES, settingsMessage, unlinkProblem } from "./settings"
-import { codeMessage, failureOf, resendOutcome, signupData, signupOutcome, type ResendOutcome, type SignupEntry, type SignupOutcome } from "./signup"
+import { firstEmailSignIn } from "./sign-in-report"
+import { codeMessage, failureOf, newAccountData, resendOutcome, type ResendOutcome } from "./signup"
 
 // The accounts in the browser: who is signed in (for the navbar, which is on static pages and so cannot ask the server), and the way to start a
 // sign-in. The session lives in cookies (`@supabase/ssr`), which the server reads too, so the two always agree.
@@ -118,8 +119,8 @@ export async function signInWithPassword(identifier: string, password: string): 
   // A closed account (the member deleted it, PLT-36) is banned: the Auth server says so before it looks at the password, to anyone who knows the address, so it is told like a wrong password, which gives nothing away.
   // The member who closed it knows, and has the e-mail with the link that reopens it
   if (error.code === "invalid_credentials" || error.code === "user_banned") return "That e-mail and that password do not go together."
-  // Told only to someone who typed the right password, so it gives nothing away: an account that was made and never confirmed (`signUpWithPassword`)
-  if (error.code === "email_not_confirmed") return "Your e-mail address is not confirmed yet. Use the code we sent you, or create the account again to get a new one."
+  // Told only to someone who typed the right password, so it gives nothing away: an account that was made with a password, as the sign-up did before 2026-12-25, and never confirmed
+  if (error.code === "email_not_confirmed") return "Your e-mail address is not confirmed yet. Continue with your e-mail alone to get a new code."
   return "Sign-in did not work. Try again."
 }
 
@@ -130,51 +131,35 @@ function signupLanguage(page: PlatformLanguage | undefined): PlatformLanguage | 
 }
 
 /**
- * Creates an account with an e-mail address and a password (the email provider of Supabase Auth, with "Confirm email" on): nobody is signed in by it. An e-mail with a code and a link goes to the address, and the page asks for the
- * code (`verifySignupCode`) or the visitor follows the link (`/auth/confirm`). `entry.name` is the display name, kept in the account's metadata under the key `accountOf` reads for the nickname. `next` is where the link leads (the
- * template writes it with `{{ .RedirectTo }}`, an address of this site that the project's redirect URLs must allow), and `captchaToken` is the answer to a CAPTCHA, for the day the project asks for one (none is drawn yet). An
- * address that already has an account answers like a new one and nothing is sent: `signupOutcome` tells a stranger nothing about the addresses that are taken.
+ * Sends a code to an address, whoever it belongs to: a member signs in with it, and an address with no account gets one (no password). The answer is the same for both, so that nothing tells a stranger which addresses have an account; only
+ * the e-mail differs. `next` is where the link of the e-mail leads. Asked again, it sends a new code (one a minute).
  */
-export async function signUpWithPassword(entry: SignupEntry & { next: string; captchaToken?: string; newsletter?: boolean; language?: PlatformLanguage }): Promise<SignupOutcome> {
+export async function sendEmailCode(email: string, next: string, page?: PlatformLanguage): Promise<ResendOutcome> {
   const supabase = browserClient()
-  if (!supabase) return { sent: false, message: "Sign-up is not available here." }
+  if (!supabase) return { status: "failed", message: "Sign-in is not available here." }
   try {
-    const { error } = await supabase.auth.signUp({
-      email: entry.email,
-      password: entry.password,
-      options: { data: signupData(entry.name, entry.newsletter, signupLanguage(entry.language)), emailRedirectTo: `${window.location.origin}${safeNext(entry.next)}`, captchaToken: entry.captchaToken },
-    })
-    return signupOutcome(error)
-  } catch (error) {
-    return signupOutcome(error)
-  }
-}
-
-/**
- * Spends the code of the confirmation e-mail: the address is confirmed and the visitor is signed in, the session lands in the cookies and the page can go on to `next`. Resolves with a sentence for the visitor when it fails (a
- * wrong code and an expired one are one answer: Supabase Auth does not tell them apart) and with null when they are signed in. The type is `email`, which Supabase's documentation gives for "Verify Signup One-Time Password
- * (OTP)" and for the link's `type=email` alike; `signup` is the older name of the same confirmation.
- */
-export async function verifySignupCode(email: string, code: string): Promise<string | null> {
-  const supabase = browserClient()
-  if (!supabase) return "Sign-up is not available here."
-  try {
-    const { error } = await supabase.auth.verifyOtp({ email, token: code, type: "email" })
-    return error ? codeMessage(error) : null
-  } catch (error) {
-    return codeMessage(error)
-  }
-}
-
-/** Asks for another code (and another link) for an address that signed up and has not confirmed it: Supabase Auth sends one a minute. It answers the same for an address that has no account to confirm. */
-export async function resendSignupCode(email: string, next: string, captchaToken?: string): Promise<ResendOutcome> {
-  const supabase = browserClient()
-  if (!supabase) return { status: "failed", message: "Sign-up is not available here." }
-  try {
-    const { error } = await supabase.auth.resend({ type: "signup", email, options: { emailRedirectTo: `${window.location.origin}${safeNext(next)}`, captchaToken } })
+    const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: true, data: newAccountData(signupLanguage(page)), emailRedirectTo: `${window.location.origin}${safeNext(next)}` } })
     return resendOutcome(error)
   } catch (error) {
     return resendOutcome(error)
+  }
+}
+
+/** What the code of `sendEmailCode` came to: a sentence for the visitor, that the account is closed (told only to who holds its mailbox), or that they are signed in, with whether the account is new. */
+export type EmailCodeOutcome = { status: "failed"; message: string } | { status: "closed" } | { status: "signed-in"; newAccount: boolean }
+
+/** Spends the code of `sendEmailCode`: the visitor is signed in, and this device takes the language of their account. */
+export async function verifyEmailCode(email: string, code: string): Promise<EmailCodeOutcome> {
+  const supabase = browserClient()
+  if (!supabase) return { status: "failed", message: "Sign-in is not available here." }
+  try {
+    const { data, error } = await supabase.auth.verifyOtp({ email, token: code, type: "email" })
+    if (error) return error.code === "user_banned" ? { status: "closed" } : { status: "failed", message: codeMessage(error) }
+    const language = data.user ? languageOf(data.user) : null
+    if (language) document.cookie = languageCookie(language)
+    return { status: "signed-in", newAccount: firstEmailSignIn(data.user) }
+  } catch (error) {
+    return { status: "failed", message: codeMessage(error) }
   }
 }
 

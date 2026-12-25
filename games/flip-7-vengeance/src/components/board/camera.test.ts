@@ -126,7 +126,7 @@ describe("the camera fitted to a window", () => {
 })
 
 describe("the viewer's hand", () => {
-  it("takes the bottom left corner of the window, a card of a quarter of its height and Stay beside it, flush with the left edge and the bottom", () => {
+  it("takes the bottom left corner of the window, a card of a quarter of its height, flush with the left edge and the bottom", () => {
     for (const viewport of [...DESKTOP, ...UPRIGHT]) {
       const box = handBox(viewport)
       expect(box.left, `${viewport.width}x${viewport.height}`).toBe(0)

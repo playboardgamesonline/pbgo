@@ -37,6 +37,8 @@ export type IconButtonProps = {
   disabled?: boolean
   /** The colour of the icon, from the game's theme (`neutral`, the default, or `primary`) */
   tone?: FloorTone
+  /** How far the area that takes the press goes past the disc, as a share of its diameter (default 1: the disc itself), for a button that is small on a phone */
+  reach?: number
 }
 
 /** The icon's picture: white strokes on a clear square, tinted by the material */
@@ -63,7 +65,7 @@ function iconTexture(paths: readonly string[]): CanvasTexture | null {
  * A round button with an icon and no words, for an action with no object that a glyph says better than a label (turn the hand). At rest it is the icon alone over a faint disc; under the pointer or the keyboard focus the disc and the icon brighten and the
  * button grows a little; pressed, it sinks. No rim and no glow: a quiet control beside the hand. Like a `FloorButton` it lies flat in its plane and has a hidden keyboard stand-in that says `ariaLabel`.
  */
-export function IconButton({ at, size, icon, ariaLabel, onPress, disabled = false, tone = "neutral" }: IconButtonProps): ReactElement {
+export function IconButton({ at, size, icon, ariaLabel, onPress, disabled = false, tone = "neutral", reach = 1 }: IconButtonProps): ReactElement {
   const tones = useFloorTones()
   const reduced = usePrefersReducedMotion()
   const pressable = !!onPress && !disabled
@@ -131,7 +133,7 @@ export function IconButton({ at, size, icon, ariaLabel, onPress, disabled = fals
           }}
           onPointerUp={() => setPressed(false)}
         >
-          <circleGeometry args={[size / 2, 24]} />
+          <circleGeometry args={[(size / 2) * reach, 24]} />
           <meshBasicMaterial transparent opacity={0} depthWrite={false} />
         </mesh>
       )}

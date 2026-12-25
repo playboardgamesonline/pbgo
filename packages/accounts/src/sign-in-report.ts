@@ -17,6 +17,16 @@ type SignedInUser = {
 /** A sign-in made the account when it came within a minute of it: an account's first sign-in is the one that makes it. */
 const NEW_ACCOUNT_WITHIN_MS = 60_000
 
+/**
+ * Whether the sign-in with an e-mail's code or link is an account's first: the address is confirmed by it, so the two happened together. A member who signs in with a code confirmed theirs long ago, and an account that waited for its code
+ * is new when it comes, however old its row is.
+ */
+export function firstEmailSignIn(user: { email_confirmed_at?: string; last_sign_in_at?: string } | null | undefined): boolean {
+  const confirmed = timeOf(user?.email_confirmed_at)
+  const signedIn = timeOf(user?.last_sign_in_at)
+  return Number.isFinite(confirmed) && Number.isFinite(signedIn) && Math.abs(signedIn - confirmed) < NEW_ACCOUNT_WITHIN_MS
+}
+
 /** A date as a number, or `-Infinity` when there is none, so that an identity that never signed in is the oldest. */
 const timeOf = (value: string | undefined): number => {
   const time = value ? Date.parse(value) : Number.NaN

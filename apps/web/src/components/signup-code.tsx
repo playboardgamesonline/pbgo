@@ -1,31 +1,37 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import Link from "next/link"
-import { AFTER_SIGN_IN, CODE_LENGTH, safeNext } from "@pbgo/accounts"
-import { resendSignupCode, verifySignupCode } from "@pbgo/accounts/client"
+import { CODE_LENGTH } from "@pbgo/accounts"
+import { sendEmailCode, verifyEmailCode } from "@pbgo/accounts/client"
 import { trackClient } from "@pbgo/analytics/client"
 import { Alert, AlertDescription } from "@pbgo/ui/platform/alert"
 import { Button } from "@pbgo/ui/platform/button"
+import { DialogDescription, DialogTitle } from "@pbgo/ui/platform/dialog"
 import { InputOTP, InputOTPGroup, InputOTPSlot, REGEXP_ONLY_DIGITS } from "@pbgo/ui/platform/input-otp"
 import { Spinner } from "@pbgo/ui/platform/spinner"
-import { useAuthTexts, useHrefIn } from "@/lib/i18n/site-locale"
-import { claimNewsletterAtSignup } from "@/lib/newsletter"
+import { SignupPieces } from "@/components/signup-pieces"
+import { useAuthTexts, useSiteLocale } from "@/lib/i18n/site-locale"
+
+const HELP = "signup-code-help"
 
 /**
- * The second step of the sign-up: the code of the e-mail. The visitor types its six digits (or the phone fills them in), and the sixth goes to Supabase Auth by itself; the button is for whoever prefers to press it. A code that works
- * confirms the address and signs the visitor in, and a whole page load takes them on to `next` (the cookies hold the session, so the proxy and the server see it). A code that does not is cleared, and the field is ready again. The
+ * The second step of the way in with an e-mail address (`useEmailWayIn`): the code it received. The visitor types its six digits (or the phone fills them in), and the sixth goes to Supabase Auth by itself; the button is for whoever prefers to press it. A code that works
+ * signs the visitor in, a member and a newcomer alike, and what comes after it is the caller's (`onSignedIn`), told whether the account is new. A code that does not is cleared, and the field is ready again. The
+ * card keeps the look of the sign-up, its picture included, so that the step changes what is asked and nothing around it; the title is the page's, or the window's when the sign-up is one (`inWindow`: the offer of an account at a table, `useAccountAsk`). The
  * visitor can ask for another code once the minute is over (`waiting` counts it, and the card starts it each time an e-mail goes out), or go back and correct the address. The address is on the screen, so it is masked in recordings.
  */
-export function SignupCode({ email, next, newsletter = false, waiting, onSent, onBack }: { email: string; next: string; newsletter?: boolean; waiting: number; onSent: () => void; onBack: () => void }) {
-  const t = useAuthTexts().code
-  const hrefIn = useHrefIn()
+export function SignupCode({ email, next, waiting, inWindow = false, onSignedIn, onSent, onBack }: { email: string; next: string; waiting: number; inWindow?: boolean; onSignedIn: (newAccount: boolean) => Promise<void>; onSent: () => void; onBack: () => void }) {
+  const words = useAuthTexts()
+  const locale = useSiteLocale()
+  const t = words.code
   const [code, setCode] = useState("")
   const [wrong, setWrong] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [pending, setPending] = useState<"code" | "resend" | null>(null)
   const input = useRef<HTMLInputElement>(null)
+  const Title = inWindow ? DialogTitle : "h1"
+  const Help = inWindow ? DialogDescription : "p"
 
   // The field has the focus when the step opens and each time what was on its way is over: a wrong code, a new one asked for
   useEffect(() => {
@@ -37,19 +43,16 @@ export function SignupCode({ email, next, newsletter = false, waiting, onSent, o
     setPending("code")
     setError(null)
     setNotice(null)
-    const problem = await verifySignupCode(email, value)
-    if (problem) {
+    const outcome = await verifyEmailCode(email, value)
+    if (outcome.status !== "signed-in") {
       setPending(null)
-      setError(problem)
+      setError(outcome.status === "closed" ? words.signIn.closed : outcome.message)
       setWrong(true)
       setCode("")
       return
     }
-    // A code that works confirms an address that signed up: the account is new, and the page leaves at once
-    trackClient("signed_in", { method: "email_code", new_account: true }, { instant: true })
-    // The box of the newsletter, ticked on the form: the server claims it from the account, now that the address is confirmed. It never holds the visitor back
-    if (newsletter) await claimNewsletterAtSignup()
-    window.location.assign(safeNext(next))
+    trackClient("signed_in", { method: "email_code", new_account: outcome.newAccount }, { instant: true })
+    await onSignedIn(outcome.newAccount)
   }
 
   async function resend() {
@@ -57,7 +60,7 @@ export function SignupCode({ email, next, newsletter = false, waiting, onSent, o
     setError(null)
     setNotice(null)
     setWrong(false)
-    const outcome = await resendSignupCode(email, next)
+    const outcome = await sendEmailCode(email, next, locale)
     setPending(null)
     if (outcome.status === "sent") {
       trackClient("signup_code_sent", { resent: true })
@@ -72,15 +75,16 @@ export function SignupCode({ email, next, newsletter = false, waiting, onSent, o
 
   return (
     <>
-      <div className="flex flex-col gap-2 text-center">
-        <h1 id="signup-title" className="font-heading text-3xl sm:text-4xl">
+      <div className="text-center">
+        {!inWindow && <SignupPieces />}
+        <Title id={inWindow ? undefined : "signup-title"} className={inWindow ? "font-heading text-3xl" : "font-heading text-2xl text-balance sm:text-3xl"}>
           {t.title}
-        </h1>
-        <p id="signup-code-help" className="text-balance text-muted-foreground">
+        </Title>
+        <Help id={HELP} className="mt-2 text-balance text-muted-foreground">
           {t.sent(CODE_LENGTH)[0]}
           <span className="ph-mask text-foreground">{email}</span>
           {t.sent(CODE_LENGTH)[1]}
-        </p>
+        </Help>
       </div>
 
       {error && (
@@ -114,7 +118,7 @@ export function SignupCode({ email, next, newsletter = false, waiting, onSent, o
           onComplete={verify}
           disabled={pending === "code"}
           aria-label={t.label}
-          aria-describedby="signup-code-help"
+          aria-describedby={HELP}
           aria-invalid={wrong ? true : undefined}
           containerClassName="w-full"
         >
@@ -130,7 +134,7 @@ export function SignupCode({ email, next, newsletter = false, waiting, onSent, o
         </Button>
       </form>
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+      <div className="mt-4 flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
         <Button type="button" variant="ghost" size="sm" disabled={pending !== null || waiting > 0} onClick={resend}>
           {pending === "resend" && <Spinner data-icon="inline-start" />}
           {waiting > 0 ? t.resendIn(waiting) : t.resend}
@@ -140,13 +144,7 @@ export function SignupCode({ email, next, newsletter = false, waiting, onSent, o
         </Button>
       </div>
 
-      <p className="mt-8 text-center text-sm text-muted-foreground">
-        {t.spam[0]}
-        <Link href={next === AFTER_SIGN_IN ? hrefIn("/login") : `${hrefIn("/login")}?next=${encodeURIComponent(next)}`} className="text-foreground underline underline-offset-4">
-          {t.spam[1]}
-        </Link>
-        {t.spam[2]}
-      </p>
+      <p className="mt-8 text-center text-xs text-balance text-muted-foreground">{t.spam}</p>
     </>
   )
 }

@@ -15,6 +15,7 @@ import {
   sameSecret,
   steamConfirms,
   steamReturnTo,
+  welcomePath,
 } from "@pbgo/accounts"
 import { isDemoAccount } from "@pbgo/accounts/demo"
 import { createAdminClient, createAuthClient, externalDeps, externalProvidersOn, getAccount, secondStepPendingAfterSignIn } from "@pbgo/accounts/server"
@@ -102,7 +103,7 @@ export async function GET(request: NextRequest) {
   trackAnonymously("signed_in", { method: "steam", new_account: result.created })
   // A member whose account asks for a second step (PLT-129) goes to the sign-in, which asks for the code and brings them on to `next`: it can be a page that anybody sees, where they would be left as a guest
   const second = supabase !== null && (await secondStepPendingAfterSignIn(supabase, session.data.session.access_token))
-  const response = to(second ? `/login?next=${encodeURIComponent(next)}` : next)
+  const response = to(second ? `/login?next=${encodeURIComponent(next)}` : result.created ? welcomePath(next) : next)
   // As for every sign-in, the language the account keeps goes out with the session (`/auth/callback`)
   const language = languageOf(session.data.user)
   if (language) response.cookies.set(LANGUAGE_COOKIE, language, LANGUAGE_COOKIE_OPTIONS)

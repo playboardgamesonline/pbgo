@@ -1,18 +1,22 @@
-import { inLanguage } from "@pbgo/catalog/changelog"
+import Link from "next/link"
 import { indexEntry } from "@pbgo/catalog/filter"
 import { serializeJsonLd, siteJsonLd } from "@pbgo/catalog/seo"
-import { getCatalog, getChangelog } from "@pbgo/catalog/server"
+import { getArticles, getCatalog } from "@pbgo/catalog/server"
+import { Button } from "@pbgo/ui/platform/button"
+import { Section, SectionAction } from "@pbgo/ui/platform/section"
 import { Perks } from "@pbgo/ui/platform/stats"
 import { HomeTitle } from "@/components/home-title"
 import { EmptySection, GameShelves } from "@/components/home-sections"
 import { LiveStats } from "@/components/live-stats"
+import { NewsCard } from "@/components/news-view"
 import { PageSearchField } from "@/components/site-search-buttons"
 import { SiteFooter } from "@/components/site-footer"
 import { catalogCardProps } from "@/lib/game-card-props"
 import { HUB_TEXTS } from "@/lib/i18n/hub"
 import { hrefIn, type SiteLocale } from "@/lib/i18n/locales"
 import { getHubFigures } from "@/lib/hub-stats"
-import { entryDay, summaryOf } from "@/lib/i18n/changelog"
+import { ABOUT_TEXTS } from "@/lib/i18n/about"
+import { NEWS_TEXTS } from "@/lib/i18n/news"
 import { SITE_NAME, SITE_URL } from "@/site"
 
 // Plain <a> to the games (GameCard): `@pbgo/ui` is framework-free, and the hub never prefetches a game's code.
@@ -20,14 +24,14 @@ import { SITE_NAME, SITE_URL } from "@/site"
 
 /**
  * The home: the title with what the platform is under it (its figures and what is free), then the sections of the platform, each with a button to the page of its tab
- * (the shelves of games by kind, party games and the others, first; tables and tournaments in progress, what's new), then the footer. The search is
+ * (the shelves of games by kind, party games and the others, first; tables and tournaments in progress, what's new: the latest news and a link to the changelog), then the footer. The search is
  * the navbar's, as on every page (`NavSearchButton`); a phone's bar has no room for it, so the page has a small field under the title there (`PageSearchField`).
  */
 export async function HomeView({ locale }: { locale: SiteLocale }) {
   const t = HUB_TEXTS[locale]
   // The live games of the registry, then the games to come, already in their order (docs/catalog.md). While the platform's Sanity
   // project cannot be read the catalog is the live games alone, each from the registry.
-  const [{ entries }, figures, [latest]] = await Promise.all([getCatalog(), getHubFigures(), getChangelog()])
+  const [{ entries }, figures, articles] = await Promise.all([getCatalog(), getHubFigures(), getArticles()])
   // Each card is the game's game in the Studio, a live game's included (its logo, or icon, and its background come from the image CDN
   // of the platform's project; a picture the game does not have leaves the frame plain): the hub reads no game's own Sanity project, only entering a game does.
   // The registry decides the card's variant alone. This page stays static.
@@ -70,14 +74,35 @@ export async function HomeView({ locale }: { locale: SiteLocale }) {
               action={t.home.sections.tournaments.action}
               {...t.empty.tournaments}
             />
-            {/* The latest entry of the changelog, its title and its line, and the way to the rest */}
-            <EmptySection
-              id="whats-new"
-              label={t.home.sections.whatsNew.label}
-              href={hrefIn("/changelog", locale)}
-              action={t.home.sections.whatsNew.action}
-              {...(latest ? { heading: entryDay(latest.date, locale), description: summaryOf(inLanguage(latest.text, locale)) } : t.empty.whatsNew)}
-            />
+            {/* What's new: the three latest news as cards, the button to all of them and a quieter way to the changelog; with no news yet, the empty state and the changelog */}
+            {articles.length > 0 ? (
+              <Section aria-labelledby="whats-new" className="items-center gap-6">
+                <h2 id="whats-new" className="sr-only">
+                  {t.home.sections.whatsNew.label}
+                </h2>
+                <div className="grid w-full gap-6 md:grid-cols-3">
+                  {articles.slice(0, 3).map((article) => (
+                    <NewsCard key={article.id} article={article} locale={locale} />
+                  ))}
+                </div>
+                <div className="flex flex-wrap items-center justify-center gap-3">
+                  <SectionAction asChild>
+                    <Link href={hrefIn("/news", locale)}>{NEWS_TEXTS[locale].all}</Link>
+                  </SectionAction>
+                  <Button asChild variant="ghost" size="lg" className="h-12 px-6 text-base">
+                    <Link href={hrefIn("/changelog", locale)}>{ABOUT_TEXTS[locale].changelog}</Link>
+                  </Button>
+                </div>
+              </Section>
+            ) : (
+              <EmptySection
+                id="whats-new"
+                label={t.home.sections.whatsNew.label}
+                href={hrefIn("/changelog", locale)}
+                action={t.home.sections.whatsNew.action}
+                {...t.empty.whatsNew}
+              />
+            )}
         </main>
 
         <SiteFooter locale={locale} />

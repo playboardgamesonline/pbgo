@@ -88,6 +88,7 @@ export const PRIVACY_DE = privacyDoc(
         ["Eine Anmeldung mit Steam oder die Prüfung einer E-Mail-Adresse abschließen", "10 Minuten"],
         ["Ihre Antwort auf den Cookie-Hinweis speichern", "13 Monate"],
         ["Ihre Tischsuche behalten", "Bis Sie den Tab schließen"],
+        ["Den Tisch, den Sie eröffnen, während der Anmeldung behalten, oder Ihre Wahl, als Gast fortzufahren", "Bis Sie den Tab schließen"],
       ],
       choicesSub: "Ihre Auswahl auf diesem Gerät",
       choicesText: "Sie merken sich Ihre Vorlieben (Ihre Sprache, Ihre Anzeigeeinstellungen, Ihren Ton, die geschlossenen Hinweise) ein Jahr lang oder bis Sie Ihre Browserdaten löschen.",
