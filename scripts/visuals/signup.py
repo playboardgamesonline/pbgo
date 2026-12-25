@@ -1,4 +1,4 @@
-"""The still over the title of the sign-up card: the two cards of the home's title, a bag, dice and pawns standing on its gold coin, on a transparent ground.
+"""The still over the title of the sign-up card: the two cards of the home's title, a bag, dice, pawns and its gold coin on a table that fades out, on a transparent ground.
 
 python scripts/visuals/signup.py <file.png> [width] [samples]
 """
@@ -15,8 +15,8 @@ import title
 
 # What the picture shows, in units: from side to side, and from its foot to its top.
 WIDE, HIGH = 6.6, 5.9
-# How many times the coin of the title is enlarged: the pieces stand on it.
-COIN = 5
+# How far from the middle the table starts to fade, and where nothing is left of it.
+FADE = (1.5, 3.25)
 
 
 def drawn(make):
@@ -30,14 +30,29 @@ def drawn(make):
     return pieces
 
 
-def ground(x, y):
-    """The height of the coin at a place: its face is a very shallow dish (`title.coin`)."""
-    return COIN * (0.009 + 0.046 * min(1, math.hypot(x, y) / (0.5 * COIN)) ** 2)
+def table():
+    """A table of dark blue felt with no edge: it fades out round the pieces, so that the picture sits on any ground."""
+    felt = kit._principled("felt", "#0f2f8f", 0.95)
+    kit._grain(felt, 60, 0.25)
+    tree = felt.node_tree
+    where, size, fade, clear, mix = (tree.nodes.new(f"ShaderNode{kind}") for kind in ("TexCoord", "VectorMath", "MapRange", "BsdfTransparent", "MixShader"))
+    size.operation = "LENGTH"
+    fade.interpolation_type = "SMOOTHERSTEP"
+    fade.inputs["From Min"].default_value, fade.inputs["From Max"].default_value = FADE
+    fade.inputs["To Min"].default_value, fade.inputs["To Max"].default_value = 0, 1
+    tree.links.new(where.outputs["Object"], size.inputs[0])
+    tree.links.new(size.outputs["Value"], fade.inputs["Value"])
+    tree.links.new(fade.outputs[0], mix.inputs[0])
+    tree.links.new(tree.nodes["Principled BSDF"].outputs[0], mix.inputs[1])
+    tree.links.new(clear.outputs[0], mix.inputs[2])
+    tree.links.new(mix.outputs[0], tree.nodes["Material Output"].inputs[0])
+    top = kit._flat("table", [kit._disc(0, 0, FADE[1])], felt, 0.02)
+    top.location.z = -0.02
 
 
 def put(piece, x, y, turn=0, size=1.0):
-    """A piece on the coin, turned (degrees) about its foot."""
-    piece.location = (x, y, ground(x, y))
+    """A piece on the table, turned (degrees) about its foot."""
+    piece.location = (x, y, 0)
     piece.scale = (size,) * 3
     piece.rotation_euler = (0, 0, math.radians(turn))
 
@@ -61,9 +76,7 @@ def light():
 
 def scene():
     kit.start()
-    (base,) = drawn(title.coin)
-    base.rotation_mode = "XYZ"
-    base.location, base.scale, base.rotation_euler = (0, 0, 0), (COIN,) * 3, (0, 0, math.radians(12))
+    table()
     face, back = drawn(title.cards)
     # A wider fan than in the title: the spade of the ace shows whole.
     face.location.x, back.location.x = face.location.x - 0.16, back.location.x + 0.16
@@ -72,10 +85,14 @@ def scene():
     put(kit.bag(), 1.5, 0.15, 8, 1.55)
     put(kit.die("red", 5), -1.0, -1.15, 28, 1.15)
     put(kit.die("white", 6), 0.28, -1.5, -24)
-    put(kit.die("blue", 3), 1.42, -1.25, 16, 0.85)
     put(kit.pawn("white"), -2.05, -0.75, 0, 1.15)
     put(kit.pawn("green"), 2.3, -0.95, 0, 1.1)
     put(kit.tokens(["blue", "white", "red"]), -0.55, -2.15, 0, 0.9)
+    # The coin stands on its edge against the bag, its star to the front
+    (coin,) = drawn(title.coin)
+    coin.rotation_mode, coin.scale = "XYZ", (1.2,) * 3
+    coin.rotation_euler = (math.radians(74), 0, math.radians(14))
+    coin.location = (1.3, -1.55, 0.71)
     light()
     kit.camera(where=(-1.2, -24, 6.4), look=(0, 0, 1.45), lens=100)
     camera = bpy.context.scene.camera.data

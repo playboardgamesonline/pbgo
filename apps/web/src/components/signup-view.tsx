@@ -16,12 +16,12 @@ export async function SignupView({ next, error, locale }: { next?: string; error
   const target = safeNext(next)
   const [account, providers] = await Promise.all([getAccount(), signInProviders()])
   if (account) redirect(target)
-  // What the home says under its title, but for "No sign-up needed"
-  const [free, noAds, , devices] = HUB_TEXTS[locale].home.perks
+  // Of what the home says under its title: that it is free, and on what it is played
+  const [free, , , devices] = HUB_TEXTS[locale].home.perks
 
   return (
     <AuthShell locale={locale}>
-      <SignupCard perks={[free, noAds, devices]} next={target} enabled={supabaseAuthConfig() !== null} providers={providers} linkFailed={error === "confirm"} />
+      <SignupCard perks={[free, devices]} next={target} enabled={supabaseAuthConfig() !== null} providers={providers} linkFailed={error === "confirm"} />
     </AuthShell>
   )
 }

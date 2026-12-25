@@ -176,6 +176,14 @@
   --cutout: var(--card);
 }
 
+/* The glass over a picture that is worth seeing through it (the card of the sign-in pages): the page's black instead of the grey of a card, and more of it lets through (`--glass-clear-opacity`), over the same blur */
+@utility glass-clear {
+  background-color: color-mix(in oklab, var(--background) var(--glass-clear-opacity), transparent);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  --cutout: var(--background);
+}
+
 /*
  * Nested corners (`/docs/design/foundations/radius`): a box that sits in a rounded container, a padding away from its edge, has the container's corner less that padding and never more, so that outer = inner + padding and the two corners run
  * parallel. The container says its corner and its padding once, with `nest-*` (the step, then the padding: `nest-4xl/6` is the corner of `rounded-4xl` and the padding of `p-6`, which it sets: the pair cannot differ from what is drawn; where the sides have different
@@ -501,6 +509,7 @@
     --cutout: var(--background);
     /* The settings of the glass (`glass`): how much of the grey of a card it keeps, how much it blurs what is behind it, and how much it saturates it. 100% saturation leaves the colours as they are */
     --glass-opacity: 92%;
+    --glass-clear-opacity: 72%;
     --glass-blur: 32px;
     --glass-saturate: 100%;
     --border: oklch(1 0 0 / 10%);
@@ -619,6 +628,7 @@
     :root:not([data-reduce-transparency="never"]).platform,
     :root:not([data-reduce-transparency="never"]) .platform {
       --glass-opacity: 100%;
+      --glass-clear-opacity: 100%;
       --glass-blur: 0px;
     }
   }
@@ -626,6 +636,7 @@
   :root[data-reduce-transparency="always"].platform,
   :root[data-reduce-transparency="always"] .platform {
     --glass-opacity: 100%;
+    --glass-clear-opacity: 100%;
     --glass-blur: 0px;
   }
 
