@@ -183,7 +183,7 @@ export type ClientEvents = {
    */
   profile_viewed: { own: boolean; hidden: boolean; from: "seat" | "leaderboard" | "history" | "account" | "direct" }
   /** A member changed what their profile says (PLT-39): which fields changed (`favorites` is the favourite games), never what they became, and where: the first page of a new account, or the window that edits a profile. */
-  profile_updated: { from: "welcome" | "editor"; nickname: boolean; tag: boolean; pronouns: boolean; country: boolean; city: boolean; favorites: boolean; bio: boolean; languages: boolean }
+  profile_updated: { from: "welcome" | "editor"; avatar: boolean; nickname: boolean; tag: boolean; pronouns: boolean; country: boolean; city: boolean; favorites: boolean; bio: boolean; languages: boolean }
   /** A change of the profile was refused: somebody else goes by that nickname and tag, it is not what a profile can have (a favourite that is not a game included), or it cannot be saved yet (PLT-39). */
   profile_update_refused: { reason: "taken" | "invalid" | "unavailable" }
   /** A member chose to hide their games from the other players, or to show them again (PLT-39: "Activity" of the privacy settings). */

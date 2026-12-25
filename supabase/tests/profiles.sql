@@ -1,4 +1,4 @@
--- The profiles of the members, end to end (migrations 0015, 0018, 0020, 0021 and 0037): the nickname as a profile keeps it, the nickname an account starts with, the profile the database makes for every new account and the way it follows the account's picture and
+-- The profiles of the members, end to end (migrations 0015, 0018, 0020, 0021, 0037 and 0042): the nickname as a profile keeps it, the nickname an account starts with, the profile the database makes for every new account and the way it follows the account's picture and
 -- choice to hide its games, the tags (random, free, unique whatever the case of the nickname), the change of nickname and tag and its refusals, the page's lookup by handle, the cascade, the seats that a deleted account leaves, the opponents
 -- of a history, what a profile says of its member (pronouns, country, favourite games, bio: what the table and the writer accept and refuse, one field at a time and all at once), and who may call what.
 --
@@ -79,6 +79,7 @@ begin
   r := r || pg_temp.check_that('a name that cleans down to nothing is passed over', public.profile_nickname_of('{"pbgo_nickname":"###","full_name":"Ann"}', null) = 'Ann', null);
   r := r || pg_temp.check_that('the address that stands in for none is no name', public.profile_nickname_of('{}', '765@external.pbgo.invalid') = 'Player' and public.profile_nickname_of('{}', null) = 'Player', null);
   r := r || pg_temp.check_that('the picture is an https address', public.profile_picture_of('{"avatar_url":"https://example.com/a.png"}') = 'https://example.com/a.png' and public.profile_picture_of('{"picture":"https://example.com/p.png"}') = 'https://example.com/p.png', null);
+  r := r || pg_temp.check_that('the character a member chose comes before the picture of the provider, and nothing but a word of small letters names one', public.profile_picture_of('{"avatar_url":"https://example.com/a.png","pbgo_avatar":"fox"}') = 'https://playboardgamesonline.app/api/hub/avatar/fox' and public.profile_picture_of('{"avatar_url":"https://example.com/a.png","pbgo_avatar":"../x"}') = 'https://example.com/a.png' and public.profile_picture_of('{"pbgo_avatar":null}') is null, null);
   r := r || pg_temp.check_that('an address that is not https, or is too long, is no picture', public.profile_picture_of('{"avatar_url":"http://example.com/a.png"}') is null and public.profile_picture_of(jsonb_build_object('avatar_url', 'https://example.com/' || repeat('a', 2100))) is null and public.profile_picture_of(null) is null, null);
 
   -- 3. A new account has a profile, made by the database whatever way it came in

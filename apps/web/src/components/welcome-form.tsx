@@ -1,13 +1,12 @@
 "use client"
 
 import { useState, type FormEvent } from "react"
-import { BIO_MAX, DISPLAY_NAME_MAX, bioCharactersLeft, checkBio, checkNickname, initialsOf, type ProfileCity, type ProfileDetails, type ProfileEdit } from "@pbgo/accounts"
-import { saveNickname } from "@pbgo/accounts/client"
+import { BIO_MAX, DISPLAY_NAME_MAX, bioCharactersLeft, checkBio, checkNickname, type AvatarId, type ProfileCity, type ProfileDetails, type ProfileEdit } from "@pbgo/accounts"
+import { saveAvatar, saveNickname } from "@pbgo/accounts/client"
 import { trackClient } from "@pbgo/analytics/client"
 import { gameRequest } from "@pbgo/core/lib/api"
 import { consentIn, NEWSLETTER_CONSENTS } from "@pbgo/core/lib/consents"
 import { Alert, AlertDescription } from "@pbgo/ui/platform/alert"
-import { Avatar, AvatarFallback, AvatarImage } from "@pbgo/ui/platform/avatar"
 import { Button } from "@pbgo/ui/platform/button"
 import { Checkbox } from "@pbgo/ui/platform/checkbox"
 import { CountedTextarea } from "@pbgo/ui/platform/counted-textarea"
@@ -16,6 +15,7 @@ import { Input } from "@pbgo/ui/platform/input"
 import { Label } from "@pbgo/ui/platform/label"
 import { Spinner } from "@pbgo/ui/platform/spinner"
 import { AuthCard } from "@/components/auth-card"
+import { AvatarField } from "@/components/avatar-field"
 import { LanguagesField } from "@/components/languages-field"
 import { LocationField } from "@/components/location-field"
 import { EDIT_PROFILE_TEXTS, profileProblem } from "@/lib/i18n/edit-profile"
@@ -27,13 +27,15 @@ import { changing } from "@/lib/settings-change"
 import { messageOf } from "@/lib/table-door"
 
 /**
- * The card of a new account's first page (`/me/welcome`), a little wider than the sign-in's and with no title in sight: its picture at the left of its username, the one thing it needs, then a short bio, its city and the languages it speaks, which can all be left empty and say so (the Edit profile window has them, and the rest, for later), and the box of the newsletter,
+ * The card of a new account's first page (`/me/welcome`), a little wider than the sign-in's and with no title in sight: its picture, with the button that draws another one (`AvatarField`), at the left of its username, the one thing it needs, then a short bio, its city and the languages it speaks, which can all be left empty and say so (the Edit profile window has them, and the rest, for later), and the box of the newsletter,
  * unticked, for an account that has an address. One button saves what was filled in (`POST /api/hub/profile`, whole or not at all) and goes on to `next` with a whole page load, as a sign-in does.
  */
 export function WelcomeForm({
   next,
   nickname,
-  avatarUrl,
+  avatar,
+  startsOn,
+  ownPicture,
   details,
   spoken,
   countries,
@@ -44,7 +46,12 @@ export function WelcomeForm({
   next: string
   /** The name the account came with; empty when it is only the start of an e-mail address. */
   nickname: string
-  avatarUrl: string | null
+  /** The character the account wears already; null for its provider's picture, or none. */
+  avatar: AvatarId | null
+  /** The one the page starts with. */
+  startsOn: AvatarId | null
+  /** The picture the provider gave, if it gave one. */
+  ownPicture: string | null
   details: ProfileDetails
   /** The browser's language, which the languages start with when the profile has none: the member sees it there and can take it away. */
   spoken: string | null
@@ -60,6 +67,7 @@ export function WelcomeForm({
   const t = EDIT_PROFILE_TEXTS[locale]
   const goOnLabel = useGamePageTexts().continue
   const [name, setName] = useState(nickname)
+  const [picture, setPicture] = useState<AvatarId | null>(startsOn)
   const [languages, setLanguages] = useState<string[]>(details.languages.length > 0 || spoken === null ? details.languages : [spoken])
   const [country, setCountry] = useState<string | null>(details.country)
   const [city, setCity] = useState<ProfileCity | null>(details.city)
@@ -95,12 +103,15 @@ export function WelcomeForm({
     }
     // The account's own copy, for the navbar: the profile has the username already, so one that cannot be written holds nobody back
     if (edit.nickname !== undefined) await changing(demo, () => saveNickname(checkedName.nickname))
+    // Nor does the picture: the Edit profile window has the same choice
+    if (picture !== avatar) await changing(demo, () => saveAvatar(picture))
     // Nor does the newsletter: the settings have its switch
     if (news) await setNewsletter(true, locale, "signup").catch(() => undefined)
     trackClient(
       "profile_updated",
       {
         from: "welcome",
+        avatar: picture !== avatar,
         nickname: edit.nickname !== undefined,
         tag: false,
         pronouns: false,
@@ -131,10 +142,7 @@ export function WelcomeForm({
 
       <form onSubmit={submit} noValidate aria-busy={pending} className="flex flex-col gap-6">
         <div className="flex items-start gap-4">
-          <Avatar className="size-20">
-            {avatarUrl && <AvatarImage src={avatarUrl} alt="" referrerPolicy="no-referrer" />}
-            <AvatarFallback className="ph-mask text-2xl">{initialsOf(name)}</AvatarFallback>
-          </Avatar>
+          <AvatarField value={picture} own={ownPicture} name={name} onChange={setPicture} disabled={pending} />
           <Field className="min-w-0 flex-1" data-invalid={nameError ? true : undefined}>
             <FieldLabel htmlFor="welcome-name">{t.username}</FieldLabel>
             <Input

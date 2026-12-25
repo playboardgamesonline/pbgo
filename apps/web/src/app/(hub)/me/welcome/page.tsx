@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { headers } from "next/headers"
 import { redirect } from "next/navigation"
-import { WELCOME_PATH, countryOptions, safeNext } from "@pbgo/accounts"
+import { WELCOME_PATH, countryOptions, firstAvatarOf, safeNext } from "@pbgo/accounts"
 import { isDemoAccount } from "@pbgo/accounts/demo"
 import { spokenLanguageOf } from "@pbgo/accounts/language"
 import { requireAccount } from "@pbgo/accounts/server"
@@ -18,7 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /**
  * The first page of a new account, which every sign-in that makes one leads to (`welcomePath`), in the frame of the sign-in (`AuthShell`): its picture, its username, and what it may say of itself, then on to `next`, the page the visitor was going to. A name that a provider gave is
- * there already; an account made with an e-mail address starts with the beginning of that address, which nobody means to show the other players, so its field is empty. The languages start with the browser's. A profile that cannot be read has nothing to edit: the page goes on to `next`.
+ * there already; an account made with an e-mail address starts with the beginning of that address, which nobody means to show the other players, so its field is empty. An account with no picture starts on one of the platform's characters. The languages start with the browser's. A profile that cannot be read has nothing to edit: the page goes on to `next`.
  */
 export default async function WelcomePage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const next = safeNext((await searchParams).next)
@@ -33,7 +33,9 @@ export default async function WelcomePage({ searchParams }: { searchParams: Prom
       <WelcomeForm
         next={next}
         nickname={fromAddress ? "" : head.nickname}
-        avatarUrl={head.avatarUrl}
+        avatar={account.avatar}
+        startsOn={account.avatar ?? (account.providerAvatarUrl ? null : firstAvatarOf(account.id))}
+        ownPicture={account.providerAvatarUrl}
         details={head.details}
         spoken={spoken}
         countries={countryOptions(locale)}

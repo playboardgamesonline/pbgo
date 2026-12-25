@@ -1,6 +1,7 @@
 // What the hub knows of a signed-in visitor, made of what their provider says of them: the user of Supabase Auth, as Google, Twitch or Discord fill it in (or as the hub makes it for Steam: `./external`),
 // and the language they chose. Pure, so that the browser, the server, the proxy and the tests read it the same way (docs/accounts.md).
 
+import { avatarOf, avatarUrlOf, type AvatarId } from "./avatars"
 import { countryOf } from "./details"
 import { languageOf, type PlatformLanguage } from "./language"
 import { secondStepDevicesOf, type AuthFactor, type SecondStepDevice } from "./mfa"
@@ -93,8 +94,12 @@ export type Account = {
   /** What they are called: the name they chose for themselves (`nicknameOf`), else the name their provider gives, else the start of their e-mail, else "Player". */
   nickname: string
   email: string | null
-  /** The picture their provider gives, if it gives one. */
+  /** The picture they are drawn with: the character they chose (`avatarOf`), else the picture their provider gives, if it gives one. */
   avatarUrl: string | null
+  /** The character they chose for their picture; null for the provider's. */
+  avatar: AvatarId | null
+  /** The picture their provider gives, whether or not they wear it: what they can go back to. */
+  providerAvatarUrl: string | null
   /** The provider they signed in with; null for the demo account of development. */
   provider: AnyProvider | null
   /** When the account was made, as Supabase Auth dates it (an ISO date); null when it is not known. */
@@ -162,7 +167,9 @@ export function linkedServicesOf(user: AuthUser): LinkedService[] {
  * the user chose, which is not their login, in `custom_claims.global_name`, then their login in `user_name`. The first of those that is a text wins, then the start of the e-mail address, then "Player".
  */
 export function accountOf(user: AuthUser): Account {
+  const avatar = avatarOf(user)
   const claims = user.user_metadata ?? {}
+  const providerAvatarUrl = text(claims.avatar_url) ?? text(claims.picture)
   const custom = claims.custom_claims
   const globalName = typeof custom === "object" && custom !== null ? text((custom as Record<string, unknown>).global_name) : null
   // An account that comes from an external provider has no address of its own: the one that stands in for it is not shown, and gives no name
@@ -172,7 +179,9 @@ export function accountOf(user: AuthUser): Account {
     id: user.id,
     nickname: nicknameOf(user) ?? globalName ?? text(claims.full_name) ?? text(claims.name) ?? text(claims.user_name) ?? handle ?? "Player",
     email,
-    avatarUrl: text(claims.avatar_url) ?? text(claims.picture),
+    avatarUrl: avatar ? avatarUrlOf(avatar) : providerAvatarUrl,
+    avatar,
+    providerAvatarUrl,
     // The provider an account was made with: an external one has its own key, since Supabase Auth reads such an account as an e-mail one (`EXTERNAL_ORIGIN_KEY`)
     provider: externalOriginOf(user.app_metadata) ?? PROVIDERS.find((provider) => provider === user.app_metadata?.provider) ?? null,
     createdAt: text(user.created_at),
