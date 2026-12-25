@@ -16,6 +16,7 @@ import { GamePlayerBar } from "@/components/game-player-bar"
 import { GameTournaments } from "@/components/game-tournaments"
 import { LiveRefresh } from "@/components/live-refresh"
 import { SiteFooter } from "@/components/site-footer"
+import { accountOffer } from "@/lib/account-offer"
 import { ageStatesOfGame, lockedExpansions } from "@/lib/age-state"
 import { lockUnplayed } from "@/lib/expansion-locks"
 import { engineOptionKeys, getExpansions, getHistory, getPlayerStats, getStandings, getTable, getTables, getTournaments, getViewerTable } from "@/lib/game-activity"
@@ -55,7 +56,7 @@ export async function GamePageView({ slug, code = null, locale = "en" }: { slug:
   const seatsMax = playerRange(game.minPlayers, game.maxPlayers).max
   // A table can be opened where the game can be played: a live game, and, outside production, any game that has an engine (the template, a game under construction), as for its API
   const live = game.live || (process.env.VERCEL_ENV !== "production" && (await getPlayableGame(game.slug)) !== null)
-  const [tables, viewerTable, standings, stats, history, tournaments, offered, ages, played] = await Promise.all([
+  const [tables, viewerTable, standings, stats, history, tournaments, offered, ages, played, providers] = await Promise.all([
     getTables(game.slug, seatsMax),
     // Only a game that can be played has tables: the others have none, whoever asks
     live ? getViewerTable(game.slug, seatsMax, table) : null,
@@ -68,6 +69,8 @@ export async function GamePageView({ slug, code = null, locale = "en" }: { slug:
     ageStatesOfGame(game.slug, account),
     // Which of its expansions the engine plays: the others are in the catalog and cannot be played yet
     engineOptionKeys(game.slug),
+    // What a guest who opens a table is offered to make an account with
+    accountOffer(account),
   ])
   // A visitor who is playing this game is taken to its board (PLT-120): a member from any page of the hub, by the beat of their presence (`PresenceBeat`); a guest is known by the game's cookie alone, so from the page of the game they play
   if (viewerTable?.status === "playing") redirect(boardHref(game.slug, viewerTable.code))
@@ -91,6 +94,7 @@ export async function GamePageView({ slug, code = null, locale = "en" }: { slug:
     languages: languageOptions(locale),
     rank: stats && { rank: stats.rank, progress: stats.rankProgress },
     seated: viewerTable !== null,
+    providers,
   }
 
   // The page is as tall as the window: the consent banner floats over it and takes no room. It starts at the very top: the head's background is under the fixed navbar, and the head keeps its own text below it (`pt-navbar`)
@@ -132,7 +136,7 @@ export async function GamePageView({ slug, code = null, locale = "en" }: { slug:
           {live && stats && <GamePlayerBar slug={game.slug} stats={stats} recent={history} expansions={expansions} timeFormat={timeFormat} locale={locale} />}
           {/* On a narrow screen the tables come first */}
           <div className="max-lg:order-first">
-            <GamePlay slug={game.slug} name={game.name} live={live} minPlayers={game.minPlayers} maxPlayers={game.maxPlayers} tables={tables} viewerTable={viewerTable} linked={linked} expansions={expansions} helpers={game.helpers} modes={game.modes} signedIn={account !== null} viewer={viewer} anchored locale={locale} />
+            <GamePlay slug={game.slug} name={game.name} live={live} minPlayers={game.minPlayers} maxPlayers={game.maxPlayers} tables={tables} viewerTable={viewerTable} linked={linked} expansions={expansions} helpers={game.helpers} modes={game.modes} signedIn={account !== null} providers={providers} viewer={viewer} anchored locale={locale} />
           </div>
           {/* The public tables come and go as hosts open them and people sit down: the page asks for them again now and then, while it is in view */}
           {live && <LiveRefresh />}

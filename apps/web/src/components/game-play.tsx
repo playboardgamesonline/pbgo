@@ -1,5 +1,6 @@
 import { COMING_SOON } from "@/lib/coming-soon"
 import { CREATE_ANCHOR } from "@/lib/create-anchor"
+import type { AnyProvider } from "@pbgo/accounts"
 import type { Viewer } from "@pbgo/core/lib/table-settings"
 import type { HelperOption, ModeOption } from "@pbgo/ui/platform/lobby-settings"
 import { seatCount, tableAction } from "@pbgo/ui/tables"
@@ -32,6 +33,7 @@ export function GamePlay({
   helpers = [],
   modes = [],
   signedIn = false,
+  providers = null,
   viewer = null,
   now,
   anchored = false,
@@ -53,6 +55,8 @@ export function GamePlay({
   modes?: readonly ModeOption[]
   /** Whether the visitor has an account: the server sits them down as it, and no nickname is asked. */
   signedIn?: boolean
+  /** What the sign-in offers, for the window that offers an account to a guest who opens a table (`TableCreator`). */
+  providers?: readonly AnyProvider[] | null
   /** Who the visitor is for what a public table asks (their tier in the game, their language): a table they do not meet has no way in, and says what it asks. None: nothing is asked of them (the specimens). */
   viewer?: Viewer | null
   now?: number
@@ -63,7 +67,7 @@ export function GamePlay({
 }) {
   const t = GAME_PAGE_TEXTS[locale]
   // The panel stands inside the container of the open tables, and draws no surface of its own
-  const lobby = <GameLobby slug={slug} live={live} minPlayers={minPlayers} maxPlayers={maxPlayers} viewerTable={viewerTable} expansions={expansions} helpers={helpers} modes={modes} signedIn={signedIn} flat locale={locale} />
+  const lobby = <GameLobby slug={slug} live={live} minPlayers={minPlayers} maxPlayers={maxPlayers} viewerTable={viewerTable} expansions={expansions} helpers={helpers} modes={modes} signedIn={signedIn} providers={providers} flat locale={locale} />
 
   // The visitor's own table, which is theirs whatever its state, then what they can still sit at: the tables that wait for players. A free seat of their own invites, and its details are their lobby's. A game that is not live has no table, whoever asks
   const own = live && viewerTable

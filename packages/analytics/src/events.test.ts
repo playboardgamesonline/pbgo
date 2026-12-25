@@ -66,6 +66,7 @@ const CLIENT: { [Name in keyof ClientEvents]: ClientEvents[Name] } = {
   app_install_clicked: { platform: "mobile", way: "ios" },
   app_installed: { platform: "windows" },
   auth_started: { flow: "signup", method: "password" },
+  table_account_asked: { game: "courtisans", step: "signup", method: "google" },
   signup_code_sent: { resent: false },
   signed_in: { method: "email_code", new_account: true },
   account_changed: { change: "provider_unlinked", service: "twitch" },
