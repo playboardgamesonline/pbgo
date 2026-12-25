@@ -1,7 +1,7 @@
 import type { ComponentProps } from "react"
 import { cn } from "@pbgo/ui/utils"
 
-/** The card of the sign-in pages (`AuthShell`), black over the covers behind it. */
+/** What a page of the sign-in asks (`AuthShell`), in the place of a card with none of its box: it lies on the black of the page, which `AuthBackdrop` keeps clear of the covers there. */
 export function AuthCard({ className, ...props }: ComponentProps<"section">) {
-  return <section className={cn("w-full max-w-md rounded-4xl border bg-background p-8 shadow-float sm:p-10", className)} {...props} />
+  return <section className={cn("w-full max-w-md py-8 sm:p-10", className)} {...props} />
 }
