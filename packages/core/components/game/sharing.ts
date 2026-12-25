@@ -53,7 +53,7 @@ const TABLE_ROOM = { left: MARGIN, top: 168, right: W - MARGIN, bottom: 930 }
 const FOOT = 820
 const FOOT_DARK = 0.88
 /** The side of the black tile the mark of the platform stands on, and the tile's black */
-const TILE = 44
+const TILE = 32
 const TILE_BLACK = "#060606"
 
 /** How wide the crown is, and the gap between it and the names */
@@ -195,11 +195,11 @@ export async function shareImage({ lines, title, lost = false, scored, seconds }
   ctx.font = `600 32px ${look.brand}`
   ctx.fillStyle = CREAM
   ctx.fillText(PLATFORM, end, nameY)
-  const tileX = end - ctx.measureText(PLATFORM).width - 14 - TILE
+  const tileX = end - ctx.measureText(PLATFORM).width - 12 - TILE
   const tileY = nameY - 11 - TILE / 2
   ctx.fillStyle = TILE_BLACK
   ctx.beginPath()
-  ctx.roundRect(tileX, tileY, TILE, TILE, 12)
+  ctx.roundRect(tileX, tileY, TILE, TILE, 9)
   ctx.fill()
   const [, , markWidth, markHeight] = LOGO_VIEWBOX.split(" ").map(Number) as [number, number, number, number]
   const scale = (TILE * 0.66) / markHeight
@@ -254,7 +254,7 @@ export async function shareImage({ lines, title, lost = false, scored, seconds }
       ctx.fillText(written, x, 1092)
       x += ctx.measureText(written).width
     }
-    if (crown && worn) ctx.drawImage(crown, x + CROWN_GAP, 1096 - size * 0.36 - (worn * crown.naturalHeight) / Math.max(1, crown.naturalWidth) / 2, worn, (worn * crown.naturalHeight) / Math.max(1, crown.naturalWidth))
+    if (crown && worn) ctx.drawImage(crown, x + CROWN_GAP, 1092 - size * 0.5 - (worn * crown.naturalHeight) / Math.max(1, crown.naturalWidth) / 2, worn, (worn * crown.naturalHeight) / Math.max(1, crown.naturalWidth))
     ctx.font = `400 38px ${look.body}`
     ctx.fillStyle = cream(0.8)
     const points = named[0]!.total
