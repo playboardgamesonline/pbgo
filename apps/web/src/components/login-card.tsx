@@ -142,7 +142,7 @@ export function LoginCard({
       </p>
 
       <p className="mt-4 text-center text-xs text-muted-foreground">
-        <AcceptTerms flow="signIn" />
+        <AcceptTerms />
       </p>
     </section>
   )

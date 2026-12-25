@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import { signInProviderOf, type AnyProvider } from "@pbgo/accounts"
 import { signInWith } from "@pbgo/accounts/client"
 import { trackClient } from "@pbgo/analytics/client"
@@ -22,8 +22,6 @@ import { ProviderRow } from "./provider-row"
 /** `ask(draft)` answers whether the table may be opened now: at once for a visitor who is not asked, else once they go on as a guest; false when they close the window (or leave for a provider, which never answers). `providers` null: there are no accounts here, nobody is asked. */
 export function useAccountAsk(slug: string, signedIn: boolean, providers: readonly AnyProvider[] | null) {
   const [asked, setAsked] = useState<{ draft: TableDraft; answer: (open: boolean) => void } | null>(null)
-  // The code of the e-mail worked: closing the window at the username only goes on, with the account
-  const signedInHere = useRef(false)
 
   const ask = useCallback(
     (draft: TableDraft): Promise<boolean> => {
@@ -35,7 +33,6 @@ export function useAccountAsk(slug: string, signedIn: boolean, providers: readon
   )
 
   const close = (step: "guest" | "closed") => {
-    if (signedInHere.current) return window.location.reload()
     trackClient("table_account_asked", { game: slug, step })
     if (step === "guest") goOnAsGuest()
     // A table kept for a sign-up that is given up (the window closed at the code) must not open by itself later
@@ -46,13 +43,13 @@ export function useAccountAsk(slug: string, signedIn: boolean, providers: readon
 
   const dialog = (
     <Dialog open={asked !== null} onOpenChange={(open) => !open && close("closed")}>
-      {asked && <AccountOffer slug={slug} draft={asked.draft} providers={providers ?? []} onGuest={() => close("guest")} onSignedIn={() => (signedInHere.current = true)} />}
+      {asked && <AccountOffer slug={slug} draft={asked.draft} providers={providers ?? []} onGuest={() => close("guest")} />}
     </Dialog>
   )
   return { ask, dialog }
 }
 
-function AccountOffer({ slug, draft, providers, onGuest, onSignedIn }: { slug: string; draft: TableDraft; providers: readonly AnyProvider[]; onGuest: () => void; onSignedIn: () => void }) {
+function AccountOffer({ slug, draft, providers, onGuest }: { slug: string; draft: TableDraft; providers: readonly AnyProvider[]; onGuest: () => void }) {
   const t = useGamePageTexts()
   const locale = useSiteLocale()
   // The covers of the games that can be played now, behind the head of the window: what the search has already asked for, or asks for once it is open
@@ -73,7 +70,7 @@ function AccountOffer({ slug, draft, providers, onGuest, onSignedIn }: { slug: s
     keepDraft(draft)
     trackClient("table_account_asked", { game: slug, step: "signup", method: method === "email" ? method : (signInProviderOf(method) ?? undefined) }, { instant: true })
   }
-  const email = useEmailWayIn({ next: window.location.pathname, flow: "signup", inWindow: true, disabled: provider !== null, onSent: () => leave("email"), onSignedIn })
+  const email = useEmailWayIn({ next: window.location.pathname, flow: "signup", inWindow: true, disabled: provider !== null, onSent: () => leave("email") })
 
   async function start(provider: AnyProvider) {
     setProvider(provider)
@@ -130,7 +127,7 @@ function AccountOffer({ slug, draft, providers, onGuest, onSignedIn }: { slug: s
               {t.accountGuest}
             </Button>
             <p className="text-xs text-balance text-muted-foreground">
-              <AcceptTerms flow="signIn" />
+              <AcceptTerms age />
             </p>
           </div>
         </>

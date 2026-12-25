@@ -1,15 +1,14 @@
 "use client"
 
-import type { ReactNode } from "react"
 import Link from "next/link"
 import { useAuthTexts, useChromeTexts } from "@/lib/i18n/site-locale"
 
 /**
- * The line under the sign-in and the sign-up that says that going on accepts the Terms of Use and the Privacy Policy, each a link to its page (in English: the legal pages have no other language yet),
- * in the page's language, then what `children` adds (the sign-up's minimum age).
+ * The line under the sign-in and the sign-up that says that going on accepts the Terms of Use and the Privacy Policy, each a link to its page, in the page's language, then, where an account is made (`age`), the minimum age.
  */
-export function AcceptTerms({ flow, children }: { flow: "signIn" | "signUp"; children?: ReactNode }) {
-  const [before, between, after] = useAuthTexts().accept[flow]
+export function AcceptTerms({ age = false }: { age?: boolean }) {
+  const words = useAuthTexts()
+  const [before, between, after] = words.accept
   const { legal } = useChromeTexts()
   return (
     <>
@@ -22,7 +21,7 @@ export function AcceptTerms({ flow, children }: { flow: "signIn" | "signUp"; chi
         {legal.privacyPolicy}
       </Link>
       {after}
-      {children}
+      {age && ` ${words.signUp.age}`}
     </>
   )
 }

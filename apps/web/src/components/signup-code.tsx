@@ -1,32 +1,28 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import Link from "next/link"
-import { AFTER_SIGN_IN, CODE_LENGTH, safeNext } from "@pbgo/accounts"
-import { resendSignupCode, sendEmailCode, verifyEmailCode, verifySignupCode } from "@pbgo/accounts/client"
+import { CODE_LENGTH } from "@pbgo/accounts"
+import { sendEmailCode, verifyEmailCode } from "@pbgo/accounts/client"
 import { trackClient } from "@pbgo/analytics/client"
 import { Alert, AlertDescription } from "@pbgo/ui/platform/alert"
 import { Button } from "@pbgo/ui/platform/button"
 import { DialogDescription, DialogTitle } from "@pbgo/ui/platform/dialog"
 import { InputOTP, InputOTPGroup, InputOTPSlot, REGEXP_ONLY_DIGITS } from "@pbgo/ui/platform/input-otp"
 import { Spinner } from "@pbgo/ui/platform/spinner"
-import { useAuthTexts, useHrefIn, useSiteLocale } from "@/lib/i18n/site-locale"
-import { claimNewsletterAtSignup } from "@/lib/newsletter"
+import { useAuthTexts, useSiteLocale } from "@/lib/i18n/site-locale"
 
 const HELP = "signup-code-help"
 
 /**
- * The second step of the sign-up: the code of the e-mail. The visitor types its six digits (or the phone fills them in), and the sixth goes to Supabase Auth by itself; the button is for whoever prefers to press it. A code that works
- * confirms the address and signs the visitor in, and a whole page load takes them on to `next` (the cookies hold the session, so the proxy and the server see it). A code that does not is cleared, and the field is ready again. The
- * Its title is the page's, or the window's when the sign-up is one (`inWindow`: the offer of an account at a table, `useAccountAsk`). The
- * With `onSignedIn` the code is the one of `useEmailWayIn`, which signs in a member and a newcomer alike: what comes after it is the caller's, told whether the account is new, and the page does not leave. The
+ * The second step of the way in with an e-mail address (`useEmailWayIn`): the code it received. The visitor types its six digits (or the phone fills them in), and the sixth goes to Supabase Auth by itself; the button is for whoever prefers to press it. A code that works
+ * signs the visitor in, a member and a newcomer alike, and what comes after it is the caller's (`onSignedIn`), told whether the account is new. A code that does not is cleared, and the field is ready again. The
+ * title is the page's, or the window's when the sign-up is one (`inWindow`: the offer of an account at a table, `useAccountAsk`). The
  * visitor can ask for another code once the minute is over (`waiting` counts it, and the card starts it each time an e-mail goes out), or go back and correct the address. The address is on the screen, so it is masked in recordings.
  */
-export function SignupCode({ email, next, newsletter = false, waiting, inWindow = false, onSignedIn, onSent, onBack }: { email: string; next: string; newsletter?: boolean; waiting: number; inWindow?: boolean; onSignedIn?: (newAccount: boolean) => Promise<void>; onSent: () => void; onBack: () => void }) {
+export function SignupCode({ email, next, waiting, inWindow = false, onSignedIn, onSent, onBack }: { email: string; next: string; waiting: number; inWindow?: boolean; onSignedIn: (newAccount: boolean) => Promise<void>; onSent: () => void; onBack: () => void }) {
   const words = useAuthTexts()
   const locale = useSiteLocale()
   const t = words.code
-  const hrefIn = useHrefIn()
   const [code, setCode] = useState("")
   const [wrong, setWrong] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -46,25 +42,16 @@ export function SignupCode({ email, next, newsletter = false, waiting, inWindow 
     setPending("code")
     setError(null)
     setNotice(null)
-    const refuse = (problem: string) => {
+    const outcome = await verifyEmailCode(email, value)
+    if (outcome.status !== "signed-in") {
       setPending(null)
-      setError(problem)
+      setError(outcome.status === "closed" ? words.signIn.closed : outcome.message)
       setWrong(true)
       setCode("")
+      return
     }
-    if (onSignedIn) {
-      const outcome = await verifyEmailCode(email, value)
-      if (outcome.status !== "signed-in") return refuse(outcome.status === "closed" ? words.signIn.closed : outcome.message)
-      trackClient("signed_in", { method: "email_code", new_account: outcome.newAccount }, { instant: true })
-      return onSignedIn(outcome.newAccount)
-    }
-    const problem = await verifySignupCode(email, value)
-    if (problem) return refuse(problem)
-    // A code that works confirms an address that signed up: the account is new, and the page leaves at once
-    trackClient("signed_in", { method: "email_code", new_account: true }, { instant: true })
-    // The box of the newsletter, ticked on the form: the server claims it from the account, now that the address is confirmed. It never holds the visitor back
-    if (newsletter) await claimNewsletterAtSignup()
-    window.location.assign(safeNext(next))
+    trackClient("signed_in", { method: "email_code", new_account: outcome.newAccount }, { instant: true })
+    await onSignedIn(outcome.newAccount)
   }
 
   async function resend() {
@@ -72,7 +59,7 @@ export function SignupCode({ email, next, newsletter = false, waiting, inWindow 
     setError(null)
     setNotice(null)
     setWrong(false)
-    const outcome = onSignedIn ? await sendEmailCode(email, next, locale) : await resendSignupCode(email, next)
+    const outcome = await sendEmailCode(email, next, locale)
     setPending(null)
     if (outcome.status === "sent") {
       trackClient("signup_code_sent", { resent: true })
@@ -156,17 +143,7 @@ export function SignupCode({ email, next, newsletter = false, waiting, inWindow 
       </div>
 
       <p className="mt-8 text-center text-sm text-muted-foreground">
-        {onSignedIn ? (
-          t.spamOnly
-        ) : (
-          <>
-            {t.spam[0]}
-            <Link href={next === AFTER_SIGN_IN ? hrefIn("/login") : `${hrefIn("/login")}?next=${encodeURIComponent(next)}`} className="text-foreground underline underline-offset-4">
-              {t.spam[1]}
-            </Link>
-            {t.spam[2]}
-          </>
-        )}
+        {t.spam}
       </p>
     </>
   )

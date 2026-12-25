@@ -13,6 +13,7 @@ import { GAME_PAGE_TEXTS } from "./game-page"
 import { categoryName, HUB_TEXTS } from "./hub"
 import { uiWordsOf } from "./ui-words"
 import { hrefIn, INTL_FOLDER, localeOfPath, localizedPath, PREFIXED_LOCALES, SITE_LOCALES, translatedPath } from "./locales"
+import { WELCOME_TEXTS } from "./welcome"
 
 const HUB = join(__dirname, "../../app/(hub)")
 
@@ -145,10 +146,11 @@ describe("the tabs and the sign-in in every language", () => {
     for (const locale of SITE_LOCALES) {
       const auth = AUTH_TEXTS[locale]
       expect(auth.signIn.title, locale).not.toBe("")
-      expect(auth.accept.signUp, locale).toHaveLength(3)
+      expect(auth.accept, locale).toHaveLength(3)
       expect(auth.code.sent(6).join(""), locale).toMatch(/6/)
       expect(LIST_TEXTS[locale].tables.pickGame, locale).not.toBe("")
-      if (locale !== "en") expect(auth.signUp.submit, locale).not.toBe(AUTH_TEXTS.en.signUp.submit)
+      expect(WELCOME_TEXTS[locale].description, locale).not.toBe("")
+      if (locale !== "en") expect(auth.byEmail.submit, locale).not.toBe(AUTH_TEXTS.en.byEmail.submit)
     }
   })
 
