@@ -11,7 +11,7 @@ import { FriendsButton } from "@pbgo/ui/platform/friends-bar"
 import { Separator } from "@pbgo/ui/platform/separator"
 import { SocialDock, SocialDockIdentity } from "@pbgo/ui/platform/social-dock"
 import { SocialPanelToggle } from "@pbgo/ui/platform/social-panel"
-import { CHROME_TEXTS } from "@/lib/i18n/chrome"
+import { AUTH_TEXTS } from "@/lib/i18n/auth"
 import { hrefIn } from "@/lib/i18n/locales"
 import { PROFILE_TEXTS } from "@/lib/i18n/profile"
 import { useSiteLocale } from "@/lib/i18n/site-locale"
@@ -20,12 +20,14 @@ import { useGamePanel } from "@/lib/game-panel"
 
 /**
  * The social dock of a visitor who is not signed in, on the screen of a game: the same pill as a member's (`SiteSocial`), the friends at the left, a line, then their picture, which opens the menu of the game. A guest has no friends to see, so the
- * button is its icon alone and the panel it opens says what an account gives and leads to the sign-in, which comes back to this table: the seat is the browser's cookie and is still theirs. On a phone the dock is the picture alone, whose menu has a row that opens the panel.
+ * button is its icon alone and the panel it opens invites them to create an account (or to sign in to theirs), which comes back to this table: the seat is the browser's cookie and is still theirs. On a phone the dock is the picture alone, whose menu has a row that opens the panel.
  */
 export function GuestSocial({ menu, name }: { menu: HudMenu; name: string }) {
   const locale = useSiteLocale()
   const t = SOCIAL_TEXTS[locale]
-  const pathname = usePathname()
+  const auth = AUTH_TEXTS[locale].signUp
+  // Where the sign-up and the sign-in come back to: this table
+  const back = `?next=${encodeURIComponent(usePathname())}`
   const [open, setOpen] = useState(false)
   const { pictureOnly, openWidth, margin } = useGamePanel(true)
   const toggle = useRef<HTMLButtonElement>(null)
@@ -72,17 +74,25 @@ export function GuestSocial({ menu, name }: { menu: HudMenu; name: string }) {
       toggle={<SocialPanelToggle ref={toggle} open={open} aria-controls="social-panel" onClick={() => (open ? fold() : show())} />}
     >
       <div id="social-panel" className="flex h-full flex-col items-center justify-center gap-6 px-8 pb-14 text-center">
-        <span aria-hidden="true" className="grid size-14 place-items-center rounded-full bg-muted text-foreground">
+        <span aria-hidden="true" className="grid size-14 shrink-0 place-items-center rounded-full bg-muted text-foreground [@media(max-height:30rem)]:hidden">
           <HugeiconsIcon icon={UserMultipleIcon} strokeWidth={2} className="size-6" />
         </span>
         <div className="flex flex-col gap-2">
           <p className="font-heading text-lg text-foreground">{t.guestTitle}</p>
           <p className="text-sm text-balance text-muted-foreground">{t.guestText}</p>
         </div>
-        <Button asChild size="lg">
-          {/* A plain link: the sign-in is the hub's, another root layout */}
-          <a href={`${hrefIn("/login", locale)}?next=${encodeURIComponent(pathname)}`}>{CHROME_TEXTS[locale].signIn}</a>
-        </Button>
+        <div className="flex flex-col items-center gap-4">
+          {/* Plain links: the sign-up and the sign-in are the hub's, another root layout */}
+          <Button asChild size="lg">
+            <a href={`${hrefIn("/signup", locale)}${back}`}>{auth.title}</a>
+          </Button>
+          <p className="text-sm text-muted-foreground">
+            {auth.already}{" "}
+            <a href={`${hrefIn("/login", locale)}${back}`} className="text-foreground underline-offset-4 hover:underline">
+              {auth.signIn}
+            </a>
+          </p>
+        </div>
       </div>
     </SocialDock>
   )
