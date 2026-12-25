@@ -1,6 +1,6 @@
 # What every game does
 
-The games of the platform look and play like one family: Courtisans, Flip 7, Skyjo, Love Letter, TimeBomb, Odin, dnup, Hanabi, Trio, Skull King. A new game joins that family. This page is what they share, the owner's rules behind it, and the brief that is asked before a new game's board is drawn. A board that breaks a line here is a task, whatever else passes; `pnpm check:game <slug> --stage board` checks what a machine can see of it.
+The games of the platform look and play like one family: Courtisans, Flip 7, Skyjo, Love Letter, TimeBomb, Odin, dnup, Hanabi, Trio, Skull King, Flip 7: With a Vengeance, Pili Pili. A new game joins that family. This page is what they share, the owner's rules behind it, and the brief that is asked before a new game's board is drawn. A board that breaks a line here is a task, whatever else passes; `pnpm check:game <slug> --stage board` checks what a machine can see of it.
 
 `template/` follows every line below, so a fresh `pnpm new-game` already looks like a sibling. What a game changes is its colours, its art, its zones and its rules, never the family's way of doing things.
 

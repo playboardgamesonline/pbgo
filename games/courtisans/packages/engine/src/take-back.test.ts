@@ -1,6 +1,6 @@
 import { simulate, takeBackProblems } from "@pbgo/engine-kit/testing"
 import { describe, expect, it } from "vitest"
-import { step } from "./actions"
+import { step } from "./flow"
 import { GAME } from "./game"
 import { newState, randomMove, seedOf } from "./test-utils"
 import type { Action, State } from "./types"

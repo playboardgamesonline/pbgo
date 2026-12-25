@@ -1,8 +1,8 @@
-import { EngineError, type PlayerAction, cleanChoice, cleanChoices, isNextRound, noteEvent, playerAt, seatOf, startBreak } from "@pbgo/engine-kit"
+import { type SentAction, EngineError, cleanChoice, cleanChoices, noteEvent, playerAt, seatOf } from "@pbgo/engine-kit"
 import { discardCard, playOn, swapCards, takeCard } from "./effects"
-import { type Ctx, choiceOf, close, isOver, open, refuse, roundScore, seatOfCard, stayRefusal, stealable, takeableNow, waitingFor } from "./machine"
+import { type Ctx, choiceOf, refuse, roundScore, seatOfCard, stayRefusal, stealable, takeableNow } from "./machine"
 import { receive, run, startRound } from "./round"
-import { type Action, CLIENT_ACTIONS, COUNT_SECONDS, type FrameOf, type State, type VengeanceStep } from "./types"
+import type { Action, FrameOf, State } from "./types"
 
 /**
  * What a player does, one function per action, taken from Flip 7's `actions.ts`. Every one of them checks what it is given before it changes
@@ -99,41 +99,10 @@ export function dealRound(ctx: Ctx, by: string): void {
   startRound(ctx)
 }
 
-/** The break is over: the clock deals the next round. */
-function nextRound(ctx: Ctx): void {
+/** The rules of an action. The flow of the kit (`flow.ts`) has checked that the game is not over, that the action is well formed, and that the game waits for its player. */
+export function perform(ctx: Ctx, action: SentAction<Action["type"]>): void {
   const { s } = ctx
-  if (isOver(s)) throw new EngineError("GAME_OVER", "The game is over")
-  if (s.stack.length > 0) throw refuse("deal")
-  startRound(ctx)
-}
-
-/**
- * A step that ended a round at the time `at` starts the clock of the break: the count the board plays, then the time to read it (`startBreak`). Nothing when the game is over, when the time is not known, and for a break that runs already.
- */
-export function rest(ctx: Ctx, at: number | undefined): void {
-  const { s } = ctx
-  if (s.stack.length > 0 || s.break || isOver(s)) return
-  const timer = startBreak(at, COUNT_SECONDS)
-  if (timer) s.break = timer
-}
-
-function isActionType(type: string): type is Action["type"] {
-  return (CLIENT_ACTIONS as readonly string[]).includes(type)
-}
-
-/**
- * Checks, in this order: the game is not over; the action is well formed; the game waits for the player; the action belongs to what the game
- * waits for; then the action's own rules.
- */
-export function perform(ctx: Ctx, input: unknown): void {
-  const { s } = ctx
-  if (s.stack.length === 0 && isOver(s)) throw new EngineError("GAME_OVER", "The game is over")
-  if (typeof input !== "object" || input === null) throw new EngineError("INVALID_ACTION", "Not an action")
-  const raw = input as Record<string, unknown>
-  const { playerId: by, type } = raw
-  if (typeof by !== "string" || typeof type !== "string" || !isActionType(type)) throw new EngineError("INVALID_ACTION", "Not an action")
-  if (!waitingFor(s).includes(by)) throw new EngineError("NOT_YOUR_TURN", "It is not your move")
-
+  const { playerId: by, type } = action
   const top = s.stack.at(-1)
   switch (type) {
     case "hit":
@@ -145,36 +114,22 @@ export function perform(ctx: Ctx, input: unknown): void {
       stay(ctx, by)
       return
     case "target":
-      chooseTarget(ctx, by, raw.target)
+      chooseTarget(ctx, by, action.target)
       return
     case "steal":
-      steal(ctx, by, raw.card)
+      steal(ctx, by, action.card)
       return
     case "swap":
-      swap(ctx, by, raw.cards)
+      swap(ctx, by, action.cards)
       return
     case "discard":
-      discard(ctx, by, raw.card)
+      discard(ctx, by, action.card)
       return
     case "deal":
       if (top !== undefined) throw refuse("deal")
       dealRound(ctx, by)
       return
   }
-}
-
-/**
- * Plays one action on `state`. Gives the new state and what happened (the events a log is made of). `state` is never touched. Throws an
- * `EngineError` when the action is refused.
- */
-export function step(state: State, action: Action): VengeanceStep {
-  const ctx = open(state)
-  // What a client sends is not checked yet: `perform` refuses what is not an action
-  const sent = action as PlayerAction | null
-  if (typeof sent === "object" && sent !== null && isNextRound(sent)) nextRound(ctx)
-  else perform(ctx, action)
-  rest(ctx, typeof sent === "object" && sent !== null ? sent.at : undefined)
-  return close(ctx)
 }
 
 /** To stay, or to use a card held, may be taken back while the round goes on and as long as it turned no card over. */

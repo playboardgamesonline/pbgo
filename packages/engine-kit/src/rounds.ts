@@ -1,3 +1,6 @@
+import type { PlayerResult, Results } from "./contract"
+import { playerAt } from "./players"
+
 /**
  * Scores over several rounds: the game goes on until somebody reaches a target, then the highest total wins (Flip 7: 200, Love
  * Letter's tokens) or the lowest (Skyjo: 100, 6 nimmt: 66 — there the points are penalties). Totals are arrays in seat order:
@@ -55,4 +58,42 @@ export function roundsOutcome(totals: readonly number[], rule: RoundsRule): { ov
   const winners = leaders(totals, rule.wins)
   if (winners.length > 1 && rule.tie === "playOn") return { over: false }
   return { over: true, winners }
+}
+
+/** What the score of a game over several rounds says of its state, every total computed and none stored */
+export type RoundsScore<State> = {
+  /** What each seat has from the finished rounds, in seat order */
+  totalsOf: (state: State) => number[]
+  isOver: (state: State) => boolean
+  /** The winners of a finished game, in seat order; nobody while it goes on */
+  winnersOf: (state: State) => string[]
+  /** How far the game has come, for the HUD: the highest total over the target, from 0 to 100 */
+  progress: (state: State) => number
+}
+
+/**
+ * The score of a game that goes on until a total reaches a target: `rounds` is where the state keeps the scores of its finished rounds (`rounds[round][seat]`) and `rule` when the game ends and who wins, which an option of the table may change.
+ */
+export function scoreOfRounds<State extends { seats: readonly string[] }>(rounds: (state: State) => readonly (readonly number[])[], rule: (state: State) => RoundsRule): RoundsScore<State> {
+  const totalsOf = (state: State) => sumRounds(rounds(state), state.seats.length)
+  const outcomeOf = (state: State) => roundsOutcome(totalsOf(state), rule(state))
+  return {
+    totalsOf,
+    isOver: (state) => outcomeOf(state).over,
+    winnersOf: (state) => {
+      const outcome = outcomeOf(state)
+      return outcome.over ? outcome.winners.map((seat) => playerAt(state.seats, seat)) : []
+    },
+    progress: (state) => Math.min(100, (100 * Math.max(0, ...totalsOf(state))) / rule(state).target),
+  }
+}
+
+/**
+ * The results of a finished game ranked by total: the best first, equal totals sharing a place (`ranks`) in seat order. `detail` gives the lines of the score of a seat; their words are `score.<key>` in the game's Sanity.
+ */
+export function rankedResults({ seats, totals, wins, winners, detail }: { seats: readonly string[]; totals: readonly number[]; wins: RoundsRule["wins"]; winners: string[]; detail: (seat: number) => PlayerResult["detail"] }): Results {
+  const rank = ranks(totals, wins)
+  const players = seats.map((playerId, seat) => ({ playerId, total: totals[seat]!, rank: rank[seat]!, detail: detail(seat) }))
+  // The sort is stable: a tie keeps the seat order
+  return { players: players.sort((a, b) => a.rank - b.rank), winners }
 }

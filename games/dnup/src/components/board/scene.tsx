@@ -8,56 +8,56 @@ import {
   ActionLabel,
   Aura,
   type AuraLook,
-  CLEAN_ZONE,
   boxShape,
-  type CardState,
   CARD_BODY,
-  useDragState,
-  useDropZones,
-  useHandDrag,
-  type ZoneId,
   CARD_MOTION,
   CardLook,
   cardRise,
+  type CardState,
+  centreOf,
+  chairsOf,
+  CLEAN_ZONE,
   effectiveState,
+  gameCloth,
   HandAction,
-  HELD_FAN_FIELDS,
+  HELD_HAND_FIELDS,
   HeldHand,
   Hotspot,
   hotspotOf,
   NO_TOUCH,
   Pile,
-  type Pose,
+  plateScale,
   PlayerSeat,
   pointInFrame,
-  centreOf,
+  type Pose,
   SCREEN_HAND_FIELDS,
   ScreenHand,
   screenHandLayout,
   Stack,
-  gameCloth,
   Table,
+  TABLE_ICONS,
   TABLE_VIGNETTE,
   type TableBox,
-  TABLE_ICONS,
   type Touch,
+  useDragState,
+  useDropZones,
+  useHandDrag,
   useLettering,
   useSettings,
+  useUnplayable,
   useViewport,
   Zone,
   type ZoneCard,
-  plateScale,
-  useUnplayable,
+  type ZoneId,
 } from "@pbgo/table"
 import { tableLight } from "@pbgo/table/table-lights"
 import { useDeferredValue, useMemo, useState } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
 import { fill, type Vocabulary } from "../../lib/words"
-import { cameraFor, PHOTO } from "./camera"
+import { cameraFor } from "./camera"
 import {
   CARD,
   cardScaleOf,
-  chairsOf,
   dealtFrom,
   discardPose,
   heldFrom,
@@ -84,9 +84,6 @@ const LIGHT = tableLight("dnup")
 
 /** The table: a plate of dark metal, brushed, with a few shallow dents and nothing drawn on it (the owner, 2026-12-23) */
 const SURFACE = gameCloth("#0b0b0e", null, "metal")
-
-/** The knobs of the Held hands folder but the size of a card, which is the table's (`cardScaleOf` of the layout) and not the folder's */
-const HELD_HAND_FIELDS = Object.fromEntries(Object.entries(HELD_FAN_FIELDS).filter(([key]) => key !== "scale"))
 
 /** How lit the Play Area of the turn is: the viewer's own when the turn is theirs, brighter when the pointer is on it to play the cards picked there, and another player's, a little less. Bright, since the light is now a line and not a haze (the owner, 2026-12-02) */
 const TURN_GLOW = { mine: 0.85, aimed: 1.15, theirs: 0.6 }
@@ -456,7 +453,7 @@ export function Scene(props: SceneProps) {
   // A press on the empty table puts back what was picked in the hand, as pressing the cards again does
   const letGo = props.pick.length > 0 && !props.busy ? () => props.onPick(NO_PICK) : undefined
   return (
-    <Table round={props.view.round} camera={camera} plates={plates} ambience={LIGHT} photo={PHOTO} surface={SURFACE} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
+    <Table round={props.view.round} camera={camera} plates={plates} ambience={LIGHT} surface={SURFACE} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
       <CardLook body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>

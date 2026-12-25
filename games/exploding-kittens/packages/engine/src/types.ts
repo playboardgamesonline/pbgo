@@ -1,4 +1,4 @@
-import type { LogEntry, OptionValues, Results, Submissions, RngPosition } from "@pbgo/engine-kit"
+import type { Step, LogEntry, OptionValues, Results, Submissions, RngPosition } from "@pbgo/engine-kit"
 
 /**
  * Exploding Kittens: the types the engine and the board share.
@@ -200,4 +200,4 @@ export type EkEvent =
 export type EkLogEntry = LogEntry<EkEvent>
 
 /** What a step gives back: the new state and what happened, for the platform to keep (the state keeps no log). */
-export type EkStep = { state: State; events: EkLogEntry[] }
+export type EkStep = Step<State, EkEvent>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { step } from "./actions"
+import { step } from "./flow"
 import { CATALOGUE } from "./catalogue"
 import { GAME } from "./game"
 import {
@@ -281,16 +281,16 @@ describe("the end of the game (page 12)", () => {
       lines: { ana: ["number-9"], bob: ["number-9"], cleo: ["number-1"] },
       rounds: [
         [100, 150, 120],
-        [60, 0, 80],
+        [60, 0, 79],
       ],
       options: { targetScore: 200 },
     })
     const over = stay(stay(stay(state, "ana"), "bob"), "cleo")
-    // ana 160 + 9, bob 150 + 9, cleo 200 + 1 → ana 169, bob 159, cleo 201
+    // ana 160 + 9, bob 150 + 9, cleo 199 + 1 → ana 169, bob 159, cleo 200
     const results = viewOf(over, null).results!
     expect(results.winners).toEqual(["cleo"])
     expect(results.players.map((player) => [player.playerId, player.total, player.rank])).toEqual([
-      ["cleo", 201, 1],
+      ["cleo", 200, 1],
       ["ana", 169, 2],
       ["bob", 159, 3],
     ])

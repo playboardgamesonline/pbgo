@@ -1,6 +1,6 @@
 import { playFor, playOn } from "@pbgo/engine-kit"
 import { describe, expect, it } from "vitest"
-import { autoPlayFor, autoPlayStep } from "./autoplay"
+import { autoPlayFor, autoPlayStep } from "./flow"
 import { GAME } from "./game"
 import type { State } from "./types"
 import { discardNames, giveClue, handNames, handOf, heightsOf, layout, newState, problems, refusal, seedOf, turnOf } from "./test-utils"

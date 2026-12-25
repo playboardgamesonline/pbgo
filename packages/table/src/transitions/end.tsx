@@ -85,7 +85,8 @@ export function TableSpot({ at, radius = 3.5 }: { at: readonly { x: number; z: n
     m.visible = state.current.u > 0
   })
   return (
-    <mesh position={[0, 0.25, 0]} rotation-x={-Math.PI / 2} renderOrder={50} raycast={() => null}>
+    // Left out of the share photo, which shows the whole table in its light
+    <mesh userData={{ hiddenInPhoto: true }} position={[0, 0.25, 0]} rotation-x={-Math.PI / 2} renderOrder={50} raycast={() => null}>
       <planeGeometry args={[200, 200]} />
       <shaderMaterial ref={material} vertexShader={VERTEX} fragmentShader={FRAGMENT} uniforms={uniforms} transparent depthWrite={false} depthTest={false} />
     </mesh>

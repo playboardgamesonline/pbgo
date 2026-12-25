@@ -1,7 +1,7 @@
 import { createRng } from "@pbgo/engine-kit"
 import { deepFreeze, reorderKeys } from "@pbgo/engine-kit/testing"
 import { describe, expect, it } from "vitest"
-import { step } from "./actions"
+import { step } from "./flow"
 import { GAME } from "./game"
 import { areaNames, cardIn, deckNames, handNames, kinds, layout, newState, playCard, problems, randomAction, refusal, seedOf, viewOf, waiting } from "./test-utils"
 

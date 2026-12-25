@@ -6,20 +6,19 @@ import { useAid } from "@pbgo/core/lib/aids-store"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
 import { isMissing } from "@pbgo/core/lib/missing"
 import {
-  CardLook,
-  CARD_MOTION,
-  CARD_BODY,
   boxShape,
+  CARD_BODY,
+  CARD_MOTION,
+  CardFocus,
+  CardLook,
   type CardState,
   centreOf,
+  chairsOf,
   dropLit,
-  useDragState,
-  useDropZones,
-  useHandDrag,
   effectiveState,
   FloorButton,
-  HELD_FAN_FIELDS,
   HELD_FAN_SETTINGS,
+  HELD_HAND_FIELDS,
   HeldHand,
   Hotspot,
   hotspotOf,
@@ -29,37 +28,39 @@ import {
   onTable,
   OrderBadge,
   Pile,
+  plateScale,
   PlayerSeat,
-  type Pose,
   pointInFrame,
-  type TableBox,
+  type Pose,
   SCREEN_HAND_FIELDS,
   ScreenHand,
   screenHandLayout,
+  type Spot,
   Stack,
   Table,
+  type TableBox,
+  type TableCelebration,
   type Touch,
+  useDragState,
+  useDropZones,
+  useEye,
+  useHandDrag,
   useLettering,
   useMatPicture,
   useSettings,
+  useUnplayable,
   useViewport,
   Zone,
-  ZoneGlow,
   type ZoneCard,
-  plateScale,
-  type Spot,
-  CardFocus,
-  useUnplayable,
-  type TableCelebration,
-  useEye,
+  ZoneGlow,
 } from "@pbgo/table"
 import { tableLight } from "@pbgo/table/table-lights"
 import { useDeferredValue, useMemo, useState } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
 import { fill } from "../../lib/words"
-import { cameraFor, PHOTO } from "./camera"
+import { cameraFor } from "./camera"
 import { matOf } from "./mat"
-import { areaPoses, asidePoses, CARD, cardScaleOf, chairsOf, columnPoses, dealPlace, dealtFrom, HAND_SETTINGS, heldFrom, heldLayout, heldShadowOf, LAYOUT_FIELDS, LAYOUT_SETTINGS, type Line, lines, middlePlaces, playBox, revealedPoses, seenHand } from "./layout"
+import { areaPoses, asidePoses, CARD, cardScaleOf, columnPoses, dealPlace, dealtFrom, HAND_SETTINGS, heldFrom, heldLayout, heldShadowOf, LAYOUT_FIELDS, LAYOUT_SETTINGS, type Line, lines, middlePlaces, playBox, revealedPoses, seenHand } from "./layout"
 import { type Arrival, PACE_FIELDS, PACE_SETTINGS, type Reveal } from "./pacing"
 import { columnCounts, tableCards } from "./middle"
 import { type Holds, RevealView } from "./sequence"
@@ -74,9 +75,6 @@ const LIGHT = tableLight("love-letter")
 
 /** How far the pool of light of the table reaches, in world units: past it the table is its plain edge colour */
 const POOL_RADIUS = 15
-
-/** The knobs of the Held hands folder but the size of a card, which is the table's (`cardScaleOf` of the layout) and not the folder's */
-const HELD_HAND_FIELDS = Object.fromEntries(Object.entries(HELD_FAN_FIELDS).filter(([key]) => key !== "scale"))
 
 /** What falls on the winners at the end of the game: petals, in the colours of its cards (the owner's pick) */
 const CELEBRATION: TableCelebration = { kind: "petals", colors: ["#a04d58", "#823c45", "#e5c38b", "#eece95", "#f08ab8"] }
@@ -515,7 +513,7 @@ export function Scene(props: SceneProps) {
   const back = useMatPicture(props.catalog.backUrl)
   const mat = useMemo(() => matOf({ surface: theme.surface, surfaceDark: theme.surfaceDark, accent: theme.accent }, POOL_RADIUS, back), [theme.surface, theme.surfaceDark, theme.accent, back])
   return (
-    <Table round={props.view.round} celebration={CELEBRATION} camera={camera} plates={plates} ambience={LIGHT} photo={PHOTO} surface={mat} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
+    <Table round={props.view.round} celebration={CELEBRATION} camera={camera} plates={plates} ambience={LIGHT} surface={mat} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
       <CardLook body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>

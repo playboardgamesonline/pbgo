@@ -67,7 +67,7 @@ describe("the steps", () => {
       { kind: "stage", gate: { stage: "scaffold", online: true } },
       { kind: "stage", gate: { stage: "content", only: true } },
       { kind: "art" },
-      { kind: "stage", gate: { stage: "engine" } },
+      { kind: "stage", gate: { stage: "engine", tests: true } },
       { kind: "stage", gate: { stage: "board" } },
       { kind: "stage", gate: { stage: "live" } },
     ])

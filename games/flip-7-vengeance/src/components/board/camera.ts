@@ -7,9 +7,6 @@ import { CARD, HAND_SETTINGS, seenQuads } from "./layout"
  */
 export const CAMERA: CameraSettings = { tilt: 46, yaw: 0, distance: 23, fov: 34, targetX: 0, targetZ: 0.8 }
 
-/** Where the share photo of the game over is taken from. The Share Photo folder edits this object, the photo reads it when it is taken */
-export const PHOTO: CameraSettings = { tilt: 40, yaw: 0, distance: 44, fov: 28, targetX: 0, targetZ: 0 }
-
 /**
  * The corner of the window the viewer's hand takes, in pixels: the card they play, held at the bottom left of the screen (`ScreenHand` with `HAND_SETTINGS`: a card is a share of the height of the picture, flush with its left edge, the top of it in
  * sight), and Stay just right of it (`HandAction`). It is drawn over the table, so the camera keeps what is seen from under it as it does the platform's boxes. A little room is added for the lean of the hand and the air round it

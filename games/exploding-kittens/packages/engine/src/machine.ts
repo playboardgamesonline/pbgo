@@ -1,7 +1,7 @@
-import { EngineError, type SaveableRng, cardOf, openSubmissions, reissueId, reissueIds, restoreRng } from "@pbgo/engine-kit"
+import { type StepContext, EngineError, cardOf, closeStep, openStep, openSubmissions, reissueId, reissueIds } from "@pbgo/engine-kit"
 import { type CardKind, type CardType, buildCatalogue } from "./catalogue"
 import type { Rules } from "./rules"
-import type { EkEvent, EkLogEntry, Face, Pending, State, EkStep } from "./types"
+import type { EkEvent, EkLogEntry, Face, Pending, State } from "./types"
 
 /**
  * The machinery every rule is written with: one step of the game is `open` (a private copy of the state), a few mutations, then
@@ -9,17 +9,11 @@ import type { EkEvent, EkLogEntry, Face, Pending, State, EkStep } from "./types"
  * of a card type (see `catalogue.ts`).
  */
 
-/** What a step works on. `s` is a copy of the state: mutate it freely, the state that came in is never touched. */
-export type Ctx = {
+/** What a step works on. `s` is a copy of the state: mutate it freely, the state that came in is never touched. `rng` shuffles, steals and plays for the absent; `idsRng` is the side stream of the ids: drawing from it never moves `rng`. */
+export type Ctx = StepContext<State, EkEvent, "rng" | "idsRng"> & {
   rules: Rules
-  s: State
   /** The type of each card, by catalogue index. */
   types: string[]
-  /** Shuffles, steals and automatic plays. */
-  rng: SaveableRng
-  /** The ids of the cards (a side stream: drawing from it never moves `rng`). */
-  idsRng: SaveableRng
-  events: EkLogEntry[]
 }
 
 /**
@@ -35,16 +29,12 @@ export type Effect = {
 
 /** A step starts here: a copy of the state to mutate, with the streams picked up where the last step left them. */
 export function open(rules: Rules, state: State): Ctx {
-  const s = structuredClone(state)
-  return { rules, s, types: buildCatalogue(rules, s.options), rng: restoreRng(s.rng), idsRng: restoreRng(s.idsRng), events: [] }
+  const ctx = openStep<State, EkEvent, "rng" | "idsRng">(state, ["rng", "idsRng"])
+  return Object.assign(ctx, { rules, types: buildCatalogue(rules, ctx.s.options) })
 }
 
 /** A step ends here: the streams are saved back into the state, which comes out with what happened. */
-export function close(ctx: Ctx): EkStep {
-  ctx.s.rng = ctx.rng.save()
-  ctx.s.idsRng = ctx.idsRng.save()
-  return { state: ctx.s, events: ctx.events }
-}
+export const close = closeStep
 
 // --- Cards
 

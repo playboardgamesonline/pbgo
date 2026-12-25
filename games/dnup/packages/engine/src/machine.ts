@@ -1,4 +1,4 @@
-import { EngineError, type StepContext, cardOf, closeStep, keyOfId, openStep, playerAt, reissueIds } from "@pbgo/engine-kit"
+import { type StepContext, cardOf, closeStep, keyOfId, openStep, playerAt, reissueIds } from "@pbgo/engine-kit"
 import { CATALOGUE, type CardKey, activeValue } from "./catalogue"
 import { targetOf } from "./options"
 import type { DnupEvent, Face, Place, State } from "./types"
@@ -166,9 +166,4 @@ export function waitingFor(s: State): string[] {
   // the break between two rounds is ended by its clock; a round that ended with no clock is dealt by its winner
   if (isRoundOver(s)) return s.break ? [] : [playerAt(s.seats, dealerOf(s))]
   return [playerAt(s.seats, s.turn.seat)]
-}
-
-/** The engine's refusal of an action that the moment does not take: a turn's action between two rounds, a deal while a round goes on. */
-export function refuse(what: string): EngineError {
-  return new EngineError("INVALID_PHASE", `You cannot ${what} now`)
 }

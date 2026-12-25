@@ -1,4 +1,4 @@
-import { EngineError, type StepContext, cardOf, closeStep, openStep, playerAt, seatOf } from "@pbgo/engine-kit"
+import { type StepContext, cardOf, closeStep, openStep, playerAt } from "@pbgo/engine-kit"
 import { CATALOGUE, type CardNumber, COPIES, TRIOS_TO_WIN } from "./catalogue"
 import { goalOf } from "./goals"
 import { modeOf } from "./options"
@@ -51,13 +51,6 @@ export function insertInHand(s: Pick<State, "ids">, hand: number[], id: number):
 }
 
 // --- Players and their hands
-
-/** The seat of a player of the table. A player who is not at it is a player's mistake (`UNKNOWN_PLAYER`). */
-export function seatIn(s: State, playerId: string): number {
-  const seat = seatOf(s.seats, playerId)
-  if (seat < 0) throw new EngineError("UNKNOWN_PLAYER", "You are not at this table")
-  return seat
-}
 
 /** The hand of a seat, lowest first. */
 export function handOf(s: State, seat: number): number[] {

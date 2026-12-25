@@ -21,7 +21,7 @@ The argument is the game's name as the owner says it, or its slug; with none, `p
 | 6 | game folder | `game-new` | `game-new` | `check:game <slug> --stage scaffold --online` | the creation (Sanity, Studio, environment) |
 | 7 | studio forms | `game-sanity-create` | `game-sanity-create` | `check:game <slug> --only content` | the fields and the seed |
 | 8 | game assets | `game-assets` | `game-assets` | the seed's dry run on the art folder | the art |
-| 9 | engine | `engine-rules` | `engine-rules` | `check:game <slug> --stage engine` | the engine |
+| 9 | engine | `engine-rules` | `engine-rules` | `check:game <slug> --stage engine --tests` | the engine |
 | 10 | board | `engine-board` | `engine-board` | `check:game <slug> --stage board` | the board |
 | 11 | go live | `game-go-live` | `game-go-live` | `check:game <slug> --stage live` | going live |
 

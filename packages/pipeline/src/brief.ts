@@ -37,7 +37,7 @@ export function checkWords(step: StepDefinition, game: Game): string {
     case "art":
       return `\`pnpm -C games/${game.slug} content:seed --dry-run --art-dir ${game.dir}\` exits 0 (the owner may leave slots empty)`
     case "stage":
-      return `\`pnpm check:game ${game.slug} ${check.gate.only ? "--only" : "--stage"} ${check.gate.stage}${check.gate.online ? " --online" : ""}\` exits 0`
+      return `\`pnpm check:game ${game.slug} ${check.gate.only ? "--only" : "--stage"} ${check.gate.stage}${check.gate.online ? " --online" : ""}${check.gate.tests ? " --tests" : ""}\` exits 0`
   }
 }
 

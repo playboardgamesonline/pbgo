@@ -1,7 +1,7 @@
-import { EngineError, playerAt } from "@pbgo/engine-kit"
+import { playerAt } from "@pbgo/engine-kit"
 import { cut } from "./actions"
-import { type Ctx, close, holderOf, isOver, open, placesOf, targetsOf, waitingFor } from "./machine"
-import type { State, TimeBombStep } from "./types"
+import { type Ctx, holderOf, isOver, placesOf, targetsOf } from "./machine"
+import type { State } from "./types"
 
 /**
  * Playing for an absent player: legal, deterministic and complete, with the plainest choice that keeps the table moving. The game only ever waits for the holder of the wire cutters, who cuts the first
@@ -27,20 +27,7 @@ export function plainestCut(s: State): { seat: number; place: number } | null {
 
 export function autoPlay(ctx: Ctx, playerId: string): void {
   const { s } = ctx
-  if (!waitingFor(s).includes(playerId)) throw new EngineError("NOT_WAITING", "The game is not waiting for this player")
   const next = plainestCut(s)
   if (next === null) throw new RangeError("A game that waits for a player is not over")
   cut(ctx, playerId, { target: playerAt(s.seats, next.seat), position: next.place })
-}
-
-/** `GAME.autoPlayStep`: the state once `playerId` has been played for, and what happened. */
-export function autoPlayStep(state: State, playerId: string): TimeBombStep {
-  const ctx = open(state)
-  autoPlay(ctx, playerId)
-  return close(ctx)
-}
-
-/** `GAME.autoPlayFor`: the state once `playerId` has been played for. */
-export function autoPlayFor(state: State, playerId: string): State {
-  return autoPlayStep(state, playerId).state
 }

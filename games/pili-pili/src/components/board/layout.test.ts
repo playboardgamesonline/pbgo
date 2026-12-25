@@ -1,14 +1,14 @@
-import { screenGap, screenQuad, type TableBox, type Viewport, windowRectOf, standingDistance } from "@pbgo/table"
+import { cornersOfBox, screenGap, screenQuad, standingDistance, type TableBox, type Viewport, windowRectOf } from "@pbgo/table"
 import { describe, expect, it } from "vitest"
 import { betRoom } from "@pbgo/core/lib/bet-room"
 import { CAMERA, fitFor } from "./camera"
-import { cardScaleOf, middleBoxes, quadOf, reachQuads, tableLines, trickPose, trickStep } from "./layout"
+import { cardScaleOf, middleBoxes, reachQuads, tableLines, trickPose, trickStep } from "./layout"
 
 const DESKTOP: Viewport = { width: 1440, height: 900 }
 const PHONE: Viewport = { width: 844, height: 390 }
 const COUNTS = [2, 3, 4, 5, 6, 7, 8]
-const world = (box: TableBox) => quadOf(box, { x: 0, z: 0, yaw: 0 })
-const shapesOf = (line: ReturnType<typeof tableLines>[number]) => (line.viewer ? [line.plateBox] : [line.plateBox, line.hand]).map((box) => quadOf(box, line.seat))
+const world = (box: TableBox) => cornersOfBox(box, { x: 0, z: 0, yaw: 0 })
+const shapesOf = (line: ReturnType<typeof tableLines>[number]) => (line.viewer ? [line.plateBox] : [line.plateBox, line.hand]).map((box) => cornersOfBox(box, line.seat))
 
 describe("the layout of the table", () => {
   it.each(COUNTS)("keeps every player apart from the middle and from each other, at %i players", (n) => {

@@ -1,9 +1,7 @@
 import { EngineError } from "@pbgo/engine-kit"
 import { defuse, draw, give, pick, pickable } from "./actions"
 import type { CardKind } from "./catalogue"
-import { type Ctx, close, handOf, kindOf, open, waitingFor } from "./machine"
-import type { Rules } from "./rules"
-import type { State, EkStep } from "./types"
+import { type Ctx, handOf, kindOf } from "./machine"
 import { closeWindow } from "./window"
 
 /** What an absent player gives away first, going down the list: the cards they are least likely to need. */
@@ -27,11 +25,9 @@ function choose(ctx: Ctx, ids: readonly number[], order: readonly CardKind[]): n
  * - Kitten to put back: at a random position
  * - Favor: they give the card they need least
  * - five different cards: they take the card they need most
- * `NOT_WAITING` when the game is not waiting for them.
  */
 export function autoPlay(ctx: Ctx, playerId: string): void {
   const { s } = ctx
-  if (!waitingFor(s).includes(playerId)) throw new EngineError("NOT_WAITING", "The game is not waiting for this player")
   const { phase } = s
   switch (phase.kind) {
     case "turn":
@@ -57,16 +53,4 @@ export function autoPlay(ctx: Ctx, playerId: string): void {
     case "over":
       throw new EngineError("GAME_OVER", "The game is over")
   }
-}
-
-/** `GAME.autoPlayStep`: the state once `playerId` has been played for, and what happened. */
-export function autoPlayStepFor(rules: Rules, state: State, playerId: string): EkStep {
-  const ctx = open(rules, state)
-  autoPlay(ctx, playerId)
-  return close(ctx)
-}
-
-/** `GAME.autoPlayFor`: the state once `playerId` has been played for. */
-export function autoPlayFor(rules: Rules, state: State, playerId: string): State {
-  return autoPlayStepFor(rules, state, playerId).state
 }

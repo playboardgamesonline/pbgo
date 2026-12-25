@@ -1,10 +1,7 @@
-import { boxAbove, HOTSPOT_HIT_Y, seenBoxOfPoses, seenRoom, boxOfRect, byPlayers, cornersOfBox, type Field, frameBoxOfPoses, HELD_FAN_SETTINGS, heldFan, heldLeftPose, heldShadow, joinBoxes, onAxis, onTable, padBox, type Plate, plateAbove, plateBoxOf, type Pose, row, SCREEN_HAND_SETTINGS, seats as ringOf, shifted, type Spot, type TableBox } from "@pbgo/table"
+import { boxAbove, boxOfRect, byPlayers, chairsOf, cornersOfBox, type Field, frameBoxOfPoses, HELD_FAN_SETTINGS, heldFan, heldLeftPose, heldShadow, HOTSPOT_HIT_Y, joinBoxes, mirrorPoints, onAxis, onTable, padBox, type Place, type Plate, plateAbove, plateBoxOf, type Pose, row, SCREEN_HAND_SETTINGS, seats as ringOf, seenBoxOfPoses, seenRoom, shifted, type Spot, type TableBox, worldQuad } from "@pbgo/table"
 
 /** A seat at the table: where the line of a player starts and the yaw that turns what lies in it to face the middle of the table, as the player who sits there sees it: the viewer's seat is at yaw 0, a seat across from them at π, one on their left at -π/2 */
 export type SeatSpot = Required<Spot>
-
-/** A place on the table, in world units: x to the right, z toward the viewer */
-export type Place = { x: number; z: number }
 
 /** The width and height of a card of the game, in world units: the faces of Sanity are 760 by 1060 (38:53) */
 export const CARD = { width: 1.2, height: (1.2 * 1060) / 760 }
@@ -86,9 +83,6 @@ export const LAYOUT_FIELDS: Record<keyof typeof LAYOUT_SETTINGS, Field> = {
   deckX6: ["deck x · 6 players", -8, 0, 0.05],
   deckZ: ["deck z", -4, 4, 0.05],
 }
-
-/** The chairs of a table: its players, and one more for a spectator, who has none in front (the ring of `seats` is that of the table with one more player) */
-export const chairsOf = (players: number, seated = true) => (seated ? players : players + 1)
 
 /** The chairs of the fullest table, for what is laid out for a table whose size is not said: the narrowest room, the one that keeps clear of the seats at the sides of the middle, and the smallest cards */
 const FULL_TABLE = 6
@@ -399,21 +393,6 @@ export function middleBoxes(faceUp: boolean, chairs = FULL_TABLE): TableBox[] {
   return [boxOfRect({ x: deck.x, z: deck.z + 0.4, width, depth: depth + 0.8 }), asideBox(faceUp ? ASIDE_FACE_UP : 0, chairs), columnsBox(chairs), controlBoxes().deal]
 }
 
-/** The corners on the table of a box drawn in the frame of a seat, going round: what the camera has to bring into the window, and what the tests lay over one another */
-export const quadOf = (box: TableBox, seat: Spot): Place[] => cornersOfBox(box, seat)
-
-/** The corners of a box of the world (a seat's frame at the origin, unturned) */
-const worldQuad = (box: TableBox): Place[] => cornersOfBox(box, { x: 0, z: 0, yaw: 0 })
-
-/**
- * The mirror image of every corner of the shapes of the table, one point each: a point has no area, so the platform's boxes never count it as covered, and the table then reaches as far to the left as to the right, as seen from where the camera stands, so that the camera stands
- * across it. The favor tokens hang off the right of a plate, which is toward the viewer on one side of the table and away from them on the other, so the plates alone are never quite the same on both sides, and a shape that is drawn only on one side (the columns of the cards that are
- * done with, the deck) has no twin on the other.
- */
-function mirrorPoints(shapes: readonly (readonly Place[])[]): Place[][] {
-  return shapes.flatMap((quad) => quad.map(({ x, z }) => [{ x: -x, z }]))
-}
-
 /**
  * What the camera centres the window on (`fitCamera`): the plate and the play area of every seat, at their nominal sizes, the middle of the table, and the mirror image of the corners of all of it (`mirrorPoints`). An opponent's hand is left out: it is in the area of its seat
  * (`reachQuads`), the camera keeps it in the window, and it is too small a thing for the platform's boxes to be measured on. The mirror image makes the table as wide on one side of the middle line as on the other, so that the scene stays in the middle of the window, and across it,
@@ -421,7 +400,7 @@ function mirrorPoints(shapes: readonly (readonly Place[])[]): Place[][] {
  * cards spreads only as far as its play area, which is always the room of the biggest.
  */
 export function seenQuads(n: number, seated = true): Place[][] {
-  const shapes = [...tableLines(n, seated).flatMap((line) => [line.plateBox, line.play].map((box) => quadOf(box, line.seat))), ...middleBoxes(n === 2, chairsOf(n, seated)).map(worldQuad)]
+  const shapes = [...tableLines(n, seated).flatMap((line) => [line.plateBox, line.play].map((box) => cornersOfBox(box, line.seat))), ...middleBoxes(n === 2, chairsOf(n, seated)).map(worldQuad)]
   return [...shapes, ...mirrorPoints(shapes)]
 }
 
@@ -431,8 +410,8 @@ export function seenQuads(n: number, seated = true): Place[][] {
  */
 export const reachQuads = (n: number, seated = true): Place[][] =>
   tableLines(n, seated).flatMap((line) => {
-    const press = quadOf(padBox(line.press, [REACH_MARGIN, REACH_MARGIN, REACH_MARGIN, REACH_MARGIN]), line.seat)
-    return line.viewer ? [press] : [press, quadOf(line.hand, line.seat).map(({ x, z }) => ({ x, z: z - HAND_RISE }))]
+    const press = cornersOfBox(padBox(line.press, [REACH_MARGIN, REACH_MARGIN, REACH_MARGIN, REACH_MARGIN]), line.seat)
+    return line.viewer ? [press] : [press, cornersOfBox(line.hand, line.seat).map(({ x, z }) => ({ x, z: z - HAND_RISE }))]
   })
 
 /** How far past the area of a seat the camera keeps the window, in world units: the viewer's finger has no aim to lose */

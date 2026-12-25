@@ -1,6 +1,6 @@
 import { cardOf } from "@pbgo/engine-kit"
 import { describe, expect, it } from "vitest"
-import { step } from "./actions"
+import { step } from "./flow"
 import { CATALOGUE, STAR, cardsInPlay } from "./catalogue"
 import { GAME } from "./game"
 import { results } from "./results"

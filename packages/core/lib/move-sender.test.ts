@@ -3,7 +3,7 @@ import { ApiClientError } from "./api"
 import type { PublicGame } from "./game-types"
 import { createMoveSender } from "./move-sender"
 
-const at = (version: number) => ({ version }) as PublicGame
+const at = (version: number, waitingFor: string[] = []) => ({ version, meId: "me", waitingFor }) as unknown as PublicGame
 type Move = { type: string }
 const MOVE: Move = { type: "play" }
 
@@ -49,6 +49,17 @@ describe("createMoveSender", () => {
     expect(await send(MOVE)).toBe(true)
     expect(posted).toHaveBeenCalledTimes(1)
     expect(onRefused).not.toHaveBeenCalled()
+  })
+
+  it("does not count a lost move as played when another player moved the table and it still waits for this one", async () => {
+    const { send, posted, onUpdate, onRefused } = setup({ post: async () => Promise.reject(lost()), read: async () => at(6, ["me", "ben"]) })
+    expect(await send(MOVE)).toBe(false)
+    expect(posted).toHaveBeenCalledTimes(1)
+    expect(onUpdate).toHaveBeenCalledExactlyOnceWith(at(6, ["me", "ben"]))
+    expect(onRefused).not.toHaveBeenCalled()
+    // The table waits for the others alone: the move is in
+    const played = setup({ post: async () => Promise.reject(lost()), read: async () => at(6, ["ben"]) })
+    expect(await played.send(MOVE)).toBe(true)
   })
 
   it("sends a lost move once more, for the version it was made for", async () => {

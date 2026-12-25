@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { step } from "./actions"
+import { step } from "./flow"
 import { deal, deckTitles, decisionOf, discardTitles, give, hit, kinds, layout, lineTitles, problems, refusal, statusOf, stay, viewOf, waiting } from "./test-utils"
 
 // "The Action cards" (booklet pages 6 and 7). Action cards can be played on any active player, including yourself; if you are the only

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { step } from "./actions"
+import { step } from "./flow"
 import type { CharacterKey } from "./catalogue"
 import { areaNames, cardIn, handNames, kinds, layout, playCard, playStep, refusal, viewOf, waiting } from "./test-utils"
 

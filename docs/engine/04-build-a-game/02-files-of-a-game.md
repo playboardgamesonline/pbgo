@@ -29,7 +29,7 @@ games/<slug>/
 ├── packages/engine/           @<slug>/engine
 │   ├── package.json
 │   ├── tsconfig.json
-│   └── src/                   the rules; index.ts exports GAME
+│   └── src/                   the rules; flow.ts plays a move, index.ts exports GAME
 ├── apps/studio/               <slug>-studio
 │   ├── package.json, tsconfig.json, .env.example
 │   ├── sanity.config.ts, sanity.cli.ts

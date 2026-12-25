@@ -1,26 +1,9 @@
-import { EngineError, cleanChoice, cleanNumber, noteEvent, playerAt, reissueId, seatOf } from "@pbgo/engine-kit"
+import { type SentAction, EngineError, cleanChoice, cleanNumber, noteEvent, playerAt, reissueId, seatOf, seatAtTable } from "@pbgo/engine-kit"
 import { BONUS_TILES, type BonusTile, CLUE_COLORS, COLORS, type Color, VALUES, type Value } from "./catalogue"
-import {
-  type Ctx,
-  canClue,
-  canDiscard,
-  close,
-  colorOf,
-  completes,
-  faceOf,
-  fireworkOf,
-  fits,
-  handOf,
-  isOver,
-  noted,
-  open,
-  placeIn,
-  seatIn,
-  valueOf,
-} from "./machine"
+import { type Ctx, canClue, canDiscard, colorOf, completes, faceOf, fireworkOf, fits, handOf, isOver, noted, placeIn, valueOf } from "./machine"
 import { playsAvalanche, playsFlamboyants } from "./options"
 import { drawCard, endTurn } from "./turn"
-import { type Action, CLIENT_ACTIONS, type HanabiStep, type State } from "./types"
+import type { Action, State } from "./types"
 
 /**
  * What a player does, one function per action. Every one of them checks what it is given before it changes anything and throws an `EngineError` (the
@@ -103,7 +86,7 @@ function inform(ctx: Ctx, to: number, told: { color: Color } | { value: Value })
  */
 export function clue(ctx: Ctx, by: string, fields: { target?: unknown; color?: unknown; value?: unknown }): void {
   const { s } = ctx
-  const seat = seatIn(s, by)
+  const seat = seatAtTable(s.seats, by)
   const to = teammateOf(ctx, seat, fields.target)
   const told = toldOf(fields)
   if (!canClue(s)) throw new EngineError("NO_CLUE_TOKEN", "No blue token is in the lid: you cannot give information")
@@ -119,7 +102,7 @@ export function clue(ctx: Ctx, by: string, fields: { target?: unknown; color?: u
  */
 export function discard(ctx: Ctx, by: string, fields: { card?: unknown }): void {
   const { s } = ctx
-  const seat = seatIn(s, by)
+  const seat = seatAtTable(s.seats, by)
   checkHeld(ctx, seat, fields.card)
   if (!canDiscard(s)) throw new EngineError("CLUE_TOKENS_FULL", "The 8 blue tokens are in the lid: you cannot discard")
   const card = takeFromHand(ctx, seat, fields.card)
@@ -210,7 +193,7 @@ function finishTurn(ctx: Ctx, seat: number): void {
  */
 export function play(ctx: Ctx, by: string, fields: { card?: unknown }): void {
   const { s } = ctx
-  const seat = seatIn(s, by)
+  const seat = seatAtTable(s.seats, by)
   const card = takeFromHand(ctx, seat, fields.card)
   const face = faceOf(s, card)
   if (fits(s, card)) {
@@ -231,7 +214,7 @@ export function play(ctx: Ctx, by: string, fields: { card?: unknown }): void {
  */
 export function bonus(ctx: Ctx, by: string, fields: { target?: unknown; color?: unknown; value?: unknown; card?: unknown }): void {
   const { s } = ctx
-  const seat = seatIn(s, by)
+  const seat = seatAtTable(s.seats, by)
   const tile = pendingTile(s)
   if (tile === null) throw new EngineError("INVALID_ACTION", "No bonus tile waits to be applied")
   if (tile === "colorClue" || tile === "numberClue") {
@@ -289,40 +272,22 @@ export function shift(ctx: Ctx, seat: number, fields: { card?: unknown; shifted?
   held.shifted = fields.shifted
 }
 
-function isActionType(type: string): type is Action["type"] {
-  return (CLIENT_ACTIONS as readonly string[]).includes(type)
-}
-
-/**
- * Checks, in this order: the game is not over; the action is well formed; the player sits at the table; an action of a turn is the action of the player
- * whose turn it is (a `move` or a `shift` is anybody's, at any moment); then the action's own rules.
- */
-export function perform(ctx: Ctx, input: unknown): void {
+/** The rules of an action. The flow of the kit (`flow.ts`) has checked that the game is not over, that the action is well formed: who may move is checked here. */
+export function perform(ctx: Ctx, action: SentAction<Action["type"]>): void {
   const { s } = ctx
-  if (isOver(s)) throw new EngineError("GAME_OVER", "The game is over")
-  if (typeof input !== "object" || input === null) throw new EngineError("INVALID_ACTION", "Not an action")
-  const raw = input as Record<string, unknown>
-  const { playerId: by, type } = raw
-  if (typeof by !== "string" || typeof type !== "string" || !isActionType(type)) throw new EngineError("INVALID_ACTION", "Not an action")
-  const seat = seatIn(s, by)
-  if (type === "move") return move(ctx, seat, raw)
-  if (type === "shift") return shift(ctx, seat, raw)
+  const { playerId: by, type } = action
+  const seat = seatAtTable(s.seats, by)
+  if (type === "move") return move(ctx, seat, { card: action.card, position: action.position })
+  if (type === "shift") return shift(ctx, seat, { card: action.card, shifted: action.shifted })
   if (seat !== s.turn) throw new EngineError("NOT_YOUR_TURN", "It is not your turn")
-  if (type === "bonus") return bonus(ctx, by, raw)
+  if (type === "bonus") return bonus(ctx, by, { target: action.target, color: action.color, value: action.value, card: action.card })
   if (pendingTile(s) !== null) throw new EngineError("INVALID_ACTION", "Apply the bonus tile first")
   switch (type) {
     case "clue":
-      return clue(ctx, by, raw)
+      return clue(ctx, by, { target: action.target, color: action.color, value: action.value })
     case "discard":
-      return discard(ctx, by, raw)
+      return discard(ctx, by, { card: action.card })
     case "play":
-      return play(ctx, by, raw)
+      return play(ctx, by, { card: action.card })
   }
-}
-
-/** Plays one action on `state`. Gives the new state and what happened (the events a log is made of). `state` is never touched. Throws an `EngineError` when the action is refused. */
-export function step(state: State, action: Action): HanabiStep {
-  const ctx = open(state)
-  perform(ctx, action)
-  return close(ctx)
 }

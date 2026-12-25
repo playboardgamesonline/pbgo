@@ -128,7 +128,9 @@ describe("the docs of this repo", () => {
     const sections = await getSections()
     const stub = new Proxy({}, { get: () => () => null })
     const anchors = new Map<string, Set<string>>()
-    const pages = await Promise.all(flatten(sections).map(async (page) => ({ href: page.href, doc: await getDocPage(page.segments) })))
+    // One page after the other: outside a request nothing is cached, so each one reads every file
+    const pages: { href: string; doc: Awaited<ReturnType<typeof getDocPage>> }[] = []
+    for (const page of flatten(sections)) pages.push({ href: page.href, doc: await getDocPage(page.segments) })
     for (const { href, doc } of pages) {
       if (!doc) throw new Error(`${href} is in the menu and has no text`)
       const html = renderToStaticMarkup(React.createElement(Markdown, { markdown: doc.markdown, dir: doc.dir, specimens: stub }))

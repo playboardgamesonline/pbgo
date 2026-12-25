@@ -149,17 +149,23 @@ export class ApiClientError extends Error {
   }
 }
 
+/** How long a call may take, in milliseconds: well over the slowest answer of the server, and short enough for a player who waits for their move */
+export const REQUEST_TIMEOUT_MS = 15_000
+
 /**
  * Admin previews: calls are not sent (the promise stays pending, no error shown). Every call carries the PostHog session of the page when the visitor accepted (`sessionHeaders`), so the server's events of that request (a table opened, joined,
- * started, a search) land in the session's replay.
+ * started, a search) land in the session's replay. A call that has no answer after `REQUEST_TIMEOUT_MS` is lost, as one the network dropped: whoever sent it is never left waiting.
  */
 async function apiRequest<T = PublicGame>(path: string, init?: RequestInit): Promise<T> {
   if (isPreviewWindow()) return new Promise<T>(() => {})
   // A request that never got an answer (no network, a page that went to sleep) has a code of its own: the browser's words for it are its own, in its own language ("Failed to fetch", "Load failed")
-  const response = await fetch(path, { ...init, headers: { "Content-Type": "application/json", ...sessionHeaders() }, cache: "no-store" }).catch(() => {
+  const response = await fetch(path, { ...init, headers: { "Content-Type": "application/json", ...sessionHeaders() }, cache: "no-store", signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) }).catch(() => {
     throw new ApiClientError("CONNECTION_LOST")
   })
-  const data = await response.json().catch(() => ({ error: "SERVER_ERROR" }))
+  const data = await response.json().catch(() => {
+    // The answer stopped half way, or is no JSON: a call that worked has lost what it said, one that did not says what the server's own failures say
+    throw new ApiClientError(response.ok ? "CONNECTION_LOST" : "SERVER_ERROR")
+  })
   if (!response.ok) throw new ApiClientError(data.error ?? "SERVER_ERROR")
   return data as T
 }

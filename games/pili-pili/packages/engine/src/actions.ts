@@ -1,37 +1,9 @@
-import {
-  EngineError,
-  type PlayerAction,
-  allSubmitted,
-  cleanChoices,
-  cleanNumber,
-  isNextRound,
-  isSystemAction,
-  noteEvent,
-  playerAt,
-  seatOf,
-  startBreak,
-  submit,
-} from "@pbgo/engine-kit"
+import { type SentAction, EngineError, allSubmitted, cleanChoices, cleanNumber, noteEvent, playerAt, seatOf, submit, seatAtTable } from "@pbgo/engine-kit"
 import { JOKER_MAX, JOKER_MIN } from "./catalogue"
 import type { Mission } from "./missions"
-import {
-  type Ctx,
-  betRefusal,
-  close,
-  isJoker,
-  isKind,
-  isOver,
-  leaderOf,
-  missionOf,
-  nextBettorOf,
-  nextDealerOf,
-  nextToPlayOf,
-  open,
-  playableOf,
-  tricksToPlay,
-} from "./machine"
-import { afterBets, dealRound, endLook, place, resolveGives, resolvePartners, resolvePasses, resolveTogether, takeTrick } from "./round"
-import { type Action, CLIENT_ACTIONS, COUNT_SECONDS, HIDE, type PiliPiliStep, type State } from "./types"
+import { type Ctx, betRefusal, isJoker, isKind, leaderOf, missionOf, nextBettorOf, nextDealerOf, nextToPlayOf, playableOf, tricksToPlay } from "./machine"
+import { afterBets, dealRound, endLook, place, resolveGives, resolvePartners, resolvePasses, resolveTogether, showHands, takeTrick } from "./round"
+import type { Action, State } from "./types"
 
 /**
  * What a player does, one function per action. Every one of them checks what it is given before it changes anything and throws an `EngineError` (`PILI_PILI_ERROR_CODES`): `step` works on a copy, so a refusal
@@ -40,10 +12,11 @@ import { type Action, CLIENT_ACTIONS, COUNT_SECONDS, HIDE, type PiliPiliStep, ty
 
 /**
  * `seat` bets `amount` tricks on their turn (p. 4): a whole number from 0 to the tricks of the round, not what makes the total of the bets equal to the tricks when they bet last (p. 4), nor what the mission
- * forbids (pp. 14, 18). The bet is public at once. With no clock, the look of Three seconds and Blind ends with the first bet; the last bet ends it in any case, and the mission does what it does after the bets.
+ * forbids (pp. 14, 18). The bet is public at once. Nobody bets while the hands of Three seconds and Blind are being dealt. With no clock, their look ends with the first bet; the last bet ends it in any case, and the mission does what it does after the bets.
  */
 export function bet(ctx: Ctx, seat: number, amount: unknown): void {
   const { s } = ctx
+  if (s.dealClock) throw new EngineError("INVALID_PHASE", "The hands are being dealt")
   if (nextBettorOf(s) !== seat) throw new EngineError("NOT_YOUR_TURN", "It is not your turn to bet")
   if (amount === undefined) throw new EngineError("INVALID_ACTION", "A bet says how many tricks")
   const value = cleanNumber(amount, { min: 0, max: tricksToPlay(s) })
@@ -163,75 +136,43 @@ export function dealNext(ctx: Ctx, seat: number, at?: number): void {
   dealRound(ctx, s.round + 1, seat, at)
 }
 
-/** The break is over: the clock deals the next round, in the name of the next dealer. */
-function nextRound(ctx: Ctx, at: number): void {
-  const { s } = ctx
-  if (isOver(s)) throw new EngineError("GAME_OVER", "The game is over")
-  if (s.stage !== "scored") throw new EngineError("INVALID_PHASE", "The round is not over")
-  dealRound(ctx, s.round + 1, nextDealerOf(s), at)
+/** The hands of Three seconds or Blind are dealt: the clock shows them and the look starts (reading "The timers online"). */
+export function show(ctx: Ctx, at?: number): void {
+  if (!ctx.s.dealClock || at === undefined) throw new EngineError("INVALID_PHASE", "No hand is being dealt for a look")
+  showHands(ctx, at)
 }
 
 /** The look of Three seconds or Blind is over: the clock hides the hands (reading "The timers online"). */
-function hide(ctx: Ctx): void {
+export function hide(ctx: Ctx): void {
   if (!ctx.s.look) throw new EngineError("INVALID_PHASE", "No hand is being looked at")
   endLook(ctx)
 }
 
-/** A step that ended a round at the time `at` starts the clock of the break. Nothing when the game is over, when the time is not known, and for a break that runs already. */
-export function rest(ctx: Ctx, at: number | undefined): void {
-  const { s } = ctx
-  if (s.break || s.stage !== "scored" || isOver(s)) return
-  const timer = startBreak(at, COUNT_SECONDS)
-  if (timer) s.break = timer
-}
-
-function isActionType(type: string): type is (typeof CLIENT_ACTIONS)[number] {
-  return (CLIENT_ACTIONS as readonly string[]).includes(type)
-}
-
 /** The stage each action of a player is taken at. */
-const STAGE_OF = { bet: "bet", pass: "pass", partner: "partner", play: "play", swap: "pick", give: "give", deal: "scored" } as const
+const STAGE_OF: Partial<Record<Action["type"], State["stage"]>> = { bet: "bet", pass: "pass", partner: "partner", play: "play", swap: "pick", give: "give", deal: "scored" }
 
-/** Checks, in this order: the game is not over; the action is well formed; the player sits at the table; the stage takes the action; then the action's own rules. */
-export function perform(ctx: Ctx, input: unknown): void {
+/** The rules of an action. The flow of the kit (`flow.ts`) has checked that the game is not over, that the action is well formed: who may move is checked here. */
+export function perform(ctx: Ctx, action: SentAction<Action["type"]>): void {
   const { s } = ctx
-  if (isOver(s)) throw new EngineError("GAME_OVER", "The game is over")
-  if (typeof input !== "object" || input === null) throw new EngineError("INVALID_ACTION", "Not an action")
-  const raw = input as Record<string, unknown>
-  const { playerId: by, type } = raw
-  if (typeof by !== "string" || typeof type !== "string" || !isActionType(type)) throw new EngineError("INVALID_ACTION", "Not an action")
-  const seat = seatOf(s.seats, by)
-  if (seat < 0) throw new EngineError("UNKNOWN_PLAYER", "You are not at the table")
+  const { playerId: by, type } = action
+  const seat = seatAtTable(s.seats, by)
   if (s.stage !== STAGE_OF[type]) throw new EngineError("INVALID_PHASE", "The game does not take that now")
   switch (type) {
     case "bet":
-      return bet(ctx, seat, raw.amount)
+      return bet(ctx, seat, action.amount)
     case "pass":
-      return passCards(ctx, seat, raw.cards)
+      return passCards(ctx, seat, action.cards)
     case "partner":
-      return pickPartner(ctx, seat, raw.target)
+      return pickPartner(ctx, seat, action.target)
     case "play":
-      return playCard(ctx, seat, raw.card, raw.value)
+      return playCard(ctx, seat, action.card, action.value)
     case "swap":
-      return pickSwap(ctx, seat, raw.target)
+      return pickSwap(ctx, seat, action.target)
     case "give":
-      return giveCard(ctx, seat, raw.card)
+      return giveCard(ctx, seat, action.card)
     case "deal":
-      return dealNext(ctx, seat, typeof raw.at === "number" ? raw.at : undefined)
+      return dealNext(ctx, seat, typeof action.at === "number" ? action.at : undefined)
   }
-}
-
-/** Plays one action on `state`. Gives the new state and what happened. `state` is never touched. Throws an `EngineError` when the action is refused. */
-export function step(state: State, action: Action): PiliPiliStep {
-  const ctx = open(state)
-  // What a client sends is not checked yet: `perform` refuses what is not an action
-  const sent = action as PlayerAction | null
-  const at = typeof sent === "object" && sent !== null && typeof sent.at === "number" ? sent.at : undefined
-  if (typeof sent === "object" && sent !== null && isNextRound(sent) && at !== undefined) nextRound(ctx, at)
-  else if (typeof sent === "object" && sent !== null && sent.type === HIDE && isSystemAction(sent)) hide(ctx)
-  else perform(ctx, action)
-  rest(ctx, at)
-  return close(ctx)
 }
 
 /** The missions that hide cards or choices from their own players until they are played: nothing is taken back there. */

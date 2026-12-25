@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { step } from "./actions"
+import { step } from "./flow"
 import { CATALOGUE } from "./catalogue"
 import { GAME } from "./game"
 import { tokensToWin } from "./options"

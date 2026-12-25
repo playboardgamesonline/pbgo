@@ -1,6 +1,6 @@
 import { type PlayerInfo, type Rng, keyOfId, seatOf } from "@pbgo/engine-kit"
 import type { OptionValues } from "@pbgo/engine-kit"
-import { pendingTile, step } from "./actions"
+import { pendingTile } from "./actions"
 import { CLUE_COLORS, CLUE_TOKENS, COLORS, type Color, type Face, MISTAKES_TO_LOSE, TOP_VALUE, VALUES, type Value, faceKey, partsOf } from "./catalogue"
 import { GAME } from "./game"
 import { handSize, newHeld, tableCatalogue } from "./machine"
@@ -8,6 +8,7 @@ import { colorsInPlay } from "./options"
 import { setupGame } from "./setup"
 import type { Action, HanabiLogEntry, HanabiStep, HeldCard, State } from "./types"
 import { playerView } from "./view"
+import { step } from "./flow"
 
 /**
  * Helpers shared by the tests. They build states and actions and check invariants; the rules are never written again here (the one exception is the

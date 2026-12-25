@@ -90,6 +90,22 @@ export const open = (state: State) => openStep<State, MyEvent, "rng" | "idsRng">
 export const close = closeStep
 ```
 
+### The flow of a move (`flow.ts`)
+
+What every engine does around its own rules, once: the checks of an action that comes in, the step, the play for an absent player, the break between two rounds. A game declares its flow and spreads it in its definition. `docs/engine/01-the-game/15-the-flow.md` has every field and the order of the checks.
+
+```ts
+export const FLOW = defineFlow<State, Action, MyEvent, Ctx>({ open, clientActions: CLIENT_ACTIONS, isOver, waitingFor, perform, autoPlay })
+export const GAME: GameDefinition<State, Action, PlayerView, undefined, MyEvent> = { ...FLOW, id: "my-game", … }
+```
+
+| | |
+| --- | --- |
+| `defineFlow(rules)` | Gives `clientActions`, `isOver`, `waitingFor`, `step`, `apply`, `autoPlayStep`, `autoPlayFor` and `nextDeadline`. `admit` says who may act when it is not only the players the game waits for, `rounds` is the break between two rounds, `clockActions` the other actions of the clock. |
+| `SentAction` | An action as `perform` receives it: its type and its player are checked, its other fields are `unknown`. |
+| `seatAtTable(seats, playerId)` | The seat of the player who sends an action; `UNKNOWN_PLAYER` when they are not at the table. |
+| `refusal(what)` | The `INVALID_PHASE` error of an action that the moment does not take. |
+
 ### Options
 
 `options.ts`. Declarative game options (`number` / `choice` / `boolean`, optional `group`, `requires`, `conflictsWith`, `players`): `defaultOptions`, `normalizeOptions`, `optionStatus`, `optionGroup`, `applyPreset`, `presetMatches`. An option names no text: its words, and those of a preset and of a line of score, are written in the game's Sanity under the keys of `texts.ts` (`optionLabelKey`, `choiceLabelKey`, `scoreLabelKey`…), and `engineTextKeys(definition)` lists the ones a definition needs.
@@ -260,6 +276,7 @@ An engine has no clock: it never reads `Date.now()`. The server tells it the tim
 | `restartTimer(timer, at)`, `extendTimer(timer, seconds)` | The same timer set again from `at`, and the timer with `seconds` more (the whole grows with the end) |
 | `timeLeft(timer, now)`, `timerDone(timer, now)`, `timerFraction(timer, now)` | The milliseconds left (never below 0), whether the time is out, and the share that is left, from 1 to 0 |
 | `begin(state, at)` | A hook of the definition: the game goes live at `at`, the server calls it once, when every player is ready. A game starts the clock of its first step here and not in `setup` |
+| `OPENING_DEAL_SECONDS`, `ROUND_DEAL_SECONDS` | How long the board takes, at the start of a game and of a next round, before the players can read the hand they are dealt (`deal-time.ts`): a hand shown for a time only waits for it first |
 | `nextDeadline(state)` | A hook of the definition: the `Deadline`, `{ at, action }`, or null for no clock, between two steps with none and once the game is over |
 | `SYSTEM_PLAYER`, `systemAction(type, at)`, `isSystemAction(action)` | The clock's action: its `playerId` is `"system"`, its type is no entry of `clientActions`, and `apply` checks `isSystemAction` before it plays it |
 | `beginOf(game, state, at)`, `deadlineOf(game, state)`, `deadlineIn(game, state, now)` | What the server reads through, never the hooks: the state once the game is live, the deadline of a game that has a valid one, and how long until it in whole milliseconds, never below 0 |
@@ -284,6 +301,8 @@ roundsOutcome(sumRounds(state.rounds, state.seats.length), rule) // { over: fals
 | `leaders(totals, wins)` | The seats with the best total, in seat order (all of them when tied). |
 | `ranks(totals, wins)` | The rank of each seat, from 1: a tie shares a rank and the next ones are skipped (1, 2, 2, 4). Feeds `PlayerResult.rank`. |
 | `roundsOutcome(totals, rule)` | `{ over: false }`, or `{ over: true, winners }` with the winning seats. Over once some total has reached the target (above it, whoever has the best total wins, not necessarily that player). |
+| `scoreOfRounds(rounds, rule)` | `{ totalsOf, isOver, winnersOf, progress }`, each a function of the state, from where it keeps the scores of its rounds and from its rule. |
+| `rankedResults({ seats, totals, wins, winners, detail })` | The `Results` of a finished game ranked by total, a tie in seat order; `detail(seat)` gives the lines of a player's score. |
 
 ### Simultaneous steps (`simultaneous.ts`)
 

@@ -1,7 +1,7 @@
 import { engineTextKeys, isSharedErrorCode, playOn, setupOf, stepOf } from "@pbgo/engine-kit"
 import { reorderKeys, thrownErrorCodes } from "@pbgo/engine-kit/testing"
 import { describe, expect, it } from "vitest"
-import { autoPlayFor, autoPlayStep } from "./autoplay"
+import { autoPlayFor, autoPlayStep } from "./flow"
 import { GAME } from "./game"
 import { MAX_PLAYERS, MIN_PLAYERS } from "./setup"
 import { bidAll, newState, players, seedOf, waiting } from "./test-utils"

@@ -1,7 +1,7 @@
 import { createRng } from "@pbgo/engine-kit"
 import { simulate } from "@pbgo/engine-kit/testing"
 import { describe, expect, it } from "vitest"
-import { step } from "./actions"
+import { step } from "./flow"
 import { CATALOGUE, FAMILIES, weight } from "./catalogue"
 import { GAME } from "./game"
 import { activePlayerId, domainOf, handOf, isOver, typeOf } from "./machine"

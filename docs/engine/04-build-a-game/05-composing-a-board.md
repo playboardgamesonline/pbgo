@@ -10,7 +10,7 @@ src/components/game/game.tsx      the HUD around the board; loads Scene on deman
 src/components/board/
 ├── scene.tsx                     Scene (the Table) and World (what lies on it)
 ├── layout.ts                     where things go: poses and seats
-├── camera.ts                     CAMERA and PHOTO (the table's debug panel makes their knobs)
+├── camera.ts                     CAMERA (the table's debug panel makes their knobs)
 ├── textures.ts                   CARD_SIZE, the faces, the back, the mat of the table
 └── crown.tsx, seat-avatar-mesh.tsx, table-text.tsx
                                   the pieces of a seat and the text on the table
@@ -20,7 +20,7 @@ src/components/board/
 
 | What | Where in the template | Page |
 | --- | --- | --- |
-| The camera and the photo camera | `camera.ts`: `CAMERA`, `PHOTO`, `cameraFor` (`fitCamera` with `nearFit`) | [Camera](../02-components/02-camera.md), [Share photo](../02-components/01-table.md#share-photo) |
+| The camera | `camera.ts`: `CAMERA`, `cameraFor` (`fitCamera` with `nearFit`) | [Camera](../02-components/02-camera.md) |
 | The table's colour, picture and light | The `surface` and `vignette` props of `Table` in `scene.tsx`: `gameCloth` of the theme's `surface` colour (a game adds the motif cut from its own art and its fabric) and `TABLE_VIGNETTE` | [Surface](../02-components/01-table.md#surface) |
 | The size of a card, its faces and its back | `textures.ts`: `CARD_SIZE`, `faceTexture`, `backTexture` | [Faces and textures](../02-components/04-cards.md#faces-and-textures) |
 | Where cards and seats go | `layout.ts` | [Layout helpers](../02-components/08-layout-helpers.md), [Seats](../02-components/03-seats.md) |

@@ -1,6 +1,6 @@
 import { type Rng, createRng, viewLog } from "@pbgo/engine-kit"
 import { describe, expect, it } from "vitest"
-import { step } from "./actions"
+import { step } from "./flow"
 import { GAME } from "./game"
 import type { HanabiLogEntry, PlayerView, State } from "./types"
 import { discardCard, giveClue, layout, newState, playCard, players, randomAction, seedOf, viewOf } from "./test-utils"

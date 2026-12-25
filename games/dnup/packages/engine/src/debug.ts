@@ -1,5 +1,5 @@
 import { playOn, playUntil } from "@pbgo/engine-kit"
-import { autoPlayFor } from "./autoplay"
+import { autoPlayFor } from "./flow"
 import { type Ctx, close, handOf, isOver, isRoundOver, open, placesWithSets, setAt, targetOfState, valueOf, waitingFor } from "./machine"
 import { standing } from "./moves"
 import type { State } from "./types"

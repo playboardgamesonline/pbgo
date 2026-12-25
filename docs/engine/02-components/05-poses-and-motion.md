@@ -62,7 +62,7 @@ scene-pose-memory
 
 1. A card with an `id` that leaves the table writes down where it was, in the world.
 2. A card with the same `id` that mounts within `maxAge`, in another zone, asks for it: the memory hands back that pose, put in the frame of the new card's parent, and the card starts there.
-3. The card flies when that pose is farther than `RECALL_JUMP` (1 world unit) from its `target`, and glides when it is nearer: a card that goes from the middle to a pile beside it is carried there, never snapped. A card already on the table whose target moves flies only past `JUMP` (4).
+3. The card flies when that pose is farther than `CARD_SETTINGS.recallJump` (1 world unit) from its `target`, and glides when it is nearer: a card that goes from the middle to a pile beside it is carried there, never snapped. A card already on the table whose target moves flies only past `JUMP` (4).
 
 From `packages/table/src/card/card.tsx`, the mount of a card:
 

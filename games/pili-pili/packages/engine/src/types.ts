@@ -69,6 +69,8 @@ export type State = {
   stage: Stage
   /** The look of Three seconds and Blind: the hands are shown to their owners while it lasts (readings "Three seconds after the look", "Playing blind"). */
   look: boolean
+  /** The clock of the deal, before the look: the hands stay hidden and nobody bets while the boards deal them (reading "The timers online"). Its end starts the look and `lookClock`. */
+  dealClock?: Timer
   /** The clock of the look, when the time is known: its end hides the hands. With no clock the look ends with the first bet. */
   lookClock?: Timer
   /** The clock of the break between two rounds, from the action that ended a round to the deal of the next. */
@@ -106,6 +108,7 @@ export type State = {
  * - `swap`: Swap: the winner of the trick picks the player (`target`) they swap a card with.
  * - `give`: Swap: one of the two gives the card `card` of their hand. They may choose again until both have.
  * - `deal`: between two rounds, the next dealer deals, for a round that ended with no clock.
+ * - `show`: the clock's, once the hands of Three seconds or Blind are dealt: the look starts; no player sends it.
  * - `hide`: the clock's, at the end of the look of Three seconds or Blind; no player sends it.
  * - `nextRound`: the clock's, at the end of the break between two rounds; no player sends it.
  */
@@ -117,11 +120,15 @@ export type Action =
   | { type: "swap"; playerId: string; target: string }
   | { type: "give"; playerId: string; card: number }
   | { type: "deal"; playerId: string }
+  | { type: "show"; playerId: "system"; at: number }
   | { type: "hide"; playerId: "system"; at: number }
   | NextRoundAction
 
 /** One action, by its type. */
 export type ActionOf<T extends Action["type"]> = Extract<Action, { type: T }>
+
+/** The type of the clock's action that starts the look of Three seconds and Blind, once the boards have dealt the hands. */
+export const SHOW = "show"
 
 /** The type of the clock's action that ends the look of Three seconds and Blind. */
 export const HIDE = "hide"
@@ -242,8 +249,11 @@ export type PlayerView = {
   dealer: string
   /** Who leads the trick going on, or the next one. */
   leader: string
-  /** The look of Three seconds or Blind while it lasts, with its length: the platform says how long is left (`deadlineInMs`). `null` otherwise. */
-  look: { seconds: number | null } | null
+  /**
+   * The look of Three seconds or Blind, with its length: `shown` once the hands are dealt and may be looked at, and the platform says how long is left (`deadlineInMs`); not `shown` while they are being dealt, when nobody sees a hand or bets.
+   * `null` otherwise.
+   */
+  look: { seconds: number | null; shown: boolean } | null
   /** The trick going on, in the order played. */
   trick: PublicPlay[]
   /** The last trick taken, while it lies in the middle: until the first card of the next trick, and between two rounds. */

@@ -1,5 +1,6 @@
 "use client"
 
+import { usePlayHeld } from "@pbgo/core/lib/round-moment"
 import type { CardSize } from "../card/geometry"
 import { FloorButton, type FloorButtonProps } from "../floor/floor-button"
 import { IconButton } from "../floor/icon-button"
@@ -24,9 +25,11 @@ export type HandActionProps = Omit<FloorButtonProps, "at" | "width" | "depth" | 
 /**
  * A button held on the screen just right of the viewer's hand (`ScreenHand`), for an action that has no object and is the viewer's own (pass, stay, keep): it is not on the table, it is in the hand's frame, so it follows the hand and the camera and the board keeps the
  * table for what lies on it. It is a `FloorButton` stood up to face the camera, with everything a floor button has: the tone of the game's theme, the lift under the pointer, the keyboard stand-in. Several stack upward with `index`. Drawn inside the children of a
- * `ScreenHand`.
+ * `ScreenHand`. Like everything a player acts with, it is not there while nobody may play (`usePlayHeld`: the table opens, puts a round away or deals the next one).
  */
 export function HandAction({ view, count, card, hand = SCREEN_HAND_SETTINGS, index = 0, settings = HAND_ACTION_SETTINGS, icon, ...button }: HandActionProps) {
+  const held = usePlayHeld()
+  if (held) return null
   const place = handActionPlace(index, count, view, card, hand, settings)
   if (icon) {
     // A round button as tall as a little more than a button with words, standing where that one starts, beside the last card

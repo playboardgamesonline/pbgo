@@ -15,6 +15,9 @@ export const ROUND_BREAK_SECONDS = 6
 /** The type of the system action that starts the next round at the end of a break: no entry of `clientActions` */
 export const NEXT_ROUND = "nextRound"
 
+/** The part of a state that keeps the clock of the break between two rounds */
+export type BreakTimerHolder = { break?: Timer }
+
 /** The action of the clock that starts the next round */
 export type NextRoundAction = { type: typeof NEXT_ROUND; playerId: typeof SYSTEM_PLAYER; at: number }
 

@@ -54,6 +54,8 @@ A layout says where each card lies; a box says what a set of cards covers of the
 | `useEye()`, `useSeenBox(poses, size, frame, y)` | Inside a `Table`: where the eye of its camera stands for the window the canvas has now (`eyeOf` of the table's camera), and `seenBoxOfPoses` with that eye, on the plane of a `Hotspot` by default. A board needs no camera of its own to build the area of a hand that stands |
 | `pointInFrame(frame, { x, z })` | The place on the table of a point drawn in the frame of a spot: it turns first, then moves, as `inFrame` does for a pose |
 | `cornersOfBox(box, frame)` | The four corners of a box of a frame, on the table, going round: what a plate or an area covers when its seat is turned. For a test that compares exact shapes |
+| `worldQuad(box)` | The four corners of a box that is not in the frame of a seat: the middle of the table |
+| `mirrorPoints(shapes)` | The mirror image of every corner, one point each, across the line from the viewer to the far side: given to `fitCamera` with the shapes, it keeps the middle of the table in the middle of the window whatever lies in either half |
 | `boxOfRect({ x, z, width, depth, yaw })` | The box of a rectangle `width` along its own x and `depth` along its own z, centred at (`x`, `z`) and turned `yaw` about the vertical |
 | `joinBoxes(boxes)` | The smallest box that holds them all; a `null` (a player with no cards) is skipped, and no box at all is `null` |
 | `boxAbove(box, { width, depth }, gap, x)` | The box of an area that stands on the middle's side of `box` in the frame of a seat (toward its least z), `gap` clear of it, centred on `x` (the middle of `box` by default): the play area of a player, above their hand. The line of a seat from the middle of the table outward is the plate, the play area, the hand ([Seats](03-seats.md#where-the-plate-stands)) |
@@ -71,7 +73,7 @@ A layout says where each card lies; a box says what a set of cards covers of the
 - A layout is drawn in the frame of a spot. Describe a zone once, then place it where a player sits with `inFrame`, or with the `frame` of a [Zone](07-zones.md#zone).
 - `turn` is within the frame: a frame that already turns the zone adds its own turn.
 - Every call returns new poses, and `inFrame` leaves its arguments alone.
-- When no helper fits, write the layout by hand with `onTable`: the template's `trickPose` and `collectedPose` do.
+- When no helper fits, write the layout by hand with `onTable`: the template's `trickPose` and `gatheredTo` do.
 - The room round the middle of the table is even on the screen (the owner, 2026-12-16): between the viewer's cards and plate and the middle, and between the middle and every other player's, there are no odd gaps, and the player across is not pressed against the top of the window. The perspective makes the far side smaller, so it is measured on the screen, for the camera the board fits: `screenGap(a, b, camera, viewport)` is the empty room in pixels between two groups of shapes lying on the table (0 when they touch), `screenQuad` the corners of one as the window shows it. A board tunes its ring (`seats`' radii and angles, how near the viewer sits, where the middle lies) until those gaps match at every number of players; Hanabi's are within a few pixels at two and three players.
 - The ring of players is `seats`, which returns spots rather than poses, each turned toward the middle of the table ([Seats](03-seats.md)); `boxOfPoses` and `frameBoxOfPoses` measure what a layout covers ([Boxes](#boxes)).
 

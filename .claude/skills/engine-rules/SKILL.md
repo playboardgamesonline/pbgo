@@ -1,11 +1,11 @@
 ---
 name: engine-rules
-description: "[ENGINE agent] Write a game's engine from its rulebook. Plans first (the rules as coded, the cases the rulebook leaves open, who sees what, the blocks of the kit and the table each rule rests on, and the gaps), asks the owner one batch of questions, then writes the engine in slices with its tests until `pnpm check:game <slug> --stage engine` passes. Use when a game has its folder (game-new) and its rulebook and needs its rules in code."
+description: "[ENGINE agent] Write a game's engine from its rulebook. Plans first (the rules as coded, the cases the rulebook leaves open, who sees what, the blocks of the kit and the table each rule rests on, and the gaps), asks the owner one batch of questions, then writes the engine in slices with its tests until `pnpm check:game <slug> --stage engine --tests` passes. Use when a game has its folder (game-new) and its rulebook and needs its rules in code."
 ---
 
 # Write a game's engine
 
-The engine is the rules: pure TypeScript on `@pbgo/engine-kit`, tested with Vitest, knowing nothing of the screen. The job ends when the engine passes `pnpm check:game <slug> --stage engine`, the contract suite and the checklist, and the owner has validated the cases the rulebook leaves open. The files, the rule each one keeps and the tests are in `docs/engine/04-build-a-game/` and `docs/engine/01-the-game/`; this skill is the order to do them in and the questions to ask, not a second copy of them. The argument is the slug; ask if there is none.
+The engine is the rules: pure TypeScript on `@pbgo/engine-kit`, tested with Vitest, knowing nothing of the screen. The job ends when the engine passes `pnpm check:game <slug> --stage engine --tests`, the contract suite and the checklist, and the owner has validated the cases the rulebook leaves open. The files, the rule each one keeps and the tests are in `docs/engine/04-build-a-game/` and `docs/engine/01-the-game/`; this skill is the order to do them in and the questions to ask, not a second copy of them. The argument is the slug; ask if there is none.
 
 ## 1. Where is the game?
 
@@ -24,7 +24,7 @@ The first engines were written before the kit settled: `check:game` passes `engi
 3. **`standings` and `progress`.** A game that counts points while it goes puts `standings` in its view (one `{ playerId, score }` per seat, in seat order, the same for every viewer), or `sharedScores` when the players share one, all together or by team (`{ players, score, of? }`, never a team that is secret); the definition has a `progress` that is itself between 0 and 100. A game whose score is secret by design (the points of Courtisans are known at the end) says so with a line `// standings: none, <why>` where its view is built, and `check:game` lets it by.
 4. **The readings to validate.** Each case the notes call "to validate" goes to the owner as one batch, with the publisher's answer where the publisher has one and the reading to keep by default.
 
-`pnpm check:game <slug> --stage engine` must show `up to date` as `ok`.
+`pnpm check:game <slug> --stage engine --tests` must show `up to date` as `ok`.
 
 ## 2. Plan first, no code
 
@@ -76,7 +76,7 @@ The layers, with a model file for each, are in [Testing the engine](../../../doc
 
 ## 6. Hand over
 
-- `pnpm check:game <slug> --stage engine` exits 0 and the checklist has no line that is not true.
+- `pnpm check:game <slug> --stage engine --tests` exits 0 and the checklist has no line that is not true.
 - The plan in `CLAUDE.md` says what was coded and what the owner decided. Under "Friction" it lists everything in the kit that was awkward and each gap: the engine lane reads it.
 - The commit follows the repo's form, `✨(<slug>): …`, the pull request names the issue, and nobody merges their own.
 - Say what the next step needs: the binding and the board (`engine-board`), and the texts of the options and the score lines in the game's Sanity (`game-sanity-create`).

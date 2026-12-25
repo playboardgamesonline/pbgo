@@ -1,6 +1,6 @@
 import { isEngineError } from "@pbgo/engine-kit"
 import { reveal } from "./actions"
-import { autoPlayFor } from "./autoplay"
+import { autoPlayFor } from "./flow"
 import { CATALOGUE, type CardNumber, SEVEN, connectedTo } from "./catalogue"
 import { type Ctx, close, endOf, failed, handOf, isOver, numberOf, open, putBack, shownNumbers, sortHand, waitingFor } from "./machine"
 import { SPICY } from "./options"

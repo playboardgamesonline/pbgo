@@ -1,7 +1,7 @@
 import { viewLog } from "@pbgo/engine-kit"
 import { reorderKeys } from "@pbgo/engine-kit/testing"
 import { describe, expect, it } from "vitest"
-import { autoPlayStep } from "./autoplay"
+import { autoPlayStep } from "./flow"
 import { debugCommands } from "./debug"
 import { GAME } from "./game"
 import { setupStep } from "./setup"

@@ -159,7 +159,7 @@ export function playerView(state: State, viewer: string | null): PlayerView {
     tricks: tricksToPlay(s),
     dealer: playerAt(s.seats, s.dealer),
     leader: playerAt(s.seats, leaderOf(s)),
-    look: s.look ? { seconds: s.lookClock ? lookSeconds(s) : null } : null,
+    look: s.look ? { seconds: s.lookClock ? lookSeconds(s) : null, shown: true } : s.dealClock ? { seconds: lookSeconds(s), shown: false } : null,
     trick: s.trick.map((play) => publicPlay(s, play)),
     lastTrick: last === undefined ? null : { plays: last.map((play) => publicPlay(s, play)), winner: playerAt(s.seats, winnerOf(s, last).seat) },
     sheet: publicSheet(s),

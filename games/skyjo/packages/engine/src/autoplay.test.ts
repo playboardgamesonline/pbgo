@@ -1,6 +1,6 @@
 import { createRng, playFor, playStepFor, waitingPlayers } from "@pbgo/engine-kit"
 import { describe, expect, it } from "vitest"
-import { autoPlayFor } from "./autoplay"
+import { autoPlayFor } from "./flow"
 import { GAME } from "./game"
 import { deepFreeze } from "@pbgo/engine-kit/testing"
 import { discard, draw, gridUp, gridValues, layout, newState, opened, problems, refusal, seatIn, seedOf, up, waiting } from "./test-utils"

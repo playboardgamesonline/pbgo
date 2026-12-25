@@ -10,11 +10,7 @@ export const CHAT_MAX_LENGTH = 200
 /** Realtime channel of a table's chat (the slug keeps two games sharing a table code apart on the shared Supabase project). */
 export const chatChannel = (slug: string, code: string) => `chat:${slug}:${code}`
 
-/**
- * Event names broadcast by the server only. Older clients sent `chat` / `reaction` themselves: those events are now ignored.
- * The anon key can still broadcast on this channel (public Realtime channel), so this filters out legacy and naive spoofing,
- * not a determined attacker: closing that requires private channels with Realtime Authorization.
- */
+/** Event names, broadcast by the server only: the channel is private, and the database gives a browser the right to read it and none to write to it (migration 0038). */
 export const CHAT_SERVER_EVENT = "chat:server"
 export const REACTION_SERVER_EVENT = "reaction:server"
 

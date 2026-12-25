@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { step } from "./actions"
+import { step } from "./flow"
 import { cardIn, discardTitles, give, hit, kinds, layout, lineTitles, problems, refusal, statusOf, stay, take, viewOf, waiting } from "./test-utils"
 
 // "Special Number cards" (booklet page 8 and 9): they can be stolen and swapped; their effect applies when you get them and stops once they

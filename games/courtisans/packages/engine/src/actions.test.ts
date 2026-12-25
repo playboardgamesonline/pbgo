@@ -1,6 +1,6 @@
 import { deepFreeze } from "@pbgo/engine-kit/testing"
 import { describe, expect, it } from "vitest"
-import { step } from "./actions"
+import { step } from "./flow"
 import { activePlayerId, isOver, phaseOf, waitingFor } from "./machine"
 import { card, domainOfPlayer, handOfPlayer, kinds, layout, newState, PLAYER_IDS } from "./test-utils"
 import type { Action, State, Target } from "./types"

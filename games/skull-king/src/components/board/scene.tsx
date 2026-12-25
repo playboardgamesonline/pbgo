@@ -11,15 +11,12 @@ import {
   CardLook,
   type CardState,
   dropLit,
-  rectShape,
-  useDragState,
-  useDropZones,
-  useHandDrag,
-  ZoneGlow,
   effectiveState,
+  gameCloth,
+  HAND_ACTION_SETTINGS,
   HandAction,
-  HELD_FAN_FIELDS,
   HELD_FAN_SETTINGS,
+  HELD_HAND_FIELDS,
   HeldHand,
   Hotspot,
   joinBoxes,
@@ -30,26 +27,37 @@ import {
   Pile,
   PlayerSeat,
   type Pose,
+  rectShape,
   SCREEN_HAND_FIELDS,
   ScreenHand,
   screenHandLayout,
   Seat,
+  sortHand,
   Table,
+  TABLE_VIGNETTE,
+  type TableCelebration,
   TableText,
   type Touch,
+  useDragState,
+  useDropZones,
+  useHandDrag,
   useLettering,
+  useMatPicture,
   useSequence,
   useSettings,
+  useUnplayable,
   useViewport,
   Zone,
-  type ZoneCard, gameCloth, TABLE_VIGNETTE, useMatPicture, useUnplayable, sortHand, type TableCelebration } from "@pbgo/table"
+  type ZoneCard,
+  ZoneGlow,
+} from "@pbgo/table"
 import { tableLight } from "@pbgo/table/table-lights"
 import { useDeferredValue, useMemo, useState } from "react"
 import type { Texture } from "three"
 import type { ClientCatalog } from "../../lib/catalog"
 import { signed } from "../../lib/history"
 import { fill } from "../../lib/words"
-import { cameraFor, PHOTO } from "./camera"
+import { cameraFor } from "./camera"
 import {
   bandOf,
   bidCard,
@@ -73,22 +81,26 @@ import {
   leadSpot,
   type Line,
   lines,
+  nextTrickPose,
   plateSettingsOf,
   trickBox,
   trickPose,
-  nextTrickPose,
   tricksPoses,
 } from "./layout"
 import { type Arrival, type Gather, PACE_FIELDS, PACE_SETTINGS, type Timeline } from "./pacing"
 import { CARD_SIZE, type Faces, useFaces } from "./textures"
 import { bandOfBid, type BidCard, bidCardsOf, cardName, type Choice, type ClientAction, handState, NO_CHOICE, type Press, pressBid, pressDeclaration, pressHand, type Step } from "./turn"
 
+/** The two buttons that say what the Tigress is played as: a little wider than the kit's, with larger words, since what they say is the whole choice */
+const DECLARATION_SETTINGS = { ...HAND_ACTION_SETTINGS, width: 0.74, label: 0.12 }
+/** The same on a phone, whose hand is held small: buttons a finger finds, with words that are read */
+const DECLARATION_PHONE_SETTINGS = { ...HAND_ACTION_SETTINGS, width: 0.92, depth: 0.29, label: 0.15 }
+/** The short side of a window, in pixels, under which it is a phone's */
+const PHONE = 500
+
 /** The light of the table (`TABLE_LOOKS` of the kit) */
 const LIGHT = tableLight("skull-king")
 
-
-/** The knobs of the Held hands folder but the size of a card, which is the table's (`cardScaleOf` of the layout) and not the folder's */
-const HELD_HAND_FIELDS = Object.fromEntries(Object.entries(HELD_FAN_FIELDS).filter(([key]) => key !== "scale"))
 
 /** A bid card face down lies crosswise, a quarter turn round, so that the crowned skull of its back reads upright, as in the booklet's picture (p. 6) */
 const BID_DOWN_YAW = Math.PI / 2
@@ -177,6 +189,8 @@ function World({ view, catalog, pointsText, onAction, sending: busy, step, choic
   useSettings("Pace", PACE_SETTINGS, PACE_FIELDS, { order: 2 })
   useSettings("Held hands", HELD_FAN_SETTINGS, HELD_HAND_FIELDS, { order: 3 })
   useSettings("Hand", HAND_SETTINGS, SCREEN_HAND_FIELDS, { order: 4 })
+  const viewport = useViewport()
+  const declaration = Math.min(viewport.width, viewport.height) < PHONE ? DECLARATION_PHONE_SETTINGS : DECLARATION_SETTINGS
   const lettering = useLettering()
   const { theme } = useSiteSettings()
   const seatTheme = useSeatTheme()
@@ -391,8 +405,8 @@ function World({ view, catalog, pointsText, onAction, sending: busy, step, choic
               {/* The Tigress picked: what she is played as, a Pirate or an Escape (p. 10), the two buttons just right of the hand, the one action of the hand that has no object */}
               {step.kind === "play" && choice.tigress !== null && (
                 <>
-                  <HandAction view={screen} count={hand.length} card={CARD_SIZE} hand={HAND_SETTINGS} index={1} tone="primary" label={words.asPirate} disabled={busy} onPress={() => apply(pressDeclaration(step, choice, "pirate"))} />
-                  <HandAction view={screen} count={hand.length} card={CARD_SIZE} hand={HAND_SETTINGS} index={0} tone="neutral" label={words.asEscape} disabled={busy} onPress={() => apply(pressDeclaration(step, choice, "escape"))} />
+                  <HandAction view={screen} count={hand.length} card={CARD_SIZE} hand={HAND_SETTINGS} settings={declaration} index={1} tone="primary" label={words.asPirate} disabled={busy} onPress={() => apply(pressDeclaration(step, choice, "pirate"))} />
+                  <HandAction view={screen} count={hand.length} card={CARD_SIZE} hand={HAND_SETTINGS} settings={declaration} index={0} tone="neutral" label={words.asEscape} disabled={busy} onPress={() => apply(pressDeclaration(step, choice, "escape"))} />
                 </>
               )}
             </>
@@ -568,7 +582,7 @@ export function Scene(props: SceneProps) {
   // A press on the empty table puts the Tigress back
   const letGo = props.choice.tigress !== null && !props.sending ? () => props.onChoice(NO_CHOICE) : undefined
   return (
-    <Table round={props.view.round} celebration={CELEBRATION} camera={camera} ambience={LIGHT} photo={PHOTO} surface={surface} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
+    <Table round={props.view.round} celebration={CELEBRATION} camera={camera} ambience={LIGHT} surface={surface} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
       <CardLook body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>

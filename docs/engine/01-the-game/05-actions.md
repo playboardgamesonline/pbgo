@@ -32,7 +32,7 @@ const row = await updateGame(game, params.code ?? "", (row) => {
 ## What `apply` checks
 
 - Core checks nothing else, so `apply` checks the payload, that the player sits at the table and that the move is theirs.
-- Flip 7's `perform` checks, in this order: the game is not over, the action is well formed, the game waits for the player, the action belongs to what the game waits for, then the rule itself.
+- The flow of the kit checks, in this order, that the game is not over, that the action is well formed and that its player may move; the rules of the game then check the rest ([The flow of a move](15-the-flow.md#the-order-of-the-checks)).
 
 ## Errors
 

@@ -1,7 +1,7 @@
 import { createRng, deadlineOf, playFor, stepOf, waitingPlayers } from "@pbgo/engine-kit"
 import { deepFreeze } from "@pbgo/engine-kit/testing"
 import { describe, expect, it } from "vitest"
-import { step } from "./actions"
+import { step } from "./flow"
 import { GAME } from "./game"
 import { missionOf, totalsOf, winnerOf } from "./machine"
 import { MAX_PLAYERS, MIN_PLAYERS } from "./setup"
@@ -32,6 +32,7 @@ function junk(s: State): unknown[] {
     { type: "swap", playerId: someone, target: 3 },
     { type: "give", playerId: someone, card: -5 },
     { type: "deal", playerId: "zed" },
+    { type: "show", playerId: someone },
     { type: "hide", playerId: someone },
     { type: "nextRound", playerId: someone },
   ]

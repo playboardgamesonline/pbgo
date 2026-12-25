@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { step } from "./actions"
+import { step } from "./flow"
 import { type Layout, cardIn, discardTitles, give, hit, kinds, layout, lineTitles, phaseOf, problems, refusal, statusOf, swap, viewOf, waiting } from "./test-utils"
 
 // "Swap" (booklet page 10, and the publisher's FAQ): swap any two face up cards, either one of your own with another player's, or cards between

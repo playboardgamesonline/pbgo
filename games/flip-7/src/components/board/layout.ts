@@ -1,10 +1,7 @@
-import { type Area, type AreaSeed, type Between, boxOfRect, byPlayers, cornersOfArea, cornersOfBox, type Field, growAreas, joinBoxes, onTable, plateAbove, plateBoxOf, type Pose, pointInFrame, polygonsOverlap, type Quad, row, seats as ringOf, type Spot, type TableBox } from "@pbgo/table"
+import { type Area, type AreaSeed, type Between, boxOfRect, byPlayers, chairsOf, cornersOfArea, cornersOfBox, type Field, growAreas, joinBoxes, onTable, type Place, plateAbove, plateBoxOf, pointInFrame, polygonsOverlap, type Pose, type Quad, row, seats as ringOf, type Spot, type TableBox } from "@pbgo/table"
 
 /** A seat at the table: where it stands and the yaw that turns what lies there to face the middle, as the player who sits there sees it: the viewer's seat is at yaw 0, a seat across from them at π, one on their left at -π/2 */
 export type SeatSpot = Required<Spot>
-
-/** A place on the table, in world units: x to the right, z toward the viewer */
-export type Place = { x: number; z: number }
 
 /**
  * The knobs of the layout, edited by the Layout folder of the debug panel (`scene.tsx` binds them with `useSettings`). The seats stand all around the table like the chairs of a real one, the viewer in front, and everything of a seat (its plate, its line of cards,
@@ -75,9 +72,6 @@ export function seatSpots(ids: readonly string[], meId: string | null): Map<stri
   const ring = ringOf(ids.length, { radiusX: [R.radiusX3, R.radiusX8], radiusZ: [R.radiusZ3, R.radiusZ8], me: viewer < 0 ? null : viewer, first: FIRST_OPPONENT, players: TABLE_PLAYERS, viewerZ: R.viewerZ })
   return new Map(ids.map((id, i): [string, SeatSpot] => [id, ring[i]!]))
 }
-
-/** The chairs of a table: its players, and one more for a spectator, who has none in front (the ring of `seats` is that of the table with one more player) */
-export const chairsOf = (players: number, seated = true): number => (seated ? players : players + 1)
 
 /** The chairs of the fullest table, for what is laid out for a table whose size is not said: the smallest cards */
 const FULL_TABLE = TABLE_PLAYERS[1]
