@@ -25,8 +25,9 @@ export function ZonesScene() {
         enter={DECK}
         cards={[3, 9, 14, 18, 23].map((n) => ({ key: n, front: face(n), back: cardBack }))}
       />
-      <HandShadow at={frame} radius={1.7} />
-      <Zone frame={frame} layout={backs} size={CARD_SIZE} enter={DECK} cards={backs.map((_, i) => ({ key: i, front: cardBack, back: cardBack }))} />
+      <HandShadow at={frame} radius={1.7}>
+        <Zone frame={frame} layout={backs} size={CARD_SIZE} enter={DECK} cards={backs.map((_, i) => ({ key: i, front: cardBack, back: cardBack }))} />
+      </HandShadow>
       <Zone layout={row(3, { gap: 1.6, rise: 0.012, z: 0.3 })} size={CARD_SIZE} enter={DECK} cards={[26, 31, 5].map((n) => ({ key: n, front: face(n), back: cardBack }))} />
       <TableLabel text="the viewer's hand" x={0} z={6.6} />
       <TableLabel text="a player's cards" x={0} z={-7.7} />

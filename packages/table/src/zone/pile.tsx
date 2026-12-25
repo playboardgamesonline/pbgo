@@ -6,13 +6,14 @@ import type { Texture } from "three"
 import { cardRise, effectiveState, NO_TOUCH, type Touch } from "../card/states"
 import type { CardSize } from "../card/geometry"
 import { ActionLabel } from "../floor/action-label"
-import { inFrame, pile, type PileOptions, type Spot } from "../layout"
+import { inFrame, pile, PILE_STEP, type PileOptions, type Spot } from "../layout"
 import { dropPlanTo, towerTop } from "../transitions/pack"
 import { PackShuffle } from "../transitions/pack-shuffle"
 import { openingElapsed, useOpening, useOpeningPile } from "../transitions/opening-clock"
-import { useDeckPlace } from "../transitions/moments"
+import { usePilePlace } from "../transitions/moments"
+import { useRoundPile } from "../transitions/round-pile"
 import { useLettering } from "../lettering"
-import type { Pose } from "../pose"
+import { type Pose, RESTING_HEIGHT } from "../pose"
 import { TableText } from "../seat/table-text"
 import { PILE_LABEL_HEIGHT, pileAboveAt, pileFootprint, pileLabelAt } from "./pile-label"
 import { Zone, type ZoneCard } from "./zone"
@@ -64,9 +65,12 @@ export type PileProps = Omit<PileOptions, "face" | "topFace"> & {
  * A pile of cards the game only counts: a deck, a discard pile. All face down but the top one, if given a front.
  * Every card is keyed by its height in the pile, so when the top card changes the one below turns face down where it lies: for a pile of cards the game names, use a `Zone` over `pile(n, { face: "up" })`
  */
-export function Pile({ frame, count, size, back, top, limit = LIMIT, enter, stagger, label = true, action, ...options }: PileProps) {
+export function Pile({ frame, count: held, size, back, top, limit = LIMIT, enter, stagger, label = true, action, ...options }: PileProps) {
   const lettering = useLettering()
   const ink = useOptionalSiteSettings()?.theme.foreground ?? INK
+  // what the game counts, but at the end of a round: the pile keeps its cards until those of the table are put back on it
+  const own = useId()
+  const count = useRoundPile(own, held)
   const n = Math.max(0, Math.min(Math.floor(count), limit))
   const at = pileLabelAt(frame, size, options.scale)
   const layout = pile(n, { ...options, face: "down", topFace: top?.front ? "up" : "down" })
@@ -96,9 +100,8 @@ export function Pile({ frame, count, size, back, top, limit = LIMIT, enter, stag
   const cards: ZoneCard[] = Array.from({ length: n }, (_, i) => (i === n - 1 ? { ...topCard, key: `pile-${i}`, front: topCard?.front ?? back, back } : { key: `pile-${i}`, front: back, back }))
   // At the opening of the table, the pile falls card by card down a tower before it lies (`dropPlanTo`); while the start screen is up it is not there yet
   useOpeningPile(n)
-  // the fullest pile of the table is its draw pile, where the pack of the end of a round goes
-  const deckKey = useId()
-  useDeckPlace(deckKey, { x: frame?.x ?? 0, z: frame?.z ?? 0, yaw: frame?.yaw ?? 0, scale: options.scale ?? 1 }, n, layout[n - 1]?.position.y)
+  // the fullest pile of the table is its draw pile, where the cards go at the end of a round
+  usePilePlace({ key: own, at: { x: frame?.x ?? 0, z: frame?.z ?? 0, yaw: frame?.yaw ?? 0, scale: options.scale ?? 1 }, count: Math.floor(held), shown: Math.floor(count), limit, y: options.y ?? RESTING_HEIGHT, step: options.step ?? PILE_STEP })
   const opening = useOpening()
   const [dropped, setDropped] = useState(false)
   const falling = !!opening && !dropped && !enter

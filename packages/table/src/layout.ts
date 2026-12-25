@@ -98,7 +98,8 @@ export type PileOptions = {
 }
 
 /** The height between two cards of a pile when none is given: a thin stack, with a gap the eye does not see */
-const PILE_STEP = 0.02
+/** How much higher each card of a pile lies than the one under it */
+export const PILE_STEP = 0.02
 
 /** `n` cards stacked at x = 0, z = 0, the bottom one first */
 export function pile(n: number, { y = RESTING_HEIGHT, step = PILE_STEP, face = "down", topFace = face, lean, leanAmplitude, scale = 1 }: PileOptions = {}): Pose[] {

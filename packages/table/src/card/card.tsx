@@ -19,6 +19,7 @@ import { type Drop, useDrag } from "../drag/use-drag"
 import type { Pose } from "../pose"
 import type { CardId } from "../table/memory"
 import { usePoseMemory } from "../table/memory-context"
+import { CARD_NAME } from "./name"
 import { type Flight, startFlight, stepFlight } from "./flight"
 import { applyFold, foldable } from "./fold"
 import { type CardSize, cardGeometry, cornerRadius, edgeGeometry } from "./geometry"
@@ -529,6 +530,7 @@ export function Card({
 
   return (
     <group
+      name={CARD_NAME}
       ref={ref}
       visible={!hidden}
       renderOrder={above ? 20 : 0}

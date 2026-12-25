@@ -1,6 +1,7 @@
 "use client"
 
 import { useOptionalGame } from "@pbgo/core/components/game/context"
+import { useBoardBusy } from "@pbgo/core/components/game/use-move-clock"
 import { startEndMoment } from "@pbgo/core/lib/end-moment"
 import { endingOf } from "@pbgo/core/lib/game-over"
 import { usePrefersReducedMotion } from "@pbgo/core/lib/use-motion"
@@ -8,29 +9,72 @@ import { createContext, type ReactNode, useContext, useEffect, useState } from "
 import type { CameraSettings } from "../table/camera"
 import { MOTION_CLOCK } from "../motion/motion"
 import { Coins, Confetti, Fireworks, Petals, Streamers, type CelebrationProps } from "./celebration"
-import { TableSpot, WinnerCamera, winnersFocus } from "./end"
+import { type CameraGoal, turnTo } from "./camera-glide"
+import { TableSpot, WinnerCamera } from "./end"
 import { type EndState, endStart, endStep } from "./end-state"
 import type { PileAt } from "./pack"
 import { type Celebration, TRANSITIONS } from "./settings"
+import { tableView, TurnContext, useTableView, ViewContext } from "./view"
+import { winnersFocus } from "./winners-focus"
 
 /**
  * What the table knows of itself for its moments, filled by the kit's own pieces as they are drawn: where each player sits (`PlayerSeat`), where the draw pile lies (the fullest `Pile`), and until when a new deal waits (the end of a round, `Sweep`)
  */
 export type TableMoments = {
-  /** Where each player's plate stands, by the player's id, on the table */
-  seats: Map<string, { x: number; z: number }>
-  /** The draw pile: the fullest pile of the table, where the pack of the end of a round goes */
-  deck: { at: PileAt; count: number; key: string; top: number } | null
+  /** Where each player's seat stands, by the player's id, on the table, and the side it is on */
+  seats: Map<string, CameraGoal>
+  /** The camera turns round the table by this many radians, once the game ends: what is read upright follows (`TurnContext`) */
+  turnBy: (turn: number) => void
+  /** The piles of the table, by the key of each: where it is, the cards it has now and those it is drawn with, and how high the first one lies and each next one above it */
+  piles: Map<string, TablePile>
+  /** The draw pile: the fullest pile of the table, where the cards go at the end of a round */
+  deck: TablePile | null
+  /** Listens to the end of the gathering of a round: `run` is told how many cards were poured onto the draw pile, 0 when none gathered. Gives what stops it */
+  onPoured: (run: (cards: number) => void) => () => void
+  /** Says it */
+  poured: (cards: number) => void
   /** Until when, in seconds of `performance.now`, a card dealt now waits before it sets out: the end of a round plays first. 0 for none */
   dealAfter: number
 }
 
+/** A pile as the table knows it */
+export type TablePile = { key: string; at: PileAt; count: number; shown: number; limit: number; y: number; step: number }
+
+/** How high the top card of a pile lies when it holds `count` */
+export const pileTop = (pile: Pick<TablePile, "limit" | "y" | "step">, count: number): number => pile.y + (Math.min(count, pile.limit) - 1) * pile.step
+
 const MomentsContext = createContext<TableMoments | null>(null)
+
+function newMoments(turnBy: (turn: number) => void): TableMoments {
+  const listeners = new Set<(cards: number) => void>()
+  return {
+    seats: new Map(),
+    piles: new Map(),
+    deck: null,
+    dealAfter: 0,
+    turnBy,
+    onPoured: (run) => {
+      listeners.add(run)
+      return () => void listeners.delete(run)
+    },
+    poured: (cards) => {
+      for (const run of [...listeners]) run(cards)
+    },
+  }
+}
 
 /** The moments of the table around, made by `Table` */
 export function MomentsProvider({ children }: { children: ReactNode }) {
-  const [moments] = useState<TableMoments>(() => ({ seats: new Map(), deck: null, dealAfter: 0 }))
-  return <MomentsContext.Provider value={moments}>{children}</MomentsContext.Provider>
+  const [turn, turnBy] = useState(0)
+  const [view] = useState(tableView)
+  const [moments] = useState<TableMoments>(() => newMoments(turnBy))
+  return (
+    <MomentsContext.Provider value={moments}>
+      <ViewContext.Provider value={view}>
+        <TurnContext.Provider value={turn}>{children}</TurnContext.Provider>
+      </ViewContext.Provider>
+    </MomentsContext.Provider>
+  )
 }
 
 /** The moments of the table around, null outside a `Table` */
@@ -39,18 +83,20 @@ export function useTableMoments(): TableMoments | null {
 }
 
 // What the pieces of the table write into its moments
-function placeSeat(moments: TableMoments, id: string, at: { x: number; z: number }): void {
+function placeSeat(moments: TableMoments, id: string, at: CameraGoal): void {
   moments.seats.set(id, at)
 }
-function unplaceSeat(moments: TableMoments, id: string, at: { x: number; z: number }): void {
+function unplaceSeat(moments: TableMoments, id: string, at: CameraGoal): void {
   const now = moments.seats.get(id)
-  if (now?.x === at.x && now.z === at.z) moments.seats.delete(id)
+  if (now?.x === at.x && now.z === at.z && now.yaw === at.yaw) moments.seats.delete(id)
 }
-function placeDeck(moments: TableMoments, deck: NonNullable<TableMoments["deck"]>): void {
+function placePile(moments: TableMoments, pile: TablePile): void {
+  moments.piles.set(pile.key, pile)
   const was = moments.deck
-  if (!was || was.key === deck.key || deck.count > was.count) moments.deck = deck
+  if (!was || was.key === pile.key || pile.count > was.count) moments.deck = pile
 }
-function unplaceDeck(moments: TableMoments, key: string): void {
+function unplacePile(moments: TableMoments, key: string): void {
+  moments.piles.delete(key)
   if (moments.deck?.key === key) moments.deck = null
 }
 
@@ -59,31 +105,28 @@ export function holdDeal(moments: TableMoments, until: number): void {
   moments.dealAfter = until
 }
 
-/** Says where a player's plate stands, for the camera of the end of the game */
-export function useSeatPlace(id: string, at: { x: number; z: number } | undefined): void {
-  const moments = useTableMoments()
-  const x = at?.x ?? 0
-  const z = at?.z ?? 0
-  useEffect(() => {
-    if (!moments) return
-    placeSeat(moments, id, { x, z })
-    return () => unplaceSeat(moments, id, { x, z })
-  }, [moments, id, x, z])
-}
-
-/** Says where a pile lies, how many cards it holds and how high its last one lies (`top`): the fullest pile of the table is its draw pile */
-export function useDeckPlace(key: string, at: PileAt | null, count: number, top = 0): void {
+/** Says where a player sits and on which side, for the camera of the end of the game */
+export function useSeatPlace(id: string, at: { x: number; z: number; yaw?: number } | undefined): void {
   const moments = useTableMoments()
   const x = at?.x ?? 0
   const z = at?.z ?? 0
   const yaw = at?.yaw ?? 0
-  const scale = at?.scale ?? 1
-  const placed = !!at
   useEffect(() => {
-    if (!moments || !placed) return
-    placeDeck(moments, { at: { x, z, yaw, scale }, count, key, top })
-    return () => unplaceDeck(moments, key)
-  }, [moments, placed, key, x, z, yaw, scale, count, top])
+    if (!moments) return
+    placeSeat(moments, id, { x, z, yaw })
+    return () => unplaceSeat(moments, id, { x, z, yaw })
+  }, [moments, id, x, z, yaw])
+}
+
+/** Says where a pile lies and how many cards it holds and shows: the fullest pile of the table is its draw pile */
+export function usePilePlace({ key, at, count, shown, limit, y, step }: TablePile): void {
+  const moments = useTableMoments()
+  const { x, z, yaw, scale } = at
+  useEffect(() => {
+    if (!moments) return
+    placePile(moments, { key, at: { x, z, yaw, scale }, count, shown, limit, y, step })
+    return () => unplacePile(moments, key)
+  }, [moments, key, x, z, yaw, scale, count, shown, limit, y, step])
 }
 
 /** Seconds a card dealt now waits for the end of the round to play out: 0 when none plays */
@@ -103,14 +146,16 @@ export type TableCelebration = {
 }
 
 /**
- * The end of a game on the table: when the game ends while the table is open (not a table opened on a game already over), the camera goes to the winners' place (`WinnerCamera`; it stays when they sit apart), the table darkens around them
- * (`TableSpot`) and it rains on them (`TRANSITIONS.end.celebration`, what falls stays on the table). The end screen waits for it (`startEndMoment`). Nothing for a table that lost together, and no camera and no rain for a visitor who asks for less
+ * The end of a game on the table: when the game ends while the table is open (not a table opened on a game already over) and the board has played its last move out (`useBoardBusy`: the count of the points comes before the winner), the camera turns
+ * round the table to the winners' side (`WinnerCamera`; it stays when they sit apart), the table darkens around them (`TableSpot`) and it rains on them (`TRANSITIONS.end.celebration`, what falls stays on the table). The end screen waits for it (`startEndMoment`). Nothing for a table that lost together, and no camera and no rain for a visitor who asks for less
  * motion.
  */
 export function GameEnd({ live, base, celebration }: { live: { readonly current: CameraSettings }; base: CameraSettings; celebration?: TableCelebration }) {
   const game = useOptionalGame()
   const moments = useTableMoments()
+  const view = useTableView()
   const reduced = usePrefersReducedMotion()
+  const busy = useBoardBusy()
   const over = game?.game.status === "over"
   const results = over ? game?.view.results : undefined
   // Only an end seen live: a table that opens on a game already over shows it as it is. A rematch starts on the same table, so as soon as the game is no longer over the camera goes back to the board's frame (`endStep`)
@@ -120,6 +165,7 @@ export function GameEnd({ live, base, celebration }: { live: { readonly current:
     over,
     won,
     motion: !!moments && !reduced,
+    busy,
     winners: () =>
       (results?.winners ?? []).flatMap((id) => {
         const at = moments?.seats.get(id)
@@ -132,12 +178,14 @@ export function GameEnd({ live, base, celebration }: { live: { readonly current:
     if (play > 0) startEndMoment(TRANSITIONS.end.hold / Math.max(0.05, MOTION_CLOCK.scale))
   }, [play])
   const focus = winners && winners.length > 0 ? winnersFocus(winners) : null
+  const turn = focus && TRANSITIONS.end.camera ? (turnTo(base, focus) * Math.PI) / 180 : 0
+  useEffect(() => moments?.turnBy(turn), [moments, turn])
   const kind = celebration?.kind ?? TRANSITIONS.end.celebration
   const Rain = kind === "none" ? null : RAIN[kind]
   const colors = celebration?.colors ?? game?.game.players.map((player) => game.color(player.id)) ?? ["#ffffff"]
   return (
     <>
-      <WinnerCamera camera={live} base={base} to={focus} />
+      <WinnerCamera camera={live} base={base} to={focus} view={view ?? undefined} />
       <TableSpot at={winners && winners.length > 0 ? winners : null} />
       {Rain && play > 0 && <Rain play={play} at={focus ?? { x: 0, z: 0 }} radius={focus ? 3 : 7} colors={colors} />}
     </>

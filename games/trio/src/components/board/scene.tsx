@@ -339,8 +339,9 @@ function OpponentHand({ line, hand, faces, chairs, revealed, returning, pressabl
   const scale = labelPose?.scale ?? 1
   return (
     <>
-      {count > 0 && <HandShadow at={line.seat} radius={shadow.radius(count)} {...(shadow.opacity === undefined ? {} : { opacity: shadow.opacity })} />}
-      <Zone frame={line.seat} layout={slots} size={CARD_SIZE} cards={cards} />
+      <HandShadow at={line.seat} radius={shadow.radius(count)} opacity={shadow.opacity}>
+        <Zone frame={line.seat} layout={slots} size={CARD_SIZE} cards={cards} />
+      </HandShadow>
       {halves.map(([end, area]) => (
         <Hotspot key={end} {...hotspotOf({ frame: line.seat, box: area })} hitY={AREA_Y} ariaLabel={aria[end]} onPress={() => onReveal(end)} onTouch={(touch) => setAreas((now) => ({ ...now, [end]: touch }))} />
       ))}

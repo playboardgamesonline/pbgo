@@ -12,8 +12,9 @@ import { type CardId, type Orphan } from "./memory"
 import { usePoseMemory } from "./memory-context"
 import { scratchPose, SWEEP, sweepDelay, sweepPose } from "./sweep-path"
 import { MOTION_CLOCK, motionDt } from "../motion/motion"
-import { holdDeal, useTableMoments } from "../transitions/moments"
-import { gatherPlan, type GatherPlan } from "../transitions/gather"
+import { holdDeal, pileTop, type TableMoments, type TablePile, useTableMoments } from "../transitions/moments"
+import { pouredCount } from "../transitions/round-pile"
+import { gatherPlan, type GatherPlan, type LyingPile } from "../transitions/gather"
 import { PackShuffle, type PackCard } from "../transitions/pack-shuffle"
 import { TRANSITIONS } from "../transitions/settings"
 
@@ -51,20 +52,21 @@ export function Sweep({ to, round }: { to: Pose | null; round?: string | number 
       seenRound.current = round
       return
     }
-    // A new round: every card that left its place a moment ago, whether it goes away or to another place, is laid in a ribbon in the middle, which closes into a pile that is tapped square and goes to the draw pile, and the next deal waits for it and for a breath
-    // (`TRANSITIONS.roundEnd`). The cards that went to another place show there once the pack is gone
+    // A new round: every card that left its place a moment ago, whether it goes away or to another place, comes closer to the middle, they group into a pile and it pours onto the draw pile (`gatherPlan`), and the next deal waits for it and for a
+    // breath (`TRANSITIONS.roundEnd`). The cards that went to another place show there once the pack is gone
     if (round !== undefined && seenRound.current !== undefined && round !== seenRound.current && !pack) {
       seenRound.current = round
       const r = TRANSITIONS.roundEnd
       const gone = memory.departures(ROUND_WINDOW).filter((o): o is Orphan & { look: SweptLook } => isLook(o.look))
       memory.orphans(0)
       if (gone.length >= r.least) {
-        const deck = moments?.deck?.at ?? (to ? { x: to.position.x, z: to.position.z, scale: to.scale } : undefined)
+        const pile = moments?.deck
+        const deck = pile?.at ?? (to ? { x: to.position.x, z: to.position.z, scale: to.scale } : undefined)
         const cards = gone.map((o) => ({ key: `swept-${String(o.id)}`, front: o.look.front, back: o.look.back, from: { position: o.position.clone(), quaternion: o.quaternion.clone(), scale: o.scale.x } }))
         const { size } = gone[0]!.look
         const plan = gatherPlan(
           cards.map((card) => card.from),
-          { size, at: { x: 0, z: 0, scale: deck?.scale ?? gone[0]!.scale.x }, settle: deck, over: moments?.deck?.top, wait: r.look },
+          { size, at: { x: 0, z: 0, scale: deck?.scale ?? gone[0]!.scale.x }, settle: deck, wait: r.look, ...(pile ? landingOf(pile, gone.length) : {}), piles: lyingPiles(moments) },
         )
         const lasts = (plan.length + r.pause) / Math.max(0.05, MOTION_CLOCK.scale)
         if (moments) holdDeal(moments, performance.now() / 1000 + lasts)
@@ -73,7 +75,10 @@ export function Sweep({ to, round }: { to: Pose | null; round?: string | number 
         flushSync(() =>
           setPack({ key: ++counter, size, plan, cards }),
         )
-      } else startRoundMoment(0)
+      } else {
+        startRoundMoment(0)
+        moments?.poured(0)
+      }
       return
     }
     seenRound.current = round
@@ -91,11 +96,22 @@ export function Sweep({ to, round }: { to: Pose | null; round?: string | number 
   })
   return (
     <>
-      {pack && <PackShuffle key={pack.key} cards={pack.cards} size={pack.size} plan={pack.plan} onDone={() => setPack(null)} />}
+      {pack && <PackShuffle key={pack.key} cards={pack.cards} size={pack.size} plan={pack.plan} onDone={() => {
+            // the draw pile has them in the very draw that takes them away
+            setPack(null)
+            moments?.poured(pack.cards.length)
+          }}
+        />}
       {to && ghosts.map((ghost) => <SweptCard key={ghost.key} ghost={ghost} to={to} onGone={() => setGhosts((list) => list.filter((g) => g.key !== ghost.key))} />)}
     </>
   )
 }
+
+/** How high the draw pile stands while the cards gather, and once `cards` of them are on it */
+const landingOf = (pile: TablePile, cards: number) => ({ over: pile.shown > 0 ? pileTop(pile, pile.shown) : pile.y - pile.step, top: pileTop(pile, pouredCount(pile.shown, cards, pile.count)) })
+
+/** The piles that stay on the table while the cards gather */
+const lyingPiles = (moments: TableMoments | null): LyingPile[] => [...(moments?.piles.values() ?? [])].filter((pile) => pile.shown > 0).map((pile) => ({ x: pile.at.x, z: pile.at.z, top: pileTop(pile, pile.shown) }))
 
 function isLook(look: unknown): look is SweptLook {
   return !!look && typeof look === "object" && "front" in look && "back" in look && "size" in look
