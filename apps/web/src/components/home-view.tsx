@@ -42,12 +42,12 @@ export async function HomeView({ locale }: { locale: SiteLocale }) {
           {/* The hero, the page of a visitor who is not signed in (a signed-in member is sent to their own home, `/play`, by the proxy): the title in two lines of the same size, in sentence case, in Geist
               at a weight of 720 and a tracking of -0.048em (`display-title`), in which some letters are pieces of a game table that move now and then (`TitlePiece`: a coin that spins, the suits of a deck in turn and a die that turns, for three "o", and two
               dark blue cards after "games", `TitleCards`), then what the platform is: its figures in pills (`LiveStats`, which keeps `Stats` alive: the players online now, with a green dot, members who are connected or guests who sit at a table, and the members, both counted in Supabase and
-              refreshed in the browser every half minute, and the games of the catalog) and what costs nothing (`Perks`), on the page's black,
+              refreshed in the browser every half minute, and the games that can be played now, the live ones of the catalog) and what costs nothing (`Perks`), on the page's black,
               flat, and nothing else (no gradient, no table, no grid of thin lines, no game pieces) */}
           <section className="pt-navbar">
             <div className="mx-auto flex w-full max-w-page flex-col items-center px-gutter pt-10 pb-12 text-center sm:pt-14">
               <HomeTitle lines={t.home.title} />
-              <LiveStats className="mt-8" initial={figures} games={games.length} />
+              <LiveStats className="mt-8" initial={figures} games={entries.filter((entry) => entry.live).length} />
               <Perks className="mt-6" items={t.home.perks} />
               <div className="mt-12 flex w-full justify-center">
                 <HomeSearchField />
