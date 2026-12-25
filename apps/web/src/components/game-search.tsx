@@ -22,13 +22,14 @@ import {
   type GameIndex,
   type GameSort,
 } from "@pbgo/catalog/filter"
+import type { GameCredits } from "@pbgo/catalog/credits"
 import { shelfOfQuery } from "@pbgo/catalog/shelves"
 import type { GameCardProps } from "@pbgo/ui/platform/game-card"
 import { scrollToResults } from "@/components/page-search"
 import { useHrefIn } from "@/lib/i18n/site-locale"
 
 /** A game as the home holds it: what the search reads of it (`GameIndex`) beside the props of its card. */
-export type SearchedGame = GameIndex & { props: GameCardProps }
+export type SearchedGame = GameIndex & { credits: GameCredits; props: GameCardProps }
 
 type GameSearchValue = {
   /** Every game of the catalog, in the order of the catalog. */
@@ -44,8 +45,8 @@ type GameSearchValue = {
   draft: GameFilter
   /** Types or picks in the bar. */
   setDraft: (next: GameFilter) => void
-  /** Sends what the bar holds: the list becomes its results. `inPlace`: the search takes the place of the current step of the history (a phone's search screen), instead of a new one that the back button undoes. */
-  send: (inPlace?: boolean) => void
+  /** Sends what the bar holds: the list becomes its results. `inPlace`: the search takes the place of the current step of the history (a phone's search screen), instead of a new one that the back button undoes. `search`: sends that one in place of what the bar holds (a name that was suggested). */
+  send: (inPlace?: boolean, search?: GameFilter) => void
   /** Drops the picks that were not sent, and keeps the text. */
   dismiss: () => void
   /** Ends the search: the page as it opens, every game under its rows. */
@@ -129,13 +130,13 @@ export function GameSearch({ games, children }: { games: readonly SearchedGame[]
   const asked = withText || filters > 0 || sort !== DEFAULT_SORT
   useSearchReport(asked ? { list: pathname === "/" ? "home" : "games", with_text: withText, filters, sort } : null, shown.length)
 
-  function send(inPlace = false) {
-    const shelf = shelfOfSearch(draft)
+  function send(inPlace = false, search = draft) {
+    const shelf = shelfOfSearch(search)
     if (shelf) return router.push(hrefIn(shelf))
     // Drawn before the page goes down to the results: they take the place of the rows
     flushSync(() => {
       setTyped(null)
-      writeAddress(searchAsCategory(draft, categories), sort, inPlace)
+      writeAddress(searchAsCategory(search, categories), sort, inPlace)
     })
     scrollToResults()
   }

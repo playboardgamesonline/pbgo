@@ -71,6 +71,14 @@ function closePhoneScreen() {
   window.history.back()
 }
 
+/** Closes the search screen for a search that is sent from it, and says whether it was open: its step of the history is still the current one, for the results to take. */
+export function leavePhoneSearch(): boolean {
+  const inScreen = open !== null
+  open = null
+  emit()
+  return inScreen
+}
+
 /**
  * A page's search screen on a phone. It offers the button of the top row while it is mounted, and draws the screen while the button has opened it: the field (`query`, `onQueryChange`),
  * the button of the page's filters at its end, then what the text finds (`children`). The filters (`filters`) are a sheet over the page or over this screen (`ListFilterSheet`), for a guest's phone too. Enter, or the button of that sheet, sends the search (`onSearch`): the screen closes on its results, on the page, which has not moved until then. From `md` nothing is drawn.
@@ -128,10 +136,8 @@ export function PhoneSearch({
   }, [])
 
   const send = () => {
-    const inScreen = open !== null
-    open = null
     setFiltering(false)
-    onSearch(inScreen)
+    onSearch(leavePhoneSearch())
   }
 
   return (

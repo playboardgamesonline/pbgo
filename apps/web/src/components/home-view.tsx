@@ -1,4 +1,5 @@
 import { inLanguage } from "@pbgo/catalog/changelog"
+import { indexCredits } from "@pbgo/catalog/credits"
 import { categoriesOf, indexEntry } from "@pbgo/catalog/filter"
 import { serializeJsonLd, siteJsonLd } from "@pbgo/catalog/seo"
 import { getCatalog, getChangelog } from "@pbgo/catalog/server"
@@ -35,7 +36,7 @@ export async function HomeView({ locale }: { locale: SiteLocale }) {
   const games = entries.map((entry) => ({ ...indexEntry(entry), props: catalogCardProps(entry, locale) }))
   // What the field of the search suggests from (`HomeSearch`): the index of each game, its small picture, its figures and its badge ("New" counted from the moment the page is rendered), never its card
   const now = new Date()
-  const suggestions = entries.map((entry) => ({ ...indexEntry(entry), ...suggestionProps(entry, now, locale) }))
+  const suggestions = entries.map((entry) => ({ ...indexEntry(entry), credits: indexCredits(entry), ...suggestionProps(entry, now, locale) }))
 
   // The consent banner floats over the page and takes no room from it. The page starts at the top of the window: the
   // fixed navbar is two containers with nothing between them, and the backdrop of the hero runs under both (`pt-navbar` keeps its text clear of them)

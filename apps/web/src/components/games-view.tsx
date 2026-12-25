@@ -1,3 +1,4 @@
+import { indexCredits } from "@pbgo/catalog/credits"
 import { indexEntry } from "@pbgo/catalog/filter"
 import { getCatalog } from "@pbgo/catalog/server"
 import { BrowseRows } from "@/components/browse-rows"
@@ -25,7 +26,7 @@ import type { SiteLocale } from "@/lib/i18n/locales"
 export async function GamesView({ locale }: { locale: SiteLocale }) {
   const t = HUB_TEXTS[locale]
   const { entries } = await getCatalog()
-  const games = entries.map((entry) => ({ ...indexEntry(entry), props: catalogCardProps(entry, locale) }))
+  const games = entries.map((entry) => ({ ...indexEntry(entry), credits: indexCredits(entry), props: catalogCardProps(entry, locale) }))
 
   // The page keeps its whole height (the consent banner floats over it) and starts at the top of the window: the backdrop of its header runs under the navbar
   return (

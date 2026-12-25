@@ -26,9 +26,9 @@ export function HomeSearch({ games, categories }: { games: readonly SuggestedGam
   // A press outside the bar, or a sheet that is closed, keeps the text alone
   const dismiss = () => setFilter((now) => (countFilters(now) === 0 ? now : { ...NO_FILTER, query: now.query }))
 
-  function send() {
-    const params = searchParamsOf(searchAsCategory(filter, categories)).toString()
-    router.push(hrefIn(shelfOfSearch(filter) ?? (params === "" ? "/games" : `/games?${params}`)))
+  function send(search = filter) {
+    const params = searchParamsOf(searchAsCategory(search, categories)).toString()
+    router.push(hrefIn(shelfOfSearch(search) ?? (params === "" ? "/games" : `/games?${params}`)))
   }
 
   return (
@@ -37,7 +37,7 @@ export function HomeSearch({ games, categories }: { games: readonly SuggestedGam
       <ListFilterSheet open={sheet} onClose={() => {
           setSheet(false)
           dismiss()
-        }} onShow={send} filters={filters} onClearAll={clearAll} showLabel={showLabel} />
+        }} onShow={() => send()} filters={filters} onClearAll={clearAll} showLabel={showLabel} />
     </>
   )
 }

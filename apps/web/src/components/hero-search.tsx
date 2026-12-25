@@ -17,5 +17,5 @@ const suggested = ({ props, ...game }: SearchedGame): SuggestedGame => ({
 export function HeroSearch() {
   const { games, categories, draft, setDraft, dismiss, filter, send } = useGameSearch()
   const suggestions = useMemo(() => games.map(suggested), [games])
-  return <GameSearchBar games={suggestions} categories={categories} filter={draft} onChange={setDraft} onSend={() => send()} onDismiss={dismiss} textSent={filter.query !== ""} onOpenFilters={openPhoneFilters} />
+  return <GameSearchBar games={suggestions} categories={categories} filter={draft} onChange={setDraft} onSend={(search) => send(false, search)} onDismiss={dismiss} textSent={filter.query !== ""} onOpenFilters={openPhoneFilters} />
 }

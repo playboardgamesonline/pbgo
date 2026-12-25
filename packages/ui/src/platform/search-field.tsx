@@ -5,6 +5,7 @@ import { Cancel01Icon, Search01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 
 import { cn } from "../utils"
+import { Avatar, AvatarFallback } from "./avatar"
 import { Badge } from "./badge"
 import { Button } from "./button"
 
@@ -152,6 +153,82 @@ function SearchSuggestion({ className, picture, pictureFit = "cover", title, det
   )
 }
 
+/**
+ * The suggestions in two columns from `md`, for a field that finds more than one kind of thing: the first child (what the search is about, the games) at the left, the second (`SearchSuggestionGroup`s, one over the
+ * other) at the right, a hairline between them. Under `md` they follow one another.
+ */
+function SearchSuggestionColumns({ className, ...props }: React.ComponentProps<"div">) {
+  return <div data-slot="search-suggestion-columns" role="presentation" className={cn("grid gap-x-2 gap-y-3 *:min-w-0 md:grid-cols-[3fr_2fr] md:*:nth-2:border-s md:*:nth-2:ps-2", className)} {...props} />
+}
+
+/** Suggestions of one kind under their name: "Publishers". */
+function SearchSuggestionGroup({ heading, className, children, ...props }: Omit<React.ComponentProps<"div">, "role"> & { heading: string }) {
+  const id = React.useId()
+  return (
+    <div data-slot="search-suggestion-group" role="group" aria-labelledby={id} className={cn("flex flex-col gap-0.5", className)} {...props}>
+      <div id={id} className="flex h-10 items-center px-2 text-sm text-muted-foreground">
+        {heading}
+      </div>
+      {children}
+    </div>
+  )
+}
+
+type SearchNameSuggestionProps = Omit<React.ComponentProps<"a">, "children" | "role"> & {
+  /** Who it is: "Bruno Cathala". */
+  name: string
+  /** A line under the name: "Designer · 3 games". */
+  detail?: string
+  /** `person`: the initials in a circle. `brand`: its `mark` whole in a small frame, else its initial. */
+  kind: "person" | "brand"
+  /** The address of a brand's logo. */
+  mark?: string
+  active?: boolean
+  /** Whether it is one of the options of a field's list (the default), or a link in a page. */
+  option?: boolean
+}
+
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((word) => [...word][0])
+    .filter((_, index, all) => index === 0 || index === all.length - 1)
+    .join("")
+    .toUpperCase()
+
+/** One suggestion that is a name, a person or a brand: smaller than a game's, with a round of initials or a logo in place of a picture. */
+function SearchNameSuggestion({ name, detail, kind, mark, active = false, option = true, className, ...props }: SearchNameSuggestionProps) {
+  return (
+    <a
+      data-slot="search-name-suggestion"
+      {...(option && { role: "option", "aria-selected": active })}
+      data-active={active ? "" : undefined}
+      className={cn("flex h-14 items-center gap-3 rounded-nested px-2 text-left outline-none hover:bg-foreground/10 focus-visible:bg-foreground/10 data-active:bg-foreground/10", className)}
+      {...props}
+    >
+      {kind === "person" ? (
+        <Avatar size="lg" aria-hidden="true">
+          <AvatarFallback className="bg-foreground/10">{initials(name)}</AvatarFallback>
+        </Avatar>
+      ) : (
+        <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-tile bg-foreground/10 text-sm text-muted-foreground">
+          {mark ? (
+            // eslint-disable-next-line @next/next/no-img-element -- a small logo of the image CDN, sized by its address: next/image would resize it again
+            <img src={mark} alt="" className="size-full object-contain p-1.5" />
+          ) : (
+            initials(name).slice(0, 1)
+          )}
+        </span>
+      )}
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="truncate text-base text-foreground">{name}</span>
+        {detail && <span className="truncate text-sm text-muted-foreground">{detail}</span>}
+      </span>
+    </a>
+  )
+}
+
 /** The first row of the suggestions, right under the field: every result of the text ("Show 9 games"), which launches the search as Enter does, for a visitor who has the pointer in hand. */
 function SearchSuggestionsAll({ className, children, ...props }: Omit<React.ComponentProps<"button">, "role">) {
   return (
@@ -170,5 +247,5 @@ function SearchSuggestionsAll({ className, children, ...props }: Omit<React.Comp
   )
 }
 
-export { SearchField, SearchSuggestion, SearchSuggestions, SearchSuggestionsAll }
-export type { SearchFieldProps, SearchSuggestionProps }
+export { SearchField, SearchNameSuggestion, SearchSuggestion, SearchSuggestionColumns, SearchSuggestionGroup, SearchSuggestions, SearchSuggestionsAll }
+export type { SearchFieldProps, SearchNameSuggestionProps, SearchSuggestionProps }

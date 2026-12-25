@@ -10,6 +10,9 @@ import type { SearchedGame } from "@/components/game-search"
 import { HUB_TEXTS } from "@/lib/i18n/hub"
 import { hrefIn, type SiteLocale } from "@/lib/i18n/locales"
 
+/** A game as a row draws it: its card and what the shelves pick it by. */
+type ShelvedGame = Omit<SearchedGame, "credits">
+
 // The sections of the home under its search bar, in the order of the page. They are server components: the HTML of the home carries them. None
 // has a visible title, what it shows says what it is; each has an `sr-only` heading, so a screen reader still gets the outline of the page.
 
@@ -18,7 +21,7 @@ import { hrefIn, type SiteLocale } from "@/lib/i18n/locales"
  * cooperative games, bluff and hidden roles, expert games), picked from what the catalog says of each game (`gameShelves`), so that a game the Studio fills in finds its shelves by itself. A shelf with too few games is left out.
  * "This week" is counted from the moment the page is rendered.
  */
-export function GameShelves({ games, locale = "en" }: { games: readonly SearchedGame[]; locale?: SiteLocale }) {
+export function GameShelves({ games, locale = "en" }: { games: readonly ShelvedGame[]; locale?: SiteLocale }) {
   const t = HUB_TEXTS[locale]
   const shelves = gameShelves(games).map((shelf) => ({ ...shelf, title: t.shelves[shelf.id].heading }))
   if (shelves.length === 0) return null
@@ -52,7 +55,7 @@ export function GameShelves({ games, locale = "en" }: { games: readonly Searched
 export const POPULAR_COUNT = 10
 
 /** The most popular games, in the order of the catalog (its hotness, `order` in the Studio: what Trending sorts by), the live ones first: the first row of `/games`, over the shelves, under the word of that order. */
-export function PopularGames({ games, locale = "en" }: { games: readonly SearchedGame[]; locale?: SiteLocale }) {
+export function PopularGames({ games, locale = "en" }: { games: readonly ShelvedGame[]; locale?: SiteLocale }) {
   const t = HUB_TEXTS[locale]
   const popular = games.slice(0, POPULAR_COUNT)
   if (popular.length === 0) return null
