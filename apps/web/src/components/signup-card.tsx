@@ -7,19 +7,20 @@ import { AFTER_SIGN_IN, signInProviderOf, type AnyProvider } from "@pbgo/account
 import { signInWith } from "@pbgo/accounts/client"
 import { trackClient } from "@pbgo/analytics/client"
 import { Alert, AlertDescription } from "@pbgo/ui/platform/alert"
+import { Perks } from "@pbgo/ui/platform/stats"
 import { AcceptTerms } from "@/components/accept-terms"
 import { AuthCard } from "@/components/auth-card"
 import { useEmailWayIn } from "@/components/email-way-in"
 import { ProviderRow } from "@/components/provider-row"
 import { useAuthTexts, useHrefIn } from "@/lib/i18n/site-locale"
-import pieces from "./signup/pieces.webp"
+import tray from "./signup/tray.webp"
 
 /**
- * The sign-up, the card in the middle of the same page as the sign-in's (`AuthShell`), dressed like it, under a picture of the pieces of the home's title: an e-mail address alone (`useEmailWayIn`: its code makes the account, or signs in a member who came here), then, under "or continue with", the
+ * The sign-up, the card in the middle of the same page as the sign-in's (`AuthShell`), dressed like it, under a picture of the pieces of a game on a tray, with what is free under its title (`perks`): an e-mail address alone (`useEmailWayIn`: its code makes the account, or signs in a member who came here), then, under "or continue with", the
  * providers that the project has switched on (`providers`: a provider's sign-in makes an account too) and, at the foot, the line about the Terms and the minimum age. It asks nobody whether they have an account, since the code signs in both. The username and the rest come after, on the first page of the account (`/me/welcome`). Without a Supabase project (`enabled` is false) everything is off and says so, and `linkFailed` is
  * the page's way to tell a visitor that the link of the e-mail did not work (`/auth/confirm`).
  */
-export function SignupCard({ next, enabled, providers, linkFailed, className }: { next: string; enabled: boolean; providers: AnyProvider[]; linkFailed: boolean; className?: string }) {
+export function SignupCard({ next, perks, enabled, providers, linkFailed, className }: { next: string; perks: readonly string[]; enabled: boolean; providers: AnyProvider[]; linkFailed: boolean; className?: string }) {
   const words = useAuthTexts()
   const t = words.signUp
   const hrefIn = useHrefIn()
@@ -55,11 +56,12 @@ export function SignupCard({ next, enabled, providers, linkFailed, className }: 
   return (
     <AuthCard aria-labelledby="signup-title" className={className}>
       <div className="text-center">
-        {/* The pieces of the home's title together (`scripts/visuals/join.py`): decorative */}
-        <Image src={pieces} alt="" sizes="9rem" priority className="mx-auto mb-4 h-auto w-36" />
+        {/* The pieces of a game on a tray (`scripts/visuals/tray.py`): decorative */}
+        <Image src={tray} alt="" sizes="10rem" priority className="mx-auto mb-4 h-auto w-40" />
         <h1 id="signup-title" className="font-heading text-2xl text-balance sm:text-3xl">
           {t.title}
         </h1>
+        <Perks items={perks} className="mt-4 gap-x-4" />
       </div>
 
       {error && (

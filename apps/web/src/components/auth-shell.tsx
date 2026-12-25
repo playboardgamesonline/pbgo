@@ -13,16 +13,16 @@ import { SITE_NAME } from "@/site"
  */
 export function AuthShell({ children, locale = "en" }: { children: ReactNode; locale?: SiteLocale }) {
   return (
-    <div className="relative isolate flex min-h-svh flex-col overflow-hidden lg:before:flex-1 lg:before:basis-0">
+    <div className="relative isolate flex min-h-svh flex-col overflow-hidden">
       <AuthBackdrop />
-      {/* On a computer the logo is beside the card and takes no height, and the card is in the middle of the window, not of what the foot leaves: the empty room over it (`before`) is as tall as the foot's, and goes first when the card is tall */}
-      <header className="px-gutter pt-gutter lg:absolute lg:top-0 lg:left-0">
+      {/* On a computer the logo is beside the card and, from `xl`, so is the foot, in a narrow column: they take no height, and the card is in the middle of the window */}
+      <header className="px-gutter pt-gutter lg:absolute lg:start-0 lg:top-0">
         <Link href={hrefIn("/", locale)} aria-label={SITE_NAME} className="inline-flex rounded-lg text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/30">
           <Logo className="h-10" />
         </Link>
       </header>
-      <main className="flex flex-1 items-center justify-center px-gutter py-6 lg:flex-none">{children}</main>
-      <div className="lg:flex lg:flex-1 lg:basis-0 lg:flex-col lg:justify-end">
+      <main className="flex flex-1 items-center justify-center px-gutter py-6">{children}</main>
+      <div className="xl:absolute xl:start-0 xl:bottom-0 xl:max-w-sm">
         <AuthFooter locale={locale} />
       </div>
     </div>
