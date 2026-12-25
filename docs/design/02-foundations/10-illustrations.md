@@ -1,5 +1,7 @@
 # Illustrations
 
+This page is the flat drawings of the site. The pictures made in Blender have [their own](11-3d-visuals.md).
+
 A small drawing that stands where the page has nothing to show yet, or where a word is slower than a picture. It says the situation with a wink: a list of tables with nobody in it is a desert out of a western. The platform is black and white and the games' art is its only colour, so a drawing stays in the greys of the text and never competes with a game's cover.
 
 ## The desert

@@ -1,6 +1,6 @@
 # Foundations
 
-The tokens the platform's look is made of: colour, type, radius, spacing, depth, glass, motion, scrollbars and illustrations. The rules they serve, and the two layers they sit in, are in the [Guidelines](../01-guidelines/index.md).
+The tokens the platform's look is made of: colour, type, radius, spacing, depth, glass, motion, scrollbars, illustrations and 3D visuals. The rules they serve, and the two layers they sit in, are in the [Guidelines](../01-guidelines/index.md).
 
 - [Colors](01-colors.md)
 - [Typography](02-typography.md)
@@ -12,3 +12,4 @@ The tokens the platform's look is made of: colour, type, radius, spacing, depth,
 - [Utilities](08-utilities.md)
 - [Scrollbars](09-scrollbars.md)
 - [Illustrations](10-illustrations.md)
+- [3D visuals](11-3d-visuals.md)
