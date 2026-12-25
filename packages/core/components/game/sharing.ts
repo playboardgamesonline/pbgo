@@ -53,7 +53,7 @@ const TABLE_ROOM = { left: MARGIN, top: 168, right: W - MARGIN, bottom: 930 }
 const FOOT = 820
 const FOOT_DARK = 0.88
 /** The side of the black tile the mark of the platform stands on, and the tile's black */
-const TILE = 88
+const TILE = 44
 const TILE_BLACK = "#060606"
 
 /** How wide the crown is, and the gap between it and the names */
@@ -187,36 +187,38 @@ export async function shareImage({ lines, title, lost = false, scored, seconds }
     ctx.fillText(title, MARGIN, 116)
   }
 
-  // Where it was played, when and for how long, at the top right: the mark of the platform on its black tile, in the corner, and at its left, stuck to it, the name over the date and the length of the game
-  const tileX = W - MARGIN - TILE
-  const tileY = MARGIN - 12
+  // Where it was played, when and for how long, stuck to the top right: the name of the platform after its mark on a small black tile, over the date and the length of the game
+  let end = W - MARGIN
+  const nameY = MARGIN + 25
+  const dateY = nameY + 42
+  ctx.textAlign = "right"
+  ctx.font = `600 32px ${look.brand}`
+  ctx.fillStyle = CREAM
+  ctx.fillText(PLATFORM, end, nameY)
+  const tileX = end - ctx.measureText(PLATFORM).width - 14 - TILE
+  const tileY = nameY - 11 - TILE / 2
   ctx.fillStyle = TILE_BLACK
   ctx.beginPath()
-  ctx.roundRect(tileX, tileY, TILE, TILE, 24)
+  ctx.roundRect(tileX, tileY, TILE, TILE, 12)
   ctx.fill()
   const [, , markWidth, markHeight] = LOGO_VIEWBOX.split(" ").map(Number) as [number, number, number, number]
-  const scale = (TILE * 0.6) / markHeight
+  const scale = (TILE * 0.66) / markHeight
   ctx.save()
   ctx.translate(tileX + (TILE - markWidth * scale) / 2, tileY + (TILE - markHeight * scale) / 2)
   ctx.scale(scale, scale)
   ctx.fillStyle = "#ffffff"
   ctx.fill(new Path2D(LOGO_PATH), "evenodd")
   ctx.restore()
-  let end = tileX - 22
-  ctx.textAlign = "right"
-  ctx.font = `600 32px ${look.brand}`
-  ctx.fillStyle = CREAM
-  ctx.fillText(PLATFORM, end, tileY + 37)
   ctx.font = `500 24px ${look.brand}`
   ctx.fillStyle = cream(0.75)
   if (seconds) {
     const length = lengthOf(seconds)
-    ctx.fillText(length, end, tileY + 73)
+    ctx.fillText(length, end, dateY)
     end -= ctx.measureText(length).width + 30
-    drawHourglass(ctx, end, tileY + 53, 24, cream(0.75))
+    drawHourglass(ctx, end, dateY - 20, 24, cream(0.75))
     end -= 20
   }
-  ctx.fillText(formatDateTime(new Date(), locale), end, tileY + 73)
+  ctx.fillText(formatDateTime(new Date(), locale), end, dateY)
 
   const winners = lines.filter((j) => j.winner)
   // A table that lost together has nobody to crown: it is named whole, and nobody is left for the right of the foot
