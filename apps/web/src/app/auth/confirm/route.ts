@@ -16,8 +16,8 @@ export async function GET(request: NextRequest) {
   const asked = confirmRequestOf(searchParams)
   const supabase = await createAuthClient()
   const confirmed = asked !== null && supabase !== null ? await confirmEmailSession(supabase, asked) : null
-  // The link of a sign-up's e-mail confirms an account that is new, and signs it in: counted without a word of whose
-  if (confirmed !== null) trackAnonymously("signed_in", { method: "email_link", new_account: true })
+  // The link of an e-mail signs in a new account, whose address it confirms, or a member who asked for a code: counted without a word of whose
+  if (confirmed !== null) trackAnonymously("signed_in", { method: "email_link", new_account: confirmed.newAccount })
   // The box of the newsletter, ticked at sign-up, now that the address is the visitor's: never in the way of the sign-in
   if (confirmed?.userId) await claimSignupNewsletter(confirmed.userId).catch(() => false)
   const second = confirmed !== null && supabase !== null && (await secondStepPendingAfterSignIn(supabase, confirmed.accessToken))

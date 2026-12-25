@@ -56,7 +56,11 @@ export type AuthTexts = {
     resent: string
     other: string
     spam: AroundLink
+    /** The same with no word of an account: the code that signs in and signs up alike. */
+    spamOnly: string
   }
+  /** The one way in for a member and a newcomer: an address, then the code it receives. `password` goes back to the password, on the sign-in. */
+  byEmail: { submit: string; password: string }
   mfa: {
     title: string
     help: (length: number, site: string) => string
@@ -115,7 +119,9 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
       resent: "A new code is on its way.",
       other: "Use another e-mail address",
       spam: ["Nothing yet? Look in your spam folder. If you already have an account, ", "sign in", " instead."],
+      spamOnly: "Nothing yet? Look in your spam folder.",
     },
+    byEmail: { submit: "Continue with my e-mail", password: "Use my password" },
     mfa: {
       title: "Enter your code",
       help: (n, site) => `Open your authenticator app and enter the ${n}-digit code it shows for ${site}.`,
@@ -171,7 +177,9 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
       resent: "Un nouveau code arrive.",
       other: "Utiliser une autre adresse",
       spam: ["Toujours rien ? Regarde dans tes spams. Si tu as déjà un compte, ", "connecte-toi", " plutôt."],
+      spamOnly: "Toujours rien ? Regarde dans tes spams.",
     },
+    byEmail: { submit: "Continuer avec mon e-mail", password: "Utiliser mon mot de passe" },
     mfa: {
       title: "Saisis ton code",
       help: (n, site) => `Ouvre ton application d'authentification et saisis le code à ${n} chiffres qu'elle affiche pour ${site}.`,
@@ -227,7 +235,9 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
       resent: "Un código nuevo va en camino.",
       other: "Usar otra dirección de correo",
       spam: ["¿Nada todavía? Mira en la carpeta de spam. Si ya tienes una cuenta, ", "inicia sesión", "."],
+      spamOnly: "¿Nada todavía? Mira en la carpeta de spam.",
     },
+    byEmail: { submit: "Continuar con mi correo", password: "Usar mi contraseña" },
     mfa: {
       title: "Introduce tu código",
       help: (n, site) => `Abre tu app de autenticación e introduce el código de ${n} dígitos que muestra para ${site}.`,
@@ -283,7 +293,9 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
       resent: "Ein neuer Code ist unterwegs.",
       other: "Andere E-Mail-Adresse verwenden",
       spam: ["Noch nichts da? Schau im Spam-Ordner nach. Wenn du schon ein Konto hast, ", "melde dich an", "."],
+      spamOnly: "Noch nichts da? Schau im Spam-Ordner nach.",
     },
+    byEmail: { submit: "Mit meiner E-Mail fortfahren", password: "Mein Passwort verwenden" },
     mfa: {
       title: "Gib deinen Code ein",
       help: (n, site) => `Öffne deine Authenticator-App und gib den ${n}-stelligen Code ein, den sie für ${site} anzeigt.`,
@@ -339,7 +351,9 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
       resent: "新的验证码已发出。",
       other: "使用其他邮箱地址",
       spam: ["还没收到？请查看垃圾邮件。如果你已有账户，请直接", "登录", "。"],
+      spamOnly: "还没收到？请查看垃圾邮件。",
     },
+    byEmail: { submit: "使用我的邮箱继续", password: "使用我的密码" },
     mfa: {
       title: "输入验证码",
       help: (n, site) => `打开你的身份验证器应用，输入它为 ${site} 显示的 ${n} 位验证码。`,
@@ -395,7 +409,9 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
       resent: "新しいコードを送りました。",
       other: "別のメールアドレスを使う",
       spam: ["届いていませんか？迷惑メールフォルダを確認してください。すでにアカウントをお持ちなら、", "ログイン", "してください。"],
+      spamOnly: "届いていませんか？迷惑メールフォルダを確認してください。",
     },
+    byEmail: { submit: "メールアドレスで続ける", password: "パスワードを使う" },
     mfa: {
       title: "コードを入力",
       help: (n, site) => `認証アプリを開き、${site} 用に表示される ${n} 桁のコードを入力してください。`,
@@ -451,7 +467,9 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
       resent: "Новый код уже в пути.",
       other: "Указать другой адрес",
       spam: ["Ничего не пришло? Проверь папку «Спам». Если у тебя уже есть аккаунт, лучше ", "войди", "."],
+      spamOnly: "Ничего не пришло? Проверь папку «Спам».",
     },
+    byEmail: { submit: "Продолжить с моей почтой", password: "Войти с паролем" },
     mfa: {
       title: "Введи код",
       help: (n, site) => `Открой приложение-аутентификатор и введи ${n}-значный код, который оно показывает для ${site}.`,
@@ -507,7 +525,9 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
       resent: "رمز جديد في الطريق.",
       other: "استخدام بريد إلكتروني آخر",
       spam: ["لم يصلك شيء؟ تحقق من مجلد الرسائل غير المرغوب فيها. إن كان لديك حساب، ", "سجّل الدخول", " بدلًا من ذلك."],
+      spamOnly: "لم يصلك شيء؟ تحقق من مجلد الرسائل غير المرغوب فيها.",
     },
+    byEmail: { submit: "المتابعة ببريدي الإلكتروني", password: "استخدام كلمة المرور" },
     mfa: {
       title: "أدخل رمزك",
       help: (n, site) => `افتح تطبيق المصادقة وأدخل الرمز المكوّن من ${n} أرقام الذي يعرضه لـ ${site}.`,
@@ -563,7 +583,9 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
       resent: "নতুন কোড পাঠানো হয়েছে।",
       other: "অন্য ই-মেইল ঠিকানা ব্যবহার করো",
       spam: ["এখনো কিছু আসেনি? স্প্যাম ফোল্ডার দেখো। আগে থেকে অ্যাকাউন্ট থাকলে বরং ", "সাইন ইন করো", "।"],
+      spamOnly: "এখনো কিছু আসেনি? স্প্যাম ফোল্ডার দেখো।",
     },
+    byEmail: { submit: "আমার ই-মেইল দিয়ে চালিয়ে যাও", password: "আমার পাসওয়ার্ড ব্যবহার করো" },
     mfa: {
       title: "তোমার কোড লেখো",
       help: (n, site) => `তোমার অথেনটিকেটর অ্যাপ খোলো এবং ${site}-এর জন্য দেখানো ${n} সংখ্যার কোডটি লেখো।`,
@@ -619,7 +641,9 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
       resent: "नया कोड आ रहा है।",
       other: "दूसरा ई-मेल पता इस्तेमाल करो",
       spam: ["अभी तक कुछ नहीं आया? स्पैम फ़ोल्डर देखो। अगर पहले से खाता है, तो इसके बजाय ", "साइन इन करो", "।"],
+      spamOnly: "अभी तक कुछ नहीं आया? स्पैम फ़ोल्डर देखो।",
     },
+    byEmail: { submit: "अपने ई-मेल से जारी रखो", password: "अपना पासवर्ड इस्तेमाल करो" },
     mfa: {
       title: "अपना कोड डालो",
       help: (n, site) => `अपना ऑथेंटिकेटर ऐप खोलो और ${site} के लिए दिख रहा ${n} अंकों का कोड डालो।`,
@@ -675,7 +699,9 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
       resent: "Um novo código está a caminho.",
       other: "Usar outro e-mail",
       spam: ["Nada ainda? Olhe na pasta de spam. Se você já tem uma conta, ", "entre", "."],
+      spamOnly: "Nada ainda? Olhe na pasta de spam.",
     },
+    byEmail: { submit: "Continuar com meu e-mail", password: "Usar minha senha" },
     mfa: {
       title: "Digite seu código",
       help: (n, site) => `Abra seu app autenticador e digite o código de ${n} dígitos que ele mostra para ${site}.`,
@@ -731,7 +757,9 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
       resent: "새 코드를 보냈습니다.",
       other: "다른 이메일 주소 사용",
       spam: ["아직 안 왔나요? 스팸함을 확인하세요. 이미 계정이 있다면 대신 ", "로그인", "하세요."],
+      spamOnly: "아직 안 왔나요? 스팸함을 확인하세요.",
     },
+    byEmail: { submit: "내 이메일로 계속하기", password: "내 비밀번호 사용" },
     mfa: {
       title: "코드를 입력하세요",
       help: (n, site) => `인증 앱을 열고 ${site}에 표시된 ${n}자리 코드를 입력하세요.`,

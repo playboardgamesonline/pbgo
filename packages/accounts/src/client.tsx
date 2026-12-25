@@ -17,6 +17,7 @@ import { safeNext } from "./redirect"
 import { syncLanguage } from "./language-sync"
 import { isChangingLanguage } from "./set-language"
 import { ACCOUNT_SETTINGS_PATH, SETTINGS_MESSAGES, settingsMessage, unlinkProblem } from "./settings"
+import { firstEmailSignIn } from "./sign-in-report"
 import { codeMessage, failureOf, resendOutcome, signupData, signupOutcome, type ResendOutcome, type SignupEntry, type SignupOutcome } from "./signup"
 
 // The accounts in the browser: who is signed in (for the navbar, which is on static pages and so cannot ask the server), and the way to start a
@@ -175,6 +176,39 @@ export async function resendSignupCode(email: string, next: string, captchaToken
     return resendOutcome(error)
   } catch (error) {
     return resendOutcome(error)
+  }
+}
+
+/**
+ * Sends a code to an address, whoever it belongs to: a member signs in with it, and an address with no account gets one (no password). The answer is the same for both, so that nothing tells a stranger which addresses have an account; only
+ * the e-mail differs. `next` is where the link of the e-mail leads. Asked again, it sends a new code (one a minute).
+ */
+export async function sendEmailCode(email: string, next: string, page?: PlatformLanguage): Promise<ResendOutcome> {
+  const supabase = browserClient()
+  if (!supabase) return { status: "failed", message: "Sign-in is not available here." }
+  try {
+    const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: true, data: signupData(null, false, signupLanguage(page)), emailRedirectTo: `${window.location.origin}${safeNext(next)}` } })
+    return resendOutcome(error)
+  } catch (error) {
+    return resendOutcome(error)
+  }
+}
+
+/** What the code of `sendEmailCode` came to: a sentence for the visitor, that the account is closed (told only to who holds its mailbox), or that they are signed in, with whether the account is new. */
+export type EmailCodeOutcome = { status: "failed"; message: string } | { status: "closed" } | { status: "signed-in"; newAccount: boolean }
+
+/** Spends the code of `sendEmailCode`: the visitor is signed in, and this device takes the language of their account. */
+export async function verifyEmailCode(email: string, code: string): Promise<EmailCodeOutcome> {
+  const supabase = browserClient()
+  if (!supabase) return { status: "failed", message: "Sign-in is not available here." }
+  try {
+    const { data, error } = await supabase.auth.verifyOtp({ email, token: code, type: "email" })
+    if (error) return error.code === "user_banned" ? { status: "closed" } : { status: "failed", message: codeMessage(error) }
+    const language = data.user ? languageOf(data.user) : null
+    if (language) document.cookie = languageCookie(language)
+    return { status: "signed-in", newAccount: firstEmailSignIn(data.user) }
+  } catch (error) {
+    return { status: "failed", message: codeMessage(error) }
   }
 }
 

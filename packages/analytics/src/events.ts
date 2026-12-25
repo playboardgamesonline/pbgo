@@ -151,15 +151,15 @@ export type ClientEvents = {
    */
   app_installed: { platform: InstallPlatform }
   /** The sign-in or the sign-up was started: the form was sent, or the visitor left for a provider. */
-  auth_started: { flow: "signin" | "signup"; method: "password" | AuthProvider }
+  auth_started: { flow: "signin" | "signup"; method: "password" | "email_code" | AuthProvider }
   /**
-   * A guest who opens a table is offered an account first, and may go on without one. Each step is an event: the window was `shown`, then one way out of it: they left to make an account (`signup`) or to sign in (`signin`, `method` says how), went on
+   * A guest who opens a table is offered an account first, and may go on without one. Each step is an event: the window was `shown`, then one way out of it: they went on with an account, new or theirs (`signup`, `method` says how: with an e-mail address, once the code is sent), went on
    * as a `guest` or `closed` it with no table; and `returned`, back signed in, their table opening. `shown` less the ways out is who left the page.
    */
-  table_account_asked: { game: string; step: "shown" | "signup" | "signin" | "guest" | "closed" | "returned"; method?: AuthProvider | "email" }
+  table_account_asked: { game: string; step: "shown" | "signup" | "guest" | "closed" | "returned"; method?: AuthProvider | "email" }
   /** The sign-up form was accepted and the card turned to the code of the e-mail (`resent`: a new code was asked for). An address that already has an account goes through the same step. */
   signup_code_sent: { resent: boolean }
-  /** Somebody signed in with an e-mail address and a password, or with the code of the sign-up's e-mail (the server reports the others: `ServerEvents`). */
+  /** Somebody signed in with an e-mail address and a password, or with the code of an e-mail (the server reports the others: `ServerEvents`). */
   signed_in: { method: "password" | "email_code"; new_account: boolean }
   /** A member changed something on their account, once it was kept. `service` is the one it was done for, when it was a service. */
   account_changed: { change: AccountChange; service?: AccountService }

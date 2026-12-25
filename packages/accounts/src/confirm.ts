@@ -2,6 +2,7 @@
 // visitor's and signs them in, so it is read once, on the server, and never reaches a page: the route verifies it and redirects, and nothing here logs it. Pure but for the call it is given, so that the route stays a few lines
 // and the tests read the decisions (docs/accounts.md).
 
+import { firstEmailSignIn } from "./sign-in-report"
 import { AFTER_SIGN_IN, safeNext } from "./redirect"
 
 /**
@@ -61,14 +62,14 @@ export async function confirmEmail(supabase: TokenVerifier, request: ConfirmRequ
   return (await confirmEmailSession(supabase, request)) !== null
 }
 
-/** Like `confirmEmail`, with the access token of the session it made (what the route needs to tell whether the second step of the account is still to pass), or null when it did not work. */
-export async function confirmEmailSession(supabase: TokenVerifier, request: ConfirmRequest): Promise<{ accessToken: string | null; userId: string | null } | null> {
+/** Like `confirmEmail`, with whether the account is new (the link of a code that signs in a member comes here too) and the access token of the session it made (what the route needs to tell whether the second step of the account is still to pass), or null when it did not work. */
+export async function confirmEmailSession(supabase: TokenVerifier, request: ConfirmRequest): Promise<{ accessToken: string | null; userId: string | null; newAccount: boolean } | null> {
   try {
     const { data, error } = await supabase.auth.verifyOtp({ token_hash: request.tokenHash, type: request.type })
     if (error || !data.user || !data.session) return null
     const token = (data.session as { access_token?: unknown }).access_token
     const id = (data.user as { id?: unknown }).id
-    return { accessToken: typeof token === "string" ? token : null, userId: typeof id === "string" ? id : null }
+    return { accessToken: typeof token === "string" ? token : null, userId: typeof id === "string" ? id : null, newAccount: firstEmailSignIn(data.user) }
   } catch {
     return null
   }

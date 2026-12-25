@@ -288,6 +288,35 @@ describe("verifySignupCode", () => {
   })
 })
 
+describe("sendEmailCode and verifyEmailCode", () => {
+  beforeEach(() => {
+    vi.stubGlobal("window", { location: { origin: "https://pbgo.test" } })
+    vi.stubGlobal("document", { cookie: "" })
+  })
+
+  it("asks for a code for any address, making the account when there is none", async () => {
+    const signInWithOtp = vi.fn(async (_asked: unknown) => ({ error: null }))
+    vi.mocked(createBrowserClient).mockReturnValue({ auth: { signInWithOtp } } as never)
+    expect(await (await client()).sendEmailCode("ana@example.com", "/game/trio", "fr")).toEqual({ status: "sent" })
+    expect(signInWithOtp).toHaveBeenCalledWith({ email: "ana@example.com", options: { shouldCreateUser: true, data: { pbgo_locale: "fr" }, emailRedirectTo: "https://pbgo.test/game/trio" } })
+  })
+
+  it("tells a new account from a member, and a closed account from a wrong code", async () => {
+    const verifyOtp = vi.fn()
+    vi.mocked(createBrowserClient).mockReturnValue({ auth: { verifyOtp } } as never)
+    const { verifyEmailCode } = await client()
+    const now = "2026-12-25T12:00:00Z"
+    verifyOtp.mockResolvedValueOnce({ data: { user: { email_confirmed_at: now, last_sign_in_at: now } }, error: null })
+    expect(await verifyEmailCode("ana@example.com", "123456")).toEqual({ status: "signed-in", newAccount: true })
+    verifyOtp.mockResolvedValueOnce({ data: { user: { email_confirmed_at: "2026-11-01T12:00:00Z", last_sign_in_at: now } }, error: null })
+    expect(await verifyEmailCode("ana@example.com", "123456")).toEqual({ status: "signed-in", newAccount: false })
+    verifyOtp.mockResolvedValueOnce({ data: {}, error: new AuthApiError("User is banned", 403, "user_banned") })
+    expect(await verifyEmailCode("ana@example.com", "123456")).toEqual({ status: "closed" })
+    verifyOtp.mockResolvedValueOnce({ data: {}, error: new AuthApiError("expired", 403, "otp_expired") })
+    expect(await verifyEmailCode("ana@example.com", "123456")).toMatchObject({ status: "failed" })
+  })
+})
+
 describe("resendSignupCode", () => {
   beforeEach(() => {
     vi.stubGlobal("window", { location: { origin: "https://pbgo.test" } })

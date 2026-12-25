@@ -31,6 +31,14 @@ describe("the e-mails of Supabase Auth's hook", () => {
     expect(composeAuthMails(SITE, payload("signup", {}, { user_metadata: { pbgo_locale: 42 } }))[0]!.variables.title).toBe("Confirm your e-mail address")
   })
 
+  it("send a member the code that signs them in, in its own words and the same template", () => {
+    const [mail] = composeAuthMails(SITE, payload("magiclink", {}, { email_confirmed_at: "2026-12-01T10:00:00Z" }))
+    expect(mail!.template).toBe("confirm-signup")
+    expect(Object.keys(mail!.variables).sort()).toEqual(variablesOf("confirm-signup"))
+    expect(mail!.variables.title).toBe("Ton code de connexion")
+    expect(mail!.variables.subject).toBe("123456 est ton code Play Board Games Online")
+  })
+
   it("send the change of address to both addresses with secure change on, the current one with token_hash_new", () => {
     const mails = composeAuthMails(SITE, payload("email_change", { token_hash: "for-new", token_hash_new: "for-current" }, { new_email: "new@example.com" }))
     expect(mails.map((m) => m.to)).toEqual(["alex+1@example.com", "new@example.com"])
