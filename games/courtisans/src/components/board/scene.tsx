@@ -682,11 +682,11 @@ function World({
           />
         ))}
 
-      {/* An assassin that was played may eliminate a card, or nobody: a button, since nobody is no object on the table. The end of the game can be skipped, by the same one: they never meet */}
+      {/* An assassin that was played may eliminate a card, or nobody: a button, since nobody is no object on the table. The count of the points can be skipped, by the same one, until the camera turns to the winners: they never meet */}
       {it.assassination && (
         <FloorButton at={BUTTON_PAD.at} width={BUTTON_PAD.width} depth={BUTTON_PAD.depth} label={catalog.words.noAssassination} tone="neutral" disabled={it.sending} onPress={() => it.eliminate(null)} />
       )}
-      {ending && !ending.scoreboard && <FloorButton at={BUTTON_PAD.at} width={BUTTON_PAD.width} depth={BUTTON_PAD.depth} label={catalog.words.skip} tone="neutral" onPress={onSkip} />}
+      {ending && !ending.spotlight && <FloorButton at={BUTTON_PAD.at} width={BUTTON_PAD.width} depth={BUTTON_PAD.depth} label={catalog.words.skip} tone="neutral" onPress={onSkip} />}
 
       {/* A domain is chosen by pressing it, its cards and the plate over it: an invisible area, and the clean light of a zone that can be chosen (`ZoneGlow` of the kit) round the domain's cards alone, whether it holds cards or not: the cards' own light is too faint to say where a card may go */}
       {view.players.map((j) => {

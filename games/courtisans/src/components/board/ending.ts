@@ -18,7 +18,7 @@ export type EndingState = {
   missions: boolean
   /** Every point is counted: the winners are known, the camera of the table goes to them, it rains, and their domains have an aura */
   spotlight: boolean
-  /** The victory announcement, and the button to skip */
+  /** The victory announcement */
   text: boolean
   /** The score table: the sequence is over */
   scoreboard: boolean
