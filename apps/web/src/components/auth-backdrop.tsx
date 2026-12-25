@@ -24,7 +24,7 @@ export function ChristmasNight() {
   const landscape = getImageProps({ src: wide, alt: "", unoptimized: true }).props
   const portrait = getImageProps({ src: tall, alt: "", unoptimized: true, loading: "eager", fetchPriority: "high" }).props
   return (
-    <div data-full-bleed="" aria-hidden="true" className="pointer-events-none absolute inset-0 isolate -z-10 max-lg:mask-b-from-90% portrait:mask-b-from-90%">
+    <div data-full-bleed="" aria-hidden="true" className="pointer-events-none absolute inset-0 isolate -z-10 max-xl:mask-b-from-90%">
       <picture>
         <source media="(orientation: landscape)" srcSet={landscape.src} />
         <img {...portrait} alt="" className="size-full object-cover object-right-bottom landscape:object-[100%_15%]" />
