@@ -308,7 +308,7 @@ export function SiteSocial({ account, game, phone = false, phoneRow = true, sear
                 shared={copied}
               />
             )}
-            {/* On the screen of a game the line is 12px from the pictures at its left and from the one at its right (the button of the friends keeps 8px of its own, the dock 4px after the line) */}
+            {/* On the screen of a game the line is 12px from the pictures at its left, or from the count that stands out of them, and from the one at its right (the button of the friends keeps 8px of its own, the dock 4px after the line) */}
             <Separator orientation="vertical" className={cn("data-vertical:h-6 data-vertical:self-center", game === undefined ? "mx-1" : "mr-2")} />
           </>
         }

@@ -351,14 +351,17 @@ function FriendsButton({ friends, waiting = 0, className, ...props }: FriendsBut
         {connected.length === 0 && <AvatarCount count={waiting} className="-top-2 -right-2" />}
       </span>
       {connected.length > 0 && (
-        <span aria-hidden="true" className="relative flex -space-x-2">
-          {connected.slice(0, MAX_FRIENDS).map((friend) => (
-            <Avatar key={friend.id} size="sm" className="ph-mask ring-2 ring-(color:--cutout)">
-              {friend.avatarUrl && <AvatarImage src={friend.avatarUrl} alt="" referrerPolicy="no-referrer" />}
-              <AvatarFallback>{initials(friend.nickname)}</AvatarFallback>
-            </Avatar>
-          ))}
-          <AvatarCount count={waiting} className="-top-2 -right-2" />
+        // The count stands 0.625rem out of the last picture, so that it hides little of it, and the button is that much wider: what comes after keeps its distance from the count
+        <span aria-hidden="true" className={cn("relative flex", waiting > 0 && "mr-2.5")}>
+          <span className="flex -space-x-2">
+            {connected.slice(0, MAX_FRIENDS).map((friend) => (
+              <Avatar key={friend.id} size="sm" className="ph-mask ring-2 ring-(color:--cutout)">
+                {friend.avatarUrl && <AvatarImage src={friend.avatarUrl} alt="" referrerPolicy="no-referrer" />}
+                <AvatarFallback>{initials(friend.nickname)}</AvatarFallback>
+              </Avatar>
+            ))}
+          </span>
+          <AvatarCount count={waiting} className="-top-2 -right-2.5" />
         </span>
       )}
     </button>
