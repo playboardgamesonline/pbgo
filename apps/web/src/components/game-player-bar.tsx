@@ -14,12 +14,13 @@ import { Duration, PaceFact, PlayerCount } from "./played-game-bits"
 import { RankProgress } from "./rank-progress"
 import { GAME_PAGE_TEXTS } from "@/lib/i18n/game-page"
 import type { SiteLocale } from "@/lib/i18n/locales"
+import { PROFILE_TEXTS } from "@/lib/i18n/profile"
 
 // What the signed-in visitor has done in a game, as the first section under the head of its page and above the tables: three cards a little apart (`StatBar`), in this order: the rank progress (its content is `RankProgress`, which the career page draws for one game too), the recent games and the achievements.
 // Rank progress: its emblem (2.5rem: the crest of its tier, `RankEmblem`) at the left of its name (1.5rem, on one line whatever the room: the longest, "Grandmaster III", needs 174px), so that the label, the emblem and the thin bar under them share one left edge,
 // then, under the bar, "Pts" in small capitals at its left and the points they have toward the next division over the ones it takes at its right ("36/100", muted, 0.875rem, 99 at the most since they move up at 100). The bar and that line stop 1rem short of the right of the card's content (`mr-4`), so that the bar does not run along the whole card and the line ends where the bar does. They are always there, whatever the rank: the bar is empty and the points say "—" where the progress is not known (an unranked visitor, a rank with no points) and the bar is full at Legend, which has nothing above it; no line says which rank is next. Under them, two smaller figures, each with a picto at its left (`Metric`): the games they played and their win
 // rate (the games they won over the games they played, "58%", "—" before any game). Recent games: their latest games, the latest first (sorted here by the time they ended, as the achievements are, so that the three that are shown are the latest whatever order the page gives them), `RECENT_MAX` (three) of them, a row each, 4.25rem high, with a background under the pointer and a hairline between one row and the next (as wide as the content, in the 0.25rem between them): at its left the time it ended and the day with its year, in the same type (UTC) with a dot between them, and, at the right of the day, an hourglass and how long the game lasted, over the group icon and the number of players, the speed it was played at, a lightning icon and its word ("Slow", "Normal", "Fast", "No timer", "Async") whatever it was, and the expansions it was played with ("+" and their names, cut when they are long; on a list narrower than 21rem the length does not fit at the right of the day and goes after the players, and the expansions have a line of their own under them), at its right, stuck to the edge, where they came ("1st") and the rank points it
-// gave or took as a badge in the same colours as a win and a loss were ("+32" in green, "−11" in red, "0" or "—" in grey), and, at the top right of the card, level with its label, a "See history" button to the visitor's own page, `/career`, narrowed to the game by `?game=`. Achievements (`AchievementsCard`): the badges they have earned, the latest first, in at most two
+// gave or took as a badge in the same colours as a win and a loss were ("+32" in green, "−11" in red, "0" or "—" in grey), or, for a game that was given up before its end, the score they had when it stopped and an outlined "Unfinished" badge, and, at the top right of the card, level with its label, a "See history" button to the visitor's own page, `/career`, narrowed to the game by `?game=`. Achievements (`AchievementsCard`): the badges they have earned, the latest first, in at most two
 // rows of three, with a "See all" button at the top right of the card, how many are earned over how many there are in brackets after the label ("Achievements (9/12)"), and, when there are more than six, "+5" for the sixth place, at the bottom right, over the first five; the button, that number and each badge open the list of all of them. A figure that is
 // not known says so in words: "Unranked", "No game yet", "None yet" and "—" for a win rate. The page gives the cards to a visitor who is signed in, in a game that is live: the figures of a visitor who is not signed in, and of a game that cannot be played, are nobody's.
 // From 80rem (1280px) of width the three cards are in one row and share its width, none of them taking what the window gives: the rank's and the achievements' one share each and the recent games' a share and a quarter, with 1rem between them, down to the least that each needs (the rank's 20rem: its name row needs 226px of room, its two figures 204px; the recent games' 22rem; the achievements' 21rem: its label with the count and its button need 283px, its three badges 236px), which is 344px, 431px and 344px at 1280px and 423px, 529px and 423px where the page stops growing (1536px);
@@ -89,10 +90,19 @@ export function GamePlayerBar({ slug, stats, recent, expansions, timeFormat = "a
                     </span>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
-                    <span className="text-sm text-muted-foreground">{game.place}</span>
-                    <Badge variant={pointsTone(entry.points)} className="tabular-nums">
-                      {pointsLabel(entry.points)}
-                    </Badge>
+                    {entry.outcome === "abandoned" ? (
+                      <>
+                        {entry.score !== null && <span className="text-sm text-muted-foreground tabular-nums">{PROFILE_TEXTS[locale].points(entry.score)}</span>}
+                        <Badge variant="outline">{PROFILE_TEXTS[locale].unfinished}</Badge>
+                      </>
+                    ) : (
+                      <>
+                        <span className="text-sm text-muted-foreground">{game.place}</span>
+                        <Badge variant={pointsTone(entry.points)} className="tabular-nums">
+                          {pointsLabel(entry.points)}
+                        </Badge>
+                      </>
+                    )}
                   </div>
                 </li>
               )

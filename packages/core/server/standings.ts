@@ -27,9 +27,9 @@ const paceOf = (value: unknown): Pace => PACES.find((pace) => pace.value === val
 
 /**
  * Who sat in a seat, as the history and the board draw them: what the seat had (the name and the picture it was copied with) or, while the account is still there, the account's own name and picture, with the handle that leads to its profile (PLT-39).
- * `record` is what their card says (their rank in the game and how many games of it they won): only the history of a member has it, and an account that rated nothing in the game has none.
+ * `score` is there for a game that was given up alone: the score they had when it stopped. `record` is what their card says (their rank in the game and how many games of it they won): only the history of a member has it, and an account that rated nothing in the game has none.
  */
-export type Seated = { name: string | null; avatarUrl: string | null; handle?: Handle; record?: PlayerRecord | null }
+export type Seated = { name: string | null; avatarUrl: string | null; handle?: Handle; record?: PlayerRecord | null; score?: number | null }
 
 /**
  * The profiles of the accounts that sat in these seats, read once. A database that cannot say leaves the seats as they were, with no handle and the cause in the log: a history or a board is never refused for the links it would have had. The account's id
@@ -120,7 +120,7 @@ export async function readPlayerStanding(userId: string, game: string): Promise<
   }
 }
 
-/** A game a player finished, as the database tells it. */
+/** A game a player finished, or that was given up before its end (`outcome` is `abandoned`: no place, and the score of the moment it stopped), as the database tells it. */
 export type HistoryRow = {
   /** The id of the game's result, which stands for the game. */
   id: string
@@ -204,7 +204,7 @@ async function recordsOf(userIds: readonly string[], games: readonly string[]): 
 const GAME_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 
 /**
- * The games a member finished, the latest first, at most `limit` (`MEMBER_GAMES_MAX`): how each ended for them, the rank points it gave, the speed it was played at and the others at the table, by seat, each with their record in the game. `game` narrows them to one game: the latest
+ * The games a member finished, and the ones that were given up before their end, the latest first, at most `limit` (`MEMBER_GAMES_MAX`): how each ended for them, the rank points it gave, the speed it was played at and the others at the table, by seat, each with their record in the game. `game` narrows them to one game: the latest
  * `limit` of that game, not the ones of the latest `limit` that happen to be of it.
  */
 export async function readMemberGames(userId: string, limit: number, game?: string): Promise<MemberGameRow[]> {
@@ -226,7 +226,7 @@ export async function readMemberGames(userId: string, limit: number, game?: stri
   if (own.length === 0) return []
   const ids = own.map((row) => String(row.game_result_id))
   const [seated, changes] = await Promise.all([
-    db.from("game_participants").select("game_result_id, seat, user_id, display_name, avatar_url").in("game_result_id", ids),
+    db.from("game_participants").select("game_result_id, seat, user_id, display_name, avatar_url, score").in("game_result_id", ids),
     db.from("rating_changes").select("game_result_id, points_before, points_after").eq("user_id", userId).in("game_result_id", ids),
   ])
   if (seated.error) throw seated.error
@@ -234,10 +234,10 @@ export async function readMemberGames(userId: string, limit: number, game?: stri
 
   const points = new Map<string, number>()
   for (const row of (changes.data ?? []) as Row[]) points.set(String(row.game_result_id), count(row.points_after) - count(row.points_before))
-  const seats = new Map<string, { seat: number; userId: string | null; name: string | null; avatarUrl: string | null }[]>()
+  const seats = new Map<string, { seat: number; userId: string | null; name: string | null; avatarUrl: string | null; score: number | null }[]>()
   for (const row of (seated.data ?? []) as Row[]) {
     const id = String(row.game_result_id)
-    seats.set(id, [...(seats.get(id) ?? []), { seat: count(row.seat), userId: text(row.user_id), name: text(row.display_name), avatarUrl: text(row.avatar_url) }])
+    seats.set(id, [...(seats.get(id) ?? []), { seat: count(row.seat), userId: text(row.user_id), name: text(row.display_name), avatarUrl: text(row.avatar_url), score: maybe(row.score) }])
   }
   const opponents = [...new Set([...seats.values()].flatMap((list) => list.flatMap((seat) => (seat.userId && seat.userId !== userId ? [seat.userId] : []))))]
   const [profiles, records] = await Promise.all([profilesOf([...seats.values()].flatMap((list) => list.map((seat) => seat.userId))), recordsOf(opponents, [...new Set(own.map((row) => String(joined(row.game_results).game)))])])
@@ -261,7 +261,7 @@ export async function readMemberGames(userId: string, limit: number, game?: stri
       opponents: (seats.get(id) ?? [])
         .filter((seat) => seat.seat !== count(row.seat))
         .sort((a, b) => a.seat - b.seat)
-        .map((seat) => ({ ...seatedOf(seat, profiles), record: seat.userId ? (records.get(`${seat.userId}:${String(result.game)}`) ?? null) : null })),
+        .map((seat) => ({ ...seatedOf(seat, profiles), record: seat.userId ? (records.get(`${seat.userId}:${String(result.game)}`) ?? null) : null, ...(row.outcome === "abandoned" ? { score: seat.score } : {}) })),
     }
   })
 }
@@ -269,7 +269,7 @@ export async function readMemberGames(userId: string, limit: number, game?: stri
 /** The slug of each game the member finished since a day (an ISO date), once for each time they played it, the latest first: how often they play a game lately. */
 export async function readMemberRecentPlays(userId: string, since: string, limit = 200): Promise<string[]> {
   if (!USER_ID.test(userId)) return []
-  const { data, error } = await supabaseAdmin().from("game_participants").select("finished_at, game_results!inner(game)").eq("user_id", userId).gte("finished_at", since).order("finished_at", { ascending: false }).limit(limit)
+  const { data, error } = await supabaseAdmin().from("game_participants").select("finished_at, game_results!inner(game)").eq("user_id", userId).neq("outcome", "abandoned").gte("finished_at", since).order("finished_at", { ascending: false }).limit(limit)
   if (error) throw error
   return ((data ?? []) as Row[]).map((row) => String(joined(row.game_results).game))
 }
@@ -292,7 +292,7 @@ export type MemberCareer = Omit<Career, "partners"> & { partners: readonly Named
 export async function readMemberCareer(userId: string, game?: string, now: Date = new Date()): Promise<MemberCareer> {
   if (!USER_ID.test(userId) || (game !== undefined && !GAME_SLUG.test(game))) return { ...careerOf([], [], { now, partners: PARTNERS }), partners: [] }
   const db = supabaseAdmin()
-  const mine = db.from("game_participants").select("game_result_id, outcome, rank, finished_at, game_results!inner(game, duration_s)").eq("user_id", userId)
+  const mine = db.from("game_participants").select("game_result_id, outcome, rank, finished_at, game_results!inner(game, duration_s)").eq("user_id", userId).neq("outcome", "abandoned")
   const { data, error } = await (game === undefined ? mine : mine.eq("game_results.game", game)).order("finished_at", { ascending: false }).limit(CAREER_SEATS)
   if (error) throw error
   const seats: MemberSeat[] = ((data ?? []) as Row[]).map((row) => ({ id: String(row.game_result_id), finishedAt: String(row.finished_at), outcome: String(row.outcome) as Outcome, place: maybe(row.rank), seconds: maybe(joined(row.game_results).duration_s) }))

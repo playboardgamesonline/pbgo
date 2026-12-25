@@ -3,6 +3,7 @@ import { GROUP_IDLE_DAYS, abandonedTableCutoff, feedbackCutoff, finishedStateCut
 import { dueAccounts, eraseAccount } from "./account-deletion"
 import { isMissingFunction, isMissingTable } from "./db-error"
 import { FEEDBACK_BATCH_SIZE, removeFeedbackRows, type FeedbackRow } from "./feedback-removal"
+import type { GameRow } from "./games"
 import { supabaseAdmin } from "./supabase"
 
 /** Feedback goes in batches of this size, so that a request to the Storage API and a `delete` stay small. */
@@ -19,6 +20,12 @@ export const ERASE_MAX_ACCOUNTS = 20
 const UNFINISHED = ["lobby", "starting", "playing"]
 /** A dry run counts the accounts that are due up to this many. */
 const ERASE_DRY_LIMIT = 1000
+
+/** A table that everybody walked away from while its game was in play, with what it takes to write the game down. */
+export type AbandonedTable = Pick<GameRow, "code" | "version" | "players" | "options" | "state"> & { game: string }
+
+/** Writes down the game of such a table and deletes it, and says whether it did (`abandonGame` with the game of the registry, which core does not know). */
+export type CloseAbandoned = (table: AbandonedTable) => Promise<boolean>
 
 export type PurgeReport = {
   /** Nothing was deleted: the counts are what a real run would delete now */
@@ -62,7 +69,7 @@ const messageOf = (error: unknown) => (error instanceof Error ? error.message : 
  * `GET /api/cron/purge`, which Vercel Cron runs every night. Idempotent: a run that stops half way (an error, the batch limit) is finished by the next one. The jobs are independent, one that fails is reported in
  * `errors` and does not hold the others back.
  */
-export async function purgeExpired({ now = new Date(), dryRun = false }: { now?: Date; dryRun?: boolean } = {}): Promise<PurgeReport> {
+export async function purgeExpired({ now = new Date(), dryRun = false, closeAbandoned }: { now?: Date; dryRun?: boolean; closeAbandoned?: CloseAbandoned } = {}): Promise<PurgeReport> {
   const cutoffs = {
     tables: tableCutoff(now).toISOString(),
     abandoned: abandonedTableCutoff(now).toISOString(),
@@ -81,7 +88,7 @@ export async function purgeExpired({ now = new Date(), dryRun = false }: { now?:
     report.errors.push(`tables: ${messageOf(error)}`)
   }
   try {
-    report.abandoned = await purgeAbandoned(cutoffs.abandoned, dryRun)
+    report.abandoned = await purgeAbandoned(cutoffs.abandoned, dryRun, closeAbandoned)
   } catch (error) {
     report.errors.push(`abandoned: ${messageOf(error)}`)
   }
@@ -184,22 +191,35 @@ async function purgeTables(cutoff: string, dryRun: boolean): Promise<number> {
 
 /**
  * The tables whose game never ended (`lobby`, `starting`, `playing`), last written before `cutoff` and where nobody was seen since (`games.seen`): everybody walked away and nothing will end them. They are few, so they are read and
- * then deleted one by one, each guarded by the version it was read at, so that a move or a join made in between keeps its table.
+ * then deleted one by one, each guarded by the version it was read at, so that a move or a join made in between keeps its table. A game in play is written down as it goes, unfinished, for the history of its players (`closeAbandoned`);
+ * when it cannot be, its table goes all the same.
  */
-async function purgeAbandoned(cutoff: string, dryRun: boolean): Promise<number> {
+async function purgeAbandoned(cutoff: string, dryRun: boolean, closeAbandoned?: CloseAbandoned): Promise<number> {
   const db = supabaseAdmin()
-  const { data, error } = await db.from("games").select("game, code, version, seen").in("status", UNFINISHED).lt("updated_at", cutoff)
+  const { data, error } = await db.from("games").select("game, code, version, status, seen").in("status", UNFINISHED).lt("updated_at", cutoff)
   if (error) throw error
-  const rows = (data ?? []) as Array<{ game: string; code: string; version: number; seen: Record<string, string> | null }>
+  const rows = (data ?? []) as Array<{ game: string; code: string; version: number; status: string; seen: Record<string, string> | null }>
   const abandoned = rows.filter((row) => Object.values(row.seen ?? {}).every((at) => !(Date.parse(at) >= Date.parse(cutoff))))
   if (dryRun) return abandoned.length
   let deleted = 0
   for (const row of abandoned) {
+    if (closeAbandoned && row.status === "playing" && (await closeAbandonedGame(row, closeAbandoned))) {
+      deleted += 1
+      continue
+    }
     const { count, error: failure } = await db.from("games").delete({ count: "exact" }).eq("game", row.game).eq("code", row.code).eq("version", row.version)
     if (failure) throw failure
     deleted += count ?? 0
   }
   return deleted
+}
+
+/** Reads the game of a table that everybody walked away from, at the version it was found at, and has it written down and its table deleted. False when it was not: the caller deletes the table. */
+async function closeAbandonedGame({ game, code, version }: { game: string; code: string; version: number }, close: CloseAbandoned): Promise<boolean> {
+  const { data, error } = await supabaseAdmin().from("games").select("code, version, players, options, state").eq("game", game).eq("code", code).eq("version", version)
+  if (error) throw error
+  const table = (data as Omit<AbandonedTable, "game">[] | null)?.[0]
+  return table ? close({ ...table, game }) : false
 }
 
 /** The members' rows go in one statement: there is one row per member, and `seen_at` has an index. */

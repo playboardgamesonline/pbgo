@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({ rpc: vi.fn() }))
 vi.mock("server-only", () => ({}))
 vi.mock("./supabase", () => ({ supabaseAdmin: () => ({ rpc: mocks.rpc }) }))
 
-import { countAction, engineVersion, gameResultOf, markGameStarted, markTakenOver, recordGameResult } from "./results"
+import { abandonedResultOf, abandonGame, countAction, engineVersion, gameResultOf, markGameStarted, markTakenOver, recordGameResult } from "./results"
 
 /** A game whose state is just its results: what the view of a finished game says, whatever the game. */
 type State = { results: Results | null }
@@ -168,6 +168,61 @@ describe("recordGameResult", () => {
     await recordGameResult(game, finished(duel, { created_at: undefined }))
     expect(mocks.rpc).not.toHaveBeenCalled()
     expect(console.error).toHaveBeenCalledTimes(3)
+  })
+})
+
+describe("abandonedResultOf", () => {
+  /** A game in play whose view says these scores. */
+  const playing = (view: object) => ({ ...GAME, view: () => ({ results: null, ...view }) }) as unknown as AnyGameDefinition
+
+  it("tells every seat with the score of the moment, no place, and no rating, a player who left included", () => {
+    const table = finished(null, { status: "playing", players: [ann, { ...bob, left: true }] })
+    expect(abandonedResultOf(playing({ standings: [{ playerId: "p1", score: 142 }, { playerId: "p2", score: 118 }] }), table, {})).toEqual({
+      rating_kind: "none",
+      end_reason: "abandoned",
+      coop_outcome: null,
+      coop_score: null,
+      engine_version: "dev",
+      options: { rounds: 4 },
+      participants: [
+        { seat: 0, player: "p1", name: "Ann", avatar_url: "https://example.com/ann.png", rank: null, score: 142, outcome: "abandoned" },
+        { seat: 1, player: "p2", name: "Bob", avatar_url: null, rank: null, score: 118, outcome: "abandoned" },
+      ],
+    })
+  })
+
+  it("gives the players of a shared score that score, and none where the scores are secret", () => {
+    const table = finished(null, { status: "playing" })
+    expect(abandonedResultOf(playing({ sharedScores: [{ players: ["p1", "p2"], score: 14 }] }), table, {})?.participants.map(({ score }) => score)).toEqual([14, 14])
+    expect(abandonedResultOf(GAME, table, {})?.participants.map(({ score }) => score)).toEqual([null, null])
+  })
+
+  it("tells nothing for a table with no game", () => {
+    expect(abandonedResultOf(GAME, finished(null, { state: null }), {})).toBeNull()
+  })
+})
+
+describe("abandonGame", () => {
+  const table = finished(null, { status: "playing" })
+
+  it("asks the database to write the game down and to delete its table, at the version it was read at", async () => {
+    mocks.rpc.mockResolvedValue({ data: true, error: null })
+    expect(await abandonGame(game, table)).toBe(true)
+    expect(mocks.rpc).toHaveBeenCalledExactlyOnceWith("abandon_game", { p_game: "testgame", p_code: "ABC234", p_version: 9, p_result: abandonedResultOf(GAME, table) })
+  })
+
+  it("leaves the table to the caller when it moved on, when the migration is not applied yet (with nothing in the log) or when the database fails, and never throws", async () => {
+    mocks.rpc.mockResolvedValue({ data: false, error: null })
+    expect(await abandonGame(game, table)).toBe(false)
+    mocks.rpc.mockResolvedValue({ data: null, error: { code: "PGRST202", message: "no function" } })
+    expect(await abandonGame(game, table)).toBe(false)
+    expect(console.error).not.toHaveBeenCalled()
+    mocks.rpc.mockResolvedValue({ data: null, error: { code: "23514", message: "check", details: "Ann" } })
+    expect(await abandonGame(game, table)).toBe(false)
+    mocks.rpc.mockRejectedValue(new Error("network down"))
+    expect(await abandonGame(game, table)).toBe(false)
+    expect(console.error).toHaveBeenCalledTimes(2)
+    expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain("Ann")
   })
 })
 

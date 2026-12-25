@@ -12,7 +12,7 @@ import { Chat } from "./chat"
 import { ANNOUNCEMENT_LABELS } from "../../lib/announcement-settings"
 import { ANNOUNCEMENT_PREVIEW, Announcement, type AnnouncementSettings } from "./announcement"
 import { useGame } from "./context"
-import { GuestDock, useGameMenu } from "./game-menu"
+import { GuestDock, useGameMenu, useGuestName } from "./game-menu"
 import { useHudDock } from "./hud-dock"
 import { TableDebug } from "./table-debug"
 import { TablePlayers } from "./table-players"
@@ -51,11 +51,12 @@ function CornerLogo() {
 function TableCorner({ gameCode, options, onLeave, className }: { gameCode: string; options: OptionValues; onLeave: () => void; className?: string }) {
   const Dock = useHudDock()
   const menu = useGameMenu({ gameCode, options, onLeave })
-  const guest = <GuestDock menu={menu} />
+  const name = useGuestName()
+  const guest = <GuestDock menu={menu} name={name} />
   return (
     <div className={cn("flex flex-col items-end gap-8 short:gap-6 rail:contents", className)}>
       {/* eslint-disable-next-line react-hooks/static-components -- the dock is the app's component, given once by the context for the life of the page: it is not made while drawing */}
-      <div className="platform relative z-20 font-sans text-foreground rail:mb-7 rail:self-end">{Dock ? <Dock menu={menu} fallback={guest} /> : guest}</div>
+      <div className="platform relative z-20 font-sans text-foreground rail:mb-7 rail:self-end">{Dock ? <Dock menu={menu} guest={name} fallback={guest} /> : guest}</div>
       <TablePlayers className="relative z-10 rail:group-has-[[data-slot=social-dock][data-state=open]]/hud:invisible rail:group-has-[[data-slot=social-dock][data-state=open]]/hud:transition-[visibility] rail:group-has-[[data-slot=social-dock][data-state=open]]/hud:delay-250 rail:group-has-[[data-slot=social-dock][data-state=open]]/hud:duration-0 rail:order-2" />
     </div>
   )

@@ -6,8 +6,8 @@ import { normalizeCode } from "../../../../../server/code"
 import { deleteEmptyTable, servedGame, updateGame } from "../../../../../server/games"
 import { getPlayerId } from "../../../../../server/player"
 import { rateLimit } from "../../../../../server/rate-limit"
-import { markTakenOver, recordGameResult } from "../../../../../server/results"
-import { type Departure, departureOf, leavePatch, settleLeavers } from "../../../../../server/table-rules"
+import { abandonGame, markTakenOver, recordGameResult } from "../../../../../server/results"
+import { type Departure, departureOf, leavePatch, seatedPlayers, settleLeavers } from "../../../../../server/table-rules"
 import { readTableSettingsOf } from "../../../../../server/table-settings"
 
 /**
@@ -20,7 +20,7 @@ import { readTableSettingsOf } from "../../../../../server/table-settings"
  *   - at a table that is over (the "Continue" of the end screen) the seat is marked `left` the same way and nothing is played: the others' rematch is played by those who stayed, and the game was written down when it ended.
  * Leaving twice, or leaving a table one does not sit at, changes nothing and answers with the table as it is.
  * The last player who leaves a table (a lobby, a ready check, or a game in progress that everybody left) leaves a table that holds nobody and that nobody can come back to: it is deleted at once, and not by the nightly clean-up (PLT-21,
- * `deleteEmptyTable`). A game that this leave ended is the exception: it is written down from its row after the response, and the nightly job takes it.
+ * `deleteEmptyTable`). A game in progress is written down before its table goes, as a game that was not finished, with the scores of the moment, for the history of its players (`abandonGame`). A game that this leave ended is the exception: it is written down from its row after the response, and the nightly job takes it.
  */
 export const POST = handle(async (request: Request, { game, params }: GameRouteContext) => {
   await rateLimit(game.slug, request, "leave")
@@ -53,7 +53,8 @@ export const POST = handle(async (request: Request, { game, params }: GameRouteC
   })
 
   // Only a leave that wrote something can have emptied the table: a request that changed nothing never deletes one
-  if (outcome.changed && (await deleteEmptyTable(game, row))) {
+  const givenUp = outcome.left && !outcome.ended && seatedPlayers(row.players).length === 0
+  if (outcome.changed && ((givenUp && (await abandonGame(game, row))) || (await deleteEmptyTable(game, row)))) {
     trackAnonymously("table_deleted", { game: game.slug, reason: outcome.from === "playing" ? "game_left" : outcome.from === "starting" ? "ready_check_left" : "lobby_left" })
   }
   if (outcome.from) trackAfter("game_left", id, { game: game.slug, phase: outcome.from })
