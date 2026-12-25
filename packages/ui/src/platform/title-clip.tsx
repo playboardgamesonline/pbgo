@@ -33,9 +33,9 @@ function TitleClip({ name, first, every }: { name: ClipName; first: number; ever
     const sheet = new Image()
 
     const draw = (index: number) => {
-      const { cell, columns } = clip
-      context.clearRect(0, 0, cell, cell)
-      context.drawImage(sheet, (index % columns) * cell, Math.floor(index / columns) * cell, cell, cell, 0, 0, cell, cell)
+      const { width, height, columns } = clip
+      context.clearRect(0, 0, width, height)
+      context.drawImage(sheet, (index % columns) * width, Math.floor(index / columns) * height, width, height, 0, 0, width, height)
     }
 
     const play = () => {
@@ -81,8 +81,8 @@ function TitleClip({ name, first, every }: { name: ClipName; first: number; ever
   return (
     <span ref={root} data-slot="title-clip" data-moving={moving} aria-hidden="true">
       {/* eslint-disable-next-line @next/next/no-img-element -- the package is framework-free, and the picture is made at the one size the title needs */}
-      <img src={clip.still} width={clip.cell} height={clip.cell} alt="" draggable={false} />
-      <canvas ref={canvas} width={clip.cell} height={clip.cell} />
+      <img src={clip.still} width={clip.width} height={clip.height} alt="" draggable={false} />
+      <canvas ref={canvas} width={clip.width} height={clip.height} />
     </span>
   )
 }

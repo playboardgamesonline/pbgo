@@ -595,14 +595,19 @@ def camera(where=(0, -24, 3.4), look=(0, 0, 2.6), lens=43, focus=None, blur=2.2)
     bpy.context.scene.camera = made
 
 
-def cutout(side, left=0.0, up=0.0):
-    """The camera of a piece alone, on a transparent ground: a square picture `side` units wide round the origin, or round a point to its `left` and `up` from it."""
+def cutout(left, right, up, down):
+    """The camera of a piece alone, on a transparent ground: how far the picture goes from the origin on each side, in units."""
     distance, lens = 16, 110
+    width, height = left + right, up + down
     camera(where=(0, -distance, 0), look=(0, 0, 0), lens=lens)
     view = bpy.context.scene.camera.data
     view.dof.use_dof = False
-    view.sensor_width = side * lens / distance
-    view.shift_x, view.shift_y = -left / side, up / side
+    # Blender counts the lens and the shifts on the longest side
+    longest = max(width, height)
+    view.sensor_width = longest * lens / distance
+    view.shift_x, view.shift_y = (right - left) / 2 / longest, (up - down) / 2 / longest
+    scene = bpy.context.scene
+    scene.render.resolution_x, scene.render.resolution_y = round(1000 * width / longest), round(1000 * height / longest)
 
 
 def _prepare(samples):
@@ -628,14 +633,16 @@ def render(out, width=1440, height=720, samples=48, keep=None):
 
 
 def frames(folder, first, last, size=400, samples=48, shutter=0.5):
-    """Draws a move, one transparent PNG a frame, blurred by its own speed as a film is.
+    """Draws a move, one transparent PNG a frame, blurred by its own speed as a film is, in the shape that `cutout` gave.
 
+    `size` is the longest side of a picture, in pixels.
     `shutter` is how much of a frame the blur lasts.
     """
     scene = _prepare(samples)
     scene.render.film_transparent = True
     scene.render.image_settings.color_mode = "RGBA"
-    scene.render.resolution_x = scene.render.resolution_y = size
+    longest = max(scene.render.resolution_x, scene.render.resolution_y)
+    scene.render.resolution_x, scene.render.resolution_y = (round(v * size / longest) for v in (scene.render.resolution_x, scene.render.resolution_y))
     scene.render.use_motion_blur, scene.render.motion_blur_shutter = True, shutter
     scene.render.use_persistent_data = True
     for frame in range(first, last + 1):

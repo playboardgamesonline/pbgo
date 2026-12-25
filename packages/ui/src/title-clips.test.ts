@@ -14,11 +14,11 @@ function webpSize(name: string) {
 describe("the clips of the title", () => {
   it.each(Object.entries(CLIPS))("%s: the sheet is as large as its pictures say, transparent, and light enough for a front page", (name, clip) => {
     const sheet = webpSize(name)
-    expect(sheet.width).toBe(clip.columns * clip.cell)
-    expect(sheet.height).toBe(Math.ceil(clip.frames / clip.columns) * clip.cell)
+    expect(sheet.width).toBe(clip.columns * clip.width)
+    expect(sheet.height).toBe(Math.ceil(clip.frames / clip.columns) * clip.height)
     expect(sheet.bytes).toBeLessThan(450_000)
     const still = webpSize(`${name}-still`)
-    expect([still.width, still.height]).toEqual([clip.cell, clip.cell])
+    expect([still.width, still.height]).toEqual([clip.width, clip.height])
     expect(still.bytes).toBeLessThan(20_000)
     expect(clip.frames % clip.moves).toBe(0)
   })

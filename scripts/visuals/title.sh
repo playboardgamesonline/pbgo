@@ -2,6 +2,7 @@
 # Draws the four pieces of the home's title and packs them for the site.
 #   scripts/visuals/title.sh <work folder> [--pack]
 # Needs `python` with `bpy` and `pillow` (docs/design/02-foundations/11-3d-visuals.md) and ffmpeg. `--pack` only packs the pictures that are drawn already.
+# The way the die moves is `throw.json`, which `throw.py` makes: run it again only for another throw.
 # Writes packages/ui/src/platform/title/<piece>.webp (the sheet that `title-clips.ts` reads) and <piece>-still.webp, and, in the work folder, <piece>.webm and <piece>.mov: the same clips as videos with transparency.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"

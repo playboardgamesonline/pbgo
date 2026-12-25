@@ -6,6 +6,7 @@ Writes one PNG a frame (`0000.png`…). `title.sh` draws the four and packs them
 The unit is half an em of the title, so a die of one unit is as high as an "o". The moves start and end on the same still pose.
 """
 
+import json
 import math
 import sys
 from pathlib import Path
@@ -21,7 +22,7 @@ import pbgo3d as kit
 
 FPS = 30
 # How many ems of the title the side of the picture is: the piece and the room its move takes. The utilities `title-piece` and `title-cards` of platform.css size it on the page (`--clip`).
-EMS = {"die": 2.0, "coin": 1.4, "suits": 1.3, "cards": 1.3}
+EMS = {"coin": 1.4, "suits": 1.3, "cards": 1.3}
 
 X, Y, Z = Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1))
 
@@ -64,64 +65,34 @@ def centred(piece, height):
     return holder
 
 
-# The picture of the die: its side, and how far its middle is from the die, to the left then up, for the room of the throw (`--clip`, `--clip-left` and `--clip-up` of the site).
-DIE_SIDE, DIE_ASIDE = 4.8, (0.9, 1.65)
-
-# The die sees the page as a table looked at from above: `right` and `up` on the page, and the reader over it.
-RIGHT, UP, READER = X, Z, -Y
-
-
-def _bounce(t):
-    """The height of a thing thrown on a table, `t` from 0 to 1: it falls, jumps twice, less and less, then only rolls."""
-    if t < 0.12:
-        return 1.1 * (1 - (t / 0.12) ** 2)
-    for start, end, top in ((0.12, 0.34, 0.5), (0.34, 0.5, 0.14)):
-        if t < end:
-            return top * (1 - (2 * (t - start) / (end - start) - 1) ** 2)
-    return 0
+# The picture of the die: how far it goes from the middle of the die, to the left, to the right, up and down, for the room of the throw and of the fall (`--clip-*` of the site).
+DIE_ROOM = {"left": 2.3, "right": 1.3, "up": 4.0, "down": 3.0}
 
 
 def die():
-    """Flat on its six, it drops out of sight, then comes back, thrown from above and a little from the left: it rolls over the letters, side after side, to its place, spins there on one corner as a top does, and falls on its six."""
+    """On its six, it tips over toward the reader, off the edge of the floor it stands on, and falls, fading. Then it is thrown from over the letter before it, bounces on that floor and stops on its six.
+
+    The two moves are not drawn by hand: they are dice that `throw.py` threw for real. Gives how much of the die is seen on each picture, too.
+    """
     cube = bpy.data.objects.new("die", kit._die_mesh("pure"))
     bpy.context.scene.collection.objects.link(cube)
     holder = centred(cube, 0)
     # The six faces the camera (-y), its pips in two columns.
     cube.rotation_mode = "QUATERNION"
     cube.rotation_quaternion = turn(X, -90)
-    wait, fall, away, roll, top = 3, 8, 1, 36, 40
-    out = wait + fall + away
-    total = out + roll + top
-    heading, far = (RIGHT * 0.5 - UP).normalized(), 5.6
-    axis = READER.cross(heading)
-
-    def standing(spin, above=0.0):
-        """How far from the page the middle of the die is, so that its lowest corner touches it."""
-        towards = spin.conjugated() @ READER
-        return READER * (0.36 * sum(abs(v) for v in towards) + 0.14 - 0.5 + above)
-
-    # How fast it spins on itself, in degrees a frame: it catches on a corner as it arrives, and slows down. What is left to turn is counted from the end, where it is straight
-    speed = [46 * ease((i - out - roll * 0.6) / (roll * 0.45), 2) * (1 - ease((i - out - roll) / (top - 5), 1.7)) for i in range(total)]
-    left_to_turn = [sum(speed[i:]) for i in range(total)]
-
-    for i in range(total):
-        size = 1
-        if i < out:
-            # It gets smaller as it falls behind the page, and turns
-            t = min(1, max(0, i - wait) / fall)
-            spin, place = turn(READER, 100 * t * t) @ turn(X, 150 * t * t), Vector((0, 6 * t * t, 0))
-            size = max(0.001, 1 - t**2.2)
-        else:
-            t, end = min(1, (i - out) / roll), max(0, i - out - roll) / (top - 1)
-            left_over = far * (1 - t) ** 1.35
-            # It leans on its corner until it slows down, then falls flat, and rocks once
-            lean = 1 - ((end - 0.45) / 0.37) ** 2 if end > 0.45 else 1
-            if end > 0.82:
-                lean = 0.1 * math.sin(math.pi * (end - 0.82) / 0.18)
-            spin = turn(READER, -left_to_turn[i]) @ turn(axis, -170 * left_over) @ turn((RIGHT + UP).normalized(), 50 * lean)
-            place = -heading * left_over + standing(spin, _bounce(t))
-        key(holder, i, spin, place, size)
-    return total
+    moves = json.loads((Path(__file__).resolve().parent / "throw.json").read_text())
+    rest = [0, 0, 0, 1, 0, 0, 0]
+    out = [Vector((0, 0, -50)), Quaternion()]
+    poses = [(Vector(p[:3]), Quaternion(p[3:])) for p in [rest] * 2 + moves["leaves"]] + [out] * 2 + [(Vector(p[:3]), Quaternion(p[3:])) for p in moves["thrown"] + [rest]]
+    for i, (place, spin) in enumerate(poses):
+        key(holder, i, spin, place)
+    gone = 2 + len(moves["leaves"])
+    # Nothing slides from the foot of the page to its top between the fall and the throw: the place jumps
+    for curve in holder.animation_data.action.layers[0].strips[0].channelbags[0].fcurves:
+        for point in curve.keyframe_points:
+            point.interpolation = "CONSTANT" if gone - 1 <= point.co[0] <= gone + 1 else "LINEAR"
+    seen = [1 - ease((-place.z - 0.1) / (DIE_ROOM["down"] - 0.6), 1.5) if i < gone else 1 for i, (place, _) in enumerate(poses)]
+    return len(poses), seen
 
 
 def _metal(name, colour, roughness, grain):
@@ -359,17 +330,18 @@ def cards():
     return total
 
 
-def soften(folder, first, last, share, sides):
-    """Fades the pictures at some of their `sides`, over a `share` of their width: what comes in or leaves melts away instead of being cut by the edge."""
+def soften(folder, first, last, sides, seen=None):
+    """Fades the pictures at some of their `sides`, over a share of their width or height: what comes in or leaves melts away instead of being cut by the edge. `seen` is how much of each picture is kept, from 0 to 1."""
     for frame in range(first, last + 1):
         path = Path(folder) / f"{frame:04d}.png"
         picture = Image.open(path).convert("RGBA")
-        side = picture.width
-        ramp = np.clip(np.arange(side) / (side * share), 0, 1)
-        ramps = {"top": ramp[:, None], "bottom": ramp[::-1, None], "left": ramp[None], "right": ramp[None, ::-1]}
-        fade = np.ones((side, side))
-        for name in sides:
-            fade = np.minimum(fade, ramps[name])
+        width, height = picture.size
+        fade = np.full((height, width), seen[frame] if seen else 1.0)
+        for name, share in sides.items():
+            long = height if name in ("top", "bottom") else width
+            ramp = np.clip(np.arange(long) / (long * share), 0, 1)
+            ramp = ramp[::-1] if name in ("bottom", "right") else ramp
+            fade = np.minimum(fade, ramp[:, None] if name in ("top", "bottom") else ramp[None])
         picture.putalpha(ImageChops.multiply(picture.getchannel("A"), Image.fromarray((fade * 255).astype("uint8"))))
         picture.save(path)
 
@@ -378,7 +350,7 @@ if __name__ == "__main__":
     name, folder = sys.argv[1], Path(sys.argv[2])
     size, samples = (int(v) for v in (sys.argv[3:5] + ["400", "48"][len(sys.argv[3:5]) :]))
     kit.start()
-    total = {"die": die, "coin": coin, "suits": suits, "cards": cards}[name]()
+    total, seen = die() if name == "die" else ({"coin": coin, "suits": suits, "cards": cards}[name](), None)
     first, last = (int(v) for v in (sys.argv[5:7] + ["0", str(total - 1)][len(sys.argv[5:7]) :]))
     if name == "coin":
         kit.studio()
@@ -390,12 +362,12 @@ if __name__ == "__main__":
         kit._area("panel", (-1.5, -8, 5), (0, 0, 0), 7, 420, (1, 0.98, 0.95))
         kit._area("front", (-3, -22, 1), (0, 0, 0), 12, 2200, (1, 0.97, 0.92))
     if name == "die":
-        kit.cutout(DIE_SIDE, *DIE_ASIDE)
+        kit.cutout(**DIE_ROOM)
     else:
-        kit.cutout(EMS[name] * 2)
+        kit.cutout(*[EMS[name]] * 4)
     print("FRAMES", total)
     kit.frames(folder, first, last, size, samples, shutter={"suits": 1.0, "die": 0.45}.get(name, 0.5))
     if name == "suits":
-        soften(folder, first, last, 0.16, ("top", "bottom"))
+        soften(folder, first, last, {"top": 0.16, "bottom": 0.16})
     elif name == "die":
-        soften(folder, first, last, 0.14, ("top", "left"))
+        soften(folder, first, last, {"top": 0.12}, seen)

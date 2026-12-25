@@ -334,7 +334,7 @@
 
 /*
  * The pieces that stand for letters in the home's title (`TitlePiece`, `TitleCards`): a die, a coin and the suits of a deck for an "o", two playing cards for an ornament, each a 3D clip (`TitleClip`). They are sized in
- * `em`, the title's, so they follow it, and set on the baseline like the letter they replace. The box is the room of the letter; the picture is larger than it (`--clip`, the side of the picture, which holds the room the move
+ * `em`, the title's, so they follow it, and set on the baseline like the letter they replace. The box is the room of the letter; the picture is larger than it (`--clip`, the side of the picture, and `--clip-height` when it is not a square, which hold the room the move
  * takes), stands on its middle, or `--clip-left` and `--clip-up` from it, and lets the pointer through. The letter is still in the page (`sr-only`), so the title reads as it is written to a screen reader and a search engine; the cards, which stand for none, are
  * `aria-hidden` and left out on a phone, where the second line is as wide as the window lets it be.
  */
@@ -344,7 +344,7 @@
     top: calc(50% - var(--clip-up, 0em));
     left: calc(50% - var(--clip-left, 0em));
     width: var(--clip);
-    height: var(--clip);
+    height: var(--clip-height, var(--clip));
     max-width: none;
     transform: translate(-50%, -50%);
     pointer-events: none;
@@ -367,10 +367,11 @@
     width: 0.56em;
     height: 0.53em;
     margin-inline: 0.06em 0.02em;
-    /* The die is thrown from above, a little from the left: its picture has more room there (`DIE_SIDE`, `DIE_ASIDE` of `title.py`) */
-    --clip: 2.52em;
-    --clip-left: 0.4725em;
-    --clip-up: 0.866em;
+    /* The die is thrown from over the letter before it and leaves by falling: its picture is a tall one, with more room at its left (`DIE_ROOM` of `title.py`) */
+    --clip: 1.89em;
+    --clip-height: 3.675em;
+    --clip-left: 0.2625em;
+    --clip-up: 0.2625em;
   }
   /* A coin is round, and the "o" it stands for goes a little under the baseline */
   &[data-kind="coin"] {
@@ -399,30 +400,6 @@
   --clip: 1.3em;
   @media (min-width: 40rem) {
     display: inline-block;
-  }
-}
-
-/* The hat of Christmas (`TitleHat`), a point in the middle of the letter that wears it, which the component finds: the picture's band sits on the top of the letter, and a soft shadow keeps its white band apart from a white letter */
-@utility title-hat {
-  position: absolute;
-  width: 0;
-  height: 0;
-  visibility: hidden;
-  pointer-events: none;
-  &[data-placed="true"] {
-    visibility: visible;
-  }
-  & > img {
-    position: absolute;
-    left: -0.365em;
-    bottom: 0.035em;
-    width: 0.84em;
-    height: 0.84em;
-    max-width: none;
-    filter: drop-shadow(0 0.015em 0.02em color-mix(in oklab, var(--background) 60%, transparent));
-  }
-  &[data-tall="true"] > img {
-    bottom: 0.225em;
   }
 }
 

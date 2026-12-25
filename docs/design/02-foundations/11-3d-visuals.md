@@ -81,10 +81,6 @@ kit.camera(where=(0, -17, 3.6), look=(0, 0, 1), lens=62)
 kit.render("picture.png")
 ```
 
-## The title at Christmas
-
-From 1 December to 6 January, the letter at the right end of the first line of the home's title wears a red hat with a white band (`TitleHat`), in lacquer as every piece is. `scripts/visuals/hat.py` draws it. It stands still, takes no room and hides no letter.
-
 ## A piece that moves
 
 The die, the coin, the suits and the cards of the home's title are clips of the same pieces on a transparent ground.
@@ -95,6 +91,7 @@ visual-title-pieces
 
 - A clip is short, starts and ends on the same still pose, and plays now and then or under the pointer, never in a loop. With less motion the still is all there is ([Motion](07-motion.md)).
 - `scripts/visuals/title.py` draws them, one picture a frame, blurred by their own speed. `scripts/visuals/title.sh` draws the four and packs them.
+- What is thrown is thrown for real: `scripts/visuals/throw.py` drops hundreds of dice with Blender's physics and keeps the best throw. A fall, a bounce or a roll drawn by hand looks wrong.
 - The site plays a sheet of pictures and not a video file: no one video format keeps its transparency in Chrome, Safari and Firefox alike. The script also writes each clip as a WebM and a MOV with transparency, for a montage.
 - `title-clips.ts` says how many pictures a sheet has and their size. `title-clips.test.ts` fails when the files do not match it, or are too heavy for a front page.
 

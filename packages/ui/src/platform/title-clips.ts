@@ -16,8 +16,9 @@ type Clip = {
   /** The first picture alone, which the page shows at once. */
   still: string
   sheet: string
-  /** The side of a picture of the sheet, in pixels, and how many there are on a line. */
-  cell: number
+  /** The size of a picture of the sheet, in pixels, and how many there are on a line. */
+  width: number
+  height: number
   columns: number
   frames: number
   /** The moves of the clip, played in turn, each starting on the pose the one before ends on: how many pictures each has. */
@@ -28,10 +29,10 @@ const FPS = 30
 const COLUMNS = 8
 
 const CLIPS: Record<ClipName, Clip> = {
-  die: { still: dieStill.src, sheet: dieSheet.src, cell: 432, columns: COLUMNS, frames: 88, moves: 1 },
-  coin: { still: coinStill.src, sheet: coinSheet.src, cell: 304, columns: COLUMNS, frames: 60, moves: 1 },
-  suits: { still: suitsStill.src, sheet: suitsSheet.src, cell: 256, columns: COLUMNS, frames: 78, moves: 1 },
-  cards: { still: cardsStill.src, sheet: cardsSheet.src, cell: 256, columns: COLUMNS, frames: 42, moves: 1 },
+  die: { still: dieStill.src, sheet: dieSheet.src, width: 324, height: 630, columns: COLUMNS, frames: 79, moves: 1 },
+  coin: { still: coinStill.src, sheet: coinSheet.src, width: 304, height: 304, columns: COLUMNS, frames: 60, moves: 1 },
+  suits: { still: suitsStill.src, sheet: suitsSheet.src, width: 256, height: 256, columns: COLUMNS, frames: 78, moves: 1 },
+  cards: { still: cardsStill.src, sheet: cardsSheet.src, width: 256, height: 256, columns: COLUMNS, frames: 42, moves: 1 },
 }
 
 /** The picture to show `seconds` after a move began, and whether the move is over (it then stays on its last picture). */
