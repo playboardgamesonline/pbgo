@@ -52,7 +52,7 @@ export function PhoneSearchButton() {
   )
 }
 
-/** A field across the whole width it is given (the row at the top of a member's phone, a page): a button that looks like the field it opens, so that typing starts in the window, with the keyboard up. */
+/** A field as wide as it is given, up to the most its place sets (the row at the top of a member's phone, a page): a button that looks like the field it opens, so that typing starts in the window, with the keyboard up. */
 export function SearchFieldButton({ className, hint }: { className?: string; hint?: string }) {
   return (
     <button
@@ -74,8 +74,8 @@ export function SearchFieldButton({ className, hint }: { className?: string; hin
 /** The same field in a page, for a phone whose row at the top has none: a visitor's, or a member's with no tab bar. */
 export function PageSearchField() {
   return (
-    <div className="flex px-gutter md:hidden [html[data-tab-bar]_&]:hidden">
-      <SearchFieldButton />
+    <div className="flex justify-center px-gutter md:hidden [html[data-tab-bar]_&]:hidden">
+      <SearchFieldButton className="max-w-72" />
     </div>
   )
 }
@@ -95,7 +95,7 @@ export function HomeSearchField() {
     }
   }, [])
   return (
-    <div ref={box} className="flex w-full max-w-xl">
+    <div ref={box} className="flex w-full max-w-72 md:max-w-md lg:max-w-xl">
       <SearchFieldButton hint={keys} className="md:h-16 md:gap-3.5 md:px-6 md:text-lg md:hover:bg-secondary" />
     </div>
   )

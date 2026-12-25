@@ -263,7 +263,8 @@ export function SiteSocial({ account, game, phone = false, phoneRow = true, sear
             </Avatar>
           </Link>
           {searchField ? (
-            <SearchFieldButton />
+            // Not the whole of the row: it keeps clear of the picture
+            <SearchFieldButton className="ms-auto max-w-68" />
           ) : (
             <div className="ml-auto flex items-center gap-2">
               <PhoneSearchButton />
