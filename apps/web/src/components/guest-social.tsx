@@ -84,7 +84,7 @@ export function GuestSocial({ menu, name }: { menu: HudMenu; name: string }) {
         <div className="flex flex-col items-center gap-4">
           {/* Plain links: the sign-up and the sign-in are the hub's, another root layout */}
           <Button asChild size="lg">
-            <a href={`${hrefIn("/signup", locale)}${back}`}>{auth.title}</a>
+            <a href={`${hrefIn("/signup", locale)}${back}`}>{auth.metaTitle}</a>
           </Button>
           <p className="text-sm text-muted-foreground">
             {auth.already}{" "}
