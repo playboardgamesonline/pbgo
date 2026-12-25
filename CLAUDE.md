@@ -19,7 +19,7 @@ This file is a map: structure, routes, commands, rules of work. The detail of ea
 - `packages/` — shared code (below)
 - `docs/` — the detail behind this map, one file per area (see Where to read more), `content-pipeline.md` (seeding a game's Sanity content) and `games/<slug>/` (the rules spec of each game `/add-game` adds: `rules.md` and its landing page, a doc of the site like `engine/`)
 - `supabase/migrations/` — schema of the single Supabase project
-- `scripts/` — `new-game.sh`, `go-live.sh`, `game-rules.sh`, `setup-env.sh` (helpers in `lib.sh`), `run.sh`, `check-catalog.mjs`, `check-game.mjs`, `check-board.mjs` (and `check-board/`, its parts), `pdf/` (two Swift scripts that read a rulebook PDF without poppler)
+- `scripts/` — `new-game.sh`, `go-live.sh`, `game-rules.sh`, `setup-env.sh` (helpers in `lib.sh`), `run.sh`, `check-catalog.mjs`, `check-game.mjs`, `check-board.mjs` (and `check-board/`, its parts), `pdf/` (two Swift scripts that read a rulebook PDF without poppler), `visuals/` (the Blender kit of the platform's 3D pictures, in Python, and the pictures made with it: `docs/design/02-foundations/11-3d-visuals.md`)
 - `.claude/skills/` — the agents' skills by category (`game-`, `engine-`, `platform-`): the questions, rules and commands of a recurring job, written once. `README.md` lists them. `/add-game` is the one that runs the others, from a game's name to live
 
 ## Routes (`apps/web/src/app`)
@@ -179,7 +179,7 @@ Open the file of the area you touch before changing it: it holds the full rules 
 - `docs/packages.md` — `packages/`: the registry, a game's binding package, core's server, `engine-kit`, `ui`, the Sanity and content kits
 - `docs/engine/` — the engine docs (`/docs/engine`): the rules of a game in code and each component with its side in the engine and on the table; the playground, one table with every component on it to try and tune, is a page of its own at `/docs/playground` (`apps/web/src/app/(hub)/docs/playground/`), linked from the docs hub and from the top of this doc (`00-playground.md`)
 - `docs/design/04-in-game/` — what a game shows around the board: screens, HUD, announcements, seat label, game over, skin, chat, `UI_THEME` (its rules, the room for the cookie banner, the compact layout and motion, are in `docs/design/01-guidelines/04-in-game-rules.md`)
-- `docs/design/` — a platform screen (hub, account, legal, gamemaster, 404) or a `@pbgo/ui` component: the guidelines (`01-guidelines/`), the tokens (`02-foundations/`) and every component (`03-components/`), a page for each token and each component, with its live specimens
+- `docs/design/` — a platform screen (hub, account, legal, gamemaster, 404) or a `@pbgo/ui` component: the guidelines (`01-guidelines/`), the tokens and the style of the 3D pictures (`02-foundations/`) and every component (`03-components/`), a page for each token and each component, with its live specimens
 - `docs/gamemaster.md` — the back office: session, sidebar, setup data, previews, tasks
 - `docs/analytics.md` — a PostHog event, the consent banner, recordings, masking, table-code scrubbing
 - `docs/accounts.md` — sign-in with Google, Discord and Steam (Twitch linked), the pages of a signed-in visitor, the friends' panel and the groups, what is a placeholder, what to set up in Supabase

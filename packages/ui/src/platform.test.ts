@@ -125,10 +125,7 @@ describe("signal colours", () => {
   }
 })
 
-/**
- * The colours of the pieces that stand for letters of the home's title are theirs alone: the colours of what is played with (`--piece-*`, each with its utility, so a piece is drawn from a token and a platform
- * component never names one).
- */
+/** The colours of what is played with (`--piece-*`), each with its utility, so that a piece is drawn from a token and a platform component never names one. */
 describe("piece colours", () => {
   const css = readFileSync(new URL("./styles/platform.css", import.meta.url), "utf8")
 

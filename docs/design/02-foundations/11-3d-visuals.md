@@ -1,0 +1,102 @@
+# 3D visuals
+
+Every 3D picture of the platform (an e-mail, a news, a cover, a piece of the site) is made in Blender in one style: the pieces of a game table, lacquered and a little rounded, at night, in our colours. The Christmas e-mail set it, and it is the picture to compare a new one with.
+
+```specimen
+visual-christmas
+```
+
+It is not for an empty state, which has a drawing ([Illustrations](10-illustrations.md)), nor for a game's page, which shows the game's own art.
+
+## The look
+
+- **Real objects, simple shapes.** Something one could hold: varnished wood, metal, velvet, card. Edges are round and catch the light. No clay, no glass, no cartoon outline.
+- **Night.** The ground fades into a black sky with a breath of navy at the horizon, so that a picture sits on the black of the site and of the e-mails with no visible frame.
+- **Warm against cold.** A warm key light from the left, moonlight from the right and from behind that draws the edges. One warm spot (a star, a string of lights) is where the eye goes.
+- **A low camera, a long lens.** At the height of the pieces, never from above. The background is a little out of focus.
+- **Nothing floats.** Every piece touches the ground, and sinks in a little when the ground is soft.
+
+## The colours
+
+Blue, red, white, black, green, silver and gold, each with one material (`PALETTE` of the kit). Two or three lead, the others are accents.
+
+- Gold is an accent: a coin, one die of ten. Never the main colour.
+- White is warm, like ivory. Black is lacquered, so that its edges show at night.
+- No colour out of the palette but what the scene is made of (snow, a fir, a cord).
+
+## The pieces
+
+```specimen
+visual-table
+```
+
+| Piece | Rule |
+| --- | --- |
+| Die | Round edges, carved pips. Opposite sides add up to seven |
+| Card | The suit alone, in the middle and in two corners: no figure, no letter, no number |
+| Pawn | The classic one, with a collar and a ball. Never a meeple |
+| Token | Plain, stacked or lying about |
+| Coin | A plain rim in a scene, no suit on it. Seen close, a profile and a star (the home's title) |
+| Bag | Velvet, tied with a cord, no logo |
+| Logo | White letters cut into a black square with round corners, exactly in its middle, standing in the ground |
+
+A new piece is something of a game table in general. It never copies the art, the characters or the components of a published game.
+
+## The composition
+
+- One subject, larger than the rest, and small pieces at its foot in twos and threes, one of them fallen over.
+- Two uses: a **scene**, for an e-mail, a cover or a news, and a **piece alone** on a transparent ground, for the site.
+- Room is left for the words beside the picture. No title and no text in it: they would need translating. The logo is the one exception.
+- An object is never slipped between the letters of a title in a picture. The home's title is text, and has its own pieces.
+
+## Making one
+
+The kit is `scripts/visuals/pbgo3d.py`: the materials, the pieces, the two grounds (`night_ground` for every season, `snow_ground` for the winter), the lights, the camera and the render settings. A picture is a script beside it, so it can be drawn again, changed and reused.
+
+It runs without the Blender app, with Python 3.13:
+
+```sh
+python3.13 -m venv ~/.venvs/visuals
+~/.venvs/visuals/bin/pip install bpy pillow --extra-index-url https://download.blender.org/pypi/
+~/.venvs/visuals/bin/python scripts/visuals/table.py table.png
+```
+
+1. Copy `table.py`, the model above, under the name of the picture.
+2. Place the pieces: `place` puts each one on the ground by its lowest point, whatever its tilt.
+3. Draw it small and with few samples (`960 480 16`) until the composition is right, and show it.
+4. Draw it full size. `render(…, keep="scene.blend")` also saves the scene, to open and move by hand in Blender.
+
+Change a material, a light or a piece in the kit, never in one picture: the next ones would not match.
+
+```python
+import pbgo3d as kit
+
+kit.start()
+kit.night_ground()
+kit.place(kit.die("red", 5), 0, 0, turn=24)
+kit.place(kit.card("heart", 1.5), -1.4, 1.2, turn=8)
+kit.place(kit.pawn("blue"), 1.3, -0.9, tilt=(90, 0))
+kit.light()
+kit.camera(where=(0, -17, 3.6), look=(0, 0, 1), lens=62)
+kit.render("picture.png")
+```
+
+## A piece that moves
+
+The die, the coin, the suits and the cards of the home's title are clips of the same pieces on a transparent ground.
+
+```specimen
+visual-title-pieces
+```
+
+- A clip is short, starts and ends on the same still pose, and plays now and then or under the pointer, never in a loop. With less motion the still is all there is ([Motion](07-motion.md)).
+- `scripts/visuals/title.py` draws them, one picture a frame, blurred by their own speed. `scripts/visuals/title.sh` draws the four and packs them.
+- The site plays a sheet of pictures and not a video file: no one video format keeps its transparency in Chrome, Safari and Firefox alike. The script also writes each clip as a WebM and a MOV with transparency, for a montage.
+- `title-clips.ts` says how many pictures a sheet has and their size. `title-clips.test.ts` fails when the files do not match it, or are too heavy for a front page.
+
+## Before it ships
+
+- Beside the Christmas picture: same light, same blacks, same materials.
+- At its real size, on a phone too: the subject is understood in a second.
+- Nothing floats, no piece goes through another, no suit or logo is upside down unless its piece is.
+- A picture for an e-mail is a JPEG, one for the site a WebP.
