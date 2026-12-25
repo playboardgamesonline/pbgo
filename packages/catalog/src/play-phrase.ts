@@ -29,6 +29,27 @@ const TITLES: Record<PageLocale, (name: string) => string> = {
 /** The phrase that a game's page is found by, "Play Courtisans online" ("Jouer à Courtisans en ligne"): its title in search results and its heading. */
 export const playTitle = (name: string, locale: PageLocale = "en") => TITLES[locale](name)
 
+const FREE_TITLES: Record<PageLocale, (name: string) => string> = {
+  en: (name) => `Play ${name} online for free`,
+  fr: (name) => `Jouer à ${name} en ligne gratuitement`,
+  es: (name) => `Jugar a ${name} online gratis`,
+  de: (name) => `${name} kostenlos online spielen`,
+  zh: (name) => `免费在线玩 ${name}`,
+  ja: (name) => `${name}を無料でオンラインプレイ`,
+  ru: (name) => `Играть в ${name} онлайн бесплатно`,
+  ar: (name) => `العب ${name} عبر الإنترنت مجانًا`,
+  bn: (name) => `অনলাইনে বিনামূল্যে ${name} খেলো`,
+  hi: (name) => `${name} ऑनलाइन मुफ़्त खेलो`,
+  pt: (name) => `Jogar ${name} online grátis`,
+  ko: (name) => `${name} 온라인 무료 플레이`,
+}
+
+/**
+ * The title of a game's page in search results. A live game's says that it is free, the word many of the searches carry ("skyjo kostenlos spielen", "flip 7 online free"); a game to come
+ * keeps the bare phrase, since nothing can be played there yet. The heading of the page stays `playTitle`.
+ */
+export const searchTitle = ({ name, live }: { name: string; live: boolean }, locale: PageLocale = "en") => (live ? FREE_TITLES[locale](name) : playTitle(name, locale))
+
 const LEADS: Record<PageLocale, { live: (name: string) => string; soon: (name: string) => string }> = {
   en: { live: (name) => `Play ${name} online for free, no download, with friends and players from around the world.`, soon: (name) => `Play ${name} online, coming soon.` },
   fr: { live: (name) => `Jouez à ${name} en ligne gratuitement et sans téléchargement, avec vos amis et des joueurs du monde entier.`, soon: (name) => `Jouer à ${name} en ligne : bientôt disponible.` },

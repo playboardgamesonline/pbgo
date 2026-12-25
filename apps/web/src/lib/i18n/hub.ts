@@ -64,7 +64,8 @@ export type HubTexts = {
     reset: string
   }
   sort: { label: string; trending: string; name: string; newest: string }
-  games: { title: string; metaDescription: string }
+  /** `title` heads the page and its tab, `metaTitle` is its title in search results. */
+  games: { title: string; metaTitle: string; metaDescription: string }
   shelves: Record<ShelfId, { heading: string; title: string; description: string }>
   card: {
     soon: string
@@ -142,6 +143,7 @@ const en: HubTexts = {
   sort: { label: "Sort by", trending: "Trending", name: "A–Z", newest: "Newest" },
   games: {
     title: "Games",
+    metaTitle: "Free board games to play online",
     metaDescription: "Every board and card game of Play Board Games Online, the ones to play now and the ones to come. Filter them by players, duration and age.",
   },
   shelves: {
@@ -243,6 +245,7 @@ const fr: HubTexts = {
   sort: { label: "Trier par", trending: "Tendances", name: "A–Z", newest: "Nouveautés" },
   games: {
     title: "Jeux",
+    metaTitle: "Jeux de société en ligne gratuits",
     metaDescription: "Tous les jeux de société et de cartes de Play Board Games Online, ceux auxquels jouer maintenant et ceux à venir. Filtre-les par nombre de joueurs, durée et âge.",
   },
   shelves: {
@@ -366,6 +369,7 @@ const es: HubTexts = {
   sort: { label: "Ordenar por", trending: "Tendencias", name: "A–Z", newest: "Más recientes" },
   games: {
     title: "Juegos",
+    metaTitle: "Juegos de mesa online gratis",
     metaDescription: "Todos los juegos de mesa y de cartas de Play Board Games Online, los que ya se pueden jugar y los que llegarán. Fíltralos por jugadores, duración y edad.",
   },
   shelves: {
@@ -489,6 +493,7 @@ const de: HubTexts = {
   sort: { label: "Sortieren nach", trending: "Beliebt", name: "A–Z", newest: "Neueste" },
   games: {
     title: "Spiele",
+    metaTitle: "Brettspiele kostenlos online spielen",
     metaDescription: "Alle Brett- und Kartenspiele von Play Board Games Online, die spielbaren und die kommenden. Filtere sie nach Spielerzahl, Dauer und Alter.",
   },
   shelves: {
@@ -602,7 +607,7 @@ const zh: HubTexts = {
     reset: "重置筛选",
   },
   sort: { label: "排序", trending: "热门", name: "A–Z", newest: "最新" },
-  games: { title: "游戏", metaDescription: "Play Board Games Online 的全部桌游和卡牌游戏，包括现在就能玩的和即将上线的。可按人数、时长和年龄筛选。" },
+  games: { title: "游戏", metaTitle: "免费在线桌游", metaDescription: "Play Board Games Online 的全部桌游和卡牌游戏，包括现在就能玩的和即将上线的。可按人数、时长和年龄筛选。" },
   shelves: {
     party: { heading: "聚会游戏", title: "与朋友在线玩的聚会游戏", description: "适合大桌的轻松游戏：六人或以上，一分钟学会规则，第一轮就笑声不断。在浏览器里免费畅玩。" },
     coop: { heading: "合作游戏", title: "在线玩合作桌游", description: "一起赢，一起输：所有玩家组成一队对抗游戏的桌游和卡牌游戏。与朋友在浏览器里免费畅玩。" },
@@ -698,7 +703,7 @@ const ja: HubTexts = {
     reset: "フィルターをリセット",
   },
   sort: { label: "並べ替え", trending: "人気順", name: "A–Z", newest: "新着順" },
-  games: { title: "ゲーム", metaDescription: "Play Board Games Online のボードゲームとカードゲームの一覧。今すぐ遊べるものも、近日公開のものも。人数、プレイ時間、年齢で絞り込めます。" },
+  games: { title: "ゲーム", metaTitle: "無料で遊べるオンラインボードゲーム", metaDescription: "Play Board Games Online のボードゲームとカードゲームの一覧。今すぐ遊べるものも、近日公開のものも。人数、プレイ時間、年齢で絞り込めます。" },
   shelves: {
     party: {
       heading: "パーティーゲーム",
@@ -824,6 +829,7 @@ const ru: HubTexts = {
   sort: { label: "Сортировка", trending: "Популярные", name: "А–Я", newest: "Новые" },
   games: {
     title: "Игры",
+    metaTitle: "Настольные игры онлайн бесплатно",
     metaDescription: "Все настольные и карточные игры Play Board Games Online: те, в которые можно играть уже сейчас, и те, что скоро появятся. Фильтруй по числу игроков, длительности и возрасту.",
   },
   shelves: {
@@ -944,7 +950,7 @@ const ar: HubTexts = {
     reset: "إعادة ضبط عوامل التصفية",
   },
   sort: { label: "الترتيب حسب", trending: "الأكثر رواجًا", name: "أ–ي", newest: "الأحدث" },
-  games: { title: "الألعاب", metaDescription: "كل ألعاب الطاولة والورق على Play Board Games Online، المتاحة الآن والقادمة قريبًا. صفّها حسب عدد اللاعبين والمدة والعمر." },
+  games: { title: "الألعاب", metaTitle: "ألعاب طاولة مجانية عبر الإنترنت", metaDescription: "كل ألعاب الطاولة والورق على Play Board Games Online، المتاحة الآن والقادمة قريبًا. صفّها حسب عدد اللاعبين والمدة والعمر." },
   shelves: {
     party: {
       heading: "ألعاب الحفلات",
@@ -1062,6 +1068,7 @@ const bn: HubTexts = {
   sort: { label: "সাজাও", trending: "জনপ্রিয়", name: "A–Z", newest: "নতুন" },
   games: {
     title: "গেম",
+    metaTitle: "বিনামূল্যে অনলাইন বোর্ড গেম",
     metaDescription: "Play Board Games Online-এর সব বোর্ড আর কার্ড গেম, এখনই খেলার মতো আর শিগগির আসছে এমন। খেলোয়াড়, সময় আর বয়স দিয়ে ফিল্টার করো।",
   },
   shelves: {
@@ -1181,6 +1188,7 @@ const hi: HubTexts = {
   sort: { label: "क्रम", trending: "लोकप्रिय", name: "A–Z", newest: "नए" },
   games: {
     title: "गेम",
+    metaTitle: "मुफ़्त ऑनलाइन बोर्ड गेम",
     metaDescription: "Play Board Games Online के सभी बोर्ड और कार्ड गेम, जो अभी खेले जा सकते हैं और जो जल्द आ रहे हैं। खिलाड़ियों, अवधि और उम्र से फ़िल्टर करें।",
   },
   shelves: {
@@ -1304,6 +1312,7 @@ const pt: HubTexts = {
   sort: { label: "Ordenar por", trending: "Em alta", name: "A–Z", newest: "Mais recentes" },
   games: {
     title: "Jogos",
+    metaTitle: "Jogos de tabuleiro online grátis",
     metaDescription: "Todos os jogos de tabuleiro e de cartas do Play Board Games Online, os que já dá para jogar e os que estão chegando. Filtre por jogadores, duração e idade.",
   },
   shelves: {
@@ -1420,7 +1429,7 @@ const ko: HubTexts = {
     reset: "필터 초기화",
   },
   sort: { label: "정렬", trending: "인기순", name: "A–Z", newest: "최신순" },
-  games: { title: "게임", metaDescription: "Play Board Games Online의 모든 보드게임과 카드게임. 지금 바로 할 수 있는 게임과 곧 나올 게임을 인원, 플레이 시간, 연령으로 찾아보세요." },
+  games: { title: "게임", metaTitle: "무료 온라인 보드게임", metaDescription: "Play Board Games Online의 모든 보드게임과 카드게임. 지금 바로 할 수 있는 게임과 곧 나올 게임을 인원, 플레이 시간, 연령으로 찾아보세요." },
   shelves: {
     party: {
       heading: "파티 게임",

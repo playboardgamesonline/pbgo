@@ -8,7 +8,7 @@ import { localeOfParams } from "@/lib/i18n/params"
 
 export async function generateMetadata({ params }: PageProps<"/intl/[lang]/games">): Promise<Metadata> {
   const locale = await localeOfParams(params)
-  return localizedMetadata("/games", locale, { title: HUB_TEXTS[locale].games.title, description: HUB_TEXTS[locale].games.metaDescription })
+  return localizedMetadata("/games", locale, { title: HUB_TEXTS[locale].games.metaTitle, description: HUB_TEXTS[locale].games.metaDescription })
 }
 
 export default async function LocalizedGamesPage({ params }: PageProps<"/intl/[lang]/games">) {

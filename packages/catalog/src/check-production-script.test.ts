@@ -137,7 +137,7 @@ describe("pnpm check:production", () => {
   it("checks the page against the name that --name gives, when the page prints another than the registry's", { timeout: TIMEOUT }, async () => {
     const other = await run([slug, "--site", origin, "--name", "  Another   Name "])
     expect(other.status).toBe(1)
-    expect(other.stdout).toContain(`✗ /${slug}: title starts with "Play Another Name online"`)
+    expect(other.stdout).toContain(`✗ /${slug}: title starts with "Play Another Name online for free"`)
     // the stand-in's pages are the registry's game: its own name passes
     const same = await run([slug, "--site", origin, "--name", live.name])
     expect(same.status, same.stdout + same.stderr).toBe(0)
