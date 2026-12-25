@@ -7,9 +7,6 @@ import { seenQuads, VIEW_TILT } from "./layout"
  */
 export const CAMERA: CameraSettings = { tilt: VIEW_TILT, yaw: 0, distance: 25, fov: 34, targetX: 0, targetZ: 0.6 }
 
-/** Where the share photo of the game over is taken from. The Share Photo folder edits this object, the photo reads it when it is taken */
-export const PHOTO: CameraSettings = { tilt: 40, yaw: 0, distance: 48, fov: 28, targetX: 0, targetZ: 0 }
-
 /**
  * What lies over the table and takes the pointer, in the pixels of a window, for a table of `players` players, that the camera keeps every seen thing out from under: at the top right the menu button and the list of the players (a row for each) and at
  * the bottom right the message box of the chat. The history of the ticker, at the top left, is left out on purpose: with the seats spread evenly round the table (a table of four at its four sides) the row of the seat at the viewer's left stands at

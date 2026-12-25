@@ -1102,6 +1102,15 @@ describe("the experience of a player", () => {
     expect(h.counted.mock.calls.map((args) => args[2])).toEqual(["p1", "p2", "p3"])
   })
 
+  it("is not counted for what the game allows without waiting for it, such as a bet changed while the others think", async () => {
+    const changing = gameOf({ ...SIMULTANEOUS, apply: (state: SimultaneousState, { playerId }: { playerId: string }) => (state.pending.includes(playerId) ? nextStep(state, playerId) : state) } as AnyGameDefinition)
+    seed({ status: "playing", players: [ann, bob], state: { players: ["p1", "p2"], pending: ["p1", "p2"], round: 0 } satisfies SimultaneousState, version: 7 })
+    h.playerId = "p1"
+    for (let tries = 0; tries < 4; tries++) expect((await call(action, { type: "move" }, CODE, changing)).status).toBe(200)
+    await afterResponse()
+    expect(h.counted).toHaveBeenCalledTimes(1)
+  })
+
   it("is not counted for a move the engine refuses, nor for one that lost the race to the move that ended the game", async () => {
     playing(["p1", "p2"], 2, 3)
     h.playerId = "p2"

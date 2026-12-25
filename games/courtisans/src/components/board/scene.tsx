@@ -11,7 +11,7 @@ import { Counters, MissionSign, PilePoints, ENDING_SETTINGS, EndingSettings, Fam
 import { Lane, LaneSettings, LINE_SETTINGS, MatLines } from "./lanes"
 import { copyButton, debugTab, useControls } from "@pbgo/core/components/game/debug-controls"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
-import { Aura, Card, type CardState, type DropTarget, rectShape, useDropZones, useHandDrag, effectiveState, sortHand, FACE_DOWN, FloorButton, HELD_FAN_FIELDS, HELD_FAN_SETTINGS, HeldHand, Hotspot, lean, NO_TOUCH, onTable, Pile, type Pose, Playmat, PlayerSeat, SCREEN_HAND_FIELDS, ScreenHand, type ScreenHandView, type ScreenPointer, screenHandLayout, Table, type Touch, useSettings, useSettingsVersion, Veil, Zone, type ZoneCard, ZoneGlow, gameCloth, TABLE_VIGNETTE, useMatPicture, type TableCelebration, useViewport } from "@pbgo/table"
+import { Aura, Card, type CardState, type DropTarget, effectiveState, FACE_DOWN, FloorButton, gameCloth, HELD_FAN_SETTINGS, HELD_HAND_FIELDS, HeldHand, Hotspot, lean, NO_TOUCH, onTable, Pile, PlayerSeat, Playmat, type Pose, rectShape, SCREEN_HAND_FIELDS, ScreenHand, screenHandLayout, type ScreenHandView, type ScreenPointer, sortHand, Table, TABLE_VIGNETTE, type TableCelebration, type Touch, useDropZones, useHandDrag, useMatPicture, useSettings, useSettingsVersion, useViewport, Veil, Zone, type ZoneCard, ZoneGlow } from "@pbgo/table"
 import { tableLight } from "@pbgo/table/table-lights"
 import {
   CARD_SCALE,
@@ -49,7 +49,7 @@ import {
   BUTTON_PAD,
 } from "./layout"
 import { PACE_SETTINGS } from "./pacing"
-import { cameraFor, INTRO, PHOTO } from "./camera"
+import { cameraFor, INTRO } from "./camera"
 import { type Textures, useTextures } from "./textures"
 
 /** The light of the table (`TABLE_LOOKS` of the kit) */
@@ -107,9 +107,6 @@ const EMPTY: string[] = []
 
 /** Where the cards of a pile come in from, above it, when the pile is put on the mat: they are the size they land at */
 const PILE_ENTRY = (x: number, z: number, scale: number) => onTable(x, z, { y: 3, face: "down", scale })
-
-/** The knobs of the small fans of the others' hands but their card size: every card of the table is `CARD_SCALE`, the one number of the layout (`HELD_SETTINGS` of `layout.ts`) */
-const HELD_HAND_FIELDS = Object.fromEntries(Object.entries(HELD_FAN_FIELDS).filter(([key]) => key !== "scale"))
 
 function LayoutSettings() {
   // The viewer's hand is held at the bottom left of the screen: the Hand folder tunes it, as the Held hands folder tunes the small fans of the others
@@ -223,12 +220,16 @@ function World({
       const before = arrange(prevView, seats(prevView)).map
       // How many cards each opponent held before the move that is being drawn: the card they play leaves from the left end of that hand
       const held = new Map(prevView.players.map((j) => [j.id, j.handCount]))
+      // A turn played in one go (the server plays it for a player who left or is away) is seen card by card, as when its player plays them: each card sets out after the one before it, and what an assassin eliminates goes with its assassin
+      let played = 0
+      const setsOut = () => Math.max(0, played - 1) * PACE_SETTINGS.playStep
       log.filter((line) => line.v > prevV).forEach(({ v, event: e }, n) => {
         if (e.type === "cardPlayed" && e.playerId !== meId) {
           const seat = places.get(e.playerId)
           const count = held.get(e.playerId) ?? 0
           held.set(e.playerId, Math.max(0, count - 1))
-          if (seat) newOnes.set(e.card.id, heldFrom(seat, count))
+          played++
+          if (seat) newOnes.set(e.card.id, { ...heldFrom(seat, count), delay: setsOut() })
         }
         if (e.type === "cardEliminated") {
           const p = before.get(e.card.id)
@@ -241,7 +242,7 @@ function World({
             added.push({
               id: `x-${v}-${n}`,
               card: p.card,
-              origin: p.pose,
+              origin: { ...p.pose, delay: setsOut() },
               target,
             })
           }
@@ -681,11 +682,11 @@ function World({
           />
         ))}
 
-      {/* An assassin that was played may eliminate a card, or nobody: a button, since nobody is no object on the table. The end of the game can be skipped, by the same one: they never meet */}
+      {/* An assassin that was played may eliminate a card, or nobody: a button, since nobody is no object on the table. The count of the points can be skipped, by the same one, until the camera turns to the winners: they never meet */}
       {it.assassination && (
         <FloorButton at={BUTTON_PAD.at} width={BUTTON_PAD.width} depth={BUTTON_PAD.depth} label={catalog.words.noAssassination} tone="neutral" disabled={it.sending} onPress={() => it.eliminate(null)} />
       )}
-      {ending && !ending.scoreboard && <FloorButton at={BUTTON_PAD.at} width={BUTTON_PAD.width} depth={BUTTON_PAD.depth} label={catalog.words.skip} tone="neutral" onPress={onSkip} />}
+      {ending && !ending.spotlight && <FloorButton at={BUTTON_PAD.at} width={BUTTON_PAD.width} depth={BUTTON_PAD.depth} label={catalog.words.skip} tone="neutral" onPress={onSkip} />}
 
       {/* A domain is chosen by pressing it, its cards and the plate over it: an invisible area, and the clean light of a zone that can be chosen (`ZoneGlow` of the kit) round the domain's cards alone, whether it holds cards or not: the cards' own light is too faint to say where a card may go */}
       {view.players.map((j) => {
@@ -736,7 +737,7 @@ export default function Scene3D(props: {
     [back],
   )
   return (
-    <Table celebration={CELEBRATION} camera={camera} intro={INTRO} playIntro={props.openingStep === "unroll"} ambience={LIGHT} photo={PHOTO} surface={surface} vignette={TABLE_VIGNETTE} lights held={props.held} onEmptyPress={props.onEmpty}>
+    <Table celebration={CELEBRATION} camera={camera} intro={INTRO} playIntro={props.openingStep === "unroll"} ambience={LIGHT} surface={surface} vignette={TABLE_VIGNETTE} lights held={props.held} onEmptyPress={props.onEmpty}>
       <World
         openingStep={props.openingStep}
         missionFocus={props.missionFocus}

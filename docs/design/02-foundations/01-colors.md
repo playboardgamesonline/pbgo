@@ -44,4 +44,4 @@ colors-neutral-ramp
 
 ## The one grey
 
-The platform has one grey for every container: `--card`, which `--popover` equals. It is not the black of the page (`--background`). A step lighter, `--card-bar`, is for what is read before the rest: the glass of the search bar, and a panel raised beside a list. What floats over the page keeps most of this grey and blurs what is behind it: see [Glass](06-glass.md).
+The platform has one grey for every container: `--card`, which `--popover` equals. It is not the black of the page (`--background`). A step lighter, `--card-bar`, is for what is read before the rest: a panel raised beside a list. What floats over the page keeps most of this grey and blurs what is behind it: see [Glass](06-glass.md).

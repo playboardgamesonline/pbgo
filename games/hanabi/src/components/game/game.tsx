@@ -12,9 +12,10 @@ import { GameOver } from "@pbgo/core/components/game/game-over"
 import { GameHud, groupTurns, Ticker, TurnInfo, useAnnouncements } from "@pbgo/core/components/game/hud"
 import { StalledTurn } from "@pbgo/core/components/game/stalled-turn"
 import { useInfoMoments } from "@pbgo/core/components/game/info-moment"
-import { useMoveClock } from "@pbgo/core/components/game/use-move-clock"
+import { useMoveClock, useToldLog } from "@pbgo/core/components/game/use-move-clock"
 import { useMoves } from "@pbgo/core/components/game/use-moves"
 import { useSkin, useText } from "@pbgo/core/components/skin-provider"
+import { pointsKey } from "@pbgo/core/lib/game-over"
 import type { ClientDebugCommand } from "@pbgo/core/lib/api"
 import { useApi } from "@pbgo/core/lib/binding-context"
 import type { PublicGame } from "@pbgo/core/lib/game-types"
@@ -121,7 +122,7 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
         const { score, rating } = view.results
         // the end takes the place of a turn or a last round that was still waiting for the move to play out
         if (rating === null) announce(t("defeatTitle"), "defeat", { subtitle: words.endMistakes, replace: ["turn", "round"] })
-        else announce(catalog.ratings[rating].label, "victory", { subtitle: `${t("pointsShort", { points: score })} · ${catalog.ratings[rating].line}`, sound: "victory", seats: seatsFor(view.hands.map((hand) => hand.playerId)), replace: ["turn", "round"] })
+        else announce(catalog.ratings[rating].label, "victory", { subtitle: `${t(pointsKey(score), { points: score })} · ${catalog.ratings[rating].line}`, sound: "victory", seats: seatsFor(view.hands.map((hand) => hand.playerId)), replace: ["turn", "round"] })
       }
       return
     }
@@ -175,8 +176,10 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
     }),
   })
 
+  // The history says each line once the table has shown it
+  const told = useToldLog(log, timeline, busy, held)
   const history = useMemo(() => {
-    const events = log.map((line) => line.event)
+    const events = told.map((line) => line.event)
     const actors = actorsOf(events)
     const context = { words: catalog.words, suits: catalog.suits, tiles: catalog.tiles, ratings: catalog.ratings, nickname }
     return groupTurns(
@@ -184,7 +187,7 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
       { actor: (entry) => entry.actor, render: (entry) => sentenceOf(entry.event, context) },
     )
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the history follows the log and the catalog; `nickname` is a new function on every render and says the same thing
-  }, [log, catalog])
+  }, [told, catalog])
 
   // What the viewer has to do is said by the ticker; the table writes no sentence. Nothing while a move is on its way
   const prompt = sending ? null : promptOf(view, offer, words, nickname, (tile) => catalog.tiles[tile].name)

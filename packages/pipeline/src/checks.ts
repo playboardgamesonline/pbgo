@@ -74,7 +74,7 @@ export async function runCheck(step: StepDefinition, ctx: { deps: CheckDeps; gam
     case "art":
       return artVerdict(await deps.exec("pnpm", ["-C", `games/${state.slug}`, "content:seed", "--dry-run", "--art-dir", game.dir], { cwd: deps.repoRoot, timeoutMs: 180_000 }))
     case "stage": {
-      const result = await deps.exec(process.execPath, [join(deps.repoRoot, "scripts", "check-game.mjs"), state.slug, ...gateArgs(check.gate)], { cwd: deps.repoRoot, timeoutMs: 60_000 })
+      const result = await deps.exec(process.execPath, [join(deps.repoRoot, "scripts", "check-game.mjs"), state.slug, ...gateArgs(check.gate)], { cwd: deps.repoRoot, timeoutMs: check.gate.tests ? 300_000 : 60_000 })
       return { ok: result.code === 0, lines: stageLines(`${result.stdout}\n${result.stderr}`) }
     }
     case "published": {

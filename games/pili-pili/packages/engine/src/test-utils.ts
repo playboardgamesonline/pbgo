@@ -1,5 +1,5 @@
 import { type PlayerInfo, type Rng, type Submissions, createRng, issueIds, keyOfId, seatOf } from "@pbgo/engine-kit"
-import { step } from "./actions"
+import { step } from "./flow"
 import { CATALOGUE, type CardKey } from "./catalogue"
 import { GAME } from "./game"
 import { MISSIONS, MISSION_KEYS, type MissionKey } from "./missions"
@@ -249,6 +249,7 @@ export function problems(state: State): string[] {
   if (s.stage !== "bet" && s.bets.some((bet) => bet === null)) found.push("the round went on before every bet was in")
   if (s.stage === "bet" && (plays.length > 0 || (!s.look && s.lookClock !== undefined))) found.push("a card was played during the bets, or a look clock runs with no look")
   if (s.look && s.stage !== "bet") found.push("the look lasts after the bets")
+  if (s.dealClock && (s.look || s.lookClock || s.stage !== "bet" || s.bets.some((bet) => bet !== null))) found.push("the hands are being dealt during the look, or after a bet")
   let total = 0
   for (const [seat, bet] of s.bets.entries()) {
     if (bet === null) continue

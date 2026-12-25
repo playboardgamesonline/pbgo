@@ -69,6 +69,9 @@ export const HELD_FAN_FIELDS = {
   shadowOpacity: ["shadow: darkness", 0, 1, 0.01],
 } satisfies Record<keyof HeldFanSettings, Knob>
 
+/** The knobs of the hands of a game whose held cards follow the cards of its table (`heldFanFor`): all of `HELD_FAN_FIELDS` but the size of the card, which is not a knob there */
+export const HELD_HAND_FIELDS: Record<string, Knob> = Object.fromEntries(Object.entries(HELD_FAN_FIELDS).filter(([key]) => key !== "scale"))
+
 /**
  * The slots of a hand of `count` cards held by a player, in the frame of their seat (`seats`, turned toward the middle of the table, the same frame their name stands in): a small fan of backs that stands straight up, its feet close together on a very slight arc that bulges toward the
  * middle of the table and its tops open (each card turns in its own plane, so it stays vertical), the cards overlapping from the left of the viewer, the deepest, to the right, the nearest. `yaw` is the yaw of the frame: it says how far the seat is seen from the side, which leans the cards back

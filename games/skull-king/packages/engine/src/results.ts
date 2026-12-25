@@ -1,4 +1,4 @@
-import { type PlayerResult, type Results, ranks } from "@pbgo/engine-kit"
+import { type Results, rankedResults } from "@pbgo/engine-kit"
 import { handCount, isOver, totalsOf, winnersOf } from "./machine"
 import { bidPoints, cardsFor } from "./scoring"
 import type { State } from "./types"
@@ -12,22 +12,17 @@ export const SCORE_LINES = ["bids", "bonus", "made"] as const
  */
 export function results(s: State): Results | null {
   if (!isOver(s)) return null
-  const totals = totalsOf(s)
-  const rank = ranks(totals, "high")
   const hands = handCount(s)
-  const players: PlayerResult[] = s.seats
-    .map((playerId, seat) => ({
-      playerId,
-      total: totals[seat]!,
-      rank: rank[seat]!,
-      // The words of each line are `score.<key>` in the game's Sanity; `scoreLines` of the definition lists the keys
-      detail: [
-        { key: "bids", points: s.sheet.reduce((sum, row, index) => sum + bidPoints(row.bids[seat]!, row.tricks[seat]!, cardsFor(index + 1, hands)), 0) },
-        { key: "bonus", points: s.sheet.reduce((sum, row) => sum + row.bonus[seat]!, 0) },
-        { key: "made", points: s.sheet.filter((row) => row.bids[seat] === row.tricks[seat]).length },
-      ],
-    }))
-    // the sort is stable: a tie keeps the seat order
-    .sort((a, b) => a.rank - b.rank)
-  return { players, winners: winnersOf(s) }
+  return rankedResults({
+    seats: s.seats,
+    totals: totalsOf(s),
+    wins: "high",
+    winners: winnersOf(s),
+    // The words of each line are `score.<key>` in the game's Sanity; `scoreLines` of the definition lists the keys
+    detail: (seat) => [
+      { key: "bids", points: s.sheet.reduce((sum, row, index) => sum + bidPoints(row.bids[seat]!, row.tricks[seat]!, cardsFor(index + 1, hands)), 0) },
+      { key: "bonus", points: s.sheet.reduce((sum, row) => sum + row.bonus[seat]!, 0) },
+      { key: "made", points: s.sheet.filter((row) => row.bids[seat] === row.tricks[seat]).length },
+    ],
+  })
 }

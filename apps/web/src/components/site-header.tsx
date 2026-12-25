@@ -18,6 +18,8 @@ import { hrefIn, localeOfPath, localizedPath, type SiteLocale } from "@/lib/i18n
 import { SiteLocaleProvider, useCookieLocale } from "@/lib/i18n/site-locale"
 import { SPACE_PATH, useSayPageUnder } from "@/lib/member-space"
 import { SETTINGS_PATH } from "@/lib/settings-paths"
+import { SiteSearch } from "@/components/site-search"
+import { NavSearchButton } from "@/components/site-search-buttons"
 import { SiteSocial } from "@/components/site-social"
 import { PRICING_OPEN, SITE_NAME } from "@/site"
 
@@ -136,8 +138,8 @@ function MemberTabs({ address, current, locale, foot = false }: { address: strin
 }
 
 /**
- * The navbar of the hub's own pages (the home, the pages of the tabs and a game's page), fixed to the top of the window in two capsule
- * containers kept apart, on the edges of the window: the logo and the tabs on the left, the account on the right, with nothing drawn between
+ * The navbar of the hub's own pages (the home, the pages of the tabs and a game's page), fixed to the top of the window in capsule
+ * containers kept apart, on the edges of the window: the logo and the tabs on the left, the search in the middle (`NavSearchButton`, which opens the window of the search, `SiteSearch`), the account on the right, with nothing drawn between
  * them. A game's page has a third, the way back to the games, an island of its own at the left of the first one (`NavbarBack`, from `sm`). A page leaves `pt-navbar` under it, and an anchor
  * that lands under it has `scroll-mt-navbar`.
  * The hub's layout mounts it once, and it reads the address to know what is current: the page does not say. That is what lets the fill behind
@@ -175,10 +177,10 @@ export function SiteHeader() {
 
   return (
     <>
-      <NewGameNotice pathname={pathname} />
+      <NewGameNotice pathname={pathname} locale={locale} />
       {/* On a phone a game's page has one bar, its own (`GamePhoneBar`), which has the sign-in of a visitor who has no account */}
       <Navbar className={cn("fixed inset-x-0 top-0 z-40", member && appMode && "max-md:[&>div]:px-3", !member && "max-md:[body:has([data-slot=game-phone-bar])_&]:hidden")}>
-        <div className="flex min-w-0 items-center gap-2">
+        <div className="flex items-center gap-2 max-md:min-w-0">
           {back && (
             <NavbarBack asChild className={cn("max-sm:hidden", member && appMode && isGamePage(pathname) && "max-md:hidden")}>
               <Link href={hrefIn("/games", locale)} aria-label={t.backToGames} title={t.backToGames}>
@@ -235,11 +237,14 @@ export function SiteHeader() {
             </NavbarTabs>
           </NavbarStart>
         </div>
+        <SiteLocaleProvider locale={locale}>
+          <NavSearchButton onHome={pathname === "/"} />
+        </SiteLocaleProvider>
         <div className={cn("flex shrink-0 items-center gap-2", member && appMode && "max-md:min-w-0 max-md:flex-1")}>
           {account.status === "signed-in" ? (
             <SiteLocaleProvider locale={locale}>
               {/* On a phone a game's page has its own bar in the app (`GamePhoneBar`: the way back, the favourite and the menu) */}
-              <SiteSocial account={account.account} phone={appMode} phoneRow={!isGamePage(pathname)} />
+              <SiteSocial account={account.account} phone={appMode} phoneRow={!isGamePage(pathname)} searchField={pathname === "/games"} />
             </SiteLocaleProvider>
           ) : (
             <NavbarEnd>
@@ -253,6 +258,9 @@ export function SiteHeader() {
           )}
         </div>
       </Navbar>
+      <SiteLocaleProvider locale={locale}>
+        <SiteSearch />
+      </SiteLocaleProvider>
       {member && appMode && <PhoneTopFade />}
       {/* A game's page has its own bar there: Play and the rules (`GameFootBar`) */}
       {member && appMode && !isGamePage(pathname) && <MemberTabs address={address} current={current} locale={locale} foot />}

@@ -106,7 +106,7 @@ export type PublicSeat = {
   trios: Face[][]
 }
 
-/** The end of a game: the winner at rank 1 and every other player at rank 2 (reading 5), and how the winner won. */
+/** The end of a game: the winner at rank 1 and the others ranked by the trios they won (reading 5), and how the winner won. */
 export type TrioResults = Results & { goal: Goal }
 
 export type PlayerView = {

@@ -1,6 +1,6 @@
 import { type CardFace, createRng } from "@pbgo/engine-kit"
 import { describe, expect, it } from "vitest"
-import { step } from "./actions"
+import { step } from "./flow"
 import { CARDS, CATALOGUE } from "./catalogue"
 import { GAME } from "./game"
 import { hit, layout, newState, playRandomly, players, randomAction, seedOf, stay, titleOf, viewOf } from "./test-utils"

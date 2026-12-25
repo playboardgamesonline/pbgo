@@ -2,7 +2,6 @@
 
 import { useState } from "react"
 import type { Texture } from "three"
-import { useRoundMoment } from "@pbgo/core/lib/round-moment"
 import type { CardSize } from "../card/geometry"
 import type { CardState } from "../card/states"
 import type { Spot } from "../layout"
@@ -46,12 +45,11 @@ export function HeldHand({ count, frame, layout, size, back, enter, stagger, sha
   if (anew) setDealt(round)
   const now = (anew ? heldKeysAnew : heldKeysFor)(held, count, leftEndIsFirst(frame, layout))
   if (now !== held) setHeld(now)
-  // the new cards are not there yet while the last round is put away
-  const putAway = useRoundMoment()
+  const cards = <Zone frame={frame} layout={layout(count)} size={size} enter={enter} stagger={stagger} cards={now.keys.map((key) => ({ key, front: back, back, ...(state ? { state } : {}) }))} />
+  if (!shadow) return cards
   return (
-    <>
-      {shadow && count > 0 && !putAway && <HandShadow at={frame} radius={shadow.radius(count)} {...(shadow.opacity === undefined ? {} : { opacity: shadow.opacity })} />}
-      <Zone frame={frame} layout={layout(count)} size={size} enter={enter} stagger={stagger} cards={now.keys.map((key) => ({ key, front: back, back, ...(state ? { state } : {}) }))} />
-    </>
+    <HandShadow at={frame} radius={shadow.radius(count)} opacity={shadow.opacity}>
+      {cards}
+    </HandShadow>
   )
 }

@@ -7,34 +7,33 @@ import { useMemo, useRef } from "react"
 import { type ShaderMaterial, Vector2 } from "three"
 import type { CameraSettings } from "../table/camera"
 import { MOTION, motionDt } from "../motion/motion"
-import { glideCamera } from "./camera-glide"
+import { type CameraGoal, glideCamera } from "./camera-glide"
 import { TRANSITIONS } from "./settings"
+import { type TableView, turnView } from "./view"
+
+const DEG = 180 / Math.PI
 
 const travel = cubicBezier(...MOTION.travel.curve)
 
-/** Where the camera looks for the end of a game: the winners' place when they sit together (`TRANSITIONS.end.together`), else nowhere new (null) */
-export function winnersFocus(places: readonly { x: number; z: number }[], together: number = TRANSITIONS.end.together): { x: number; z: number } | null {
-  if (places.length === 0) return null
-  const far = places.some((a) => places.some((b) => Math.hypot(a.x - b.x, a.z - b.z) > together))
-  if (far) return null
-  return { x: places.reduce((sum, p) => sum + p.x, 0) / places.length, z: places.reduce((sum, p) => sum + p.z, 0) / places.length }
-}
-
 /**
- * The camera of the end of a game: it glides from where it was to look at `to` (the winners' place, `winnersFocus`), a little closer, along the kit's travel curve, and back when `to` turns null. It writes into `camera.current`, the settings the table
- * reads on every frame, from `base`, the settings the board gives. Nothing moves when `TRANSITIONS.end.camera` is off, or for a visitor who asks for less motion.
+ * The camera of the end of a game: it goes from where it was to the winners (`winnersFocus`), turning round the table until it looks at them from its middle (it does not turn for the viewer's own side), a little closer, along the kit's travel curve, and back when `to` turns
+ * null. It writes into `camera.current`, the settings the table reads on every frame, from `base`, the settings the board gives, and into `view`, for what lies on the table and stays upright on the screen while the camera turns (`Upright`, the plates).
+ * Nothing moves when `TRANSITIONS.end.camera` is off, or for a visitor who asks for less motion.
  */
-export function WinnerCamera({ camera, base, to }: { camera: { readonly current: CameraSettings }; base: CameraSettings; to: { x: number; z: number } | null }) {
+export function WinnerCamera({ camera, base, to, view }: { camera: { readonly current: CameraSettings }; base: CameraSettings; to: CameraGoal | null; view?: TableView }) {
   const reduced = usePrefersReducedMotion()
-  const state = useRef({ u: 0 })
+  const state = useRef<{ u: number; goal: CameraGoal | null }>({ u: 0, goal: null })
   useFrame((_, dt) => {
     const s = TRANSITIONS.end
     const on = !!to && s.camera && !reduced
     const step = motionDt(dt) / Math.max(0.05, s.cameraDuration)
+    // The way back starts from the place the camera went to
+    if (to) state.current.goal = to
     state.current.u = Math.min(1, Math.max(0, state.current.u + (on ? step : -step)))
     const k = travel(state.current.u)
-    const goal = to ?? { x: base.targetX, z: base.targetZ }
+    const goal = state.current.goal ?? { x: base.targetX, z: base.targetZ, yaw: base.yaw / DEG }
     glideCamera(camera.current, base, goal, k, s.cameraZoom)
+    if (view) turnView(view, k, (camera.current.yaw - base.yaw) / DEG)
   })
   return null
 }
@@ -85,7 +84,8 @@ export function TableSpot({ at, radius = 3.5 }: { at: readonly { x: number; z: n
     m.visible = state.current.u > 0
   })
   return (
-    <mesh position={[0, 0.25, 0]} rotation-x={-Math.PI / 2} renderOrder={50} raycast={() => null}>
+    // Left out of the share photo, which shows the whole table in its light
+    <mesh userData={{ hiddenInPhoto: true }} position={[0, 0.25, 0]} rotation-x={-Math.PI / 2} renderOrder={50} raycast={() => null}>
       <planeGeometry args={[200, 200]} />
       <shaderMaterial ref={material} vertexShader={VERTEX} fragmentShader={FRAGMENT} uniforms={uniforms} transparent depthWrite={false} depthTest={false} />
     </mesh>

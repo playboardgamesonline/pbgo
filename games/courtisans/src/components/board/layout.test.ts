@@ -48,7 +48,6 @@ function viewOf(count: number, viewer: string | null): PlayerView {
     table: [],
     deckCount: 60,
     activePlayerId: null,
-    firstPlayerId: null,
     availableZones: [],
     phase: "playing",
     results: null,

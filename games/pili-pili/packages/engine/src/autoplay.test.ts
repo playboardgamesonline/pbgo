@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest"
-import { autoPlayFor, autoPlayStep, betFor, cardFor } from "./autoplay"
+import { betFor, cardFor } from "./autoplay"
 import { allowedBets } from "./machine"
 import { betAll, cardIn, layout, refusal, waiting } from "./test-utils"
+import { autoPlayFor, autoPlayStep } from "./flow"
 
 // Playing for an absent player: one legal move, always the same for the same state, and only for a player the game waits for.
 

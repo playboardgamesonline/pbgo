@@ -163,7 +163,7 @@ describe("pnpm check:game on the games of the repository", () => {
     expect(game("flip-7", "--only", "engine").out).not.toContain("no `standings` in the view")
     // the players of Hanabi share the score of the table
     expect(game("hanabi", "--only", "engine").out).not.toContain("no `standings` in the view")
-    expect(game("template", "--only", "engine").out).toContain("no `step` in the definition")
+    expect(game("template", "--only", "engine").out).toContain("not on the flow of the kit")
   })
 })
 

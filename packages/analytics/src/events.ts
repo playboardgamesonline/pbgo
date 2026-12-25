@@ -35,8 +35,8 @@ export type FriendRequestSource = "form" | "profile"
 /** Where a list of tables is drawn. */
 export type TableListSource = "game_page" | "tables_tab" | "games_tab" | "home"
 
-/** The lists a visitor can search: the games of the home and of `/games`, and the tables of `/tables`. */
-export type SearchedList = "home" | "games" | "tables"
+/** The list a visitor can search: the games of `/games`. */
+export type SearchedList = "games"
 
 /** The order of the games' list. */
 export type GameOrder = "trending" | "name" | "newest"

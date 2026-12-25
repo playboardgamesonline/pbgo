@@ -32,6 +32,15 @@ const stored: State = { ...e, bids: JSON.parse('{"x0":null,"x1":null,"long-id":n
 expect(demo.waitingFor!(stored)).toEqual(["long-id", "x1", "x0"])
 ```
 
+## The tables in progress
+
+A new version of an engine goes online while tables are being played: it plays them on, from the state the former version wrote. A table nobody comes back to is kept for `TABLE_RETENTION_DAYS` (30 days), so a state may be that old.
+
+- **A stored field keeps its name and its meaning.** What a game needs next to it is a new field.
+- **A new field is optional**, and the engine reads a state without it as a game that began before it existed. Hanabi's `tiles` is one: a state that has none plays without the expansion.
+- **What the clean-up has outlived can go.** The day no table can hold the former shape any more, 30 days after the last one could be written, the field is made required, or the former one is removed.
+- `packages/games/src/stored-states/<slug>.json` holds states of every live game, stored in the middle of a game, and `stored-states.test.ts` plays each one to its end with the engine of the day. A failure there is a table that would break: the engine is what changes, never the file. The first run of the test writes the file of a game that goes live; it is committed with it.
+
 ## Nothing is mutated
 
 - `apply` returns a new state and leaves its argument alone: it can run again on a fresh row ([The life of an action](01-how-a-game-runs.md#the-life-of-an-action)), and the kit's helpers take `readonly` arguments and return new arrays and objects.

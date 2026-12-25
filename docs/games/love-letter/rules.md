@@ -164,7 +164,7 @@ The game ends when a player has enough favor tokens to win, the number depending
 | 5 | 3 |
 | 6 | 3 |
 
-If no player has enough favor tokens, a new round is played (p. 7). The players who have enough favor tokens win the game, and every other player loses; the booklet gives no places (p. 7). See the open point on players who reach the number with different counts.
+If no player has enough favor tokens, a new round is played (p. 7). The players who have enough favor tokens win the game, and every other player loses; the booklet gives no places (p. 7), so the site ranks the others by their favor tokens, equal counts sharing a place (the owner, 2026-12-24). See the open point on players who reach the number with different counts.
 
 ## Who sees what
 

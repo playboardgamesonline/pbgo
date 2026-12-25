@@ -57,7 +57,8 @@ export function stepOf(view: PlayerView): Step {
   const { phase } = view
   switch (phase.kind) {
     case "bet":
-      return phase.player === me.id ? { kind: "bet", allowed: phase.allowed, tricks: view.tricks } : NONE
+      // nobody bets while the hands of Three seconds and Blind are being dealt
+      return phase.player === me.id && view.look?.shown !== false ? { kind: "bet", allowed: phase.allowed, tricks: view.tricks } : NONE
     case "play":
       return me.playable.length > 0 ? { kind: "play", playable: me.playable, together: phase.player === null, chosen: me.chosen?.card ?? null } : NONE
     case "pass":

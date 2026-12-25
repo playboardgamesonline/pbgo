@@ -7,9 +7,6 @@ import { seenQuads } from "./layout"
  */
 export const CAMERA: CameraSettings = { tilt: 46, yaw: 0, distance: 23, fov: 34, targetX: 0, targetZ: 0.8 }
 
-/** Where the share photo of the game over is taken from. The Share Photo folder edits this object, the photo reads it when it is taken */
-export const PHOTO: CameraSettings = { tilt: 40, yaw: 0, distance: 44, fov: 28, targetX: 0, targetZ: 0 }
-
 /**
  * The camera for a table of `players` players in a window, from `fitCamera` of the table kit: the middle of what is seen (the plates, the lines at their usual length, the piles and the buttons) is the middle of the window, and the camera is as near as that allows.
  * The owner's choice (2026-12-13): big cards first, so the edges of the table may pass under the boxes of the platform and a very long line or a card set aside may reach the edge of the window. A spectator has no seat in front.

@@ -1,10 +1,11 @@
 "use client"
 
 import { useSeatPlace } from "../transitions/moments"
+import { PlateTurn, TurnContext } from "../transitions/view"
 import { OpeningEmerge } from "../transitions/opening-clock"
 import { useFrame } from "@react-three/fiber"
 import { easing } from "maath"
-import { type ReactNode, useRef } from "react"
+import { type ReactNode, useContext, useRef } from "react"
 import type { Group, Texture } from "three"
 import { usePlayHeld } from "@pbgo/core/lib/round-moment"
 import { useGame } from "@pbgo/core/components/game/context"
@@ -207,7 +208,14 @@ export function Seat({
   const yaw = frame.yaw ?? 0
   const turned = upright ? readableTurn(yaw) : 0
   const width = avatarOf(text, S) + S.avatarGap + Math.max(text.name, text.info ?? 0)
-  const plate = placed ? placed : above ? plateAbove(above, S, turned, width) : below ? plateBelow(below, S, turned, width) : plateOf(spot, viewer, S)
+  const plateAt = (turn: number) => (placed ? placed : above ? plateAbove(above, S, turn, width) : below ? plateBelow(below, S, turn, width) : plateOf(spot, viewer, S))
+  const plate = plateAt(turned)
+  // the camera of the end of the game turns round the table: the plate turns the way it does, to be read from where it goes
+  const circling = useContext(TurnContext)
+  const readable = upright ? readableTurn(yaw - circling) : 0
+  const settled = plateAt(readable)
+  const here = { x: plate.x, z: plate.z, turn: turned }
+  const there = readable === turned ? here : { x: settled.x, z: settled.z, turn: turned + Math.sign(circling) * Math.PI }
   const row = plateRow(plate, text, S)
   // a name alone has a smaller avatar beside it (`avatarAlone`), and the crown over it shrinks with it
   const avatar = avatarOf(text, S)
@@ -217,7 +225,7 @@ export function Seat({
       <OpeningEmerge at={{ x: frame.x, z: frame.z }}>
         <group position={[frame.x, 0, frame.z]} rotation-y={yaw}>
           {/* the plate keeps the slant of its seat, its foot toward the middle of the table, and is turned about its middle where its seat faces the viewer, so that no name is read upside down (the owner, 2026-12-16: a rule for every game) */}
-          <group position={[plate.x, 0, plate.z]} rotation-y={turned}>
+          <PlateTurn from={here} to={there}>
             <group position={[-plate.x, 0, -plate.z]}>
               <group position={[row.avatarX, TEXT_Y, plate.z]}>
                 <SeatAvatarMesh nickname={nickname} color={color} imageUrl={imageUrl} theme={theme} size={avatar} position={[0, 0, 0]} opacity={opacity} />
@@ -266,7 +274,7 @@ export function Seat({
                 {trailing && <group position={[row.endX, TEXT_Y, plate.z]}>{trailing}</group>}
               </Lettering>
             </group>
-          </group>
+          </PlateTurn>
           {DEBUG_VIEW.seats && <SeatGizmo spot={above ? undefined : spot} plate={plate} cards={above ?? below} />}
         </group>
       </OpeningEmerge>

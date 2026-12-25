@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { afterRoundMoment, holdPlay, playHeld, releasePlay, roundMomentPlays, startRoundMoment } from "./round-moment"
+import { afterRoundMoment, dealWaits, holdPlay, playHeld, releasePlay, roundMomentPlays, startOpeningMoment, startRoundMoment } from "./round-moment"
 
 beforeEach(() => void vi.useFakeTimers())
 afterEach(() => {
@@ -32,6 +32,19 @@ describe("the moment of the end of a round", () => {
     startRoundMoment(0)
     expect(run).toHaveBeenCalledTimes(2)
     expect(off).not.toHaveBeenCalled()
+  })
+})
+
+describe("the deal waits", () => {
+  it("while the table opens and while a round is put away, and the opening is no end of a round", () => {
+    startOpeningMoment(2)
+    expect([dealWaits(), roundMomentPlays()]).toEqual([true, false])
+    vi.advanceTimersByTime(2100)
+    expect(dealWaits()).toBe(false)
+    startRoundMoment(1)
+    expect(dealWaits()).toBe(true)
+    startRoundMoment(0)
+    expect(dealWaits()).toBe(false)
   })
 })
 

@@ -1,7 +1,7 @@
 import type { PlayerResult, Results } from "@pbgo/engine-kit"
 import { describe, expect, it } from "vitest"
 import type { CoreView } from "./binding"
-import { endingOf, labelledPlacesOf, ordinal, placesOf, pointsLine, rankedResults, resultLine, rewardsMotion, scoredOf, scoreText, sectionMotion, signed, summaryOf, twoSided, winnerAnnouncement, winnersLine, winningMargin } from "./game-over"
+import { endingOf, labelledPlacesOf, ordinal, placesOf, pointsLine, rankedResults, resultLine, rewardsMotion, scoredOf, pointsKey, scoreText, sectionMotion, signed, summaryOf, twoSided, winnerAnnouncement, winnersLine, winningMargin } from "./game-over"
 import type { PublicGame } from "./game-types"
 import { REDUCED_FADE } from "./motion-preference"
 import { DEFAULT_SKIN } from "./skin"
@@ -136,6 +136,7 @@ describe("placesOf", () => {
 
 describe("scoreText", () => {
   it("writes a score with the unit in the singular for one point", () => {
+    expect([0, 1, -1, 2].map(pointsKey)).toEqual(["pointsShort", "pointShort", "pointShort", "pointsShort"])
     expect([0, 1, -1, 2, 9, -3].map((points) => scoreText(points))).toEqual(["0 pts", "1 pt", "-1 pt", "2 pts", "9 pts", "-3 pts"])
   })
 })
@@ -333,8 +334,13 @@ describe("resultLine", () => {
     expect(resultLine(summary(2, null), [{ entries: [at("a", "Ann", 0, 1)], label: "Red team" }, { entries: [at("b", "Bob", 0, 2)] }], ["a"], "b")).toBe("Red team wins")
   })
 
-  it("says nothing for a table that plays together, and for a table of two with no points", () => {
-    expect(resultLine(summary(null, 12), places, ["a", "b", "c"], "a")).toBeNull()
+  it("gives the score of a table that plays together, won or lost, and nothing when it counts no points", () => {
+    expect(resultLine(summary(null, 12), places, ["a", "b", "c"], "a")).toBe("12 pts")
+    expect(resultLine(summary(null, 1), places, [], "a")).toBe("1 pt")
+    expect(resultLine(summary(null, null), places, [], "a")).toBeNull()
+  })
+
+  it("says nothing for a table of two with no points", () => {
     expect(resultLine(summary(2, null, 2), places.slice(0, 2), ["a"], "b")).toBeNull()
   })
 })

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { step } from "./actions"
+import { step } from "./flow"
 import { type Layout, cardIn, decisionOf, discardTitles, give, hit, kinds, layout, lineTitles, phaseOf, problems, refusal, statusOf, take, waiting } from "./test-utils"
 
 // "Steal" (booklet page 10, and the publisher's FAQ): steal any face up card on the table and add it to your line. The player who flips it may

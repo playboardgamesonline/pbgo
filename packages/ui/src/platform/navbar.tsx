@@ -6,11 +6,12 @@ import { MotionPreference } from "../reduced-motion"
 import { Slot } from "radix-ui"
 import { SPRING_TRAVEL } from "../motion"
 import { cn } from "../utils"
+import { Kbd } from "./kbd"
 import { Separator } from "./separator"
 import { MorphMenu } from "./morph-menu"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "./dropdown-menu"
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
-import { ArrowDown01Icon } from "@hugeicons/core-free-icons"
+import { ArrowDown01Icon, Search01Icon } from "@hugeicons/core-free-icons"
 
 // The top of a platform page, in two containers kept apart, the way the product reads: the brand and the tabs on the left (`NavbarStart`),
 // the account on the right (`NavbarEnd`). Each container is a glass island, a capsule (a border, a blur, a light shadow: `rounded-full`), and
@@ -31,7 +32,7 @@ function Navbar({ className, children, ...props }: React.ComponentProps<"header"
     <MotionPreference>
       <LayoutGroup id={group}>
         <header data-slot="navbar" className={cn("pointer-events-none h-navbar", className)} {...props}>
-          <div className="flex w-full items-center justify-between gap-4 p-6 md:px-8">{children}</div>
+          <div className="flex w-full items-center justify-between gap-4 p-6 md:px-8 md:has-data-[slot=navbar-search]:grid md:has-data-[slot=navbar-search]:grid-cols-[1fr_minmax(3rem,max(9.75rem,21vw))_1fr] md:has-data-[slot=navbar-search]:*:last:justify-self-end">{children}</div>
         </header>
       </LayoutGroup>
     </MotionPreference>
@@ -112,6 +113,30 @@ function NavbarBack({ className, asChild = false, children, ...props }: React.Co
         {children}
       </Comp>
     </NavbarIsland>
+  )
+}
+
+/**
+ * The way into the search, in the middle of the bar between the two islands: a grey field with a magnifier, what it searches (`children`) and, at its end, the keys that open it in a small frame (`hint`, "⌘ K"). It is a button that opens the window of the search
+ * (`SearchWindow`), where the field is. The bar gives it a column of its own (`Navbar`): in the middle of the window while the islands leave it the room, and it gives up its width before they do, down to its magnifier alone.
+ */
+function NavbarSearch({ className, hint, children, ...props }: React.ComponentProps<"button"> & { hint?: string }) {
+  return (
+    <div data-slot="navbar-search" className={cn("@container min-w-0", className)}>
+      <button
+        type="button"
+        className="pointer-events-auto flex h-12 w-full items-center justify-center gap-2.5 rounded-full bg-muted px-4 text-sm text-muted-foreground outline-none transition-colors hover:bg-secondary focus-visible:ring-3 focus-visible:ring-ring/30"
+        {...props}
+      >
+        <HugeiconsIcon icon={Search01Icon} strokeWidth={2} className="size-5 shrink-0" aria-hidden="true" />
+        <span className="hidden min-w-0 flex-1 truncate text-start @min-[7.5rem]:block">{children}</span>
+        {hint && (
+          <Kbd aria-hidden="true" className="-me-1 hidden @min-[13rem]:inline-flex">
+            {hint}
+          </Kbd>
+        )}
+      </button>
+    </div>
   )
 }
 
@@ -483,4 +508,4 @@ function NavbarMenuSeparator({ className, ...props }: React.ComponentProps<typeo
   return <DropdownMenuSeparator data-slot="navbar-menu-separator" className={cn("-mx-2 my-2", className)} {...props} />
 }
 
-export { Navbar, NavbarStart, NavbarEnd, NavbarBack, NavbarBrand, NavbarTabs, NavbarSeparator, NavbarTab, NavbarIconTab, NavbarMenu, NavbarMenuItem, NavbarMenuSeparator, NavbarTabBar, NavbarTabBarItem, NavbarAction, NavbarActionMenu, NavbarActionBar, NavbarMainAction, NavbarIsland }
+export { Navbar, NavbarStart, NavbarEnd, NavbarBack, NavbarBrand, NavbarTabs, NavbarSearch, NavbarSeparator, NavbarTab, NavbarIconTab, NavbarMenu, NavbarMenuItem, NavbarMenuSeparator, NavbarTabBar, NavbarTabBarItem, NavbarAction, NavbarActionMenu, NavbarActionBar, NavbarMainAction, NavbarIsland }

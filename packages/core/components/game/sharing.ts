@@ -2,6 +2,7 @@
 
 import { formatDateTime } from "../../lib/format-date"
 import type { Locale } from "../../lib/i18n"
+import { pointsKey } from "../../lib/game-over"
 import { captureGamePhoto, TABLE_CANVAS_ID } from "../../lib/photo"
 
 export type ShareRow = {
@@ -12,8 +13,8 @@ export type ShareRow = {
   winner: boolean
 }
 
-/** The texts drawn on the image, in the visitor's language: the page's `useText()`, narrowed to the three keys the image uses. */
-export type ShareText = (key: "shareHeadline" | "shareHeadlineDefeat" | "pointsShort", params: { points: number }) => string
+/** The texts drawn on the image, in the visitor's language: the page's `useText()`, narrowed to the keys the image uses. */
+export type ShareText = (key: "shareHeadline" | "shareHeadlineDefeat" | "pointShort" | "pointsShort", params: { points: number }) => string
 
 const FONT = 'ui-rounded, "Avenir Next", "Nunito", system-ui, sans-serif'
 
@@ -143,7 +144,7 @@ export async function shareImage(lines: ShareRow[], photo: HTMLCanvasElement | n
       ctx.font = `600 24px ${FONT}`
       setSpacing(ctx, 1)
       ctx.fillStyle = "rgba(243,236,214,0.8)"
-      ctx.fillText(t("pointsShort", { points: j.total }), x, H - 48)
+      ctx.fillText(t(pointsKey(j.total), { points: j.total }), x, H - 48)
     })
   }
 

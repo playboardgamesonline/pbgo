@@ -1,6 +1,6 @@
 # Camera
 
-The camera is fixed during a game: no orbit, no zoom. `Table` puts it where the settings say on every frame, and the share photo uses the same maths from its own settings. Shared: `packages/table/src/table/camera.ts` (the maths, pure and tested) and `camera-rig.tsx` (the frame loop).
+The camera is fixed during a game: no orbit, no zoom. `Table` puts it where the settings say on every frame, and the share photo uses the same maths from the same settings. Shared: `packages/table/src/table/camera.ts` (the maths, pure and tested) and `camera-rig.tsx` (the frame loop).
 
 ## Settings
 
@@ -27,7 +27,7 @@ export type CameraSettings = {
 
 A game keeps its settings in one object and hands it to `Table`; the template's is `CAMERA` in `board/camera.ts`, and its debug folder edits that object ([Tuning](../04-build-a-game/08-tuning.md)).
 
-The sliders change the fields of one settings object, and the next frame follows. `CAMERA_FIELDS` and `INTRO_FIELDS` list the numbers of a `CameraSettings` and of a `CameraIntro` that a panel can tune, each with its range and its step: the Camera, Entrance and Share Photo folders of the debug panel are made from them.
+The sliders change the fields of one settings object, and the next frame follows. `CAMERA_FIELDS` and `INTRO_FIELDS` list the numbers of a `CameraSettings` and of a `CameraIntro` that a panel can tune, each with its range and its step: the Camera and Entrance folders of the debug panel are made from them.
 
 ```specimen
 scene-camera
@@ -56,7 +56,7 @@ scene-camera
 - A table is fitted to the window with `fitCamera` (below), not with a distance that suits a laptop: the platform draws boxes over the board (the log of the turns, the menu, the list of the players) and a window is any size.
 - The camera never sinks below `MIN_HEIGHT`, so a flat view still clears the table. A negative `tilt` counts as straight down, where the far side of the table is up on the screen.
 - The `fov` of the settings is applied to the camera, and its projection is refreshed only when the value changes.
-- The share photo places its own camera with the same `placeCamera`, with no entrance and no backing off ([Share photo](01-table.md#share-photo)).
+- The share photo places its own camera with the same `placeCamera`, with no entrance, backed off for the shape of the photo ([Share photo](01-table.md#share-photo)).
 - `placeCamera`, `introRest`, `MIN_HEIGHT` and `CameraRig` are internal; the types, `CAMERA_INTRO`, `aspectScale` and what the next section lists are what the package exports.
 
 ## Fit the camera to the window

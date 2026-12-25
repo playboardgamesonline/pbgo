@@ -22,8 +22,7 @@ function domainPointsAgain(state: State, seat: number): number {
 describe("simulation", () => {
   it.each([2, 3, 4, 5])("plays full random games with %i players, sound at every move", (n) => {
     for (let i = 0; i < 20; i++) {
-      let start = newState(n, seedOf(i * 7 + n))
-      for (const id of start.seats) start = step(start, { type: "readMissions", playerId: id }).state
+      const start = newState(n, seedOf(i * 7 + n))
 
       // the kit's driver plays the game: random legal moves, a third of them played for a player who is away, and what holds whatever the game is checked there
       const run = simulate<State, Action, CourtisansEvent>(GAME, {
@@ -60,7 +59,6 @@ describe("simulation", () => {
   it("refuses only with the codes of its list", () => {
     const rng = createRng(11)
     let state = newState(3, seedOf(5))
-    for (const id of state.seats) state = step(state, { type: "readMissions", playerId: id }).state
     const known = new Set<string>(COURTISANS_ERROR_CODES)
     for (let i = 0; i < 300 && !isOver(state); i++) {
       // a move that is wrong on purpose, then a right one

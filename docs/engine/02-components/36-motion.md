@@ -48,7 +48,7 @@ One colour for each meaning, from the game's `UI_THEME.card`: the accent says "y
 | Swell at mid-flight | 3 % | `flightSwell` |
 | Turn on the way | 0.08 rad | `flightTurn` |
 | Landing | a small give (0.15) | `CARD_MOTION.land` |
-| Turning over | 0.3 s, hop 0.22 | `CARD_MOTION.turn`, `hop` |
+| Turning over | 0.14 s, hop 0.22 | `CARD_MOTION.turn`, `hop` |
 
 - A deal goes round every seat, a card each 0.12 s, the viewer last; [Pace](33-pace.md) holds the beats of a move.
 

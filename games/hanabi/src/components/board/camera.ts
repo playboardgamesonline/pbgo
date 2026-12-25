@@ -16,9 +16,6 @@ export const NEAREST = 9
 /** The air under the table, as a share of the window's height: little, the viewer's name close to the foot of the window (the owner, 2026-12-21: no need for so much room at the bottom); the top keeps the band of the notices (`NOTICE_ROOM`) */
 export const AIR = TABLE_AIR * 0.5
 
-/** Where the share photo of the game over is taken from. The Share Photo folder edits this object, the photo reads it when it is taken */
-export const PHOTO: CameraSettings = { tilt: 40, yaw: 0, distance: 44, fov: 28, targetX: 0, targetZ: 0 }
-
 /**
  * The camera for a table of `players` players in a window, from `fitCamera` of the table kit: the middle of what is seen (the plates, the hands, the middle of the table) is the middle of the window, and the camera is as near as it can be with the zones that
  * are pressed in the window too and, while it can, clear of what the platform draws over the board, with some air at the top and the foot of the window so that the notes over the cards across the table are never cut (the owner, 2026-12-09). A spectator has no seat in front.

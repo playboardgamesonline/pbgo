@@ -33,20 +33,20 @@ import { notifySettings, settingsSchema, useSettings, useSettingsVersion } from 
 import { slowClock } from "./time"
 import { DEBUG_VIEW, resetView, TIME, TIME_FIELDS, VIEW_FIELDS } from "./view"
 
-export type TableDebugProps = Pick<TableProps, "camera" | "intro" | "photo" | "lights" | "surface">
+export type TableDebugProps = Pick<TableProps, "camera" | "intro" | "lights" | "surface">
 
 /**
  * The debug tools of the table: the folders of the panel for what the table owns (the camera and its entrance, the lights, the floor, the cards, the seats and the glows), and the
  * helpers it draws over the table (axes, zone frames and seat spots), an inspector for the card under the pointer and a slow motion. The `Table` mounts it while the panel is
  * open; closing the panel takes it all away, and puts the view and the time back to normal. A game adds the folders of its own with `useSettings`.
  */
-export default function TableDebug({ camera, intro, photo, lights, surface }: TableDebugProps) {
+export default function TableDebug({ camera, intro, lights, surface }: TableDebugProps) {
   // The axes are drawn here when the View folder says so
   useSettingsVersion()
   useEffect(() => resetView, [])
   return (
     <>
-      <CameraFolders camera={camera} intro={intro ?? CAMERA_INTRO} photo={photo} />
+      <CameraFolders camera={camera} intro={intro ?? CAMERA_INTRO} />
       {lights && <LightsFolder lights={lights} />}
       <FloorFolder surface={surface} />
       <PieceFolders />
@@ -57,8 +57,8 @@ export default function TableDebug({ camera, intro, photo, lights, surface }: Ta
   )
 }
 
-/** The table's camera, its entrance (with a button to play it again) and, when the table has one, the camera of the share photo (with a button to download a test photo) */
-function CameraFolders({ camera, intro, photo }: { camera: CameraSettings; intro: CameraIntro; photo?: CameraSettings }) {
+/** The table's camera, its entrance (with a button to play it again) and a button that downloads the share photo */
+function CameraFolders({ camera, intro }: { camera: CameraSettings; intro: CameraIntro }) {
   useSettings("Camera", camera, CAMERA_FIELDS, { order: 0, closed: false })
   useDebugFolder({
     folder: "Entrance",
@@ -71,16 +71,11 @@ function CameraFolders({ camera, intro, photo }: { camera: CameraSettings; intro
       }),
     }),
   })
-  return photo ? <PhotoFolder photo={photo} /> : null
-}
-
-function PhotoFolder({ photo }: { photo: CameraSettings }) {
   useDebugFolder({
     folder: "Share Photo",
     tab: "SCENE",
     order: 14,
     schema: ({ button }) => ({
-      ...settingsSchema("Share Photo", "SCENE", photo, CAMERA_FIELDS),
       "Download test photo": button(() => {
         const canvas = captureGamePhoto(1600, 1200)
         if (!canvas) return

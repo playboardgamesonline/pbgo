@@ -27,7 +27,7 @@ export function players(n: number): PlayerInfo[] {
   return PLAYER_IDS.slice(0, n).map((id) => ({ id, nickname: id.toUpperCase() }))
 }
 
-/** A real game, set up and dealt: the players have to read their missions. */
+/** A real game, set up and dealt. */
 export function newState(n: number, seed: number = seedOf(0)): State {
   return setupGame({ players: players(n), seed })
 }
@@ -68,7 +68,7 @@ export type Layout = {
   deck?: readonly CardSpec[]
   /** The ids of the missions of each player, the white one then the blue one. */
   missions?: Record<string, readonly string[]>
-  /** The players who have read their missions: everybody by default (the banquet is on), `[]` for the opening. */
+  /** The players who have read their missions: everybody by default. */
   read?: readonly string[]
   /** The player of the turn: the first one when missing. */
   active?: string
@@ -141,9 +141,8 @@ export function problems(state: State): string[] {
   if (state.hands.some((hand) => hand.length > 3)) found.push("a hand holds more than three cards")
   if (new Set(state.zones).size !== state.zones.length) found.push("a zone was played twice this turn")
   if (state.zones.length >= 3) found.push("a turn went on past three zones")
-  const everyoneRead = state.read.every(Boolean)
   const someoneHolds = state.hands.some((hand) => hand.length > 0)
-  if (everyoneRead && someoneHolds && state.hands[state.active]!.length === 0) found.push("the player who is up holds no card")
+  if (someoneHolds && state.hands[state.active]!.length === 0) found.push("the player who is up holds no card")
   if (state.missions.some((own) => new Set(own).size !== own.length)) found.push("a player holds the same mission twice")
   return found
 }

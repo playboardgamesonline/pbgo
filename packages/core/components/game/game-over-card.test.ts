@@ -131,10 +131,10 @@ describe("the end screen", () => {
     expect(html).toContain("translate-y-1/2")
   })
 
-  it("invites a guest to sign up, and never a member", () => {
-    expect(markup({ signUpHref: "/signup?next=%2Fgame%2Fskyjo" })).toContain('href="/signup?next=%2Fgame%2Fskyjo"')
-    expect(markup({ signUpHref: "/signup" })).toContain("Sign up to track your progress")
-    expect(markup()).not.toContain("Sign up")
+  it("invites a guest to sign in, and never a member", () => {
+    expect(markup({ signInHref: "/login?next=%2Fgame%2Fskyjo" })).toContain('href="/login?next=%2Fgame%2Fskyjo"')
+    expect(markup({ signInHref: "/login" })).toContain("Sign in to save your progress")
+    expect(markup()).not.toContain("Sign in")
   })
 
   it("has a Continue button and a Rematch button, and never a way back home worded as one", () => {

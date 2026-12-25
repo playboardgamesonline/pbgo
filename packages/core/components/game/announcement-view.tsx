@@ -183,7 +183,9 @@ function Hairline({ r, t, direction }: { r: AnnouncementSettings; t: Announcemen
 }
 
 /** The crown sits on a medallion: a size in em that follows the viewport height like the title does, so it keeps its proportion on a short screen */
-const CROWN_SIZE = { lg: `min(1.5rem, ${vh(5.5)})`, xl: `min(2.25rem, ${vh(8)})` } as const
+const CROWN_SIZE = { lg: `min(2.25rem, ${vh(7.5)})`, xl: `min(3.25rem, ${vh(11)})` } as const
+/** The share of the crown that stands above the medallion, which the line over it leaves free */
+const CROWN_ABOVE = 0.66
 
 export type AnnouncementViewProps = {
   text: string
@@ -221,7 +223,7 @@ export function AnnouncementView({ text, subtitle, settings: r, motion: mode, se
   const subtitleSize = r.kicker ? r.size : r.subtitleSize
   const medallions = (
     r.seat === "hero" && avatars.length > 0 && (
-              <div className="flex items-end justify-center gap-4 short:gap-3">
+              <div className="flex items-end justify-center gap-4 short:gap-3" style={crown && r.kicker ? { paddingTop: `calc(${CROWN_SIZE[heroSeatSize(avatars.length)]} * ${CROWN_ABOVE} + 0.25rem)` } : undefined}>
                 {avatars.map((avatar, i) => {
                   const size = heroSeatSize(avatars.length)
                   return (
@@ -239,10 +241,9 @@ export function AnnouncementView({ text, subtitle, settings: r, motion: mode, se
                     >
                       <SeatAvatarMark avatar={avatar} theme={seatTheme} size={size} />
                       {crown && (
-                        <span className="absolute inset-x-0 top-0 flex -translate-y-[62%] justify-center" style={{ fontSize: CROWN_SIZE[size] }}>
+                        <span className="absolute inset-x-0 top-0 flex justify-center" style={{ fontSize: CROWN_SIZE[size], transform: `translateY(-${CROWN_ABOVE * 100}%)` }}>
                           <motion.span
                             className="inline-flex"
-                            style={{ color: "var(--accent-game)", filter: "drop-shadow(0 0 10px var(--accent-game))" }}
                             initial={calm ? { opacity: 0 } : { opacity: 0, y: -14, rotate: -14, scale: 1.4 }}
                             animate={calm ? { opacity: 1 } : { opacity: 1, y: 0, rotate: 0, scale: 1 }}
                             transition={calm ? tween(0, t.veil) : { ...seatMove(t, i, t.seat.crownDelay), opacity: tween(t.seat.crownDelay + i * 0.08, 0.3) }}

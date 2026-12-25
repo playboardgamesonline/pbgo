@@ -348,7 +348,7 @@ describe("gate", () => {
     makeGameFolder("coup")
     await w.run("begin", "coup", "engine-rules", "--scratch", w.scratch)
     await w.run("gate", "coup", "engine-rules")
-    expect(w.calls.at(-1)?.args.slice(1)).toEqual(["coup", "--stage", "engine"])
+    expect(w.calls.at(-1)?.args.slice(1)).toEqual(["coup", "--stage", "engine", "--tests"])
   })
 
   it("runs the seed on the art folder for the game's art, and the public API for the pictures", async () => {

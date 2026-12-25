@@ -1,22 +1,21 @@
 "use client"
 
 import { Brain02Icon, ChildIcon, GridViewIcon, HourglassIcon, UserMultipleIcon } from "@hugeicons/core-free-icons"
-import { AGE_LIMITS, ANY_AGE, ANY_COMPLEXITY, COMPLEXITY_LEVELS, MANY_PLAYERS, NO_FILTER, PLAYER_COUNTS } from "@pbgo/catalog/filter"
-import { DialFigure, FilterTiles, SeatsFigure } from "@pbgo/ui/platform/filter-bar"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { AGE_LIMITS, ANY_AGE, ANY_COMPLEXITY, COMPLEXITY_LEVELS, MANY_PLAYERS, PLAYER_COUNTS, type GameFilter } from "@pbgo/catalog/filter"
+import { DialFigure, FilterSection, FilterTiles, SeatsFigure } from "@pbgo/ui/platform/filters"
 import { cn } from "@pbgo/ui/utils"
-import { useGameSearch } from "@/components/game-search"
-import { TileIcon, type ListFilter } from "@/components/list-filters"
 import { categoryIcon } from "@/lib/category-icons"
 import { categoryName } from "@/lib/i18n/hub"
 import { useHubTexts, useSiteLocale } from "@/lib/i18n/site-locale"
 
-/** The limits of duration that the panel offers, in minutes, among those an address can hold (`DURATION_LIMITS`). */
+/** The limits of duration that the filters offer, in minutes, among those an address can hold (`DURATION_LIMITS`). */
 const MINUTES = [10, 15, 20, 30, 45, 55] as const
 /** The last age and the last complexity are no limit, so they are not picks: taking the pick back is. */
 const AGES = AGE_LIMITS.filter((age) => age < ANY_AGE)
 const LEVELS = COMPLEXITY_LEVELS.filter((level) => level < ANY_COMPLEXITY)
 
-/** How complex a game is, as bars that fill: the scale of the filter of the home. */
+/** How complex a game is, as bars that fill. */
 function Bars({ level }: { level: number }) {
   return (
     <span aria-hidden="true" className="flex shrink-0 gap-1">
@@ -28,89 +27,47 @@ function Bars({ level }: { level: number }) {
 }
 
 /**
- * The filters of `/games`, for the bar of the page and the sheet of a phone (`ListFilter`): the players as seats round a table, the duration as a dial and the category with its icon are segments of the bar, the
- * complexity and the age stand behind its round button. Each filters the list at once and goes into the address (`GameSearch`). The rules are `@pbgo/catalog/filter`'s.
+ * The filters of a search of the games, one under the other, in the window of the search (`SiteSearch`): the players as seats round a table, the duration as a dial, the categories the games have (`categories`) with their icon, the complexity and the age. A pick changes the search that
+ * the window holds (`onChange`) and nothing on the page until it is sent. The rules are `@pbgo/catalog/filter`'s.
  */
-export function useGameFilters(): { filters: ListFilter[]; clearAll: () => void; showLabel: string } {
-  const { categories, filter, pick, shown } = useGameSearch()
-  const words = useHubTexts()
-  const t = words.filters
+export function GameFilters({ categories, filter, onChange }: { categories: readonly string[]; filter: GameFilter; onChange: (next: GameFilter) => void }) {
+  const t = useHubTexts().filters
   const locale = useSiteLocale()
-  const nameOf = (category: string) => categoryName(category, locale)
   const one = <T,>(value: T, now: T | null) => (value === now ? null : value)
 
-  const filters: ListFilter[] = [
-    {
-      id: "players",
-      icon: UserMultipleIcon,
-      label: t.players,
-      value: filter.players === null ? undefined : filter.players >= MANY_PLAYERS ? `${filter.players}+` : t.playersSays(filter.players, false),
-      onClear: () => pick({ ...filter, players: null }),
-      segment: "md",
-      tiles: (done) => (
+  return (
+    <div className="grid gap-7 md:grid-cols-2">
+      <FilterSection icon={UserMultipleIcon} label={t.players} className="md:col-span-2">
         <FilterTiles
           label={t.players}
-          className="grid-cols-4"
-          tiles={PLAYER_COUNTS.map((count) => ({ value: count, figure: <SeatsFigure count={count} label={count >= MANY_PLAYERS ? `${count}+` : undefined} className="size-14 md:size-18" />, says: t.playersSays(count, count >= MANY_PLAYERS) }))}
+          className="grid-cols-4 md:grid-cols-8"
+          tiles={PLAYER_COUNTS.map((count) => ({ value: count, figure: <SeatsFigure count={count} label={count >= MANY_PLAYERS ? `${count}+` : undefined} className="size-14" />, says: t.playersSays(count, count >= MANY_PLAYERS) }))}
           picked={PLAYER_COUNTS.filter((count) => count === filter.players)}
-          onToggle={(players) => {
-            pick({ ...filter, players: one(players, filter.players) })
-            done?.()
-          }}
+          onToggle={(players) => onChange({ ...filter, players: one(players, filter.players) })}
         />
-      ),
-    },
-    {
-      id: "duration",
-      icon: HourglassIcon,
-      label: t.duration,
-      value: filter.duration === null ? undefined : `≤ ${filter.duration}′`,
-      onClear: () => pick({ ...filter, duration: null }),
-      segment: "md",
-      panel: "w-88",
-      tiles: (done) => (
+      </FilterSection>
+      <FilterSection icon={HourglassIcon} label={t.longest} className="md:col-span-2">
         <FilterTiles
           label={t.longest}
-          className={done ? "grid-cols-3" : "grid-cols-6 max-md:gap-1.5"}
-          tiles={MINUTES.map((minutes) => ({ value: minutes, label: `${minutes}′`, figure: <DialFigure minutes={minutes} className={done ? "size-12" : "size-8"} />, says: t.upToMinutes(minutes) }))}
+          className="grid-cols-6 max-md:gap-1.5"
+          tiles={MINUTES.map((minutes) => ({ value: minutes, label: `${minutes}′`, figure: <DialFigure minutes={minutes} className="size-8" />, says: t.upToMinutes(minutes) }))}
           picked={MINUTES.filter((minutes) => minutes === filter.duration)}
-          onToggle={(duration) => {
-            pick({ ...filter, duration: one(duration, filter.duration) })
-            done?.()
-          }}
+          onToggle={(duration) => onChange({ ...filter, duration: one(duration, filter.duration) })}
         />
-      ),
-    },
-    {
-      id: "category",
-      icon: GridViewIcon,
-      label: t.category,
-      value: filter.categories.length > 0 ? filter.categories.map(nameOf).join(", ") : undefined,
-      onClear: () => pick({ ...filter, categories: [] }),
-      segment: "lg",
-      panel: "w-184",
-      // Several at once, so the panel stays open
-      tiles: (done) =>
-        categories.length > 0 ? (
+      </FilterSection>
+      {categories.length > 0 && (
+        <FilterSection icon={GridViewIcon} label={t.categories} className="md:col-span-2">
           <FilterTiles
             inline
             label={t.categories}
-            className={done ? "grid-cols-4" : "grid-cols-2 md:grid-cols-3"}
-            tiles={categories.map((name) => ({ value: name, label: nameOf(name), figure: <TileIcon icon={categoryIcon(name)} /> }))}
+            className="grid-cols-2 md:grid-cols-4"
+            tiles={categories.map((name) => ({ value: name, label: categoryName(name, locale), figure: <HugeiconsIcon icon={categoryIcon(name)} strokeWidth={2} className="size-5 shrink-0" aria-hidden="true" /> }))}
             picked={filter.categories}
-            onToggle={(name) => pick({ ...filter, categories: filter.categories.includes(name) ? filter.categories.filter((other) => other !== name) : [...filter.categories, name] })}
+            onToggle={(name) => onChange({ ...filter, categories: filter.categories.includes(name) ? filter.categories.filter((other) => other !== name) : [...filter.categories, name] })}
           />
-        ) : (
-          <p className="text-sm text-muted-foreground">{t.noCategory}</p>
-        ),
-    },
-    {
-      id: "complexity",
-      icon: Brain02Icon,
-      label: t.complexity,
-      value: filter.complexity === null ? undefined : `≤ ${t.complexityNames[filter.complexity - 1] ?? filter.complexity}`,
-      onClear: () => pick({ ...filter, complexity: null }),
-      tiles: () => (
+        </FilterSection>
+      )}
+      <FilterSection icon={Brain02Icon} label={t.complexity}>
         <FilterTiles
           inline
           label={t.complexity}
@@ -122,18 +79,12 @@ export function useGameFilters(): { filters: ListFilter[]; clearAll: () => void;
             says: `${t.complexityUpTo(level, COMPLEXITY_LEVELS.length)}, ${t.complexityNames[level - 1] ?? ""}`,
           }))}
           picked={LEVELS.filter((level) => level === filter.complexity)}
-          onToggle={(complexity) => pick({ ...filter, complexity: one(complexity, filter.complexity) })}
+          onToggle={(complexity) => onChange({ ...filter, complexity: one(complexity, filter.complexity) })}
         />
-      ),
-    },
-    {
-      id: "age",
-      icon: ChildIcon,
-      label: t.age,
-      value: filter.age === null ? undefined : `${filter.age}+`,
-      onClear: () => pick({ ...filter, age: null }),
-      tiles: () => <FilterTiles label={t.age} className="grid-cols-5" tiles={AGES.map((age) => ({ value: age, label: `${age}+` }))} picked={AGES.filter((age) => age === filter.age)} onToggle={(age) => pick({ ...filter, age: one(age, filter.age) })} />,
-    },
-  ]
-  return { filters, clearAll: () => pick({ ...NO_FILTER, query: filter.query }), showLabel: t.show(words.list.games(shown.length)) }
+      </FilterSection>
+      <FilterSection icon={ChildIcon} label={t.age}>
+        <FilterTiles label={t.age} className="grid-cols-5" tiles={AGES.map((age) => ({ value: age, label: `${age}+` }))} picked={AGES.filter((age) => age === filter.age)} onToggle={(age) => onChange({ ...filter, age: one(age, filter.age) })} />
+      </FilterSection>
+    </div>
+  )
 }

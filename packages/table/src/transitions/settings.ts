@@ -37,37 +37,39 @@ export const TRANSITIONS = {
     /** Seconds between two cards of the deal */
     dealStep: 0.2,
   },
-  /** The end of a round: the cards are laid in a ribbon in the middle, which closes into a pile; the pile is tapped square and goes to the draw pile; the table breathes before the next deal (`gatherPlan`) */
+  /** The end of a round: the cards come closer in a loose heap, group into a pile, and the pile pours onto the draw pile; the table breathes before the next deal (`gatherPlan`) */
   roundEnd: {
     /** Seconds the table stays as it is when the round ends, to see how it ended (the scores count up on the plates meanwhile) */
     look: 2,
-    /** Seconds a card takes to its place in the ribbon, the seconds between two that leave, and the most the last one waits: a whole pack is laid in about the time of a hand */
-    gather: 0.95,
-    gatherStep: 0.055,
-    gatherMost: 1.1,
-    /** How high a card rises on its way, in world units, and how far it curves aside, as a share of the way */
-    arch: 0.7,
-    bow: 0.14,
-    /** The ribbon: half its length at most, in world units, the radius of its arc, the most places it has (a game of many cards lays a few at each), and how far apart two are, as a share of the width of a card */
-    spread: 2.6,
-    radius: 9,
-    places: 32,
-    overlap: 0.42,
-    /** Seconds the ribbon lies open, and the seconds it takes to close */
-    rest: 0.12,
-    close: 0.8,
-    /** How far a card stands out of the pile before the taps, at most, in world units */
+    /** Seconds a card takes to its place in the heap, the seconds between two that leave, the most the last one waits, and the most the last one comes down after the first: a whole pack comes in about the time of a hand */
+    gather: 0.9,
+    gatherStep: 0.04,
+    gatherMost: 0.7,
+    landMost: 0.6,
+    /** How high a card rises on its way, in world units: it turns face down up there */
+    arch: 0.75,
+    /** Seconds it takes to turn face down: quick, whatever the length of its way (a card that is already near the middle would seem to turn slowly on the spot) */
+    flip: 0.2,
+    /** The heap: how wide it grows with the cards (a share of the width of one), the most its radius is, in world units, and the most a card is turned, in radians */
+    loose: 0.36,
+    spread: 2.2,
+    turn: 0.24,
+    /** Seconds the heap lies there */
+    rest: 0.15,
+    /** Seconds a card takes to the pile the heap closes into, and how much later the outermost one leaves */
+    group: 0.6,
+    groupMost: 0.22,
+    /** How far a card stands out of that pile, at most, in world units */
     uneven: 0.05,
-    /** The pile stands up on its long edge: the seconds it takes, and how far, in radians (a quarter turn is 1.57) */
-    stand: 0.5,
-    tilt: 1.15,
-    /** Seconds of each of the two taps, and how high the pile hops for the first (the second is half of it) */
-    tap: 0.24,
-    hop: 0.16,
-    /** Seconds the pile takes to go to the draw pile, lying down on the way */
-    away: 0.85,
+    /** Seconds the pile takes to rise and go over the draw pile, and how high it stops above it */
+    away: 0.65,
+    rise: 0.9,
+    /** It pours onto the draw pile: the seconds a card falls, the seconds between two, and the most the last one waits */
+    fall: 0.26,
+    pourStep: 0.035,
+    pourMost: 0.6,
     /** Seconds the table breathes once the pack is made, before the next deal: time to talk about the round */
-    pause: 2.5,
+    pause: 1,
     /** The fewest cards that make a pack when a round ends (`round` of `Table`): fewer go their way with no pack */
     least: 3,
   },
@@ -115,23 +117,24 @@ export const TRANSITION_FIELDS = {
   roundEnd: {
     look: ["look at the end (s)", 0, 5, 0.1],
     least: ["fewest cards for a pack at a round end", 2, 40, 1],
-    gather: ["a card to the ribbon (s)", 0.3, 2.5, 0.05],
+    gather: ["a card to the heap (s)", 0.3, 2.5, 0.05],
     gatherStep: ["between two cards (s)", 0, 0.2, 0.005],
     gatherMost: ["last card waits at most (s)", 0, 4, 0.05],
+    landMost: ["last card comes down later at most (s)", 0, 3, 0.05],
     arch: ["a card rises", 0, 3, 0.05],
-    bow: ["a card curves aside", 0, 0.5, 0.01],
-    spread: ["ribbon: half its length", 0.5, 6, 0.1],
-    radius: ["ribbon: radius of its arc", 3, 40, 0.5],
-    places: ["ribbon: places at most", 5, 100, 1],
-    overlap: ["ribbon: between two cards (of a width)", 0.05, 1, 0.01],
-    rest: ["ribbon lies open (s)", 0, 2, 0.02],
-    close: ["ribbon closes (s)", 0.2, 2, 0.05],
-    uneven: ["edges before the taps", 0, 0.2, 0.005],
-    stand: ["pile stands up (s)", 0.1, 1.5, 0.05],
-    tilt: ["pile stands (rad)", 0, 1.57, 0.05],
-    tap: ["one tap (s)", 0.08, 0.6, 0.01],
-    hop: ["tap height", 0, 0.6, 0.01],
-    away: ["to the draw pile (s)", 0.3, 2, 0.05],
+    flip: ["a card turns face down (s)", 0.05, 1, 0.01],
+    loose: ["heap: how loose (of a width)", 0.1, 1, 0.01],
+    spread: ["heap: radius at most", 0.5, 6, 0.1],
+    turn: ["heap: a card is turned (rad)", 0, 1.5, 0.01],
+    rest: ["heap lies there (s)", 0, 2, 0.02],
+    group: ["a card to the pile (s)", 0.2, 2, 0.05],
+    groupMost: ["outermost card leaves later (s)", 0, 1, 0.02],
+    uneven: ["edges of the pile", 0, 0.2, 0.005],
+    away: ["pile goes over the draw pile (s)", 0.2, 2, 0.05],
+    rise: ["pile stops above it", 0.2, 3, 0.05],
+    fall: ["pour: a card falls (s)", 0.1, 1, 0.02],
+    pourStep: ["pour: between two cards (s)", 0, 0.2, 0.005],
+    pourMost: ["pour: last card waits at most (s)", 0, 2, 0.05],
     pause: ["breathe (s)", 0, 6, 0.1],
   },
   end: {

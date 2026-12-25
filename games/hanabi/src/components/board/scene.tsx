@@ -5,53 +5,63 @@ import { useGame } from "@pbgo/core/components/game/context"
 import { useAid } from "@pbgo/core/lib/aids-store"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
 import {
+  ActionLabel,
+  CARD_MOTION,
   CardFocus,
   CardLook,
   type CardLookProps,
-  CARD_MOTION,
-  ActionLabel,
   type CardState,
   centreOf,
+  chairsOf,
+  DiscardPeek,
   dropLit,
-  rectShape,
-  useDragState,
-  useDropZones,
-  useHandDrag,
   effectiveState,
+  gameCloth,
   Hotspot,
   hotspotOf,
+  inFrame,
   LightPool,
-  ZoneGlow,
+  Model,
   NO_TOUCH,
+  type OverlayAnchor,
   Picture,
   Piece,
-  Pile,
   PieceSlot,
+  Pile,
+  plateScale,
   PlayerSeat,
   type Pose,
+  rectShape,
   Stack,
   Stamp,
   Table,
+  TABLE_VIGNETTE,
   type TableBox,
-  type Touch,
+  type TableCelebration,
   TableOverlay,
-  type OverlayAnchor,
+  type Touch,
+  useDragState,
+  useDropZones,
+  useEye,
+  useHandDrag,
   useLettering,
+  useMatPicture,
+  usePeek,
   useSettings,
   useViewport,
   Zone,
   type ZoneCard,
-  plateScale, gameCloth, inFrame, Model, TABLE_VIGNETTE, useMatPicture, DiscardPeek, usePeek, type TableCelebration, useEye } from "@pbgo/table"
+  ZoneGlow,
+} from "@pbgo/table"
 import { tableLight } from "@pbgo/table/table-lights"
 import { Fragment, useDeferredValue, useEffect, useMemo, useState } from "react"
 import type { Texture } from "three"
 import type { ClientCatalog } from "../../lib/catalog"
 import { fill } from "../../lib/words"
-import { cameraFor, PHOTO } from "./camera"
+import { cameraFor } from "./camera"
 import { usePointed } from "./film"
 import {
   CARD,
-  chairsOf,
   dealtFrom,
   bonusPlace,
   deckPlace,
@@ -525,7 +535,7 @@ export function Scene(props: SceneProps) {
   const burst = useMatPicture(props.catalog.suits.red.firework)
   const surface = useMemo(() => gameCloth("#0a1838", burst && { kind: "motif", picture: burst, line: "#5f8fe0", ink: "light", levels: [10, 200], across: 5, scale: 0.7, opacity: 0.14, scatter: { jitter: 0.5, sizes: [0.4, 1], gaps: 0.35 } }), [burst])
   return (
-    <Table celebration={CELEBRATION} camera={camera} plates={plates} ambience={LIGHT} photo={PHOTO} surface={surface} vignette={TABLE_VIGNETTE} lights held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
+    <Table celebration={CELEBRATION} camera={camera} plates={plates} ambience={LIGHT} surface={surface} vignette={TABLE_VIGNETTE} lights held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
       <CardLook states={HANABI_LIGHT} body={HANABI_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>

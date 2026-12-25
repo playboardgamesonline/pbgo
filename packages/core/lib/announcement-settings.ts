@@ -184,7 +184,7 @@ export const ANNOUNCEMENT_PRESETS = {
   /**
    * Someone wins: the table goes dark, the line of the game leads into the winner's medallion, which lands with its crown, and the winner's name and points come under it; then the end screen. No hairlines: the medallion is the centre
    */
-  victory: { duration: 3.8, sound: false, overlay: 0.55, size: 3.2, subtitleSize: 1.8, lines: false, kicker: true, confetti: true, spring: true, seat: "hero", offsetY: 0 },
+  victory: { duration: 3.8, sound: false, overlay: 0.55, size: 3.2, subtitleSize: 1.8, lines: false, kicker: true, confetti: true, spring: true, seat: "hero", offsetY: -4 },
   /** A table loses together: nobody to show and nothing to throw, the title alone on a darker veil */
   defeat: { duration: 3.2, size: 3.4, subtitleSize: 1.6, overlay: 0.66, lines: false, offsetY: 0 },
 } satisfies Record<string, Partial<AnnouncementSettings>>

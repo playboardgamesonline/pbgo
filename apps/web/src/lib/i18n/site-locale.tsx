@@ -49,7 +49,7 @@ export const useListTexts = (): ListTexts => LIST_TEXTS[useSiteLocale()]
 export const useChromeTexts = (): ChromeTexts => CHROME_TEXTS[useSiteLocale()]
 
 /** The device's language, from its cookie (`LANGUAGE_COOKIE`), as a language of the hub's pages: English when it has none or one they are not written in. */
-function cookieLocale(): SiteLocale {
+export function cookieLocale(): SiteLocale {
   const stored = document.cookie.split("; ").find((part) => part.startsWith(`${LANGUAGE_COOKIE}=`))?.slice(LANGUAGE_COOKIE.length + 1)
   return stored && isSiteLocale(stored) ? stored : "en"
 }

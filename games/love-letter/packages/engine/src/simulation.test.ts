@@ -384,7 +384,8 @@ function play(n: number, seed: number, away: number): void {
       if (!isDeepStrictEqual([...results.winners].sort(), [...winners].sort())) flag("the winners are not the players who hold the tokens that win", `${n}p seed ${seed}`)
       for (const row of results.players) {
         const won = winners.includes(row.playerId)
-        if (row.rank !== (won ? 1 : 1 + winners.length)) flag("a rank is not the booklet's: winners first, no places", `${n}p seed ${seed} ${row.playerId}`)
+        const more = total.filter((count) => count > total[state.seats.indexOf(row.playerId)]!).length
+        if (row.rank !== (won ? 1 : 1 + more)) flag("a rank is not the winners first, then the others by their tokens", `${n}p seed ${seed} ${row.playerId}`)
         if (row.total !== total[state.seats.indexOf(row.playerId)]) flag("a total is not the player's tokens", `${n}p seed ${seed} ${row.playerId}`)
       }
     }

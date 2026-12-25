@@ -10,23 +10,23 @@ import {
   CardFocus,
   CardLook,
   type CardState,
+  chairsOf,
   dropLit,
   effectiveState,
   gameCloth,
-  useMatPicture,
-  HELD_FAN_FIELDS,
   HELD_FAN_SETTINGS,
+  HELD_HAND_FIELDS,
   HeldHand,
   Hotspot,
   hotspotOf,
   NO_TOUCH,
   PlayerSeat,
-  type SeatTally,
   type Pose,
   SCREEN_HAND_FIELDS,
   ScreenHand,
   screenHandLayout,
   type ScreenHandView,
+  type SeatTally,
   Table,
   TABLE_VIGNETTE,
   Timer,
@@ -35,6 +35,7 @@ import {
   useDropZones,
   useHandDrag,
   useLettering,
+  useMatPicture,
   useSequence,
   useSettings,
   useUnplayable,
@@ -48,10 +49,9 @@ import type { Texture } from "three"
 import type { ClientCatalog } from "../../lib/catalog"
 import { nameOf } from "../../lib/history"
 import { fill } from "../../lib/words"
-import { cameraFor, PHOTO } from "./camera"
+import { cameraFor } from "./camera"
 import {
   cardScaleOf,
-  chairsOf,
   dealtFrom,
   gatheredTo,
   HAND_SETTINGS,
@@ -72,9 +72,6 @@ import {
 import { PACE_FIELDS, PACE_SETTINGS, type Timeline } from "./pacing"
 import { CARD_SIZE, useFaces } from "./textures"
 import { type Choice, type ClientAction, handState, hiddenJokerValue, NO_CHOICE, playReady, type Press, pressHand, pressPlayer, pressTrick, selectable, type Step, targetsOf, validChoice } from "./turn"
-
-/** The knobs of the Held hands folder but the size of a card, which is the table's (`cardScaleOf` of the layout) */
-const HELD_HAND_FIELDS = Object.fromEntries(Object.entries(HELD_FAN_FIELDS).filter(([key]) => key !== "scale"))
 
 export type SceneProps = {
   view: PlayerView
@@ -281,7 +278,7 @@ function World({ view, catalog, onAction, sending, step, timeline: told, playing
   }
 
   // The look of Three seconds and Blind: the hourglass beside the Mission card, while the hands may be seen
-  const look = view.look?.seconds ? view.look.seconds : null
+  const look = view.look?.shown && view.look.seconds ? view.look.seconds : null
   const timer = timerSpot(chairs)
   const mission = view.mission
   // The Mission card prints pictures alone: held up, its words are written beside it (`CardNote`, drawn by the game's screen)
@@ -422,7 +419,7 @@ export function Scene(props: SceneProps) {
   const back = useMatPicture(props.catalog.backUrl)
   const surface = useMemo(() => gameCloth(PILI_TABLE, back && signsOf(back)), [back])
   return (
-    <Table round={props.view.round} camera={camera} photo={PHOTO} surface={surface} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded}>
+    <Table round={props.view.round} camera={camera} surface={surface} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded}>
       <CardLook body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>

@@ -1,8 +1,8 @@
-import { aspectScale, boxesOverlap, FACE_DOWN, frameBoxOfPoses, HELD_FAN_SETTINGS, inFrame, placeCamera, plateBoxOf, pointInFrame, polygonsOverlap, SCREEN_HAND_SETTINGS, SEAT_SETTINGS, screenHandLayout, screenViewOf, type Pose } from "@pbgo/table"
+import { aspectScale, boxesOverlap, chairsOf, cornersOfBox, FACE_DOWN, frameBoxOfPoses, HELD_FAN_SETTINGS, inFrame, placeCamera, plateBoxOf, pointInFrame, polygonsOverlap, type Pose, SCREEN_HAND_SETTINGS, screenHandLayout, screenViewOf, SEAT_SETTINGS } from "@pbgo/table"
 import { PerspectiveCamera, Vector3 } from "three"
 import { describe, expect, it } from "vitest"
 import { CAMERA, fitFor } from "./camera"
-import { areaGap, areaOf, areaPoses, ASIDE_FACE_UP, asideBox, asidePoses, CARD, cardScaleOf, chairsOf, columnPoses, columnSizes, columnsBox, controlBoxes, dealPlace, dealtFrom, HAND_MAX, HAND_SETTINGS, heldFrom, heldLayout, heldShadowOf, LAYOUT_SETTINGS, lineOf, lines, MIDDLE, middleBoxes, quadOf, reachQuads, revealedPoses, revealPoses, seats, seenQuads, tableLines, VIEW_TILT } from "./layout"
+import { areaGap, areaOf, areaPoses, ASIDE_FACE_UP, asideBox, asidePoses, CARD, cardScaleOf, columnPoses, columnSizes, columnsBox, controlBoxes, dealPlace, dealtFrom, HAND_MAX, HAND_SETTINGS, heldFrom, heldLayout, heldShadowOf, LAYOUT_SETTINGS, lineOf, lines, MIDDLE, middleBoxes, reachQuads, revealedPoses, revealPoses, seats, seenQuads, tableLines, VIEW_TILT } from "./layout"
 
 const ids = (count: number) => Array.from({ length: count }, (_, i) => `p${i}`)
 
@@ -164,13 +164,13 @@ describe("the line of a seat", () => {
 /** What is on the table of `count` players as polygons on it, by what it is: for every seat its plate, its play area and its hand, for an opponent, the room of its press, and the middle of the table */
 function shapes(count: number, seated: boolean) {
   const all = tableLines(count, seated)
-  const middle = middleBoxes(count === 2, chairsOf(count, seated)).map((box, i) => ({ what: `the middle ${i}`, shape: quadOf(box, { x: 0, z: 0, yaw: 0 }) }))
+  const middle = middleBoxes(count === 2, chairsOf(count, seated)).map((box, i) => ({ what: `the middle ${i}`, shape: cornersOfBox(box, { x: 0, z: 0, yaw: 0 }) }))
   const things = all.flatMap((line, i) => [
-    { what: `plate of seat ${i}`, shape: quadOf(line.plateBox, line.seat), seat: i },
-    { what: `play area of seat ${i}`, shape: quadOf(line.play, line.seat), seat: i },
-    ...(line.viewer ? [] : [{ what: `hand of seat ${i}`, shape: quadOf(line.hand, line.seat), seat: i }]),
+    { what: `plate of seat ${i}`, shape: cornersOfBox(line.plateBox, line.seat), seat: i },
+    { what: `play area of seat ${i}`, shape: cornersOfBox(line.play, line.seat), seat: i },
+    ...(line.viewer ? [] : [{ what: `hand of seat ${i}`, shape: cornersOfBox(line.hand, line.seat), seat: i }]),
   ])
-  return { things, middle, presses: all.map((line, i) => ({ what: `press of seat ${i}`, shape: quadOf(line.press, line.seat) })) }
+  return { things, middle, presses: all.map((line, i) => ({ what: `press of seat ${i}`, shape: cornersOfBox(line.press, line.seat) })) }
 }
 
 describe("the table", () => {
@@ -563,7 +563,7 @@ describe("the viewer's hand on the screen", () => {
         const camera = cameraOf(count, aspect, true)
         const view = screenViewOf({ m00: camera.projectionMatrix.elements[0]!, m11: camera.projectionMatrix.elements[5]! }, HAND_SETTINGS.distance)
         const mine = lines(ids(count), "p0").get("p0")!
-        const parts = { plate: flatOnScreen(camera, quadOf(mine.plateBox, mine.seat)) }
+        const parts = { plate: flatOnScreen(camera, cornersOfBox(mine.plateBox, mine.seat)) }
         for (const size of [2]) {
           screenHandLayout(size, view, CARD, HAND_SETTINGS).forEach((pose, i) => {
             const card = cardOnScreen(camera, pose, true)
@@ -585,7 +585,7 @@ describe("the viewer's hand on the screen", () => {
         for (const size of [2, HAND_MAX]) {
           const hand = screenHandLayout(size, view, CARD, HAND_SETTINGS).map((pose) => cardOnScreen(camera, pose, true))
           others.forEach((line, k) => {
-            for (const [name, box] of [["plate", line.plateBox], ["play area", line.play]] as const) hand.forEach((card, i) => overlaps(card, flatOnScreen(camera, quadOf(box, line.seat))) && over.push(`card ${i} of a hand of ${size} and the ${name} of opponent ${k}, ${count} players, aspect ${aspect}`))
+            for (const [name, box] of [["plate", line.plateBox], ["play area", line.play]] as const) hand.forEach((card, i) => overlaps(card, flatOnScreen(camera, cornersOfBox(box, line.seat))) && over.push(`card ${i} of a hand of ${size} and the ${name} of opponent ${k}, ${count} players, aspect ${aspect}`))
           })
         }
       }
@@ -606,7 +606,7 @@ describe("the viewer's hand on the screen and the middle of the table", () => {
         for (const size of [1, 2, HAND_MAX]) {
           screenHandLayout(size, view, CARD, HAND_SETTINGS).forEach((pose, i) => {
             const card = cardOnScreen(camera, pose, true)
-            for (const [name, box] of Object.entries(shapes)) if (overlaps(card, flatOnScreen(camera, quadOf(box, { x: 0, z: 0, yaw: 0 })))) over.push(`card ${i} of a hand of ${size} and the ${name}, ${count} players, aspect ${aspect}`)
+            for (const [name, box] of Object.entries(shapes)) if (overlaps(card, flatOnScreen(camera, cornersOfBox(box, { x: 0, z: 0, yaw: 0 })))) over.push(`card ${i} of a hand of ${size} and the ${name}, ${count} players, aspect ${aspect}`)
           })
         }
       }
@@ -675,7 +675,7 @@ describe("what the camera is given", () => {
   it("lies inside the press area of the line it comes from, which holds the plate and the cards", () => {
     for (const { count, seated } of TABLES) {
       for (const line of tableLines(count, seated)) {
-        for (const corner of quadOf(line.press, line.seat)) {
+        for (const corner of cornersOfBox(line.press, line.seat)) {
           const inside = inSeat(line.seat, corner)
           expect(inside.x).toBeGreaterThanOrEqual(line.press.minX - 1e-6)
           expect(inside.x).toBeLessThanOrEqual(line.press.maxX + 1e-6)

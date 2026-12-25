@@ -20,8 +20,8 @@ const ONE_ROUND = ["courtisans", "hanabi", "trio"]
 
 const MOMENTS: readonly { section: Section; moment: SandboxMoment; title: string; note: string; button: string }[] = [
   { section: "opening", moment: "opening", title: "Opening", note: "A new deal, as a game that begins: the camera comes in, the names and the draw pile take their place, then the cards are dealt.", button: "Play the opening" },
-  { section: "roundEnd", moment: "roundEnd", title: "End of a round", note: "The round is played to its last move, then ends: the cards are laid in a ribbon, the ribbon closes into a pile that is tapped square and goes to the draw pile, the table breathes, and the next deal starts.", button: "End the round" },
-  { section: "end", moment: "end", title: "End of the game", note: "The camera goes to the winner's place, the table darkens around it, something falls on it, and the end screen comes.", button: "End the game" },
+  { section: "roundEnd", moment: "roundEnd", title: "End of a round", note: "The round is played to its last move, then ends: the cards come closer in a loose heap, the heap gathers into a pile that pours onto the draw pile, the table breathes, and the next deal starts.", button: "End the round" },
+  { section: "end", moment: "end", title: "End of the game", note: "The camera turns to look at the winner from the middle of the table, the table darkens around it, something falls on it, and the end screen comes.", button: "End the game" },
 ]
 
 /** What the screen tells the viewer in the course of a game, each shown by a real move of another player */

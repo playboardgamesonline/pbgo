@@ -467,8 +467,8 @@ export type GameOverCardProps = {
   onRematch?: () => void;
   /** Leaves the finished game for the platform. Absent: the button is off. */
   onContinue?: () => void;
-  /** Where a guest signs up (`/signup?next=…`): with it, the card invites the visitor to make an account, between the result and the buttons. Absent for a member. */
-  signUpHref?: string;
+  /** Where a guest signs in (`/login?next=…`): with it, the card invites the visitor to sign in, between the result and the buttons. Absent for a member. */
+  signInHref?: string;
   /** The share picture of the result (the table and the places), shown small in the corner of the head. Absent while it is being drawn. */
   shareImage?: string | null;
   /** Opens the share window of the result. Absent while its picture is being drawn. */
@@ -488,10 +488,10 @@ const BUTTON =
   "h-12 max-w-none rounded-xl px-4 text-base font-semibold tracking-[-0.01em]! normal-case! hover:scale-100 active:scale-[0.99]";
 
 /**
- * The invitation of a guest to make an account, at the end of the game they just played: a box of the card's ink with its icon, one line that says what an account gives, a short one under it, and the link to the sign-up. A plain link: the sign-up is the hub's,
+ * The invitation of a guest to sign in, at the end of the game they just played: a box of the card's ink with its icon, one line that says what it gives, and the link to the sign-in, which leads to the sign-up too. A plain link: the sign-in is the hub's,
  * another root layout.
  */
-export function SignUpInvite({ href }: { href: string }) {
+export function SignInInvite({ href }: { href: string }) {
   const t = useText();
   return (
     <div className="flex items-center gap-3 rounded-xl bg-current/[0.07] py-2.5 pr-2.5 pl-3.5">
@@ -505,19 +505,14 @@ export function SignUpInvite({ href }: { href: string }) {
           className="size-4"
         />
       </span>
-      <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="text-sm leading-tight font-semibold">
-          {t("signUpProgress")}
-        </span>
-        <span className="text-xs leading-tight opacity-60">
-          {t("signUpPerks")}
-        </span>
+      <span className="min-w-0 flex-1 text-sm leading-tight font-semibold text-balance">
+        {t("signInToSave")}
       </span>
       <a
         href={href}
         className="inline-flex h-9 shrink-0 items-center rounded-xl bg-current/15 px-3 text-sm font-semibold transition-colors hover:bg-current/25 motion-reduce:transition-none"
       >
-        {t("signUp")}
+        {t("signIn")}
       </a>
     </div>
   );
@@ -539,8 +534,11 @@ function Champion({
   crown,
   pointsOf,
   own = false,
+  alone = false,
 }: {
   place: PodiumPlace;
+  /** Nobody comes after them (a table that plays together, a game of one player): the head has the whole page, bigger, with the names of its players */
+  alone?: boolean;
   /** What the head is: the winners (default), or the visitor's own place when they did not win */
   own?: boolean;
   crowned: boolean;
@@ -557,11 +555,11 @@ function Champion({
     <div
       role="group"
       aria-label={own ? t("yourPlace") : t("firstPlace")}
-      className="flex flex-col items-center gap-1.5"
+      className={cn("flex flex-col items-center gap-1.5", alone && "gap-4 short:gap-1.5")}
     >
       <div className="flex flex-col items-center gap-1" style={ACCENT}>
         {crowned ? (
-          <Crowned crown={crown} size="size-7" />
+          <Crowned crown={crown} size={alone ? "size-12 short:size-7" : "size-7"} />
         ) : !own ? (
           <span aria-hidden className="h-7" />
         ) : null}
@@ -569,7 +567,13 @@ function Champion({
           entries={entries}
           seat={seat}
           className={
-            entries.length > 3
+            alone
+              ? entries.length > 6
+                ? "size-12 text-lg"
+                : entries.length > 3
+                  ? "size-18 text-2xl short:size-12 short:text-lg"
+                  : "size-24 text-3xl short:size-16 short:text-xl"
+              : entries.length > 3
               ? "size-12 text-lg"
               : entries.length > 1
                 ? "size-16 text-xl"
@@ -577,7 +581,7 @@ function Champion({
           }
         />
       </div>
-      {place.label && (
+      {(place.label || alone) && (
         <p className="ph-mask line-clamp-2 text-center text-sm leading-snug font-semibold text-balance opacity-80">
           {namesOf(entries, meId, words)}
         </p>
@@ -757,7 +761,7 @@ export function GameOverCard({
   voting = false,
   onRematch,
   onContinue,
-  signUpHref,
+  signInHref,
   shareImage,
   onShare,
   onClose,
@@ -973,7 +977,7 @@ export function GameOverCard({
               !open && "invisible",
             )}
           >
-            <header className="flex shrink-0 flex-col items-center gap-2.5 text-center short:gap-1.5">
+            <header className={cn("flex shrink-0 flex-col items-center gap-2.5 text-center short:gap-1.5", !result && "flex-1 justify-center pt-2")}>
               {head && (
                 <Champion
                   place={head}
@@ -983,16 +987,17 @@ export function GameOverCard({
                   crown={crown}
                   pointsOf={pointsOf}
                   own={!!myPlace}
+                  alone={!result}
                 />
               )}
               <h2
-                className="mt-1 font-display text-4xl leading-none font-strong tracking-(--tracking-display) text-balance short:mt-0 short:text-2xl"
+                className={cn("mt-1 font-display text-4xl leading-none font-strong tracking-(--tracking-display) text-balance short:mt-0 short:text-2xl", !result && "text-6xl")}
                 style={won ? ACCENT : undefined}
               >
                 {summary.title}
               </h2>
               {sub && (
-                <p className="ph-mask -mt-1 text-base leading-snug text-balance opacity-75 short:text-sm">
+                <p className={cn("ph-mask -mt-1 text-base leading-snug text-balance opacity-75 short:text-sm", !result && "mt-0 text-xl font-semibold")}>
                   {sub}
                 </p>
               )}
@@ -1032,9 +1037,9 @@ export function GameOverCard({
           />
         )}
 
-        {(signUpHref || line) && (
+        {(signInHref || line) && (
           <div className="flex shrink-0 flex-col gap-3">
-            {signUpHref && <SignUpInvite href={signUpHref} />}
+            {signInHref && <SignInInvite href={signInHref} />}
             {line && (
               <p
                 role="status"
