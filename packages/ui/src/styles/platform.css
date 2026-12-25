@@ -246,6 +246,33 @@
   }
 }
 
+/* The lights of the holidays behind the sign-in (`ChristmasNight`): a string of bulbs that swells and dims, never quite out, and the star of the fir, which twinkles twice, unevenly. Both start and end lit, which is how they stay with less motion. */
+@keyframes bulbs-glow {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@keyframes star-twinkle {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  30% {
+    opacity: 0.65;
+  }
+  45% {
+    opacity: 0.95;
+  }
+  70% {
+    opacity: 0.5;
+  }
+}
+
 @utility ranked-gold {
   color: var(--piece-ink);
   background-color: var(--piece-gold);
