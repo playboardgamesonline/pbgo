@@ -45,7 +45,7 @@ export async function HomeView({ locale }: { locale: SiteLocale }) {
               refreshed in the browser every half minute, and the games of the catalog) and what costs nothing (`Perks`), on the page's black,
               flat, and nothing else (no gradient, no table, no grid of thin lines, no game pieces) */}
           <section className="pt-navbar">
-            <div className="mx-auto flex w-full max-w-page flex-col items-center px-gutter pt-10 pb-12 text-center sm:pt-14">
+            <div className="mx-auto flex w-full max-w-page flex-col items-center px-gutter pt-10 pb-12 text-center sm:pt-14 lg:pt-18">
               <HomeTitle lines={t.home.title} />
               <LiveStats className="mt-8" initial={figures} games={games.length} />
               <Perks className="mt-6" items={t.home.perks} />

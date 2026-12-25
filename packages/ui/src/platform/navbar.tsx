@@ -32,7 +32,7 @@ function Navbar({ className, children, ...props }: React.ComponentProps<"header"
     <MotionPreference>
       <LayoutGroup id={group}>
         <header data-slot="navbar" className={cn("pointer-events-none h-navbar", className)} {...props}>
-          <div className="flex w-full items-center justify-between gap-4 p-6 md:px-8 md:has-data-[slot=navbar-search]:grid md:has-data-[slot=navbar-search]:grid-cols-[1fr_minmax(3rem,max(9.75rem,21vw))_1fr] md:has-data-[slot=navbar-search]:*:last:justify-self-end">{children}</div>
+          <div className="flex w-full items-center justify-between gap-4 p-6 md:px-8 md:has-data-[slot=navbar-search]:grid md:has-data-[slot=navbar-search]:grid-cols-[1fr_minmax(3rem,max(9.75rem,21vw))_auto] md:has-data-[slot=navbar-search]:gap-2">{children}</div>
         </header>
       </LayoutGroup>
     </MotionPreference>
@@ -117,8 +117,8 @@ function NavbarBack({ className, asChild = false, children, ...props }: React.Co
 }
 
 /**
- * The way into the search, in the middle of the bar between the two islands: a grey field with a magnifier, what it searches (`children`) and, at its end, the keys that open it in a small frame (`hint`, "⌘ K"). It is a button that opens the window of the search
- * (`SearchWindow`), where the field is. The bar gives it a column of its own (`Navbar`): in the middle of the window while the islands leave it the room, and it gives up its width before they do, down to its magnifier alone.
+ * The way into the search, at the right of the bar, just before the account: a grey field with a magnifier, what it searches (`children`) and, at its end, the keys that open it in a small frame (`hint`, "⌘ K"). It is a button that opens the window of the search
+ * (`SearchWindow`), where the field is. The bar gives it a column of its own (`Navbar`): against the last island, whatever the width of that one, and it gives up its width before the islands do, down to its magnifier alone.
  */
 function NavbarSearch({ className, hint, children, ...props }: React.ComponentProps<"button"> & { hint?: string }) {
   return (
