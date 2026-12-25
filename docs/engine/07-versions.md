@@ -6,12 +6,16 @@ The engine is what every game shares: the engine kit (`@pbgo/engine-kit`), the t
 
 | Number | Goes up when |
 | --- | --- |
-| **0**.6.0.1 | The engine is ready to be called stable (1), then when the contract changes in a way that every game has to follow |
-| 0.**6**.0.1 | The kit gains a piece or a capability that games can use |
-| 0.6.**0**.1 | A piece that exists behaves in another way, in every game that has it |
-| 0.6.0.**1** | A correction, with nothing new to learn |
+| **0**.7.0.0 | The engine is ready to be called stable (1), then when the contract changes in a way that every game has to follow |
+| 0.**7**.0.0 | The kit gains a piece or a capability that games can use |
+| 0.7.**0**.0 | A piece that exists behaves in another way, in every game that has it |
+| 0.7.0.**0** | A correction, with nothing new to learn |
 
 When one goes up, the ones after it go back to 0. A pull request that changes the kit moves the number and adds what it brought at the top of the list below; a test keeps the two together (`version.test.ts`).
+
+## v0.7.0.0
+
+- **Chat rooms**: a game says when a player may write at the table and which private rooms they read, and the platform sends the messages and draws the tabs ([Chat rooms](02-components/41-chat-rooms.md)).
 
 ## v0.6.0.1
 

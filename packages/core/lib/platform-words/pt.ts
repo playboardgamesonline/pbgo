@@ -69,6 +69,8 @@ export const pt: PlatformWords = {
     legalBody:
       "Editor: {publisher}\nAutor: {authors}\nContato: {contact}\n\nHospedagem: Vercel Inc. (vercel.com).\n\nOs nomes, marcas e universos dos jogos de tabuleiro mencionados pertencem aos seus respectivos donos.",
     chatReactions: "Reações",
+    chatTable: "Mesa",
+    chatClosed: "Silêncio por agora…",
     reactionClap: "Bravo",
     reactionLaugh: "Haha",
     reactionWow: "Uau!",
@@ -250,6 +252,7 @@ export const pt: PlatformWords = {
     NOT_WAITING: "A partida não espera mais por este jogador: ele jogou nesse meio-tempo.",
     SERVER_ERROR: "Algo deu errado.",
     EMPTY_TEXT: "Escreva sua mensagem primeiro.",
+    CHAT_CLOSED: "O chat está fechado para você por agora.",
     INVALID_EMAIL: "Este endereço de e-mail não é válido.",
     INVALID_IMAGE: "Esta imagem não pode ser lida (PNG, JPG ou WebP).",
     FILE_TOO_BIG: "Esta captura de tela é grande demais (3 MB no máximo).",

@@ -1,7 +1,7 @@
 import { sessionHeaders } from "@pbgo/analytics/session-header"
 import type { OptionValues } from "@pbgo/engine-kit"
 import type { PublicGame, SavedState } from "./game-types"
-import type { ChatMessage, ChatReaction } from "./chat"
+import type { ChatMessage, ChatReaction, ChatRooms } from "./chat"
 import { missing } from "./missing"
 import { isPreviewWindow } from "./preview"
 import type { Profile } from "./profile"
@@ -60,6 +60,7 @@ export const CORE_ERROR_MESSAGES: Record<string, string> = {
   INVALID_REQUEST: "This request isn't valid.",
   SERVER_ERROR: "Something went wrong.",
   EMPTY_TEXT: "Write your message first.",
+  CHAT_CLOSED: "The chat is closed to you for now.",
   INVALID_EMAIL: "This email address is not valid.",
   INVALID_IMAGE: "This image can't be read (PNG, JPG or WebP).",
   FILE_TOO_BIG: "This screenshot is too large (3 MB maximum).",
@@ -212,7 +213,8 @@ function buildApi(slug: string) {
     debugState: (code: string) => post<SavedState>(`${games}/${code}/debug`, { command: "state" }),
     debugLoad: (code: string, saved: SavedState) => post(`${games}/${code}/debug`, { command: "load", saved }),
     /** Chat message or reaction: the server sets the author from the player cookie and broadcasts it (`id` matches the optimistic copy) */
-    chat: (code: string, body: { id: string } & ({ text: string } | { reaction: string })) => post<ChatMessage | ChatReaction>(`${games}/${code}/chat`, body),
+    chat: (code: string, body: { id: string } & ({ text: string; room?: string } | { reaction: string })) => post<ChatMessage | ChatReaction>(`${games}/${code}/chat`, body),
+    chatRooms: (code: string) => apiRequest<ChatRooms>(`${games}/${code}/chat`),
     /** Shareable link of a table */
     link: (code: string) => `${window.location.origin}/${slug}/game/${code}`,
   }

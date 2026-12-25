@@ -149,6 +149,8 @@ export const UI_TEXTS = [
   { key: "chatPlaceholder", group: "game", title: "Chat: input placeholder", fr: "Écrire un message…" },
   { key: "chatSend", group: "game", title: "Chat: send button", fr: "Envoyer" },
   { key: "chatReactions", group: "game", title: "Chat: reactions button", fr: "Réactions" },
+  { key: "chatTable", group: "game", title: "Chat: the table's tab, beside the private rooms", fr: "Table" },
+  { key: "chatClosed", group: "game", title: "Chat: the field when the player may not write now", fr: "Silence pour l'instant…" },
   { key: "reactionClap", group: "game", title: "Reaction: clap", fr: "Bravo" },
   { key: "reactionLaugh", group: "game", title: "Reaction: laugh", fr: "Haha" },
   { key: "reactionWow", group: "game", title: "Reaction: wow", fr: "Oh !" },

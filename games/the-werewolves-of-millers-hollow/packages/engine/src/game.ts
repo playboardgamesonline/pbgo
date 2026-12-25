@@ -7,7 +7,7 @@ import { OPTIONS } from "./options"
 import { SCORE_LINES } from "./results"
 import { MAX_PLAYERS, MIN_PLAYERS, setupGame, setupStep } from "./setup"
 import { type Action, CLIENT_ACTIONS, type PlayerView, type State, TIMEOUT, type WerewolfEvent } from "./types"
-import { playerView } from "./view"
+import { chatOf, playerView } from "./view"
 
 /** The game goes live at `at`: the clock of the step it is on starts now, and not when the game was set up. Calling it again starts it again from the later time. */
 function begin(state: State, at: number): State {
@@ -30,6 +30,8 @@ export const GAME: GameDefinition<State, Action, PlayerView, undefined, Werewolf
   apply: (state, action) => step(state, action).state,
   step,
   view: playerView,
+  // The table's chat for the living by day; the Werewolves', the Sisters', the Brothers' and the dead's rooms (reading "The rooms of the night")
+  chat: chatOf,
   isOver,
   // The share of the players who died
   progress,

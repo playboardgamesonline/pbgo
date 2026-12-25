@@ -1,4 +1,4 @@
-import type { GameDefinition, PlayerAction } from "./contract"
+import type { ChatAccess, GameDefinition, PlayerAction } from "./contract"
 import { EngineError } from "./errors"
 
 /**
@@ -94,4 +94,23 @@ export function progressOf<State>(game: Pick<GameDefinition<State, PlayerAction,
   if (game.isOver(state)) return 100
   const said = game.progress(state)
   return typeof said === "number" && Number.isFinite(said) ? Math.min(99, Math.max(0, Math.round(said))) : null
+}
+
+/** A room key: lowercase letters, digits and dashes, as a channel name takes them. */
+const ROOM_KEY = /^[a-z][a-z0-9-]{0,31}$/
+
+/**
+ * What `playerId` may do in the chat now: the game's `chat`, or, for a game without one, the table's chat at any time and no room. Rooms with a key a channel cannot hold, or named twice, are left out.
+ * Core reads it through this, never from the definition.
+ */
+export function chatAccessOf<State>(game: Pick<GameDefinition<State, PlayerAction, unknown, unknown, unknown>, "chat">, state: State, playerId: string): ChatAccess {
+  if (!game.chat) return { table: true, rooms: [] }
+  const said = game.chat(state, playerId)
+  const seen = new Set<string>()
+  const rooms = (Array.isArray(said?.rooms) ? said.rooms : []).filter((room) => {
+    if (typeof room?.key !== "string" || !ROOM_KEY.test(room.key) || seen.has(room.key)) return false
+    seen.add(room.key)
+    return true
+  })
+  return { table: said?.table === true, rooms: rooms.map((room) => ({ key: room.key, write: room.write === true })) }
 }

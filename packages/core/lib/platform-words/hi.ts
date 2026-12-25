@@ -69,6 +69,8 @@ export const hi: PlatformWords = {
     legalBody:
       "प्रकाशक: {publisher}\nलेखक: {authors}\nसंपर्क: {contact}\n\nहोस्टिंग: Vercel Inc. (vercel.com)।\n\nउल्लिखित बोर्ड गेम्स के नाम, ट्रेडमार्क और दुनिया उनके संबंधित मालिकों के हैं।",
     chatReactions: "प्रतिक्रियाएँ",
+    chatTable: "टेबल",
+    chatClosed: "अभी चुप…",
     reactionClap: "शाबाश",
     reactionLaugh: "हाहा",
     reactionWow: "वाह!",
@@ -250,6 +252,7 @@ export const hi: PlatformWords = {
     NOT_WAITING: "गेम अब इस खिलाड़ी का इंतज़ार नहीं कर रहा: उन्होंने इस बीच खेल लिया।",
     SERVER_ERROR: "कुछ गड़बड़ हो गई।",
     EMPTY_TEXT: "पहले अपना संदेश लिखें।",
+    CHAT_CLOSED: "चैट अभी तुम्हारे लिए बंद है।",
     INVALID_EMAIL: "यह ईमेल पता मान्य नहीं है।",
     INVALID_IMAGE: "यह इमेज पढ़ी नहीं जा सकती (PNG, JPG या WebP)।",
     FILE_TOO_BIG: "यह स्क्रीनशॉट बहुत बड़ा है (अधिकतम 3 MB)।",

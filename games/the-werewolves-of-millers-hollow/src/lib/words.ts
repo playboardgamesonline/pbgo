@@ -1,4 +1,4 @@
-import type { Building, Phase, RoleKey, Winner } from "@the-werewolves-of-millers-hollow/engine"
+import type { Building, Phase, RoleKey, Room, Winner } from "@the-werewolves-of-millers-hollow/engine"
 
 /**
  * The board's words, in English, until the game has its Sanity project: they move there at the step `game-sanity-create`
@@ -90,6 +90,14 @@ export const WINNER_NAMES: Record<Winner, string> = {
   piper: "The Piper wins",
   whiteWerewolf: "The White Werewolf wins",
   nobody: "Nobody wins",
+}
+
+/** The private rooms of the chat (the engine's `chatOf`), as its tabs name them. */
+export const CHAT_ROOMS: Record<Room, string> = {
+  wolves: "Werewolves",
+  sisters: "Sisters",
+  brothers: "Brothers",
+  dead: "The dead",
 }
 
 export const WORDS = {

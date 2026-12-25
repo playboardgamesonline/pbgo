@@ -69,6 +69,8 @@ export const ru: PlatformWords = {
     legalBody:
       "Издатель сайта: {publisher}\nАвтор: {authors}\nКонтакт: {contact}\n\nХостинг: Vercel Inc. (vercel.com).\n\nНазвания, товарные знаки и миры упомянутых настольных игр принадлежат их правообладателям.",
     chatReactions: "Реакции",
+    chatTable: "Стол",
+    chatClosed: "Пока тишина…",
     reactionClap: "Браво",
     reactionLaugh: "Ха-ха",
     reactionWow: "Ого!",
@@ -250,6 +252,7 @@ export const ru: PlatformWords = {
     NOT_WAITING: "Партия больше не ждёт этого игрока: он успел сыграть.",
     SERVER_ERROR: "Что-то пошло не так.",
     EMPTY_TEXT: "Сначала напиши сообщение.",
+    CHAT_CLOSED: "Чат сейчас для тебя закрыт.",
     INVALID_EMAIL: "Этот адрес e-mail недействителен.",
     INVALID_IMAGE: "Не удаётся прочитать изображение (PNG, JPG или WebP).",
     FILE_TOO_BIG: "Скриншот слишком большой (не больше 3 МБ).",
