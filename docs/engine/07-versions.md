@@ -1,0 +1,25 @@
+# Versions
+
+The engine is what every game shares: the engine kit (`@pbgo/engine-kit`), the table (`@pbgo/table`) and the code of `@pbgo/core` that runs them. It has one version, `ENGINE_VERSION` of `@pbgo/engine-kit`. The rules of one game are not part of it.
+
+## The four numbers
+
+| Number | Goes up when |
+| --- | --- |
+| **0**.6.0.1 | The engine is ready to be called stable (1), then when the contract changes in a way that every game has to follow |
+| 0.**6**.0.1 | The kit gains a piece or a capability that games can use |
+| 0.6.**0**.1 | A piece that exists behaves in another way, in every game that has it |
+| 0.6.0.**1** | A correction, with nothing new to learn |
+
+When one goes up, the ones after it go back to 0. A pull request that changes the kit moves the number and adds what it brought at the top of the list below; a test keeps the two together (`version.test.ts`).
+
+## v0.6.0.1
+
+The first version with a number. All the live games are on it.
+
+- **The flow of a move**: `defineFlow` checks and plays the moves of every game ([The flow](01-the-game/15-the-flow.md)).
+- **Results**: `scoreOfRounds` and `rankedResults` for the games played in rounds ([Score](02-components/09-score.md)).
+- **Tables in progress**: the stored states of every live game are replayed by a test ([State](01-the-game/09-state.md#the-tables-in-progress)).
+- **The table**: one kit for the pictures, the layout and the motion of every board ([Table](02-components/01-table.md)).
+- **Transitions**: the opening, the end of a round and the end of a game are the kit's ([Transitions](02-components/38-transitions.md)).
+- **Events**: the log and the announcements wait for what the table shows ([Events and the log](01-the-game/12-events-and-the-log.md)).

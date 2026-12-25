@@ -21,6 +21,10 @@
 
 On a pull request the tests run for the packages the change reaches and everything that depends on them, so an edit of the kit runs the tests of every game.
 
+## The version
+
+An edit of the kit moves the version of the engine and says what it brought, in the same pull request ([Versions](../07-versions.md)).
+
 ## Moving the games to a new piece
 
 One game first, the one that asks the most of the piece, then the others. A piece that replaces code of the games is finished when no game holds the former code: two ways to do one thing are two places to correct.

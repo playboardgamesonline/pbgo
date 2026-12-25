@@ -70,7 +70,7 @@ describe("the Spicy mode (leaflet pp. 1, 5)", () => {
 })
 
 describe("the end of the game (leaflet p. 5; open point 5)", () => {
-  it("names the winner at rank 1 and every other player at rank 2, with no place between them, each with the trios they won", () => {
+  it("names the winner at rank 1 and ranks the others by the trios they won, each with their trios", () => {
     const state = layout({ turn: "ana", won: { ana: [4, 11], bob: [6, 9], cleo: [] }, hands: { ana: [], bob: [1], cleo: [2] }, middle: [5, 5, 5] })
     const over = takeIt(state).state
     const final = results(over)!
@@ -79,8 +79,22 @@ describe("the end of the game (leaflet p. 5; open point 5)", () => {
     expect(final.players).toEqual([
       { playerId: "ana", total: 3, rank: 1, detail: [4, 11, 5].map((number) => ({ key: "trio", values: { number }, points: 1 })) },
       { playerId: "bob", total: 2, rank: 2, detail: [6, 9].map((number) => ({ key: "trio", values: { number }, points: 1 })) },
-      { playerId: "cleo", total: 0, rank: 2, detail: [] },
+      { playerId: "cleo", total: 0, rank: 3, detail: [] },
     ])
+  })
+
+  it("puts the best of the others second whatever their seat, and gives one place to equal counts", () => {
+    const ranked = (won: { bob: CardNumber[]; cleo: CardNumber[] }) => {
+      const state = layout({ turn: "ana", won: { ana: [4, 11], ...won }, hands: { ana: [], bob: [1], cleo: [2] }, middle: [5, 5, 5] })
+      return results(takeIt(state).state)!.players.map(({ playerId, rank }) => [playerId, rank])
+    }
+    expect(ranked({ bob: [], cleo: [6] })).toEqual([["ana", 1], ["cleo", 2], ["bob", 3]])
+    expect(ranked({ bob: [9], cleo: [6] })).toEqual([["ana", 1], ["bob", 2], ["cleo", 2]])
+  })
+
+  it("puts the winner by the 7 trio first, ahead of a player who won more trios", () => {
+    const state = layout({ turn: "ana", won: { ana: [], bob: [6], cleo: [4, 9] }, hands: { ana: [], bob: [1], cleo: [2] }, middle: [7, 7, 7] })
+    expect(results(takeIt(state).state)!.players.map(({ playerId, total, rank }) => [playerId, total, rank])).toEqual([["ana", 1, 1], ["cleo", 2, 2], ["bob", 1, 3]])
   })
 
   it("gives no results while the game goes on", () => {
