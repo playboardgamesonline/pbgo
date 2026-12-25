@@ -35,8 +35,8 @@ export type FriendRequestSource = "form" | "profile"
 /** Where a list of tables is drawn. */
 export type TableListSource = "game_page" | "tables_tab" | "games_tab" | "home"
 
-/** The lists a visitor can search: the games of the home and of `/games`, and the tables of `/tables`. */
-export type SearchedList = "home" | "games" | "tables"
+/** The list a visitor can search: the games of `/games`. */
+export type SearchedList = "games"
 
 /** The order of the games' list. */
 export type GameOrder = "trending" | "name" | "newest"
@@ -134,6 +134,8 @@ export type ClientEvents = {
   game_alert_set: { game: string; on: boolean }
   /** A signed-in member turned the newsletter on or off in the settings: how many, never who. */
   newsletter_set: { on: boolean }
+  /** A signed-in member accepted the new terms in the window of the hub: whether they could still put it off: how many, never who. */
+  terms_accepted: { required: boolean }
   /** The notice of a game that went live, on the pages of the hub: its link was followed, or it was closed. */
   launch_notice_opened: { game: string }
   launch_notice_closed: { game: string }

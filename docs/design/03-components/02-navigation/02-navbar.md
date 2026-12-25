@@ -2,7 +2,7 @@
 
 Module: `@pbgo/ui/platform/navbar`
 
-The top of a page: two glass islands over a transparent bar, the brand and the tabs on the left (`NavbarStart`), the account on the right (`NavbarEnd`). The page shows through the bar and the pointer goes through it.
+The top of a page: two glass islands over a transparent bar, the brand and the tabs on the left (`NavbarStart`), the account on the right (`NavbarEnd`), and the field of the search between them (`NavbarSearch`). The page shows through the bar and the pointer goes through it.
 
 ## Parts of the navbar
 
@@ -11,6 +11,7 @@ The top of a page: two glass islands over a transparent bar, the brand and the t
 | `Navbar` | The bar: transparent |
 | `NavbarStart` | The left island: the brand, then the tabs |
 | `NavbarEnd` | The right island: the account |
+| `NavbarSearch` | The [search](04-search-field-and-filters.md), a grey field in the middle of the bar, which opens its window |
 | `NavbarBack` | The way back, in an island of its own at the left of the first one |
 | `NavbarIsland`, `NavbarAction` | An island of its own and a round icon button in it: on a phone, the way back at the left of a game's page, the favourite and the menu at its right |
 | `NavbarActionMenu` | The menu of a button of an island: the island itself grows into it, from its place and its size, aligned with its end, and goes back the same way (`MorphMenu` of `@pbgo/ui/platform/morph-menu`, which any button can turn into: a game's Play). `trigger` is the `NavbarAction`, the children are `DropdownMenuItem`s |

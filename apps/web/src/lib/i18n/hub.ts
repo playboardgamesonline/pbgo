@@ -29,38 +29,26 @@ export type HubTexts = {
   /** What a list says while it has nothing to show (`COMING_SOON`). */
   empty: Record<"tables" | "tournaments" | "whatsNew", { heading: string; description: string }>
   figures: { online: (count: number) => string; members: (count: number) => string; games: (count: number) => string }
-  search: { label: string; placeholder: string; suggested: string; submit: string; clear: string }
+  /** `short` is the word of the navbar's button, `people` and `publishers` head the names suggested beside the games. */
+  search: { label: string; short: string; placeholder: string; suggested: string; people: string; publishers: string; clear: string }
   filters: {
     category: string
-    anyCategory: string
     categories: string
     clear: string
-    searchCategories: string
-    noCategoryMatches: string
-    noCategory: string
     duration: string
-    /** What the slider of the duration says to a screen reader: "Up to 30 minutes", "An hour or more". */
+    /** What a limit of duration says to a screen reader: "Up to 30 minutes". */
     upToMinutes: (minutes: number) => string
-    hourOrMore: string
     longest: string
     complexity: string
     /** "Complexity up to 2 of 5, medium light". */
     complexityUpTo: (level: number, of: number) => string
     complexityNames: readonly [string, string, string, string, string]
     age: string
-    allAges: string
     players: string
     /** "4 players", "8+ players". */
     playersSays: (count: number, orMore: boolean) => string
-    any: string
-    anyPlayers: string
-    fewer: string
-    more: string
     filters: string
-    moreFilters: string
-    /** What a filter of the bar says while it asks for nothing: "Any". */
-    noMatter: string
-    /** The button of a phone's sheet of filters, from the count of `list.games`: "Show 12 games". */
+    /** The button that launches the search, from the count of `list.games`: "Show 12 games". */
     show: (games: string) => string
   }
   list: {
@@ -76,7 +64,8 @@ export type HubTexts = {
     reset: string
   }
   sort: { label: string; trending: string; name: string; newest: string }
-  games: { title: string; metaDescription: string }
+  /** `title` heads the page and its tab, `metaTitle` is its title in search results. */
+  games: { title: string; metaTitle: string; metaDescription: string }
   shelves: Record<ShelfId, { heading: string; title: string; description: string }>
   card: {
     soon: string
@@ -123,33 +112,21 @@ const en: HubTexts = {
     members: (n) => (n === 1 ? "member" : "members"),
     games: (n) => (n === 1 ? "game" : "games"),
   },
-  search: { label: "Search games", placeholder: "Search games, designers, publishers...", suggested: "Suggested games", submit: "Search", clear: "Clear the search" },
+  search: { label: "Search games", short: "Search", placeholder: "Search games, designers, publishers...", suggested: "Suggested games", people: "Designers & artists", publishers: "Publishers", clear: "Clear the search" },
   filters: {
     category: "Category",
-    anyCategory: "Any category",
     categories: "Categories",
     clear: "Clear",
-    searchCategories: "Search categories...",
-    noCategoryMatches: "No category matches.",
-    noCategory: "No category yet.",
     duration: "Duration",
     upToMinutes: (m) => `Up to ${m} minutes`,
-    hourOrMore: "An hour or more",
     longest: "Longest duration",
     complexity: "Complexity",
     complexityUpTo: (level, of) => `Complexity up to ${level} of ${of}`,
     complexityNames: ["light", "medium light", "medium", "medium heavy", "heavy"],
     age: "Age",
-    allAges: "All ages",
     players: "Players",
     playersSays: (n, orMore) => (orMore ? `${n}+ players` : n === 1 ? "1 player" : `${n} players`),
-    any: "Any",
-    anyPlayers: "Any number of players",
-    fewer: "Fewer players",
-    more: "More players",
     filters: "Filters",
-    moreFilters: "More filters",
-    noMatter: "Any",
     show: (games) => `Show ${games}`,
   },
   list: {
@@ -166,6 +143,7 @@ const en: HubTexts = {
   sort: { label: "Sort by", trending: "Trending", name: "A–Z", newest: "Newest" },
   games: {
     title: "Games",
+    metaTitle: "Free board games to play online",
     metaDescription: "Every board and card game of Play Board Games Online, the ones to play now and the ones to come. Filter them by players, duration and age.",
   },
   shelves: {
@@ -236,33 +214,21 @@ const fr: HubTexts = {
     members: (n) => (n <= 1 ? "membre" : "membres"),
     games: (n) => (n <= 1 ? "jeu" : "jeux"),
   },
-  search: { label: "Rechercher des jeux", placeholder: "Jeux, auteurs, éditeurs...", suggested: "Jeux suggérés", submit: "Rechercher", clear: "Effacer la recherche" },
+  search: { label: "Rechercher des jeux", short: "Rechercher", placeholder: "Jeux, auteurs, éditeurs...", suggested: "Jeux suggérés", people: "Auteurs et artistes", publishers: "Éditeurs", clear: "Effacer la recherche" },
   filters: {
     category: "Catégorie",
-    anyCategory: "Toutes les catégories",
     categories: "Catégories",
     clear: "Effacer",
-    searchCategories: "Rechercher une catégorie...",
-    noCategoryMatches: "Aucune catégorie ne correspond.",
-    noCategory: "Pas encore de catégorie.",
     duration: "Durée",
     upToMinutes: (m) => `Jusqu'à ${m} minutes`,
-    hourOrMore: "Une heure ou plus",
     longest: "Durée maximale",
     complexity: "Complexité",
     complexityUpTo: (level, of) => `Complexité jusqu'à ${level} sur ${of}`,
     complexityNames: ["légère", "plutôt légère", "moyenne", "plutôt élevée", "élevée"],
     age: "Âge",
-    allAges: "Tous âges",
     players: "Joueurs",
     playersSays: (n, orMore) => (orMore ? `${n} joueurs ou plus` : n === 1 ? "1 joueur" : `${n} joueurs`),
-    any: "Tous",
-    anyPlayers: "N'importe quel nombre de joueurs",
-    fewer: "Moins de joueurs",
-    more: "Plus de joueurs",
     filters: "Filtres",
-    moreFilters: "Plus de filtres",
-    noMatter: "Peu importe",
     show: (games) => `Voir ${games}`,
   },
   list: {
@@ -279,6 +245,7 @@ const fr: HubTexts = {
   sort: { label: "Trier par", trending: "Tendances", name: "A–Z", newest: "Nouveautés" },
   games: {
     title: "Jeux",
+    metaTitle: "Jeux de société en ligne gratuits",
     metaDescription: "Tous les jeux de société et de cartes de Play Board Games Online, ceux auxquels jouer maintenant et ceux à venir. Filtre-les par nombre de joueurs, durée et âge.",
   },
   shelves: {
@@ -334,7 +301,8 @@ const fr: HubTexts = {
     memory: "Mémoire",
     negotiation: "Négociation",
     "push your luck": "Stop ou encore",
-    "semi-cooperation": "Semi-coopération",
+    "semi-cooperation": "Semi-coop",
+    plotting: "Programmation",
     strategy: "Stratégie",
     "take that": "Coups bas",
     bluff: "Bluff",
@@ -370,33 +338,21 @@ const es: HubTexts = {
     members: (n) => (n === 1 ? "miembro" : "miembros"),
     games: (n) => (n === 1 ? "juego" : "juegos"),
   },
-  search: { label: "Buscar juegos", placeholder: "Juegos, autores, editoriales...", suggested: "Juegos sugeridos", submit: "Buscar", clear: "Borrar la búsqueda" },
+  search: { label: "Buscar juegos", short: "Buscar", placeholder: "Juegos, autores, editoriales...", suggested: "Juegos sugeridos", people: "Autores y artistas", publishers: "Editoriales", clear: "Borrar la búsqueda" },
   filters: {
     category: "Categoría",
-    anyCategory: "Cualquier categoría",
     categories: "Categorías",
     clear: "Borrar",
-    searchCategories: "Buscar categorías...",
-    noCategoryMatches: "Ninguna categoría coincide.",
-    noCategory: "Todavía no hay categorías.",
     duration: "Duración",
     upToMinutes: (m) => `Hasta ${m} minutos`,
-    hourOrMore: "Una hora o más",
     longest: "Duración máxima",
     complexity: "Complejidad",
     complexityUpTo: (level, of) => `Complejidad hasta ${level} de ${of}`,
     complexityNames: ["ligera", "medio ligera", "media", "medio alta", "alta"],
     age: "Edad",
-    allAges: "Todas las edades",
     players: "Jugadores",
     playersSays: (n, orMore) => (orMore ? `${n} jugadores o más` : n === 1 ? "1 jugador" : `${n} jugadores`),
-    any: "Todos",
-    anyPlayers: "Cualquier número de jugadores",
-    fewer: "Menos jugadores",
-    more: "Más jugadores",
     filters: "Filtros",
-    moreFilters: "Más filtros",
-    noMatter: "Da igual",
     show: (games) => `Ver ${games}`,
   },
   list: {
@@ -413,6 +369,7 @@ const es: HubTexts = {
   sort: { label: "Ordenar por", trending: "Tendencias", name: "A–Z", newest: "Más recientes" },
   games: {
     title: "Juegos",
+    metaTitle: "Juegos de mesa online gratis",
     metaDescription: "Todos los juegos de mesa y de cartas de Play Board Games Online, los que ya se pueden jugar y los que llegarán. Fíltralos por jugadores, duración y edad.",
   },
   shelves: {
@@ -469,6 +426,7 @@ const es: HubTexts = {
     negotiation: "Negociación",
     "push your luck": "Tentar la suerte",
     "semi-cooperation": "Semicooperación",
+    plotting: "Programación",
     strategy: "Estrategia",
     "take that": "Ataque directo",
     bluff: "Faroleo",
@@ -504,33 +462,21 @@ const de: HubTexts = {
     members: (n) => (n === 1 ? "Mitglied" : "Mitglieder"),
     games: (n) => (n === 1 ? "Spiel" : "Spiele"),
   },
-  search: { label: "Spiele suchen", placeholder: "Spiele, Autoren, Verlage...", suggested: "Vorgeschlagene Spiele", submit: "Suchen", clear: "Suche löschen" },
+  search: { label: "Spiele suchen", short: "Suchen", placeholder: "Spiele, Autoren, Verlage...", suggested: "Vorgeschlagene Spiele", people: "Autoren und Künstler", publishers: "Verlage", clear: "Suche löschen" },
   filters: {
     category: "Kategorie",
-    anyCategory: "Alle Kategorien",
     categories: "Kategorien",
     clear: "Löschen",
-    searchCategories: "Kategorien suchen...",
-    noCategoryMatches: "Keine Kategorie passt.",
-    noCategory: "Noch keine Kategorie.",
     duration: "Dauer",
     upToMinutes: (m) => `Bis zu ${m} Minuten`,
-    hourOrMore: "Eine Stunde oder länger",
     longest: "Längste Dauer",
     complexity: "Komplexität",
     complexityUpTo: (level, of) => `Komplexität bis ${level} von ${of}`,
     complexityNames: ["leicht", "eher leicht", "mittel", "eher schwer", "schwer"],
     age: "Alter",
-    allAges: "Alle Altersgruppen",
     players: "Spieler",
     playersSays: (n, orMore) => (orMore ? `${n} oder mehr Spieler` : `${n} Spieler`),
-    any: "Alle",
-    anyPlayers: "Beliebig viele Spieler",
-    fewer: "Weniger Spieler",
-    more: "Mehr Spieler",
     filters: "Filter",
-    moreFilters: "Weitere Filter",
-    noMatter: "Egal",
     show: (games) => `${games} anzeigen`,
   },
   list: {
@@ -547,6 +493,7 @@ const de: HubTexts = {
   sort: { label: "Sortieren nach", trending: "Beliebt", name: "A–Z", newest: "Neueste" },
   games: {
     title: "Spiele",
+    metaTitle: "Brettspiele kostenlos online spielen",
     metaDescription: "Alle Brett- und Kartenspiele von Play Board Games Online, die spielbaren und die kommenden. Filtere sie nach Spielerzahl, Dauer und Alter.",
   },
   shelves: {
@@ -603,6 +550,7 @@ const de: HubTexts = {
     negotiation: "Verhandlung",
     "push your luck": "Push your Luck",
     "semi-cooperation": "Teilkooperation",
+    plotting: "Programmierung",
     strategy: "Strategie",
     "take that": "Ärgern",
     bluff: "Bluff",
@@ -630,33 +578,21 @@ const zh: HubTexts = {
     whatsNew: { heading: "暂时没有内容", description: "新游戏和每个版本的更新说明会发布在这里。" },
   },
   figures: { online: () => "位玩家在线", members: () => "位会员", games: () => "款游戏" },
-  search: { label: "搜索游戏", placeholder: "搜索游戏、设计师、出版商...", suggested: "推荐游戏", submit: "搜索", clear: "清除搜索" },
+  search: { label: "搜索游戏", short: "搜索", placeholder: "搜索游戏、设计师、出版商...", suggested: "推荐游戏", people: "设计师与美术", publishers: "出版商", clear: "清除搜索" },
   filters: {
     category: "类别",
-    anyCategory: "全部类别",
     categories: "类别",
     clear: "清除",
-    searchCategories: "搜索类别...",
-    noCategoryMatches: "没有匹配的类别。",
-    noCategory: "暂无类别。",
     duration: "时长",
     upToMinutes: (m) => `最多 ${m} 分钟`,
-    hourOrMore: "一小时或更久",
     longest: "最长时长",
     complexity: "复杂度",
     complexityUpTo: (level, of) => `复杂度最高 ${level}/${of}`,
     complexityNames: ["轻度", "偏轻", "中等", "偏重", "重度"],
     age: "年龄",
-    allAges: "全年龄",
     players: "玩家",
     playersSays: (n, orMore) => (orMore ? `${n} 人及以上` : `${n} 人`),
-    any: "不限",
-    anyPlayers: "玩家人数不限",
-    fewer: "减少玩家",
-    more: "增加玩家",
     filters: "筛选",
-    moreFilters: "更多筛选",
-    noMatter: "不限",
     show: (games) => `查看 ${games}`,
   },
   list: {
@@ -671,7 +607,7 @@ const zh: HubTexts = {
     reset: "重置筛选",
   },
   sort: { label: "排序", trending: "热门", name: "A–Z", newest: "最新" },
-  games: { title: "游戏", metaDescription: "Play Board Games Online 的全部桌游和卡牌游戏，包括现在就能玩的和即将上线的。可按人数、时长和年龄筛选。" },
+  games: { title: "游戏", metaTitle: "免费在线桌游", metaDescription: "Play Board Games Online 的全部桌游和卡牌游戏，包括现在就能玩的和即将上线的。可按人数、时长和年龄筛选。" },
   shelves: {
     party: { heading: "聚会游戏", title: "与朋友在线玩的聚会游戏", description: "适合大桌的轻松游戏：六人或以上，一分钟学会规则，第一轮就笑声不断。在浏览器里免费畅玩。" },
     coop: { heading: "合作游戏", title: "在线玩合作桌游", description: "一起赢，一起输：所有玩家组成一队对抗游戏的桌游和卡牌游戏。与朋友在浏览器里免费畅玩。" },
@@ -706,6 +642,7 @@ const zh: HubTexts = {
     negotiation: "谈判",
     "push your luck": "拼运气",
     "semi-cooperation": "半合作",
+    plotting: "行动编程",
     strategy: "策略",
     "take that": "互相伤害",
     bluff: "诈唬",
@@ -737,33 +674,21 @@ const ja: HubTexts = {
     whatsNew: { heading: "まだ読むものはありません", description: "新しいゲームや各リリースのお知らせはここに掲載されます。" },
   },
   figures: { online: () => "人がオンライン", members: () => "人のメンバー", games: () => "個のゲーム" },
-  search: { label: "ゲームを検索", placeholder: "ゲーム、デザイナー、出版社を検索...", suggested: "おすすめのゲーム", submit: "検索", clear: "検索をクリア" },
+  search: { label: "ゲームを検索", short: "検索", placeholder: "ゲーム、デザイナー、出版社を検索...", suggested: "おすすめのゲーム", people: "デザイナーとアーティスト", publishers: "出版社", clear: "検索をクリア" },
   filters: {
     category: "カテゴリー",
-    anyCategory: "すべてのカテゴリー",
     categories: "カテゴリー",
     clear: "クリア",
-    searchCategories: "カテゴリーを検索...",
-    noCategoryMatches: "一致するカテゴリーはありません。",
-    noCategory: "カテゴリーはまだありません。",
     duration: "プレイ時間",
     upToMinutes: (m) => `${m}分以内`,
-    hourOrMore: "1時間以上",
     longest: "最長のプレイ時間",
     complexity: "難易度",
     complexityUpTo: (level, of) => `難易度 ${of}段階中 ${level} まで`,
     complexityNames: ["軽量級", "やや軽量級", "中量級", "やや重量級", "重量級"],
     age: "対象年齢",
-    allAges: "全年齢",
     players: "人数",
     playersSays: (n, orMore) => (orMore ? `${n}人以上` : `${n}人`),
-    any: "指定なし",
-    anyPlayers: "人数指定なし",
-    fewer: "人数を減らす",
-    more: "人数を増やす",
     filters: "フィルター",
-    moreFilters: "その他のフィルター",
-    noMatter: "指定なし",
     show: (games) => `${games}を見る`,
   },
   list: {
@@ -778,7 +703,7 @@ const ja: HubTexts = {
     reset: "フィルターをリセット",
   },
   sort: { label: "並べ替え", trending: "人気順", name: "A–Z", newest: "新着順" },
-  games: { title: "ゲーム", metaDescription: "Play Board Games Online のボードゲームとカードゲームの一覧。今すぐ遊べるものも、近日公開のものも。人数、プレイ時間、年齢で絞り込めます。" },
+  games: { title: "ゲーム", metaTitle: "無料で遊べるオンラインボードゲーム", metaDescription: "Play Board Games Online のボードゲームとカードゲームの一覧。今すぐ遊べるものも、近日公開のものも。人数、プレイ時間、年齢で絞り込めます。" },
   shelves: {
     party: {
       heading: "パーティーゲーム",
@@ -833,6 +758,7 @@ const ja: HubTexts = {
     negotiation: "交渉",
     "push your luck": "バースト",
     "semi-cooperation": "半協力",
+    plotting: "プロット",
     strategy: "戦略",
     "take that": "妨害",
     bluff: "ブラフ",
@@ -868,34 +794,22 @@ const ru: HubTexts = {
     members: (n) => plural("ru", n, { one: "участник", few: "участника", many: "участников", other: "участника" }),
     games: (n) => plural("ru", n, { one: "игра", few: "игры", many: "игр", other: "игры" }),
   },
-  search: { label: "Поиск игр", placeholder: "Игры, авторы, издатели...", suggested: "Предлагаемые игры", submit: "Найти", clear: "Очистить поиск" },
+  search: { label: "Поиск игр", short: "Поиск", placeholder: "Игры, авторы, издатели...", suggested: "Предлагаемые игры", people: "Авторы и художники", publishers: "Издатели", clear: "Очистить поиск" },
   filters: {
     category: "Категория",
-    anyCategory: "Любая категория",
     categories: "Категории",
     clear: "Сбросить",
-    searchCategories: "Поиск категорий...",
-    noCategoryMatches: "Нет подходящих категорий.",
-    noCategory: "Категорий пока нет.",
     duration: "Длительность",
     upToMinutes: (m) => `До ${m} минут`,
-    hourOrMore: "Час и больше",
     longest: "Максимальная длительность",
     complexity: "Сложность",
     complexityUpTo: (level, of) => `Сложность до ${level} из ${of}`,
     complexityNames: ["лёгкая", "ниже средней", "средняя", "выше средней", "высокая"],
     age: "Возраст",
-    allAges: "Любой возраст",
     players: "Игроки",
     playersSays: (n, orMore) =>
       `${orMore ? "от " : ""}${n} ${orMore ? plural("ru", n, { one: "игрока", other: "игроков" }) : plural("ru", n, { one: "игрок", few: "игрока", many: "игроков", other: "игрока" })}`,
-    any: "Любое",
-    anyPlayers: "Любое число игроков",
-    fewer: "Меньше игроков",
-    more: "Больше игроков",
     filters: "Фильтры",
-    moreFilters: "Ещё фильтры",
-    noMatter: "Неважно",
     show: (games) => `Показать: ${games}`,
   },
   list: {
@@ -915,6 +829,7 @@ const ru: HubTexts = {
   sort: { label: "Сортировка", trending: "Популярные", name: "А–Я", newest: "Новые" },
   games: {
     title: "Игры",
+    metaTitle: "Настольные игры онлайн бесплатно",
     metaDescription: "Все настольные и карточные игры Play Board Games Online: те, в которые можно играть уже сейчас, и те, что скоро появятся. Фильтруй по числу игроков, длительности и возрасту.",
   },
   shelves: {
@@ -971,6 +886,7 @@ const ru: HubTexts = {
     negotiation: "Переговоры",
     "push your luck": "Испытай удачу",
     "semi-cooperation": "Полукооператив",
+    plotting: "Программирование",
     strategy: "Стратегия",
     "take that": "Подставы",
     bluff: "Блеф",
@@ -1005,33 +921,21 @@ const ar: HubTexts = {
     members: (n) => plural("ar", n, { one: "عضو", two: "عضوان", few: "أعضاء", many: "عضوًا", other: "عضو" }),
     games: (n) => plural("ar", n, { one: "لعبة", two: "لعبتان", few: "ألعاب", many: "لعبة", other: "لعبة" }),
   },
-  search: { label: "ابحث عن الألعاب", placeholder: "ألعاب، مصممون، ناشرون...", suggested: "ألعاب مقترحة", submit: "بحث", clear: "مسح البحث" },
+  search: { label: "ابحث عن الألعاب", short: "بحث", placeholder: "ألعاب، مصممون، ناشرون...", suggested: "ألعاب مقترحة", people: "المصممون والرسامون", publishers: "الناشرون", clear: "مسح البحث" },
   filters: {
     category: "الفئة",
-    anyCategory: "كل الفئات",
     categories: "الفئات",
     clear: "مسح",
-    searchCategories: "ابحث في الفئات...",
-    noCategoryMatches: "لا توجد فئة مطابقة.",
-    noCategory: "لا توجد فئات بعد.",
     duration: "المدة",
     upToMinutes: (m) => `حتى ${m} دقيقة`,
-    hourOrMore: "ساعة أو أكثر",
     longest: "أطول مدة",
     complexity: "الصعوبة",
     complexityUpTo: (level, of) => `الصعوبة حتى ${level} من ${of}`,
     complexityNames: ["خفيفة", "خفيفة إلى متوسطة", "متوسطة", "متوسطة إلى عالية", "عالية"],
     age: "العمر",
-    allAges: "كل الأعمار",
     players: "اللاعبون",
     playersSays: (n, orMore) => (orMore ? `${n} لاعبين أو أكثر` : n === 1 ? "لاعب واحد" : n === 2 ? "لاعبان" : `${n} لاعبين`),
-    any: "أي عدد",
-    anyPlayers: "أي عدد من اللاعبين",
-    fewer: "لاعبون أقل",
-    more: "لاعبون أكثر",
     filters: "عوامل التصفية",
-    moreFilters: "المزيد من عوامل التصفية",
-    noMatter: "لا يهم",
     show: (games) => `عرض ${games}`,
   },
   list: {
@@ -1046,7 +950,7 @@ const ar: HubTexts = {
     reset: "إعادة ضبط عوامل التصفية",
   },
   sort: { label: "الترتيب حسب", trending: "الأكثر رواجًا", name: "أ–ي", newest: "الأحدث" },
-  games: { title: "الألعاب", metaDescription: "كل ألعاب الطاولة والورق على Play Board Games Online، المتاحة الآن والقادمة قريبًا. صفّها حسب عدد اللاعبين والمدة والعمر." },
+  games: { title: "الألعاب", metaTitle: "ألعاب طاولة مجانية عبر الإنترنت", metaDescription: "كل ألعاب الطاولة والورق على Play Board Games Online، المتاحة الآن والقادمة قريبًا. صفّها حسب عدد اللاعبين والمدة والعمر." },
   shelves: {
     party: {
       heading: "ألعاب الحفلات",
@@ -1101,6 +1005,7 @@ const ar: HubTexts = {
     negotiation: "تفاوض",
     "push your luck": "المجازفة",
     "semi-cooperation": "شبه تعاونية",
+    plotting: "برمجة الحركات",
     strategy: "استراتيجية",
     "take that": "مواجهة مباشرة",
     bluff: "خداع",
@@ -1132,33 +1037,21 @@ const bn: HubTexts = {
     whatsNew: { heading: "এখনো পড়ার মতো কিছু নেই", description: "নতুন গেম আর প্রতিটি রিলিজের খবর এখানে প্রকাশিত হবে।" },
   },
   figures: { online: () => "জন খেলোয়াড় অনলাইনে", members: () => "জন সদস্য", games: () => "টি গেম" },
-  search: { label: "গেম খুঁজুন", placeholder: "গেম, ডিজাইনার, প্রকাশক খুঁজুন...", suggested: "প্রস্তাবিত গেম", submit: "খুঁজুন", clear: "খোঁজা মুছুন" },
+  search: { label: "গেম খুঁজুন", short: "খুঁজুন", placeholder: "গেম, ডিজাইনার, প্রকাশক খুঁজুন...", suggested: "প্রস্তাবিত গেম", people: "ডিজাইনার ও শিল্পী", publishers: "প্রকাশক", clear: "খোঁজা মুছুন" },
   filters: {
     category: "বিভাগ",
-    anyCategory: "যেকোনো বিভাগ",
     categories: "বিভাগ",
     clear: "মুছুন",
-    searchCategories: "বিভাগ খুঁজুন...",
-    noCategoryMatches: "কোনো বিভাগ মেলেনি।",
-    noCategory: "এখনো কোনো বিভাগ নেই।",
     duration: "সময়",
     upToMinutes: (m) => `সর্বোচ্চ ${m} মিনিট`,
-    hourOrMore: "এক ঘণ্টা বা তার বেশি",
     longest: "সর্বোচ্চ সময়",
     complexity: "জটিলতা",
     complexityUpTo: (level, of) => `${of}-এর মধ্যে সর্বোচ্চ ${level} জটিলতা`,
     complexityNames: ["সহজ", "মোটামুটি সহজ", "মাঝারি", "মোটামুটি কঠিন", "কঠিন"],
     age: "বয়স",
-    allAges: "সব বয়স",
     players: "খেলোয়াড়",
     playersSays: (n, orMore) => (orMore ? `${n} বা তার বেশি খেলোয়াড়` : `${n} জন খেলোয়াড়`),
-    any: "যেকোনো",
-    anyPlayers: "যেকোনো সংখ্যক খেলোয়াড়",
-    fewer: "কম খেলোয়াড়",
-    more: "বেশি খেলোয়াড়",
     filters: "ফিল্টার",
-    moreFilters: "আরও ফিল্টার",
-    noMatter: "যেকোনো",
     show: (games) => `${games} দেখো`,
   },
   list: {
@@ -1175,6 +1068,7 @@ const bn: HubTexts = {
   sort: { label: "সাজাও", trending: "জনপ্রিয়", name: "A–Z", newest: "নতুন" },
   games: {
     title: "গেম",
+    metaTitle: "বিনামূল্যে অনলাইন বোর্ড গেম",
     metaDescription: "Play Board Games Online-এর সব বোর্ড আর কার্ড গেম, এখনই খেলার মতো আর শিগগির আসছে এমন। খেলোয়াড়, সময় আর বয়স দিয়ে ফিল্টার করো।",
   },
   shelves: {
@@ -1231,6 +1125,7 @@ const bn: HubTexts = {
     negotiation: "দরকষাকষি",
     "push your luck": "ভাগ্য পরীক্ষা",
     "semi-cooperation": "আংশিক সহযোগিতা",
+    plotting: "চাল পরিকল্পনা",
     strategy: "কৌশল",
     "take that": "সরাসরি আক্রমণ",
     bluff: "ধোঁকা",
@@ -1262,33 +1157,21 @@ const hi: HubTexts = {
     whatsNew: { heading: "अभी पढ़ने के लिए कुछ नहीं", description: "नए गेम और हर रिलीज़ की जानकारी यहाँ प्रकाशित होगी।" },
   },
   figures: { online: () => "खिलाड़ी ऑनलाइन", members: () => "सदस्य", games: () => "गेम" },
-  search: { label: "गेम खोजें", placeholder: "गेम, डिज़ाइनर, प्रकाशक खोजें...", suggested: "सुझाए गए गेम", submit: "खोजें", clear: "खोज साफ़ करें" },
+  search: { label: "गेम खोजें", short: "खोजें", placeholder: "गेम, डिज़ाइनर, प्रकाशक खोजें...", suggested: "सुझाए गए गेम", people: "डिज़ाइनर और कलाकार", publishers: "प्रकाशक", clear: "खोज साफ़ करें" },
   filters: {
     category: "श्रेणी",
-    anyCategory: "कोई भी श्रेणी",
     categories: "श्रेणियाँ",
     clear: "साफ़ करें",
-    searchCategories: "श्रेणियाँ खोजें...",
-    noCategoryMatches: "कोई श्रेणी मेल नहीं खाती।",
-    noCategory: "अभी कोई श्रेणी नहीं।",
     duration: "अवधि",
     upToMinutes: (m) => `${m} मिनट तक`,
-    hourOrMore: "एक घंटा या ज़्यादा",
     longest: "सबसे लंबी अवधि",
     complexity: "जटिलता",
     complexityUpTo: (level, of) => `जटिलता ${of} में से ${level} तक`,
     complexityNames: ["हल्की", "थोड़ी हल्की", "मध्यम", "थोड़ी भारी", "भारी"],
     age: "उम्र",
-    allAges: "सभी उम्र",
     players: "खिलाड़ी",
     playersSays: (n, orMore) => (orMore ? `${n} या ज़्यादा खिलाड़ी` : `${n} खिलाड़ी`),
-    any: "कोई भी",
-    anyPlayers: "कितने भी खिलाड़ी",
-    fewer: "कम खिलाड़ी",
-    more: "ज़्यादा खिलाड़ी",
     filters: "फ़िल्टर",
-    moreFilters: "और फ़िल्टर",
-    noMatter: "कोई भी",
     show: (games) => `${games} देखो`,
   },
   list: {
@@ -1305,6 +1188,7 @@ const hi: HubTexts = {
   sort: { label: "क्रम", trending: "लोकप्रिय", name: "A–Z", newest: "नए" },
   games: {
     title: "गेम",
+    metaTitle: "मुफ़्त ऑनलाइन बोर्ड गेम",
     metaDescription: "Play Board Games Online के सभी बोर्ड और कार्ड गेम, जो अभी खेले जा सकते हैं और जो जल्द आ रहे हैं। खिलाड़ियों, अवधि और उम्र से फ़िल्टर करें।",
   },
   shelves: {
@@ -1361,6 +1245,7 @@ const hi: HubTexts = {
     negotiation: "मोलभाव",
     "push your luck": "किस्मत आज़माएँ",
     "semi-cooperation": "अर्ध-सहयोग",
+    plotting: "चाल की योजना",
     strategy: "रणनीति",
     "take that": "सीधा हमला",
     bluff: "ब्लफ़",
@@ -1396,33 +1281,21 @@ const pt: HubTexts = {
     members: (n) => (n === 1 ? "membro" : "membros"),
     games: (n) => (n === 1 ? "jogo" : "jogos"),
   },
-  search: { label: "Buscar jogos", placeholder: "Jogos, autores, editoras...", suggested: "Jogos sugeridos", submit: "Buscar", clear: "Limpar a busca" },
+  search: { label: "Buscar jogos", short: "Buscar", placeholder: "Jogos, autores, editoras...", suggested: "Jogos sugeridos", people: "Autores e artistas", publishers: "Editoras", clear: "Limpar a busca" },
   filters: {
     category: "Categoria",
-    anyCategory: "Qualquer categoria",
     categories: "Categorias",
     clear: "Limpar",
-    searchCategories: "Buscar categorias...",
-    noCategoryMatches: "Nenhuma categoria corresponde.",
-    noCategory: "Ainda não há categorias.",
     duration: "Duração",
     upToMinutes: (m) => `Até ${m} minutos`,
-    hourOrMore: "Uma hora ou mais",
     longest: "Duração máxima",
     complexity: "Complexidade",
     complexityUpTo: (level, of) => `Complexidade até ${level} de ${of}`,
     complexityNames: ["leve", "médio-leve", "média", "médio-pesada", "pesada"],
     age: "Idade",
-    allAges: "Todas as idades",
     players: "Jogadores",
     playersSays: (n, orMore) => (orMore ? `${n} jogadores ou mais` : n === 1 ? "1 jogador" : `${n} jogadores`),
-    any: "Qualquer",
-    anyPlayers: "Qualquer número de jogadores",
-    fewer: "Menos jogadores",
-    more: "Mais jogadores",
     filters: "Filtros",
-    moreFilters: "Mais filtros",
-    noMatter: "Tanto faz",
     show: (games) => `Ver ${games}`,
   },
   list: {
@@ -1439,6 +1312,7 @@ const pt: HubTexts = {
   sort: { label: "Ordenar por", trending: "Em alta", name: "A–Z", newest: "Mais recentes" },
   games: {
     title: "Jogos",
+    metaTitle: "Jogos de tabuleiro online grátis",
     metaDescription: "Todos os jogos de tabuleiro e de cartas do Play Board Games Online, os que já dá para jogar e os que estão chegando. Filtre por jogadores, duração e idade.",
   },
   shelves: {
@@ -1495,6 +1369,7 @@ const pt: HubTexts = {
     negotiation: "Negociação",
     "push your luck": "Forçar a sorte",
     "semi-cooperation": "Semicooperação",
+    plotting: "Programação",
     strategy: "Estratégia",
     "take that": "Ataque direto",
     bluff: "Blefe",
@@ -1525,33 +1400,21 @@ const ko: HubTexts = {
     whatsNew: { heading: "아직 읽을 소식이 없어요", description: "새 게임과 업데이트 소식이 여기에 올라와요." },
   },
   figures: { online: () => "명 접속 중", members: () => "명의 회원", games: () => "개의 게임" },
-  search: { label: "게임 검색", placeholder: "게임, 디자이너, 출판사 검색...", suggested: "추천 게임", submit: "검색", clear: "검색어 지우기" },
+  search: { label: "게임 검색", short: "검색", placeholder: "게임, 디자이너, 출판사 검색...", suggested: "추천 게임", people: "디자이너와 아티스트", publishers: "출판사", clear: "검색어 지우기" },
   filters: {
     category: "카테고리",
-    anyCategory: "모든 카테고리",
     categories: "카테고리",
     clear: "지우기",
-    searchCategories: "카테고리 검색...",
-    noCategoryMatches: "일치하는 카테고리가 없어요.",
-    noCategory: "아직 카테고리가 없어요.",
     duration: "플레이 시간",
     upToMinutes: (m) => `최대 ${m}분`,
-    hourOrMore: "1시간 이상",
     longest: "최대 플레이 시간",
     complexity: "난이도",
     complexityUpTo: (level, of) => `난이도 ${of}단계 중 ${level}까지`,
     complexityNames: ["가벼움", "약간 가벼움", "보통", "약간 무거움", "무거움"],
     age: "연령",
-    allAges: "전체 연령",
     players: "인원",
     playersSays: (n, orMore) => (orMore ? `${n}명 이상` : `${n}명`),
-    any: "전체",
-    anyPlayers: "인원 제한 없음",
-    fewer: "인원 줄이기",
-    more: "인원 늘리기",
     filters: "필터",
-    moreFilters: "필터 더 보기",
-    noMatter: "상관없음",
     show: (games) => `${games} 보기`,
   },
   list: {
@@ -1566,7 +1429,7 @@ const ko: HubTexts = {
     reset: "필터 초기화",
   },
   sort: { label: "정렬", trending: "인기순", name: "A–Z", newest: "최신순" },
-  games: { title: "게임", metaDescription: "Play Board Games Online의 모든 보드게임과 카드게임. 지금 바로 할 수 있는 게임과 곧 나올 게임을 인원, 플레이 시간, 연령으로 찾아보세요." },
+  games: { title: "게임", metaTitle: "무료 온라인 보드게임", metaDescription: "Play Board Games Online의 모든 보드게임과 카드게임. 지금 바로 할 수 있는 게임과 곧 나올 게임을 인원, 플레이 시간, 연령으로 찾아보세요." },
   shelves: {
     party: {
       heading: "파티 게임",
@@ -1621,6 +1484,7 @@ const ko: HubTexts = {
     negotiation: "협상",
     "push your luck": "운 시험",
     "semi-cooperation": "반협력",
+    plotting: "행동 계획",
     strategy: "전략",
     "take that": "견제",
     bluff: "블러핑",

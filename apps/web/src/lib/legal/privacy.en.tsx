@@ -24,8 +24,8 @@ const days = (n: number) => `${n} ${n === 1 ? "day" : "days"}`
 export const PRIVACY_EN: LegalDoc = {
   title: "Privacy Policy",
   description: `What personal data ${SITE_NAME} collects, why, who sees it, how long it is kept and what you can do about it.`,
-  updated: "2026-12-23",
-  draft: true,
+  updated: "2026-12-28",
+  draft: false,
   intro: (
     <P>
       This policy explains what personal data {SITE_NAME} collects when you use the site, why, who sees it, how long we keep it and what you can do about it. What the site keeps on your device is under{" "}
@@ -71,7 +71,7 @@ export const PRIVACY_EN: LegalDoc = {
               </>,
               <>
                 <Lead>Your settings.</Lead> Your preferences and, if you give them, your country and your date of birth. Your date of birth is only asked for games with an age limit and is never shown to
-                other players.
+                other players. We also keep which version of our terms you accepted, and when.
               </>,
               <>
                 <Lead>Friends and messages.</Lead> Your friends, your groups and your messages. Only you and your friend see a message, but messages are not end-to-end encrypted.
@@ -86,7 +86,7 @@ export const PRIVACY_EN: LegalDoc = {
           />
 
           <Sub>E-mails</Sub>
-          <P>What your account needs and, only if you agree, the newsletter or word that a game you are waiting for is out.</P>
+          <P>What your account needs, changes to our terms and, only if you agree, the newsletter or word that a game you are waiting for is out.</P>
 
           <Sub>Feedback</Sub>
           <P>What you send with the feedback button or a survey: your message and, if you add them, your e-mail address and a screenshot.</P>

@@ -5,7 +5,6 @@ import { DEMO_AVATARS } from "@pbgo/accounts/demo-avatars"
 import { Avatar, AvatarFallback, AvatarImage } from "@pbgo/ui/platform/avatar"
 import { Button } from "@pbgo/ui/platform/button"
 import { Logo } from "@pbgo/ui/platform/logo"
-import { SearchBar, SearchBarField, SearchBarInput, SearchBarSubmit } from "@pbgo/ui/platform/search-bar"
 import { Slider } from "@pbgo/ui/platform/slider"
 
 /** What the glass is now (`platform.css`): the grey of a card (two thirds neutral 900 and a third neutral 950, 0.156), and the three settings. */
@@ -26,7 +25,7 @@ const PEOPLE = [
 
 /**
  * The glass of the platform, moved live: the four values go on the stage as the variables of `.platform` (`--card`, `--glass-opacity`, `--glass-blur`, `--glass-saturate`), so the samples on it,
- * which are real components (an island of the navbar, the search bar, a panel), change as they do, over big shapes of the platform's colours and a title that give the glass something to let through.
+ * which are real components (an island of the navbar, a panel), change as they do, over big shapes of the platform's colours and a title that give the glass something to let through.
  */
 export function GlassLab() {
   const [value, setValue] = useState(NOW)
@@ -49,15 +48,6 @@ export function GlassLab() {
           <span className="px-3 text-sm text-muted-foreground">Games</span>
           <span className="px-3 text-sm text-muted-foreground">Tables</span>
           <span className="px-3 text-sm text-muted-foreground">Tournaments</span>
-        </div>
-
-        <div className="w-full max-w-md">
-          <SearchBar method="dialog" aria-label="Search games, tables and tournaments">
-            <SearchBarField>
-              <SearchBarSubmit aria-label="Search" />
-              <SearchBarInput aria-label="Search games, tables and tournaments" placeholder="Search games, tables & tournaments..." />
-            </SearchBarField>
-          </SearchBar>
         </div>
 
         <div className="glass flex w-72 flex-col gap-1 self-end rounded-4xl border p-4 shadow-overlay">

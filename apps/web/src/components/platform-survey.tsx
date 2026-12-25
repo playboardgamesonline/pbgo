@@ -19,15 +19,15 @@ import { localeOfPath } from "@/lib/i18n/locales"
 import { useCookieLocale } from "@/lib/i18n/site-locale"
 import { SURVEY_TEXTS } from "@/lib/i18n/survey"
 import { useQueue } from "@/lib/matchmaking"
+import { quietPage } from "@/lib/quiet-pages"
 
 /** How long a member is on the hub before the question comes: they came to do something, which comes first. */
 const ASK_DELAY = 20_000
 /** How long the thanks stay before the corner is empty again. */
 const THANKS_FOR = 2_000
 
-/** The pages it never comes up on: the sign-in and its steps, the legal pages and the docs (read, not used), the settings (a window of their own). */
-const QUIET_PAGES = ["/login", "/signup", "/auth", "/logout", "/legal", "/privacy", "/terms", "/docs", "/me/settings", "/settings"]
-const quietPage = (path: string) => QUIET_PAGES.some((page) => path === page || path.startsWith(`${page}/`))
+/** Whether a window is open over the page (the settings) or the card of the new terms holds the corner: the question waits for another page. */
+const windowOpen = () => document.querySelector('[data-slot="dialog-content"], [data-slot="terms-card"]') !== null
 /** On a phone the card would cover the foot of the home's play zone, its Play button: there it waits for another page. */
 const PHONE = "(max-width: 767px)"
 const coversPlay = (path: string) => path === "/play" && window.matchMedia(PHONE).matches
@@ -63,7 +63,7 @@ export function PlatformSurvey() {
   useEffect(() => {
     if (!ready) return
     const timer = setTimeout(() => {
-      if (document.visibilityState !== "visible" || coversPlay(pathname)) return
+      if (document.visibilityState !== "visible" || coversPlay(pathname) || windowOpen()) return
       const now = Date.now()
       const memory = readPlatformSurveyMemory()
       if (!shouldAskPlatformSurvey(memory, now, readRatingMemory().last)) return

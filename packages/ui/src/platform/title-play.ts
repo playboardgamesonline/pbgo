@@ -32,7 +32,7 @@ function rhythm({ first, every, busy, start }: { first: number; every: number; b
  */
 function usePlayOnEnter(root: React.RefObject<HTMLElement | null>, playNow: React.RefObject<(() => void) | null>) {
   React.useEffect(() => {
-    const host = root.current?.closest<HTMLElement>(".title-piece") ?? root.current
+    const host = root.current?.closest<HTMLElement>(".title-piece, .title-cards") ?? root.current
     if (!host) return
     const enter = () => playNow.current?.()
     host.addEventListener("pointerenter", enter)

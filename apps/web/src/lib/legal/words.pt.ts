@@ -28,13 +28,13 @@ export const PRIVACY_PT = privacyDoc(
           "**Login.** Seu endereço de e-mail, ou o que o Google, o Discord ou a Steam compartilham conosco (um identificador, seu nome e sua foto). Nunca vemos sua senha.",
           "**Seu perfil.** Seu nome de usuário, sua foto e seu nível, e o que você escolher acrescentar. Ele é público; você pode reservá-lo aos seus amigos e ocultar sua atividade.",
           "**Suas partidas.** Seus resultados, ranques e números em cada jogo, e os jogos que você adiciona aos favoritos.",
-          "**Suas configurações.** Suas preferências e, se você os informar, seu país e sua data de nascimento. Sua data de nascimento só é pedida para jogos com limite de idade e nunca é mostrada a outros jogadores.",
+          "**Suas configurações.** Suas preferências e, se você os informar, seu país e sua data de nascimento. Sua data de nascimento só é pedida para jogos com limite de idade e nunca é mostrada a outros jogadores. Também guardamos qual versão dos nossos termos você aceitou e quando.",
           "**Amigos e mensagens.** Seus amigos, seus grupos e suas mensagens. Só você e seu amigo veem uma mensagem, mas as mensagens não são criptografadas de ponta a ponta.",
           "**Segurança.** Suas sessões e um registro dos seus logins, com seu endereço IP.",
           "**Presença.** Quando você foi visto pela última vez, para mostrar aos seus amigos que você está aí.",
         ],
       },
-      emails: ["E-mails", "O que sua conta precisa e, só se você aceitar, a newsletter ou o aviso de que um jogo que você espera foi lançado."],
+      emails: ["E-mails", "O que sua conta precisa, as mudanças em nossos termos e, só se você aceitar, a newsletter ou o aviso de que um jogo que você espera foi lançado."],
       feedback: ["Feedback", "O que você envia com o botão de feedback ou em uma pesquisa: sua mensagem e, se você os acrescentar, seu endereço de e-mail e uma captura de tela."],
       stats: {
         sub: "Estatísticas",
@@ -147,7 +147,7 @@ export const PRIVACY_PT = privacyDoc(
     contact: { title: "Contato", text: "Para qualquer pergunta sobre esta política ou sobre seus dados, escreva para [[mail]]. Respondemos em até um mês." },
   },
   units,
-  "2026-12-23",
+  "2026-12-28",
 )
 
 export const TERMS_PT = termsDoc(
@@ -173,6 +173,7 @@ export const TERMS_PT = termsDoc(
       text: "Você não precisa de uma conta para jogar: um convidado escolhe um apelido. Uma conta é criada com Google, Discord, Steam ou um endereço de e-mail e uma senha. Você é responsável pelo que acontece na sua conta: mantenha seu acesso seguro e nos avise se outra pessoa a usar.",
       names:
         "Seu nome e sua foto são vistos na sua mesa, e seu perfil por qualquer visitante. Não use o nome de outra pessoa, nem um nome, uma foto ou uma bio ofensivos, de ódio ou ilegais. Podemos mudar um apelido, apagar uma bio ou recusar uma foto que viole esta regra.",
+      mail: "Se sua conta tem um endereço de e-mail, escrevemos para ele sobre o que a conta precisa: o acesso, a segurança, o encerramento e as mudanças nestes termos. Nossas novidades são à parte: você só as recebe se aceitar e pode parar a qualquer momento.",
     },
     fair: {
       title: "Jogo limpo",
@@ -215,10 +216,10 @@ export const TERMS_PT = termsDoc(
     },
     changes: {
       title: "Mudanças nestes termos",
-      text: "Podemos atualizar estes termos à medida que o site evolui. Se uma mudança afetar você, avisamos no site antes de ela valer. Se você continuar usando o site depois disso, aceita os novos termos.",
+      text: "Podemos atualizar estes termos à medida que o site evolui. Se uma mudança afetar você, avisamos no site antes de ela valer. Se você tem uma conta, também avisamos por e-mail, se tivermos seu endereço, e pedimos que aceite os novos termos para continuar a usá-la. Sem conta, se continuar usando o site depois disso, você os aceita.",
     },
     contact: { title: "Contato", text: "Para qualquer pergunta sobre estes termos, escreva para [[mail]]." },
   },
   units,
-  "2026-12-17",
+  "2026-12-28",
 )

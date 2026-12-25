@@ -84,6 +84,9 @@ export const CORE_ERROR_MESSAGES: Record<string, string> = {
   NEWSLETTER_INVALID: "This request could not be read. Reload the page and try again.",
   NEWSLETTER_NO_EMAIL: "Add an e-mail address to your account first.",
   NEWSLETTER_UNAVAILABLE: "We can't keep this choice right now. Try again later.",
+  TERMS_INVALID: "This request could not be read. Reload the page and try again.",
+  TERMS_OUTDATED: "The terms changed since you opened this page. Reload it to read them.",
+  TERMS_UNAVAILABLE: "We can't keep your answer right now. Try again later.",
   BIRTHDATE_LOCKED: "Your date of birth is already saved and cannot be changed here. Write to us if it needs to be corrected.",
   // What the profile route refuses with (PLT-39): a username and a tag that somebody else has, a profile that is not what a profile can be, a favourite game that is not a game of the site, or a profile that cannot be saved yet
   PROFILE_TAKEN: "Somebody already goes by that username and tag. Choose another tag.",

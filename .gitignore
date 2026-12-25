@@ -28,3 +28,6 @@ next-env.d.ts
 
 # old folders (before the monorepo)
 _archive/
+
+# Python (scripts/visuals)
+__pycache__/

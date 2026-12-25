@@ -192,7 +192,7 @@ The goal is checked each time a player takes a trio, and the player who reaches 
 
 **Question.** The leaflet names a winner and no one else (p. 5): how do the other players end the game?
 
-**Reading.** They all lose, with no place between them. The number of trios each player has won is shown during the game and decides nothing at the end.
+**Reading.** They all lose. The end screen ranks them by the number of trios they have won, equal counts sharing a place; that number decides nothing of who wins.
 
 **Basis.** The end of the game gives a winner and no ranking (p. 5), and the trios count only toward the goal (p. 1); a ranking by the number of trios is not in the leaflet.
 

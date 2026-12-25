@@ -13,6 +13,7 @@ One transactional e-mail per row, its body `loops/<name>.lmx`, its sender `Play 
 | `game-launch` | Game is live | our code | `{data.subject}` | `subject`, `preheader`, `title`, `greeting`, `news`, `button`, `why`, `others`, `questions`, `link` | `cmxl9a7ha0mk90lxn4tp8kilp` |
 | `feedback-fixed` | Reported bug fixed | our code | `{data.subject}` | `subject`, `preheader`, `title`, `greeting`, `news`, `quote`, `button`, `why`, `questions`, `link` | `cmxlaufj00neh0ky6p2cfti7z` |
 | `friend-request` | Friend request | our code | `{data.subject}` | `subject`, `preheader`, `title`, `greeting`, `news`, `button`, `why`, `questions`, `link` | `cmxqfalj400k80k2imr4sgk58` |
+| `terms-update` | New terms | our code | `{data.subject}` | `subject`, `preheader`, `title`, `greeting`, `news`, `emails`, `changes`, `action`, `button`, `why`, `questions`, `link` | `cmy1rnezc0ht90kyf1q4uji0s` |
 | `confirm-signup` | Confirm signup | Supabase Auth | `{data.subject}` | `subject`, `preheader`, `title`, `lead`, `code`, `orClick`, `button`, `link`, `notYou`, `questions` | `cmxl9a80k0mqo0kyk1lnmfx5m` |
 | `change-email` | Change email address | Supabase Auth | `{data.subject}` | `subject`, `preheader`, `title`, `lead`, `button`, `link`, `notYou`, `questions` | `cmxl9a8g60msq0k0o4mcxkbm8` |
 

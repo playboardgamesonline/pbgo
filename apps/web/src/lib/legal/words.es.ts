@@ -28,13 +28,13 @@ export const PRIVACY_ES = privacyDoc(
           "**Inicio de sesión.** Su dirección de correo electrónico, o lo que Google, Discord o Steam nos comparten (un identificador, su nombre y su foto). Nunca vemos su contraseña.",
           "**Su perfil.** Su nombre de usuario, su foto y su nivel, y lo que usted decida añadir. Es público; puede reservarlo a sus amigos y ocultar su actividad.",
           "**Sus partidas.** Sus resultados, rangos y cifras en cada juego, y los juegos que añade a sus favoritos.",
-          "**Sus ajustes.** Sus preferencias y, si los indica, su país y su fecha de nacimiento. Su fecha de nacimiento solo se pide para los juegos con límite de edad y nunca se muestra a otros jugadores.",
+          "**Sus ajustes.** Sus preferencias y, si los indica, su país y su fecha de nacimiento. Su fecha de nacimiento solo se pide para los juegos con límite de edad y nunca se muestra a otros jugadores. También guardamos qué versión de nuestras condiciones ha aceptado y cuándo.",
           "**Amigos y mensajes.** Sus amigos, sus grupos y sus mensajes. Solo usted y su amigo ven un mensaje, pero los mensajes no están cifrados de extremo a extremo.",
           "**Seguridad.** Sus sesiones y un registro de sus inicios de sesión, con su dirección IP.",
           "**Presencia.** La última vez que se le vio, para mostrar a sus amigos que está conectado.",
         ],
       },
-      emails: ["Correos electrónicos", "Lo que su cuenta necesita y, solo si usted lo acepta, el boletín o el aviso de que un juego que espera ya está disponible."],
+      emails: ["Correos electrónicos", "Lo que su cuenta necesita, los cambios en nuestras condiciones y, solo si usted lo acepta, el boletín o el aviso de que un juego que espera ya está disponible."],
       feedback: ["Comentarios", "Lo que envía con el botón de comentarios o en una encuesta: su mensaje y, si los añade, su dirección de correo electrónico y una captura de pantalla."],
       stats: {
         sub: "Estadísticas",
@@ -147,7 +147,7 @@ export const PRIVACY_ES = privacyDoc(
     contact: { title: "Contacto", text: "Para cualquier pregunta sobre esta política o sobre sus datos, escriba a [[mail]]. Respondemos en el plazo de un mes." },
   },
   units,
-  "2026-12-23",
+  "2026-12-28",
 )
 
 export const TERMS_ES = termsDoc(
@@ -173,6 +173,7 @@ export const TERMS_ES = termsDoc(
       text: "No necesita una cuenta para jugar: un invitado elige un apodo. Una cuenta se crea con Google, Discord, Steam o una dirección de correo y una contraseña. Usted es responsable de lo que ocurra con su cuenta: mantenga su acceso seguro y avísenos si otra persona la usa.",
       names:
         "Su nombre y su foto se ven en su mesa, y su perfil lo ve cualquier visitante. No use el nombre de otra persona, ni un nombre, una foto o una biografía ofensivos, de odio o ilegales. Podemos cambiar un apodo, vaciar una biografía o rechazar una foto que incumpla esta norma.",
+      mail: "Si su cuenta tiene una dirección de correo, le escribimos para lo que la cuenta necesita: el inicio de sesión, la seguridad, su cierre y los cambios en estas condiciones. Nuestras novedades van aparte: solo las recibe si las acepta, y puede dejar de recibirlas en cualquier momento.",
     },
     fair: {
       title: "Juego limpio",
@@ -215,10 +216,10 @@ export const TERMS_ES = termsDoc(
     },
     changes: {
       title: "Cambios en estas condiciones",
-      text: "Podemos actualizar estas condiciones a medida que el sitio evoluciona. Si un cambio le afecta, lo indicamos en el sitio antes de que se aplique. Si sigue usando el sitio después, acepta las nuevas condiciones.",
+      text: "Podemos actualizar estas condiciones a medida que el sitio evoluciona. Si un cambio le afecta, lo indicamos en el sitio antes de que se aplique. Si tiene una cuenta, también le avisamos por correo, si tenemos su dirección, y le pedimos que acepte las nuevas condiciones para seguir usándola. Sin cuenta, si sigue usando el sitio después, las acepta.",
     },
     contact: { title: "Contacto", text: "Para cualquier pregunta sobre estas condiciones, escriba a [[mail]]." },
   },
   units,
-  "2026-12-17",
+  "2026-12-28",
 )
