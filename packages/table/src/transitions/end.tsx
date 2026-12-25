@@ -16,7 +16,7 @@ const DEG = 180 / Math.PI
 const travel = cubicBezier(...MOTION.travel.curve)
 
 /**
- * The camera of the end of a game: it goes from where it was to the winners (`winnersFocus`), turning round the table until it looks at them from its middle, a little closer, along the kit's travel curve, and back when `to` turns
+ * The camera of the end of a game: it goes from where it was to the winners (`winnersFocus`), turning round the table until it looks at them from its middle (it does not turn for the viewer's own side), a little closer, along the kit's travel curve, and back when `to` turns
  * null. It writes into `camera.current`, the settings the table reads on every frame, from `base`, the settings the board gives, and into `view`, for what lies on the table and stays upright on the screen while the camera turns (`Upright`, the plates).
  * Nothing moves when `TRANSITIONS.end.camera` is off, or for a visitor who asks for less motion.
  */

@@ -168,7 +168,7 @@ export type TableCelebration = {
 
 /**
  * The end of a game on the table: when the game ends while the table is open (not a table opened on a game already over) and the board has played its last move out (`useBoardBusy`: the count of the points comes before the winner), the camera turns
- * round the table until it looks from its middle at the winners (`WinnerCamera`; it stays when they sit apart), the table darkens around them (`TableSpot`) and it rains on them (`TRANSITIONS.end.celebration`, what falls stays on the table). The end screen waits for it (`startEndMoment`). Nothing for a table that lost together, and no camera and no rain for a visitor who asks for less
+ * round the table until it looks from its middle at the winners (`WinnerCamera`; it only comes closer when the viewer wins, and stays when they sit apart), the table darkens around them (`TableSpot`) and it rains on them (`TRANSITIONS.end.celebration`, what falls stays on the table). The end screen waits for it (`startEndMoment`). Nothing for a table that lost together, and no camera and no rain for a visitor who asks for less
  * motion.
  */
 export function GameEnd({ live, base, celebration }: { live: { readonly current: CameraSettings }; base: CameraSettings; celebration?: TableCelebration }) {
@@ -198,7 +198,7 @@ export function GameEnd({ live, base, celebration }: { live: { readonly current:
   useEffect(() => {
     if (play > 0) startEndMoment(TRANSITIONS.end.hold / Math.max(0.05, MOTION_CLOCK.scale))
   }, [play])
-  const focus = winners && winners.length > 0 ? winnersFocus(winners) : null
+  const focus = winners && winners.length > 0 ? winnersFocus(winners, { side: (base.yaw * Math.PI) / 180 }) : null
   const turn = focus && TRANSITIONS.end.camera ? (turnTo(base, focus) * Math.PI) / 180 : 0
   useEffect(() => moments?.turnBy(turn), [moments, turn])
   const kind = celebration?.kind ?? TRANSITIONS.end.celebration
