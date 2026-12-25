@@ -6,6 +6,7 @@ import { MotionPreference } from "../reduced-motion"
 import { Slot } from "radix-ui"
 import { SPRING_TRAVEL } from "../motion"
 import { cn } from "../utils"
+import { Kbd } from "./kbd"
 import { Separator } from "./separator"
 import { MorphMenu } from "./morph-menu"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "./dropdown-menu"
@@ -116,7 +117,7 @@ function NavbarBack({ className, asChild = false, children, ...props }: React.Co
 }
 
 /**
- * The way into the search, in the middle of the bar between the two islands: a grey field with a magnifier, what it searches (`children`) and, at its end, the keys that open it (`hint`, "⌘ K"). It is a button that opens the window of the search
+ * The way into the search, in the middle of the bar between the two islands: a grey field with a magnifier, what it searches (`children`) and, at its end, the keys that open it in a small frame (`hint`, "⌘ K"). It is a button that opens the window of the search
  * (`SearchWindow`), where the field is. The bar gives it a column of its own (`Navbar`): in the middle of the window while the islands leave it the room, and it gives up its width before they do, down to its magnifier alone.
  */
 function NavbarSearch({ className, hint, children, ...props }: React.ComponentProps<"button"> & { hint?: string }) {
@@ -130,9 +131,9 @@ function NavbarSearch({ className, hint, children, ...props }: React.ComponentPr
         <HugeiconsIcon icon={Search01Icon} strokeWidth={2} className="size-5 shrink-0" aria-hidden="true" />
         <span className="hidden min-w-0 flex-1 truncate text-start @min-[7.5rem]:block">{children}</span>
         {hint && (
-          <span aria-hidden="true" className="hidden shrink-0 text-xs pointer-coarse:hidden @min-[13rem]:block">
+          <Kbd aria-hidden="true" className="-me-1 hidden @min-[13rem]:inline-flex">
             {hint}
-          </span>
+          </Kbd>
         )}
       </button>
     </div>

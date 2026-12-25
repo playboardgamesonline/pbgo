@@ -4,6 +4,7 @@ import { useEffect, useRef, useSyncExternalStore } from "react"
 import { Search01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 
+import { Kbd } from "@pbgo/ui/platform/kbd"
 import { NavbarSearch } from "@pbgo/ui/platform/navbar"
 import { cn } from "@pbgo/ui/utils"
 import { RowButton } from "@/components/phone-row-buttons"
@@ -27,10 +28,13 @@ function useOpener() {
 const never = () => () => {}
 const readKeys = () => (/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘ K" : "Ctrl K")
 
+/** The keys that open the search on this device, once the browser has said which it is. */
+const useKeys = () => useSyncExternalStore(never, readKeys, () => undefined)
+
 /** The field of the navbar, in the middle of the bar, with the keys that open the search too. On the front page (`onHome`) it comes once the page's own field has left the screen. */
 export function NavSearchButton({ onHome }: { onHome: boolean }) {
   const opener = useOpener()
-  const keys = useSyncExternalStore(never, readKeys, () => undefined)
+  const keys = useKeys()
   const inPage = usePageFieldInView() ?? onHome
   return (
     <NavbarSearch hint={keys} aria-keyshortcuts="Meta+K Control+K" className={cn("transition-[opacity,visibility] duration-base ease-standard max-md:hidden", inPage && "invisible opacity-0")} {...opener}>
@@ -49,7 +53,7 @@ export function PhoneSearchButton() {
 }
 
 /** A field across the whole width it is given (the row at the top of a member's phone, a page): a button that looks like the field it opens, so that typing starts in the window, with the keyboard up. */
-export function SearchFieldButton({ className }: { className?: string }) {
+export function SearchFieldButton({ className, hint }: { className?: string; hint?: string }) {
   return (
     <button
       type="button"
@@ -57,7 +61,12 @@ export function SearchFieldButton({ className }: { className?: string }) {
       {...useOpener()}
     >
       <HugeiconsIcon icon={Search01Icon} strokeWidth={2} className="size-5 shrink-0" aria-hidden="true" />
-      <span className="truncate">{useHubTexts().search.placeholder}</span>
+      <span className="min-w-0 flex-1 truncate">{useHubTexts().search.placeholder}</span>
+      {hint && (
+        <Kbd aria-hidden="true" className="max-md:hidden">
+          {hint}
+        </Kbd>
+      )}
     </button>
   )
 }
@@ -74,6 +83,7 @@ export function PageSearchField() {
 /** The field of the front page, large, under its title. While it is on screen the navbar shows none (`NavSearchButton`). */
 export function HomeSearchField() {
   const box = useRef<HTMLDivElement>(null)
+  const keys = useKeys()
   useEffect(() => {
     if (!box.current) return
     // The navbar covers the top of the window
@@ -86,7 +96,7 @@ export function HomeSearchField() {
   }, [])
   return (
     <div ref={box} className="flex w-full max-w-xl">
-      <SearchFieldButton className="md:h-16 md:gap-3.5 md:px-6 md:text-lg md:hover:bg-secondary" />
+      <SearchFieldButton hint={keys} className="md:h-16 md:gap-3.5 md:px-6 md:text-lg md:hover:bg-secondary" />
     </div>
   )
 }
