@@ -543,6 +543,30 @@ def light(target=(0, 0, 1), power=1.0):
     _area("far", (x - 14, y + 20, z + 14), (x, y + 26, 0), 14, 1500 * power, (0.42, 0.58, 1.0))
 
 
+def studio():
+    """The light of bare metal seen close, which shows only what is round it: a room that goes softly from a warm white over the piece to a brown floor, a large soft lamp, and two thin ones that draw its edges."""
+    room = bpy.data.worlds.new("studio")
+    room.use_nodes = True
+    tree = room.node_tree
+    where, split, ramp = (tree.nodes.new(f"ShaderNode{kind}") for kind in ("TexCoord", "SeparateXYZ", "ValToRGB"))
+    up = tree.nodes.new("ShaderNodeMapRange")
+    up.inputs["From Min"].default_value, up.inputs["From Max"].default_value = -1, 1
+    tree.links.new(where.outputs["Generated"], split.inputs[0])
+    tree.links.new(split.outputs["Z"], up.inputs["Value"])
+    tree.links.new(up.outputs[0], ramp.inputs[0])
+    tree.links.new(ramp.outputs[0], tree.nodes["Background"].inputs[0])
+    low, high = ramp.color_ramp.elements
+    low.position, low.color = 0.30, (0.10, 0.075, 0.045, 1)
+    high.position, high.color = 0.84, (1.0, 0.96, 0.87, 1)
+    for position, colour in ((0.47, (0.12, 0.105, 0.08, 1)), (0.62, (0.24, 0.225, 0.19, 1))):
+        ramp.color_ramp.elements.new(position).color = colour
+    ramp.color_ramp.interpolation = "EASE"
+    bpy.context.scene.world = room
+    _area("key", (-5, -7, 7), (0, 0, 0), 5, 260, (1, 0.96, 0.88))
+    _area("line", (6, -5, 1), (0, 0, 0), 1.2, 260, (1, 0.96, 0.9))
+    _area("rim", (-6, 3, 2), (0, 0, 0), 2.5, 500, (1, 0.9, 0.75))
+
+
 def camera(where=(0, -24, 3.4), look=(0, 0, 2.6), lens=43, focus=None, blur=2.2):
     """A low camera with a long lens. `focus` is the point that is sharp (what it looks at, without it), `blur` the aperture."""
     lens_ = bpy.data.cameras.new("camera")
@@ -563,12 +587,12 @@ def cutout(side):
     view.sensor_width = side * lens / distance
 
 
-def _prepare(samples, ambient=0.0):
+def _prepare(samples):
     scene = bpy.context.scene
-    world = bpy.data.worlds.new("night")
-    world.use_nodes = True
-    world.node_tree.nodes["Background"].inputs[0].default_value = (ambient, ambient, ambient * 1.04, 1)
-    scene.world = world
+    if not scene.world:
+        scene.world = bpy.data.worlds.new("night")
+        scene.world.use_nodes = True
+        scene.world.node_tree.nodes["Background"].inputs[0].default_value = (0, 0, 0, 1)
     scene.render.engine = "CYCLES"
     scene.cycles.samples, scene.cycles.use_denoising, scene.cycles.adaptive_threshold = samples, True, 0.03
     scene.view_settings.view_transform = "AgX"
@@ -587,12 +611,12 @@ def render(out, width=1440, height=720, samples=48, keep=None):
     bpy.ops.render.render(write_still=True)
 
 
-def frames(folder, first, last, size=400, samples=48, ambient=0.0, shutter=0.5):
+def frames(folder, first, last, size=400, samples=48, shutter=0.5):
     """Draws a move, one transparent PNG a frame, blurred by its own speed as a film is.
 
-    `ambient` is a light from everywhere, which bare metal needs to have something to reflect, and `shutter` how much of a frame the blur lasts.
+    `shutter` is how much of a frame the blur lasts.
     """
-    scene = _prepare(samples, ambient)
+    scene = _prepare(samples)
     scene.render.film_transparent = True
     scene.render.image_settings.color_mode = "RGBA"
     scene.render.resolution_x = scene.render.resolution_y = size

@@ -33,10 +33,10 @@ visual-table
 | Piece | Rule |
 | --- | --- |
 | Die | Round edges, small carved pips. Opposite sides add up to seven |
-| Card | The suit alone, in the middle and in two corners: no court figure. Seen close, an ace has a 1 over its small suit. The back is a panel of small diamonds in a white border, with no logo |
+| Card | The suit alone, in the middle and in two corners: no court figure. Seen close, an ace has an A over its small suit. The back is a panel of small diamonds in a white border, with no logo |
 | Pawn | The classic one, with a collar and a ball. Never a meeple |
 | Token | Plain, stacked or lying about |
-| Coin | All gold or all silver, real metal. Plain in a scene. Seen close (the home's title), a milled edge, a profile in relief on one side and a figure on the other: no logo, no line drawing |
+| Coin | All gold or all silver, real metal. Plain in a scene. Seen close (the home's title), a milled edge, a grained field that goes softly from light to dark, a polished relief: the knight of chess on one side, a figure on the other. No logo, no line drawing. Bare metal shows only what is round it, so it has a light of its own, `studio()` |
 | Bag | Velvet, tied with a cord, no logo |
 | Logo | White letters cut into a black square with round corners, exactly in its middle, standing in the ground |
 

@@ -11,7 +11,9 @@ import sys
 from pathlib import Path
 
 import bpy
+import numpy as np
 from mathutils import Matrix, Quaternion, Vector
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pbgo3d as kit
@@ -82,29 +84,40 @@ def die():
     return air + land
 
 
-def _metal(name, colour, roughness):
-    """A struck metal: bare, with the fine grain of a coin that has been in a pocket."""
+def _metal(name, colour, roughness, grain):
+    """A struck metal: bare, with a fine grain in its colour (`grain`, the share of it that comes and goes), as sand gives a mint's dies."""
     made = kit._principled(name, colour, roughness, 1.0)
-    kit._grain(made, scale=55, strength=0.03)
+    tree = made.node_tree
+    slot = tree.nodes["Principled BSDF"].inputs["Base Color"]
+    noise, level, mixed = (tree.nodes.new(f"ShaderNode{kind}") for kind in ("TexNoise", "MapRange", "VectorMath"))
+    where = tree.nodes.new("ShaderNodeTexCoord")
+    noise.inputs["Scale"].default_value, noise.inputs["Detail"].default_value = 85, 1
+    for key_, value in {"From Min": 0.3, "From Max": 0.7, "To Min": 1 - grain, "To Max": 1 + grain}.items():
+        level.inputs[key_].default_value = value
+    mixed.operation = "SCALE"
+    mixed.inputs[0].default_value = slot.default_value[:3]
+    tree.links.new(where.outputs["Object"], noise.inputs["Vector"])
+    tree.links.new(noise.outputs[0], level.inputs["Value"])
+    tree.links.new(level.outputs[0], mixed.inputs["Scale"])
+    tree.links.new(mixed.outputs[0], slot)
     return made
 
 
-# The figure of the coin and of the ace, on a square of one unit.
+# The figure of the coin and the letter of the ace, on a square of one unit.
 ONE = [(-0.24, 0.25), (0.03, 0.5), (0.17, 0.5), (0.17, -0.36), (0.31, -0.36), (0.31, -0.5), (-0.23, -0.5), (-0.23, -0.36), (-0.03, -0.36), (-0.03, 0.27), (-0.15, 0.16)]
-
-# The profile of the coin, on a sheet 100 wide and 110 high, y down: a smooth line through the points, those with a third value being corners.
-FACE = [(62, 24), (66.5, 31), (68, 37), (67, 41), (70, 47), (74.6, 53.6), (74.2, 55.6), (70.8, 57.2, 1), (72.2, 60.6), (70.4, 63.2, 1), (71.6, 65.8), (68.8, 69), (70.2, 73.5), (68, 78.5), (62, 80.5)]
-FACE += [(54, 77.5), (49.5, 81), (48, 88), (50.5, 95), (58, 101.5, 1), (44, 106), (29, 101.5, 1), (33.5, 92), (35, 82), (34, 70), (34, 45), (45, 28)]
-HAIR = [(64.5, 27, 1), (60, 31), (54, 38), (51.5, 47), (48, 56), (41.5, 63), (35.5, 70), (31, 72.5), (27, 68), (24.5, 58), (22.5, 48), (23, 36), (28, 25), (37, 17), (48, 13.5), (58, 16), (64, 21.5)]
-BUN = [(27, 46), (20, 43.5), (12.5, 46.5), (8.5, 54), (9.5, 63), (15.5, 69), (23.5, 69.5), (29, 64), (30, 54)]
-# The strands, cut in the hair
-STRANDS = [
-    [(62, 24), (50, 27), (40, 35), (33, 48), (30, 62)],
-    [(57, 19), (44, 21), (34, 30), (28, 43), (27, 56)],
-    [(58, 31), (49, 37), (43, 47), (37, 58), (33, 66)],
-    [(24, 50), (17, 50), (13, 56), (15, 63), (21, 64)],
-    [(25, 57), (20, 55), (18, 59)],
+A = [
+    [(-0.36, -0.5), (-0.11, 0.5), (0.11, 0.5), (0.36, -0.5), (0.18, -0.5), (0.125, -0.25), (-0.125, -0.25), (-0.18, -0.5)],
+    [(-0.087, -0.10), (0.087, -0.10), (0, 0.29)],
 ]
+
+# The knight of the coin, on a sheet 100 wide and 110 high, y down: a smooth line through the points, those with a third value being corners.
+CREST = [(27, 103, 1), (25, 90), (21, 75), (20, 58), (23, 41), (30, 27), (38, 19), (43, 14.5)]
+HORSE = [(47, 8, 1), (52, 17), (60, 24), (69, 35), (79, 47), (84.5, 54), (84, 61), (78.5, 65.5), (73, 64), (70.5, 68.5), (64, 68.5), (57, 65.5), (52.5, 68)]
+HORSE += [(54, 76), (61, 87), (65, 97), (66, 103, 1)] + CREST
+MANE = [(47, 8, 1), (45, 20), (39, 30), (35.5, 42), (34, 55), (34.5, 68), (37, 82), (41, 94), (42, 103, 1)] + CREST
+LOCKS = [[(27, 33), (34, 32), (41, 27)], [(22, 46), (29, 44), (36.5, 39)], [(19.5, 60), (27, 58.5), (34.5, 53)], [(20.5, 74), (28, 72.5), (35, 66)], [(24, 88), (31, 86), (37.5, 80)]]
+JAW, MOUTH = [(54, 68), (50, 62), (50, 52), (55, 45)], [(73, 64), (76.5, 61.5), (79, 61)]
+EYE, NOSTRIL = (58, 34.5, 62, 38), (79, 53.5, 81.2, 56.5)
 
 
 def _curve(points, closed=True, steps=14):
@@ -121,107 +134,108 @@ def _curve(points, closed=True, steps=14):
     return line if closed else line + [tuple(points[-1][:2])]
 
 
-def _profile():
-    """The heights of the profile, from 0 on the field to about 1: a woman with her hair in a bun, modelled as a medal is."""
-    import numpy as np
-    from PIL import Image, ImageDraw, ImageFilter
+FINE = 6
 
-    fine, size = 6, (100 * 6, 110 * 6)
 
-    def sheet(draw):
-        picture = Image.new("L", size, 0)
-        draw(ImageDraw.Draw(picture))
-        return picture
+def _sheet(draw):
+    """A drawing on the sheet of a relief, white on black."""
+    picture = Image.new("L", (100 * FINE, 110 * FINE), 0)
+    draw(ImageDraw.Draw(picture), lambda points: [(x * FINE, y * FINE) for x, y in points])
+    return picture
 
-    def blurred(picture, radius):
-        return np.asarray(picture.filter(ImageFilter.GaussianBlur(radius * fine)), float) / 255
 
-    def shape(points):
-        return sheet(lambda pen: pen.polygon([(x * fine, y * fine) for x, y in _curve(points)], fill=255))
+def _blurred(picture, radius):
+    return np.asarray(picture.filter(ImageFilter.GaussianBlur(radius * FINE)), float) / 255
 
-    def dome(picture, radius):
-        """Round at its edge and flatter in its middle."""
-        inside = np.asarray(picture) > 0
-        return inside, np.sqrt(sum(np.clip(blurred(picture, radius / k) * 2 - 1, 0, 1) for k in (1, 2, 4)) / 3) * inside
 
-    _, face = dome(shape(FACE), 6)
-    hair_in, hair = dome(shape(HAIR), 5)
-    bun_in, bun = dome(shape(BUN), 3)
-    height = np.where(bun_in, 0.2 + 0.85 * bun, 0.75 * face)
-    height = np.where(hair_in, 0.25 + 0.8 * hair, height)
+def _dome(points, radius):
+    """Where a shape is, and its heights: round at its edge and flat in its middle."""
+    picture = _sheet(lambda pen, on: pen.polygon(on(points), fill=255))
+    inside = np.asarray(picture) > 0
+    return inside, np.sqrt(sum(np.clip(_blurred(picture, radius / k) * 2 - 1, 0, 1) for k in (1, 2, 4)) / 3) * inside
 
-    def strands(pen):
-        for strand in STRANDS:
-            pen.line([(x * fine, y * fine) for x, y in _curve(strand, closed=False)], fill=255, width=round(1.1 * fine))
 
-    height = np.clip(height - 0.22 * blurred(sheet(strands), 0.5) * (height > 0), 0, None)
+def _cut(height, lines, width, depth, soft=0.5):
+    """Lines cut in a relief."""
+    groove = _sheet(lambda pen, on: [pen.line(on(_curve(line, closed=False)), fill=255, width=round(width * FINE)) for line in lines])
+    return height - depth * _blurred(groove, soft) * (height > 0)
+
+
+def _knight():
+    """The heights of the heads, from 0 on the field to about 1: the knight of chess, modelled as a medal is."""
+    _, height = _dome(_curve(HORSE), 9)
+    mane_in, mane = _dome(_curve(MANE), 4)
+    height = np.where(mane_in, 0.2 + 0.85 * mane, 0.85 * height)
+    height = _cut(height, LOCKS, 1.2, 0.3)
+    height = _cut(height, [JAW], 1.4, 0.35, 1.2)
+    height = _cut(height, [MOUTH], 1, 0.3, 0.4)
+    holes = _sheet(lambda pen, on: [pen.ellipse([v * FINE for v in hole], fill=255) for hole in (EYE, NOSTRIL)])
+    return height - 0.4 * _blurred(holes, 0.4) * (height > 0)
+
+
+def _relief(height, made_of, tall, deep, field):
+    """Heights struck on a coin: the sheet is `tall` units high, the relief `deep` over the `field`, which is a height at a distance of the middle."""
+    height = np.clip(height, 0, None)
     kernel = np.exp(-np.arange(-6, 7) ** 2 / 8)
     for axis in (0, 1):
         height = np.apply_along_axis(lambda row: np.convolve(row, kernel / kernel.sum(), "same"), axis, height)
-    return height[::2, ::2], 2 / fine
-
-
-def _medal(made_of, tall, deep):
-    """The profile as a relief `tall` units high that stands `deep` over z = 0."""
-    height, step = _profile()
-    unit, vertices, faces, index = tall / 93, [], [], {}
-    rows, columns = height.shape
+    height, unit, step = height[::2, ::2], tall / 110, 2 / FINE
+    rows, columns = np.nonzero(height > 0.002)
+    middle = (columns.min() + columns.max()) / 2, (rows.min() + rows.max()) / 2
+    vertices, faces, index = [], [], {}
 
     def corner(row, column):
         if (row, column) not in index:
+            x, y = (column - middle[0]) * step * unit, (middle[1] - row) * step * unit
             index[row, column] = len(vertices)
-            vertices.append(((column * step - 43) * unit, (60 - row * step) * unit, float(height[row, column]) * deep - 0.0005))
+            vertices.append((x, y, field(math.hypot(x, y)) + float(height[row, column]) * deep - 0.0005))
         return index[row, column]
 
-    for row in range(rows - 1):
-        for column in range(columns - 1):
+    for row in range(height.shape[0] - 1):
+        for column in range(height.shape[1] - 1):
             if height[row : row + 2, column : column + 2].max() > 0.002:
                 faces.append((corner(row + 1, column), corner(row + 1, column + 1), corner(row, column + 1), corner(row, column)))
-    mesh = bpy.data.meshes.new("profile")
+    mesh = bpy.data.meshes.new("relief")
     mesh.from_pydata(vertices, [], faces)
     mesh.materials.append(made_of)
     for face in mesh.polygons:
         face.use_smooth = True
-    return kit._link("profile", mesh)
-
-
-def _struck(rings, made_of):
-    """A flat shape struck in metal and not cut: every edge of its relief is a soft slope."""
-    shape = kit._flat("coin relief", rings, made_of, 0.024)
-    bpy.ops.object.select_all(action="DESELECT")
-    shape.select_set(True)
-    bpy.context.view_layer.objects.active = shape
-    bpy.ops.object.convert(target="MESH")
-    shape = bpy.context.object
-    one = shape.modifiers.new("one", "REMESH")
-    one.mode, one.voxel_size, one.use_smooth_shade = "VOXEL", 0.005, True
-    soft = shape.modifiers.new("soft", "SMOOTH")
-    soft.factor, soft.iterations = 0.5, 6
-    return shape
+    return kit._link("relief", mesh)
 
 
 def coin():
-    """A gold coin with a milled edge, a profile on its heads and a figure on its tails, tossed towards the camera for two turns."""
-    gold, polished = _metal("coin gold", "#ecc05a", 0.30), _metal("coin relief", "#fbd98a", 0.22)
-    rim, thick, reeds = 0.60, 0.075, 96
+    """A gold coin with a milled edge, a knight on its heads and a figure on its tails, tossed towards the camera for two turns."""
+    gold, polished = _metal("coin gold", "#e3b02a", 0.32, 0.24), _metal("coin relief", "#fbd05c", 0.22, 0.08)
+    rim, thick, reeds, dish = 0.60, 0.075, 96, 0.5
 
     def milled(radius, height, angle):
         if radius > rim - 0.004:
             radius -= 0.011 * (0.5 + 0.5 * math.cos(reeds * angle))
         return radius * math.cos(angle), radius * math.sin(angle), height
 
-    field = thick - 0.03
-    half = [(0.0005, field), (0.30, field), (0.49, field), (0.515, field + 0.004), (0.53, thick - 0.004), (0.542, thick)]
-    half += [(rim - 0.016, thick), (rim - 0.004, thick - 0.008), (rim, thick - 0.018)]
-    parts = [kit._lathe("coin", [(r, -z) for r, z in half] + [(r, z) for r, z in reversed(half)], gold, reeds * 8, milled, True)]
-    figure = _struck([[(x * 0.66, y * 0.66) for x, y in ONE]], polished)
-    for relief, side in ((_medal(polished, 0.86, 0.05), 0), (figure, 180)):
-        relief.matrix_basis = Matrix.Rotation(math.radians(side), 4, "X") @ Matrix.Translation((0, 0, field))
+    def field(radius):
+        """The field is a very shallow dish: the light goes from bright to dark across it."""
+        return thick - 0.066 + 0.046 * (radius / dish) ** 2
+
+    ground = [(max(0.0005, dish * k / 12), field(dish * k / 12)) for k in range(13)]
+    edge = [(0.518, thick - 0.014), (0.532, thick - 0.004), (0.545, thick), (rim - 0.016, thick), (rim - 0.004, thick - 0.008)]
+    half = ground + edge + [(rim, thick - 0.018)]
+    body = kit._lathe("coin", [(r, -z) for r, z in half] + [(r, z) for r, z in reversed(half)], gold, reeds * 8, milled, True)
+    # The rim and the edge are polished, as the relief is, and the field is not
+    body.data.materials.append(polished)
+    for face in body.data.polygons:
+        if min(math.hypot(*body.data.vertices[v].co[:2]) for v in face.vertices) > dish - 0.001:
+            face.material_index = 1
+    parts = [body]
+    figure = [(50 + x * 88, 55 - y * 88) for x, y in ONE]
+    for height, tall, side in ((_knight(), 0.92, 0), (_dome(figure, 4)[1], 0.80, 180)):
+        relief = _relief(height, polished, tall, 0.05, field)
+        relief.matrix_basis = Matrix.Rotation(math.radians(side), 4, "X")
         parts.append(relief)
     holder = kit._group("coin", parts)
-    # Its heads face the camera, turned enough to show the edge.
+    # Its heads face the camera, turned enough to show the edge and up enough to take the light.
     stand = turn(X, 90)
-    pose = turn(Z, 24) @ turn(X, 7)
+    pose = turn(Z, 22) @ turn(X, -8)
     air, land = 44, 16
     for i in range(air + land):
         s = ease(i / air, 2.0)
@@ -273,7 +287,7 @@ def suits():
 
 
 def _ace(suit):
-    """The face of an ace: one large suit, and in two corners a 1 over a small one."""
+    """The face of an ace: one large suit, and in two corners an A over a small one."""
     ink = kit._principled("print", "#0b0b0e" if suit in ("spade", "club") else kit.PALETTE["red"][0], 0.65)
     parts = []
 
@@ -286,7 +300,7 @@ def _ace(suit):
         for i, shape in enumerate(kit._suit(suit, size)):
             mark(shape, x, y, half, i * 0.0004)
     for half in (0, math.pi):
-        mark([[(x * 0.2, y * 0.2) for x, y in ONE]], -0.352, 0.59, half)
+        mark([[(x * 0.21, y * 0.21) for x, y in ring] for ring in A], -0.345, 0.59, half)
     return parts
 
 
@@ -333,8 +347,6 @@ def cards():
 
 def soften(folder, first, last):
     """Fades the top and the bottom of the pictures: a suit that leaves melts away instead of being cut by the edge."""
-    from PIL import Image, ImageChops
-
     for frame in range(first, last + 1):
         path = Path(folder) / f"{frame:04d}.png"
         picture = Image.open(path).convert("RGBA")
@@ -352,12 +364,15 @@ if __name__ == "__main__":
     kit.start()
     total = {"die": die, "coin": coin, "suits": suits, "cards": cards}[name]()
     first, last = (int(v) for v in (sys.argv[5:7] + ["0", str(total - 1)][len(sys.argv[5:7]) :]))
-    kit.light(target=(0, 0, 0), power=1.9)
-    # A piece alone has nothing round it to reflect: two soft panels, over the camera and behind it, draw its shape.
-    kit._area("panel", (-1.5, -8, 5), (0, 0, 0), 7, 420, (1, 0.98, 0.95))
-    kit._area("front", (-3, -22, 1), (0, 0, 0), 12, {"coin": 8000, "cards": 500}.get(name, 2200), (1, 0.97, 0.92))
+    if name == "coin":
+        kit.studio()
+    else:
+        kit.light(target=(0, 0, 0), power=1.9)
+        # A piece alone has nothing round it to reflect: two soft panels, over the camera and behind it, draw its shape.
+        kit._area("panel", (-1.5, -8, 5), (0, 0, 0), 7, 420, (1, 0.98, 0.95))
+        kit._area("front", (-3, -22, 1), (0, 0, 0), 12, 500 if name == "cards" else 2200, (1, 0.97, 0.92))
     kit.cutout(EMS[name] * 2)
     print("FRAMES", total)
-    kit.frames(folder, first, last, size, samples, ambient=0.3 if name == "coin" else 0, shutter=1.0 if name == "suits" else 0.5)
+    kit.frames(folder, first, last, size, samples, shutter=1.0 if name == "suits" else 0.5)
     if name == "suits":
         soften(folder, first, last)
