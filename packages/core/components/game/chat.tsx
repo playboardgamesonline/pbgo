@@ -7,8 +7,8 @@ import { AnimatePresence, motion } from "motion/react"
 import { useCallback, useEffect, useId, useRef, useState } from "react"
 import { cn } from "@pbgo/ui/utils"
 import { useApi, useBinding } from "../../lib/binding-context"
-import { CHAT_MAX_LENGTH } from "../../lib/chat"
-import { openChat, type ChatMessage } from "../../lib/realtime"
+import { CHAT_MAX_LENGTH, type ChatRooms } from "../../lib/chat"
+import { openChat, openChatRoom, type ChatMessage } from "../../lib/realtime"
 import { gameReactions, playReaction, prepareSoundboard, reactionLabel, type Reaction } from "../../lib/soundboard"
 import { useMotion } from "../../lib/use-motion"
 import { useText } from "../skin-provider"
@@ -50,7 +50,7 @@ function burst(emoji: string): Particle[] {
  */
 export function Chat({ className }: { className?: string }) {
   const t = useText()
-  const { SLUG, REACTIONS: own } = useBinding()
+  const { SLUG, REACTIONS: own, CHAT_ROOMS: roomNames } = useBinding()
   const api = useApi()
   const motionMode = useMotion()
   const reactions = gameReactions(own)
@@ -78,6 +78,34 @@ export function Chat({ className }: { className?: string }) {
     bursts.current = lively
   }, [lively])
   const meId = game.meId
+  // The private rooms of a game that has some (`CHAT_ROOMS`), and whether the player may write at the table now: asked again at each move of the table, since the step decides it
+  const [access, setAccess] = useState<ChatRooms>({ table: true, rooms: [] })
+  const [tab, setTab] = useState<string | null>(null)
+  const hasRooms = roomNames !== undefined
+  useEffect(() => {
+    if (!hasRooms || !meId) return
+    let live = true
+    api
+      .chatRooms(game.code)
+      .then((rooms) => live && setAccess(rooms))
+      .catch(() => {})
+    return () => {
+      live = false
+    }
+  }, [hasRooms, meId, api, game.code, game.version])
+  const channels = access.rooms.map((room) => `${room.key}=${room.channel}`).join(" ")
+  useEffect(() => {
+    if (!channels) return
+    const opened = channels.split(" ").map((pair) => {
+      const [key, channel] = pair.split("=") as [string, string]
+      return openChatRoom(channel, key, (m) => setMessages((all) => (all.some((x) => x.id === m.id) ? all : [...all, m].slice(-KEEP))))
+    })
+    return () => opened.forEach((c) => c?.close())
+  }, [channels])
+  const room = tab === null ? null : (access.rooms.find((r) => r.key === tab) ?? null)
+  const activeTab = room?.key ?? null
+  const canWrite = room === null ? access.table : room.write
+  const shownMessages = hasRooms ? messages.filter((m) => (m.room ?? null) === activeTab) : messages
 
   const showReaction = useCallback((playerId: string, reaction: Reaction, local: boolean) => {
     if (bursts.current) setParticles((all) => [...all, ...burst(reaction.emoji)].slice(-60))
@@ -121,13 +149,13 @@ export function Chat({ className }: { className?: string }) {
   function send(e: React.FormEvent) {
     e.preventDefault()
     const body = text.trim().slice(0, CHAT_MAX_LENGTH)
-    if (!body || !meId || Date.now() - last.current < MIN_GAP_MS) return
+    if (!body || !meId || !canWrite || Date.now() - last.current < MIN_GAP_MS) return
     last.current = Date.now()
-    const m: ChatMessage = { id: crypto.randomUUID(), playerId: meId, text: body, at: Date.now() }
+    const m: ChatMessage = { id: crypto.randomUUID(), playerId: meId, text: body, at: Date.now(), ...(activeTab === null ? {} : { room: activeTab }) }
     setMessages((all) => [...all, m].slice(-KEEP))
     setText("")
     // refused by the server (rate limit, left the game…): withdraw the message and give the text back
-    api.chat(game.code, { id: m.id, text: body }).catch(() => {
+    api.chat(game.code, { id: m.id, text: body, ...(activeTab === null ? {} : { room: activeTab }) }).catch(() => {
       setMessages((all) => all.filter((x) => x.id !== m.id))
       setText((current) => current || body)
     })
@@ -135,7 +163,7 @@ export function Chat({ className }: { className?: string }) {
 
   const react = useCallback(
     (reaction: Reaction) => {
-      if (!meId || Date.now() - lastReaction.current < REACTION_GAP_MS) return
+      if (!meId || !access.table || Date.now() - lastReaction.current < REACTION_GAP_MS) return
       lastReaction.current = Date.now()
       prepareSoundboard()
       playReaction(reaction)
@@ -144,7 +172,7 @@ export function Chat({ className }: { className?: string }) {
       showReaction(meId, reaction, true)
       api.chat(game.code, { id, reaction: reaction.id }).catch(() => ownReactions.current.delete(id))
     },
-    [meId, showReaction, api, game.code],
+    [meId, access.table, showReaction, api, game.code],
   )
 
   // the palette stays open until a click elsewhere (moving from the button to an emoji no longer closes it)
@@ -177,7 +205,7 @@ export function Chat({ className }: { className?: string }) {
         "rail:right-6 rail:w-[calc(var(--rail)+3rem)]",
         className,
       )}
-      data-chat-shown={(messages.length > 0 && (history || recent)) || undefined}
+      data-chat-shown={(shownMessages.length > 0 && (history || recent)) || undefined}
       onPointerEnter={() => setActive(true)}
       onPointerLeave={() => setActive(false)}
     >
@@ -206,7 +234,7 @@ export function Chat({ className }: { className?: string }) {
           !history && "pointer-events-none",
         )}
       >
-        {messages.map((m) => {
+        {shownMessages.map((m) => {
           const shown = history || now - m.at < VISIBLE_MS
           return (
             <li
@@ -225,6 +253,25 @@ export function Chat({ className }: { className?: string }) {
         })}
       </ul>
       </div>
+      {access.rooms.length > 0 && (
+        <div role="tablist" aria-label={t("chat")} className={cn("pointer-events-auto flex flex-wrap justify-end gap-1", !open && "short:hidden")}>
+          {[null, ...access.rooms.map((r) => r.key)].map((key) => (
+            <button
+              key={key ?? "table"}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === key}
+              onClick={() => setTab(key)}
+              className={cn(
+                "cursor-pointer rounded-full border border-foreground/20 bg-surface-dark/75 px-3 py-1 text-xs text-foreground backdrop-blur-md transition-colors hover:bg-surface-dark motion-reduce:transition-none",
+                activeTab === key && "border-accent-game/70 bg-surface-dark",
+              )}
+            >
+              {key === null ? t("chatTable") : (roomNames?.[key] ?? key)}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="flex items-end justify-end gap-2">
         <form
           id={formId}
@@ -242,8 +289,9 @@ export function Chat({ className }: { className?: string }) {
             onFocus={() => setActive(true)}
             onBlur={() => setActive(false)}
             maxLength={CHAT_MAX_LENGTH}
-            placeholder={t("chatPlaceholder")}
-            aria-label={t("chatPlaceholder")}
+            disabled={!canWrite}
+            placeholder={canWrite ? t("chatPlaceholder") : t("chatClosed")}
+            aria-label={canWrite ? t("chatPlaceholder") : t("chatClosed")}
             autoComplete="off"
             className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-foreground/60"
           />
@@ -269,7 +317,7 @@ export function Chat({ className }: { className?: string }) {
               <SmilePlusIcon className="size-4.5" strokeWidth={1.8} />
             </button>
           </div>
-          <button type="submit" disabled={!text.trim()} aria-label={t("chatSend")} title={t("chatSend")} className="flex size-8 cursor-pointer items-center justify-center rounded-full text-foreground transition-opacity disabled:cursor-default disabled:opacity-30">
+          <button type="submit" disabled={!text.trim() || !canWrite} aria-label={t("chatSend")} title={t("chatSend")} className="flex size-8 cursor-pointer items-center justify-center rounded-full text-foreground transition-opacity disabled:cursor-default disabled:opacity-30">
             <HugeiconsIcon icon={Sent02Icon} strokeWidth={1.8} className="size-4.5" />
           </button>
         </form>

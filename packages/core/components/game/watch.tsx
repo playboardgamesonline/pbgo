@@ -93,6 +93,7 @@ export function WatchClient({ initial, data }: { initial: PublicGame; data?: unk
       debugState: async (): Promise<SavedState> => ({ game: SLUG, players: current.current.players.map((player) => player.id), state: null, savedAt: new Date().toISOString() }),
       debugLoad: same,
       chat: () => Promise.reject(new ApiClientError("INVALID_ACTION")),
+      chatRooms: async () => ({ table: false, rooms: [] }),
       link: () => window.location.href,
     }
   }, [reload, SLUG])

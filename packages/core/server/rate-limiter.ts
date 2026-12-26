@@ -46,6 +46,8 @@ export const RATE_LIMITS = {
   replay: { limit: 10, windowMs: 60_000 },
   /** What the game that just ended did to a member's rank points (`GET …/rank`): the end screen asks every couple of seconds until the game is written down, which it is in a moment */
   rank: { limit: 30, windowMs: 60_000 },
+  /** The rooms of a game's chat a player may read, with the names of their channels (`GET …/chat`): the chat asks again each time the step of the game changes */
+  chatRooms: { limit: 60, windowMs: 60_000 },
   /** The picture of a finished game kept for the link of a post (`POST …/share`): one for each press of a network, and a file each */
   share: { limit: 10, windowMs: 10 * 60_000 },
   /** Votes to play for the players the game waits for and who don't play (core `takeover`) */

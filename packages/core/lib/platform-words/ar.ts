@@ -69,6 +69,8 @@ export const ar: PlatformWords = {
     legalBody:
       "الناشر: {publisher}\nالمؤلف: {authors}\nالتواصل: {contact}\n\nالاستضافة: Vercel Inc. (vercel.com).\n\nأسماء ألعاب الطاولة المذكورة وعلاماتها التجارية وعوالمها ملك لأصحابها.",
     chatReactions: "التفاعلات",
+    chatTable: "الطاولة",
+    chatClosed: "صمت الآن…",
     reactionClap: "برافو",
     reactionLaugh: "هههه",
     reactionWow: "واو!",
@@ -258,6 +260,7 @@ export const ar: PlatformWords = {
     NOT_WAITING: "لم تعد اللعبة تنتظر هذا اللاعب: لقد لعب في هذه الأثناء.",
     SERVER_ERROR: "حدث خطأ ما.",
     EMPTY_TEXT: "اكتب رسالتك أولًا.",
+    CHAT_CLOSED: "الدردشة مغلقة أمامك الآن.",
     INVALID_EMAIL: "عنوان البريد الإلكتروني هذا غير صالح.",
     INVALID_IMAGE: "لا يمكن قراءة هذه الصورة (PNG أو JPG أو WebP).",
     FILE_TOO_BIG: "لقطة الشاشة كبيرة جدًا (3 ميغابايت كحد أقصى).",

@@ -70,7 +70,7 @@ export { canStep, type NumberRange, rangeOf, repeatAfter, stepped } from "./step
 export { STEPPER_FIELDS, STEPPER_SETTINGS } from "./stepper/settings"
 export { secondsLeft, shareLeft } from "./timer/sand"
 export { TIMER_FIELDS, TIMER_SETTINGS, TIMER_SIZE } from "./timer/settings"
-export { Timer, type TimerProps } from "./timer/timer"
+export { Timer, type TimerLook, type TimerProps } from "./timer/timer"
 export { type Between, byPlayers, chairsOf, fan, type FanOptions, grid, type GridOptions, inFrame, PLAYERS, pile, type PileOptions, row, type RowOptions, SEAT_ARCS, seatAt, seatOnRect, seats, type SeatsOptions, sortHand, type Spot } from "./layout"
 export { FACE_DOWN, FACE_UP, hashRandom, lean, LEAN_MOST, type Offset, onTable, type OnTable, type Pose, RESTING_HEIGHT, shifted } from "./pose"
 export { TurnCrown, type TurnMarker } from "./seat/crown"

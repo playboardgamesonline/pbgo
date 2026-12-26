@@ -17,8 +17,12 @@ export const REACTION_SERVER_EVENT = "reaction:server"
 /** Ids of the built-in reactions (`DEFAULT_REACTIONS` in `soundboard.ts`, keep in sync). A game adds its own through `REACTIONS` in its binding. */
 export const DEFAULT_REACTION_IDS = ["clap", "laugh", "wow", "party", "evil", "sad", "fire", "love"] as const
 
-export type ChatMessage = { id: string; playerId: string; text: string; at: number }
+/** A message: to the table's chat, or to one of the game's private rooms (`room`, its key). */
+export type ChatMessage = { id: string; playerId: string; text: string; at: number; room?: string }
 export type ChatReaction = { id: string; playerId: string; reaction: string }
 
 /** Client-chosen id, used only to match the optimistic message with its broadcast. */
 export const CHAT_ID = /^[A-Za-z0-9-]{1,64}$/
+
+/** What a player may do in the chat now (`GET /api/<slug>/games/[code]/chat`): write at the table, and the private rooms they read, each with the name of its channel and whether they may write in it. */
+export type ChatRooms = { table: boolean; rooms: { key: string; write: boolean; channel: string }[] }

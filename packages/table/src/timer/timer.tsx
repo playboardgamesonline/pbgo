@@ -4,10 +4,10 @@ import { usePrefersReducedMotion } from "@pbgo/core/lib/use-motion"
 import { useCursor } from "@react-three/drei"
 import { type ThreeEvent, useFrame } from "@react-three/fiber"
 import { useEffect, useMemo, useRef, useState } from "react"
-import { Color, DoubleSide, type Group, type Mesh, MeshBasicMaterial } from "three"
+import { AdditiveBlending, CanvasTexture, Color, DoubleSide, type Group, type Material, type Mesh, MeshBasicMaterial, ShaderMaterial, SpriteMaterial } from "three"
 import { shadowTexture } from "../card/textures"
 import { Counter } from "../counter/counter"
-import { coneGeometry, FRAME, funnelGeometry, glassGeometry, plateGeometry, POSTS, relight, ringGeometry, rodGeometry } from "./geometry"
+import { coneGeometry, FRAME, funnelGeometry, glassGeometry, mouldedPlateGeometry, plateGeometry, POSTS, relight, ringGeometry, rodGeometry, TURNED, turnedPostGeometry } from "./geometry"
 import { dangerAt, FLOOR, shareLeft, NECK, sandAt, secondsLeft } from "./sand"
 import { TIMER_SETTINGS, TIMER_SIZE } from "./settings"
 
@@ -26,6 +26,10 @@ export type TimerProps = {
   sand?: string
   glass?: string
   wood?: string
+  /** The frame: `plain` (thin posts and flat plates, the default) or `turned` (thick posts turned on a lathe and moulded plates, an old hourglass) */
+  look?: TimerLook
+  /** `#rrggbb`: a warm light that the hourglass gives, as if a candle stood behind it: a halo round the glass, a pool on the table and the edges of the glass caught in it. None by default */
+  glow?: string | null
   /** Writes the seconds that are left in front of the hourglass (default true) */
   digits?: boolean
   /** Called once when the time runs out: a gong, a sound. The game does nothing else with it: the platform asks the server to play the deadline */
@@ -37,6 +41,8 @@ export type TimerProps = {
   onClick?: (e: ThreeEvent<MouseEvent>) => void
   onHover?: (hovered: boolean) => void
 }
+
+export type TimerLook = "plain" | "turned"
 
 const SAND = "#e0b25a"
 const GLASS = "#cfe7f3"
@@ -54,13 +60,65 @@ const SETTLE = 0.35
 /** The share of the turn the sand goes in: it has run out of the glass by then, and the new sand comes into it after the turn */
 const SAND_GOES = 0.5
 const smooth = (t: number) => t * t * (3 - 2 * t)
+/** The light of `glow`: how wide its halo and its pool are, in the hourglass's heights, and how bright */
+const GLOW = { halo: 1.8, pool: 2.6, haloStrength: 0.26, poolStrength: 0.2, rim: 0.85 }
+
+let glowMap: CanvasTexture | null = null
+/** A round white light that fades to nothing at its edge, tinted by the material that wears it */
+function glowTexture() {
+  if (!glowMap) {
+    const c = document.createElement("canvas")
+    c.width = c.height = 128
+    const g = c.getContext("2d")!
+    const grad = g.createRadialGradient(64, 64, 0, 64, 64, 64)
+    grad.addColorStop(0, "rgba(255,255,255,1)")
+    grad.addColorStop(0.35, "rgba(255,255,255,0.45)")
+    grad.addColorStop(1, "rgba(255,255,255,0)")
+    g.fillStyle = grad
+    g.fillRect(0, 0, 128, 128)
+    glowMap = new CanvasTexture(c)
+  }
+  return glowMap
+}
+
+/** Glass whose edges, where it is seen at a slant, catch the light (`rim`) as real glass does, and are more opaque there */
+function rimGlass(glass: string, rim: string): ShaderMaterial {
+  return new ShaderMaterial({
+    uniforms: { glass: { value: new Color(glass) }, rim: { value: new Color(rim) }, strength: { value: GLOW.rim } },
+    vertexShader: /* glsl */ `
+varying vec3 vNormal;
+varying vec3 vView;
+void main() {
+  vec4 world = modelMatrix * vec4(position, 1.0);
+  vNormal = normalize(mat3(modelMatrix) * normal);
+  vView = normalize(cameraPosition - world.xyz);
+  gl_Position = projectionMatrix * viewMatrix * world;
+}`,
+    fragmentShader: /* glsl */ `
+uniform vec3 glass;
+uniform vec3 rim;
+uniform float strength;
+varying vec3 vNormal;
+varying vec3 vView;
+void main() {
+  float edge = pow(1.0 - abs(dot(normalize(vNormal), vView)), 2.5);
+  // a long glint down the side that faces the light
+  float glint = smoothstep(0.6, 0.95, dot(normalize(vNormal), normalize(vec3(-0.6, 0.2, 0.75)))) * 0.5;
+  gl_FragColor = vec4(mix(glass, rim, edge * strength) + rim * glint * 0.6, 0.16 + edge * 0.5 + glint * 0.25);
+}`,
+    transparent: true,
+    side: DoubleSide,
+    depthWrite: false,
+    toneMapped: false,
+  })
+}
 
 /**
  * An hourglass on the table that shows the time left to a step: its sand runs from the top bulb to the bottom one as the time goes, a thin stream of it falling between, and it turns over when a new step starts its clock. In the last seconds the sand
  * goes toward red and the hourglass trembles. It is only a clock to look at: the time is the platform's (`PublicGame.deadlineInMs`, counted by the board as `deadlineAt`), the length of the step is the game's, and what happens when the time is out is
  * the engine's, played by the server. It carries its own light, so it needs none from the table. A visitor who asks for less motion sees the hourglass keep its place and the sand move, and no turning over and no trembling.
  */
-export function Timer({ endsAt, seconds, at, size = TIMER_SIZE, rest = 1, sand = SAND, glass = GLASS, wood = WOOD, digits = true, onEnd, onSecond, shadow = true, onClick, onHover }: TimerProps) {
+export function Timer({ endsAt, seconds, at, size = TIMER_SIZE, rest = 1, sand = SAND, glass = GLASS, wood = WOOD, look = "plain", glow = null, digits = true, onEnd, onSecond, shadow = true, onClick, onHover }: TimerProps) {
   const reduced = usePrefersReducedMotion()
   const yaw = at.yaw ?? 0
   const turn = useRef<Group>(null)
@@ -81,10 +139,16 @@ export function Timer({ endsAt, seconds, at, size = TIMER_SIZE, rest = 1, sand =
   const post = useMemo(() => rodGeometry(FRAME.post), [])
   const plate = useMemo(() => plateGeometry(FRAME.plate, FRAME.thickness), [])
   const ring = useMemo(() => ringGeometry(FRAME.plate, FRAME.hole, FRAME.thickness), [])
+  const turnedPost = useMemo(() => turnedPostGeometry(), [])
+  const foot = useMemo(() => mouldedPlateGeometry(TURNED.plate), [])
+  const head = useMemo(() => mouldedPlateGeometry(TURNED.plate, TURNED.hole, true), [])
   // What carries its light with it, and so is lit again while the glass turns
-  const solids = useMemo(() => [heap, funnel, rod, post, plate, ring], [heap, funnel, rod, post, plate, ring])
+  const solids = useMemo(() => [heap, funnel, rod, post, plate, ring, turnedPost, foot, head], [heap, funnel, rod, post, plate, ring, turnedPost, foot, head])
   useEffect(() => () => [glassShape, ...solids].forEach((geometry) => geometry.dispose()), [glassShape, solids])
-  const glassMaterial = useMemo(() => new MeshBasicMaterial({ color: glass, transparent: true, opacity: 0.26, side: DoubleSide, depthWrite: false, toneMapped: false }), [glass])
+  const glassMaterial = useMemo<Material>(() => (glow ? rimGlass(glass, glow) : new MeshBasicMaterial({ color: glass, transparent: true, opacity: 0.26, side: DoubleSide, depthWrite: false, toneMapped: false })), [glass, glow])
+  const haloMaterial = useMemo(() => (glow ? new SpriteMaterial({ color: glow, map: glowTexture(), transparent: true, opacity: GLOW.haloStrength, blending: AdditiveBlending, depthWrite: false, toneMapped: false }) : null), [glow])
+  const poolMaterial = useMemo(() => (glow ? new MeshBasicMaterial({ color: glow, map: glowTexture(), transparent: true, opacity: GLOW.poolStrength, blending: AdditiveBlending, depthWrite: false, toneMapped: false }) : null), [glow])
+  useEffect(() => () => [haloMaterial, poolMaterial].forEach((material) => material?.dispose()), [haloMaterial, poolMaterial])
   const woodMaterial = useMemo(() => new MeshBasicMaterial({ color: wood, vertexColors: true, toneMapped: false }), [wood])
   const sandMaterial = useMemo(() => new MeshBasicMaterial({ color: sand, vertexColors: true, toneMapped: false }), [sand])
   useEffect(() => () => [glassMaterial, woodMaterial, sandMaterial].forEach((material) => material.dispose()), [glassMaterial, woodMaterial, sandMaterial])
@@ -195,6 +259,11 @@ export function Timer({ endsAt, seconds, at, size = TIMER_SIZE, rest = 1, sand =
 
   return (
     <>
+      {poolMaterial && (
+        <mesh rotation-x={-Math.PI / 2} position={[at.x, 0.008, at.z]} scale={size * GLOW.pool} material={poolMaterial} raycast={() => null} renderOrder={1}>
+          <planeGeometry args={[1, 1]} />
+        </mesh>
+      )}
       <mesh ref={shadowMesh} rotation-x={-Math.PI / 2} raycast={() => null}>
         <planeGeometry args={[1, 1]} />
         <meshBasicMaterial map={shadowTex} transparent depthWrite={false} toneMapped={false} />
@@ -215,11 +284,26 @@ export function Timer({ endsAt, seconds, at, size = TIMER_SIZE, rest = 1, sand =
           }}
         >
           <group position-y={-size * 0.5} scale={size}>
-            <mesh geometry={plate} material={woodMaterial} position-y={FRAME.bottom} />
-            <mesh geometry={ring} material={woodMaterial} position-y={FRAME.top} />
-            {POSTS.map(([x, z], i) => (
-              <mesh key={i} geometry={post} material={woodMaterial} position={[x, (FRAME.bottom + FRAME.top) / 2, z]} scale={[1, FRAME.top - FRAME.bottom, 1]} />
-            ))}
+            {look === "turned" ? (
+              <>
+                <mesh geometry={foot} material={woodMaterial} position-y={TURNED.bottom - TURNED.thickness / 2} />
+                <mesh geometry={head} material={woodMaterial} position-y={TURNED.top + TURNED.thickness / 2} />
+                {POSTS.map(([x, z], i) => (
+                  <mesh key={i} geometry={turnedPost} material={woodMaterial} position={[(x * TURNED.posts) / 0.385, (TURNED.bottom + TURNED.top) / 2, (z * TURNED.posts) / 0.385]} scale={[1, TURNED.top - TURNED.bottom, 1]} />
+                ))}
+              </>
+            ) : (
+              <>
+                <mesh geometry={plate} material={woodMaterial} position-y={FRAME.bottom} />
+                <mesh geometry={ring} material={woodMaterial} position-y={FRAME.top} />
+                {POSTS.map(([x, z], i) => (
+                  <mesh key={i} geometry={post} material={woodMaterial} position={[x, (FRAME.bottom + FRAME.top) / 2, z]} scale={[1, FRAME.top - FRAME.bottom, 1]} />
+                ))}
+              </>
+            )}
+            {haloMaterial && (
+              <sprite position-y={0.5} scale={GLOW.halo} renderOrder={1} material={haloMaterial} raycast={() => null} />
+            )}
             <mesh ref={bottomSand} geometry={heap} material={sandMaterial} />
             <mesh ref={topSand} geometry={funnel} material={sandMaterial} />
             <mesh ref={stream} geometry={rod} material={sandMaterial} />

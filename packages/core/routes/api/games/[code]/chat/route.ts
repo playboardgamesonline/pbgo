@@ -9,11 +9,14 @@ import {
   chatChannel,
   type ChatMessage,
   type ChatReaction,
+  type ChatRooms,
 } from "../../../../../lib/chat"
 import { trackAfter } from "../../../../../server/analytics"
 import { ApiError, handle, readJson } from "../../../../../server/api"
 import { readGame } from "../../../../../server/games"
+import { chatAccess, roomChannel } from "../../../../../server/chat-rooms"
 import { getPlayerId } from "../../../../../server/player"
+import { rateLimit } from "../../../../../server/rate-limit"
 import { markSeen } from "../../../../../server/presence"
 import { supabaseAdmin } from "../../../../../server/supabase"
 import { isSeated } from "../../../../../server/table-rules"
@@ -54,17 +57,20 @@ function take(key: string): boolean {
   return true
 }
 
-type Body = { id?: unknown; text?: unknown; reaction?: unknown }
+type Body = { id?: unknown; text?: unknown; reaction?: unknown; room?: unknown }
 
 /**
  * Chat message or reaction: the author is the player from the cookie, never from the body.
- * Broadcast server-side on the private chat channel, which no browser can write to (nothing is stored).
+ * Broadcast server-side on the private chat channel, which no browser can write to (nothing is stored). With `room`, a message goes to that private room of the game, when the game lets the player write in it now
+ * (`GameDefinition.chat`); a message to the table, and a reaction, go when it lets them write at the table (a game without the rule: always).
  */
 export const POST = handle(async (request: Request, { game, params }: GameRouteContext) => {
   const playerId = await getPlayerId(game.slug)
   if (!playerId) throw new ApiError("UNKNOWN_PLAYER", 401)
   const body = await readJson<Body>(request)
   const id = typeof body.id === "string" && CHAT_ID.test(body.id) ? body.id : crypto.randomUUID()
+  const room = body.room === undefined || body.room === null ? null : body.room
+  if (room !== null && (typeof room !== "string" || body.reaction !== undefined)) throw new ApiError("INVALID_REQUEST")
 
   let event: string
   let payload: ChatMessage | ChatReaction
@@ -77,17 +83,38 @@ export const POST = handle(async (request: Request, { game, params }: GameRouteC
     if (!text) throw new ApiError("EMPTY_TEXT")
     if (text.length > CHAT_MAX_LENGTH) throw new ApiError("INVALID_REQUEST")
     event = CHAT_SERVER_EVENT
-    payload = { id, playerId, text, at: Date.now() }
+    payload = { id, playerId, text, at: Date.now(), ...(room === null ? {} : { room }) }
   }
 
   const row = await readGame(game, params.code ?? "")
   if (!isSeated(row, playerId)) throw new ApiError("UNKNOWN_PLAYER", 403)
+  const access = chatAccess(game.binding, row, playerId)
+  const channel = room === null ? (access.table ? chatChannel(game.slug, row.code) : null) : access.rooms.some((r) => r.key === room && r.write) ? roomChannel(game.slug, row.code, room) : null
+  if (channel === null) throw new ApiError("CHAT_CLOSED", 403)
   if (!take(`${game.slug}:${playerId}`)) throw new ApiError("TOO_MANY_REQUESTS", 429)
   after(() => markSeen(game, row, playerId))
 
-  const result = await supabaseAdmin().channel(chatChannel(game.slug, row.code), { config: { private: true } }).httpSend(event, payload)
+  const result = await supabaseAdmin().channel(channel, { config: { private: true } }).httpSend(event, payload)
   if (!result.success) throw new Error(`Chat broadcast failed (${result.status}): ${result.error}`)
-  // Only that a message or a reaction was sent: never its text or which reaction
+  // Only that a message or a reaction was sent: never its text, its room or which reaction
   trackAfter("chat_message_sent", playerId, { game: game.slug, kind: event === REACTION_SERVER_EVENT ? "reaction" : "text" })
   return payload
+})
+
+/**
+ * What the player may do in the chat now, with the channels of the private rooms they may read (`ChatRooms`): the table's chat is always read, written when `table` is true. The chat asks again each time the step of the game
+ * changes. A room's channel is named only to a player who may read it (`chat-rooms.ts`).
+ */
+export const GET = handle(async (request: Request, { game, params }: GameRouteContext) => {
+  await rateLimit(game.slug, request, "chatRooms")
+  const playerId = await getPlayerId(game.slug)
+  if (!playerId) throw new ApiError("UNKNOWN_PLAYER", 401)
+  const row = await readGame(game, params.code ?? "")
+  if (!isSeated(row, playerId)) throw new ApiError("UNKNOWN_PLAYER", 403)
+  const access = chatAccess(game.binding, row, playerId)
+  const rooms = access.rooms.flatMap((room) => {
+    const channel = roomChannel(game.slug, row.code, room.key)
+    return channel === null ? [] : [{ ...room, channel }]
+  })
+  return { table: access.table, rooms } satisfies ChatRooms
 })

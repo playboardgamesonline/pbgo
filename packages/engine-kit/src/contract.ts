@@ -58,6 +58,12 @@ export type Standing = { playerId: string; score: number }
  */
 export type SharedScore = { players: string[]; score: number; of?: number }
 
+/** A private room of a game's chat: its key (`wolves`, `dead`), the same for every table of the game, and whether the player may write in it now (they read it either way). */
+export type ChatRoomAccess = { key: string; write: boolean }
+
+/** What a player may do in the chat now: write in the table's chat (`table`; everybody seated reads it), and the private rooms they read. */
+export type ChatAccess = { table: boolean; rooms: ChatRoomAccess[] }
+
 /**
  * `SetupData`: data loaded on the server before the game starts (e.g. missions from Sanity).
  * The game's server binding provides it through `loadSetupData`; without one it is `undefined`.
@@ -112,6 +118,12 @@ export type GameDefinition<State, Action extends PlayerAction, View, SetupData =
    * the state alone (Flip 7: the best total over the target score); it need not grow evenly, and it need not never go down. Read it through `progressOf()`, which gives 100 once the game is over and never more than 99 before.
    */
   progress?: (state: State) => number
+  /**
+   * Who may read and write which part of the chat now (`ChatAccess`): the table's chat, and the private rooms of the game (the Werewolves' at night, the dead's). Optional: without it every seated player reads and writes the
+   * table's chat at any time, and there is no room. Read it through `chatAccessOf()`, never directly. The platform asks it on every message sent, and a player's browser learns the names of the channels of the rooms it may
+   * read from the server alone: a room is as secret as the state that decides it.
+   */
+  chat?: (state: State, playerId: string) => ChatAccess
   debug?: Partial<Record<DebugCommand, (state: State) => State>>
   /**
    * Players the server is waiting for right now, in seat order, without duplicates. One player on a classic turn, several

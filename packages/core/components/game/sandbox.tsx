@@ -115,6 +115,8 @@ export function SandboxClient({ initial, setup: initialSetup, data, bare }: { in
       debugState: async (): Promise<SavedState> => ({ game: SLUG, players: table.current.players.map((player) => player.id), state: table.current.state, savedAt: new Date().toISOString() }),
       debugLoad: (_code, saved) => send({ op: "load", saved } as SandboxRequest),
       chat: async (_code, body) => ({ ...body, playerId: viewerRef.current, at: Date.now() }) as never,
+      // The made-up table has no Realtime: the table's chat only, written to and read locally
+      chatRooms: async () => ({ table: true, rooms: [] }),
       link: () => window.location.href,
     }
   }, [send, SLUG])

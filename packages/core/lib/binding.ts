@@ -171,6 +171,11 @@ export type GameBinding = {
   ERROR_CODES?: readonly string[]
   /** Chat reactions added to (or replacing) the built-in ones, same `id` = replaced */
   REACTIONS?: Reaction[]
+  /**
+   * The names of the private rooms of the game's chat, by key (`GameDefinition.chat`), as the tabs of the chat show them. A game with rooms names them all; the chat asks the server which rooms a player reads only for a game
+   * that has some.
+   */
+  CHAT_ROOMS?: Record<string, string>
 }
 
 export type LogoProps = { src: string; alt?: string; className?: string }

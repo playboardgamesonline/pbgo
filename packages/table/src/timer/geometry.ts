@@ -74,3 +74,57 @@ export const ringGeometry = (outer: number, inner: number, thickness: number): B
 /** Where the three posts of the frame stand, as [x, z] round the glass, and how far out and how long they are, in the unit height */
 export const POSTS: readonly (readonly [number, number])[] = [0, 1, 2].map((i) => [0.385 * Math.cos((2 * Math.PI * i) / 3), 0.385 * Math.sin((2 * Math.PI * i) / 3)] as const)
 export const FRAME = { plate: 0.43, hole: 0.27, thickness: 0.07, bottom: 0.035, top: 0.965, post: 0.016 }
+
+/** The frame of a turned hourglass (`look: "turned"`), at the unit height: three thick posts turned on a lathe, and two moulded plates, the top one open */
+export const TURNED = { posts: 0.41, plate: 0.47, hole: 0.33, bottom: 0.06, top: 0.94, thickness: 0.065 }
+
+/** A post turned on a lathe, as [radius, height] from its foot to its head, the height from 0 to 1: a foot, a long belly, rings and a neck, the head as the foot */
+export const POST_PROFILE: readonly (readonly [number, number])[] = [
+  [0, 0],
+  [0.039, 0],
+  [0.0442, 0.03],
+  [0.0286, 0.06],
+  [0.039, 0.1],
+  [0.0468, 0.2],
+  [0.039, 0.3],
+  [0.026, 0.36],
+  [0.0364, 0.41],
+  [0.026, 0.46],
+  [0.0208, 0.5],
+  [0.026, 0.54],
+  [0.0364, 0.59],
+  [0.026, 0.64],
+  [0.039, 0.7],
+  [0.0468, 0.8],
+  [0.039, 0.9],
+  [0.0286, 0.94],
+  [0.0442, 0.97],
+  [0.039, 1],
+  [0, 1],
+]
+
+/** A turned post of height 1 standing on its foot, centred, lit */
+export const turnedPostGeometry = (): BufferGeometry => lit(new LatheGeometry(POST_PROFILE.map(([r, h]) => new Vector2(r, h - 0.5)), 14))
+
+/**
+ * A moulded plate of radius `radius`, centred on its height, lit: a plinth with a step and a round lip, as the end of a turned hourglass is. `hole` leaves its middle open (the top plate, so that the sand is seen from above); `flip` turns the moulding to face down
+ */
+export function mouldedPlateGeometry(radius: number, hole = 0, flip = false, t = TURNED.thickness): BufferGeometry {
+  const r = radius
+  const outline: [number, number][] = [
+    [hole, -t / 2],
+    [r * 0.95, -t / 2],
+    [r, -t / 2 + t * 0.15],
+    [r, -t / 2 + t * 0.4],
+    [r * 0.95, -t / 2 + t * 0.5],
+    [r * 0.92, -t / 2 + t * 0.62],
+    [r * 0.92, t / 2 - t * 0.2],
+    [r * 0.87, t / 2 - t * 0.05],
+    [r * 0.83, t / 2],
+    [hole, t / 2],
+  ]
+  if (hole > 0) outline.push([hole, -t / 2])
+  const points = outline.map(([x, y]) => new Vector2(Math.max(0.0001, x), flip ? -y : y))
+  if (flip) points.reverse()
+  return lit(new LatheGeometry(points, 48))
+}
