@@ -123,9 +123,9 @@ describe("verifySecondStep", () => {
   it("tells a sign-in that has ended, which is not a wrong code: the card offers to sign in again instead of asking for another try", async () => {
     // The session was ended elsewhere (the member signed out their other devices, or another device passed its second step): the Auth server knows none, or the browser holds none
     stubClient({ factors: [verified("f-1")], listError: new AuthSessionMissingError() })
-    expect(await (await client()).verifySecondStep("123456")).toEqual({ status: "session-ended", message: "Your sign-in has ended. Sign in again." })
+    expect(await (await client()).verifySecondStep("123456")).toEqual({ status: "session-ended", message: "Your login has ended. Log in again." })
     stubClient({ factors: [verified("f-1")], rejects: { "f-1": new AuthApiError("Session from session_id claim in JWT does not exist", 403, "session_not_found") } })
-    expect(await (await client()).verifySecondStep("123456")).toEqual({ status: "session-ended", message: "Your sign-in has ended. Sign in again." })
+    expect(await (await client()).verifySecondStep("123456")).toEqual({ status: "session-ended", message: "Your login has ended. Log in again." })
   })
 
   it("tries the next app while the code is wrong, since the member does not say which one it comes from", async () => {
@@ -159,7 +159,7 @@ describe("verifySecondStep", () => {
 
   it("says it is not available when the hub has no Supabase project", async () => {
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "")
-    expect(await (await client()).verifySecondStep("123456")).toEqual({ status: "failed", message: "Sign-in is not available here." })
+    expect(await (await client()).verifySecondStep("123456")).toEqual({ status: "failed", message: "Login is not available here." })
     expect(createBrowserClient).not.toHaveBeenCalled()
   })
 })
@@ -268,7 +268,7 @@ describe("removeSecondStep", () => {
 
   it("stops at the first app the Auth server refuses to remove, and says so", async () => {
     const auth = stubClient({ session: through, factors: [verified("f-1"), verified("f-2")], unenrollError: new AuthApiError("AAL2 required to unenroll verified factor", 422, "insufficient_aal") })
-    expect(await (await client()).removeSecondStep("123456")).toEqual({ status: "failed", message: "For your security, sign in again and enter your code, then try once more." })
+    expect(await (await client()).removeSecondStep("123456")).toEqual({ status: "failed", message: "For your security, log in again and enter your code, then try once more." })
     expect(auth.mfa.unenroll).toHaveBeenCalledTimes(1)
   })
 

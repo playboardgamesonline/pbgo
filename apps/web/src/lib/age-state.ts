@@ -32,7 +32,7 @@ export async function ageStatesOfGame(slug: string, account: Pick<Account, "id">
 
 /** What a card says of an expansion the visitor cannot choose, by why, in a few words (the card has its age among the figures already: "Ages 18+"). */
 const REASONS: Record<AgeRefusal, string> = {
-  "sign-in": "Sign in to play it",
+  "sign-in": "Log in to play it",
   date: "Add your date of birth to play it",
   "too-young": "Not available at your age",
 }

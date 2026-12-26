@@ -77,6 +77,9 @@ const nextConfig: NextConfig = {
       // The career left /me and the member's home is named for what it is for (2026-12-24): the links that were shared, the e-mails and the installed apps (their start page) lead on. The query goes with them, and the browser keeps the anchor
       { source: "/me/career", destination: "/career", permanent: true },
       { source: "/home", destination: "/play", permanent: true },
+      // There is one way in, the login (the owner, 2026-12-26): the sign-up's address leads to it in every language, with its query (`next`, `error`)
+      { source: "/signup", destination: "/login", permanent: true },
+      { source: `/:lang(${LANGS})/signup`, destination: "/:lang/login", permanent: true },
       // The folder the pages in another language are served from is no address of its own: `/intl/fr/games` is `/fr/games` (the rewrite below serves the one from the other)
       { source: `/${INTL_FOLDER}/:lang(${LANGS})`, destination: "/:lang", permanent: true },
       { source: `/${INTL_FOLDER}/:lang(${LANGS})/:path*`, destination: "/:lang/:path*", permanent: true },

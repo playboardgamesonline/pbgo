@@ -19,7 +19,8 @@ import { CONTACT, SITE_NAME } from "@/site"
  * another device, or another device passed its second step, which ends the sessions that have not), a try says so and the card offers to sign in again, since another try could not work.
  */
 export function MfaChallengeCard({ next }: { next: string }) {
-  const t = useAuthTexts().mfa
+  const words = useAuthTexts()
+  const t = words.mfa
   const hrefIn = useHrefIn()
   const [code, setCode] = useState("")
   const [wrong, setWrong] = useState(false)
@@ -75,7 +76,7 @@ export function MfaChallengeCard({ next }: { next: string }) {
 
       {ended ? (
         <Button asChild size="xl" className="mt-8 w-full">
-          <a href={`${hrefIn("/login")}?next=${encodeURIComponent(safeNext(next))}`}>{t.signIn}</a>
+          <a href={`${hrefIn("/login")}?next=${encodeURIComponent(safeNext(next))}`}>{words.login.name}</a>
         </Button>
       ) : (
         <>

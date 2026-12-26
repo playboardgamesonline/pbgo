@@ -127,7 +127,7 @@ function AccountOffer({ slug, draft, providers, onGuest }: { slug: string; draft
               {t.accountGuest}
             </Button>
             <p className="text-xs text-balance text-muted-foreground">
-              <AcceptTerms age />
+              <AcceptTerms />
             </p>
           </div>
         </>

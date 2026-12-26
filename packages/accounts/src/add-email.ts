@@ -33,7 +33,7 @@ export function cleanEmailCode(text: unknown): string | null {
 
 /** The sentence a member is told for each code the route refuses with: never the server's own words. */
 export const ADD_EMAIL_MESSAGES: Record<string, string> = {
-  NOT_SIGNED_IN: "You are signed out. Sign in again to add an e-mail address.",
+  NOT_SIGNED_IN: "You are signed out. Log in again to add an e-mail address.",
   HAS_EMAIL: "Your account already has an e-mail address.",
   INVALID_EMAIL: "That does not look like an e-mail address.",
   INVALID_PASSWORD: "Choose a password of at least 8 characters.",

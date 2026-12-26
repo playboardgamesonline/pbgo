@@ -25,7 +25,7 @@ describe("POST /api/hub/auth-mail", () => {
     const response = await route(signed(SIGNUP))
     expect(response.status).toBe(200)
     expect(sent.map((m) => [m.to, m.template, m.variables.code])).toEqual([["a@b.co", "confirm-signup", "654321"]])
-    expect(sent[0]!.variables.title).toBe("Bestätige deine E-Mail-Adresse")
+    expect(sent[0]!.variables.title).toBe("Dein Anmeldecode")
   })
 
   it("refuses a call that is not signed with the secret, or too old, and sends nothing", async () => {

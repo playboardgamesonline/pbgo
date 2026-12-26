@@ -120,7 +120,7 @@ export function MultiFactorRow({ devices, demo }: { devices: readonly SecondStep
     setSetup(
       outcome.status === "ready"
         ? { status: "ready", setup: outcome.setup }
-        : { status: "failed", message: outcome.status === "no-session" ? "You are signed out. Sign in again to make this change." : outcome.message },
+        : { status: "failed", message: outcome.status === "no-session" ? "You are signed out. Log in again to make this change." : outcome.message },
     )
   }
 

@@ -14,8 +14,8 @@ import { useCountdown } from "@/lib/use-countdown"
 import { SignupCode } from "./signup-code"
 
 /**
- * The way in with an e-mail address alone, for a member and a newcomer alike (the sign-up, the sign-in and the window that offers an account to a guest who opens a table): the address, then the code it receives. Nothing on the screen says whether the address had an account: only who reads its mailbox finds out. `form` is the field and its button, for the address, and `after` the step that takes its place, null until a code is sent.
- * It ends with a whole page load of `next` (the cookies hold the session), of the page of its first steps for an account that is new (`welcomePath`), or of the sign-in page for a member whose account asks for a second step (PLT-129), which takes them on to `next`.
+ * The way in with an e-mail address alone, for a member and a newcomer alike (the login page and the window that offers an account to a guest who opens a table): the address, then the code it receives. Nothing on the screen says whether the address had an account: only who reads its mailbox finds out. `form` is the field and its button, for the address, and `after` the step that takes its place, null until a code is sent.
+ * It ends with a whole page load of `next` (the cookies hold the session), of the page of its first steps for an account that is new (`welcomePath`), or of the login page for a member whose account asks for a second step (PLT-129), which takes them on to `next`.
  */
 export function useEmailWayIn({
   next,
@@ -75,13 +75,13 @@ export function useEmailWayIn({
       )}
       <Field>
         {/* The one field of the form names itself, so the label is for a screen reader */}
-        <FieldLabel htmlFor="way-in-email" className="sr-only">{words.signUp.email}</FieldLabel>
+        <FieldLabel htmlFor="way-in-email" className="sr-only">{words.login.email}</FieldLabel>
         <Input
           id="way-in-email"
           name="email"
           type="email"
           autoComplete="email"
-          placeholder={words.signUp.email}
+          placeholder={words.login.email}
           autoCapitalize="none"
           spellCheck={false}
           required

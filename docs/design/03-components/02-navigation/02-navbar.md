@@ -27,7 +27,7 @@ The top of a page: two glass islands over a transparent bar, the brand and the t
 
 ## On the home, signed out
 
-On the home the logo is `current` and no tab is. `current` puts the bar's fill (`bg-muted`) behind the item, the same for the logo and for a tab; on any other page the logo is as quiet as a tab. Sign in is the ghost button and `Let's play` the primary one, both `lg`.
+On the home the logo is `current` and no tab is. `current` puts the bar's fill (`bg-muted`) behind the item, the same for the logo and for a tab; on any other page the logo is as quiet as a tab. A visitor who is not signed in has one button there, Login, the primary one in `lg`.
 
 ```specimen
 navbar-signed-out

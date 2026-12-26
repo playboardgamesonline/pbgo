@@ -32,7 +32,7 @@ describe("lockUnplayed", () => {
   })
 
   it("puts its lock in the place of a lock for the age: an expansion that cannot be played asks no age", () => {
-    const [locked] = lockUnplayed([expansion("adults-only", { reason: "Sign in to play it", kind: "sign-in" })], [])
+    const [locked] = lockUnplayed([expansion("adults-only", { reason: "Log in to play it", kind: "sign-in" })], [])
     expect(locked?.locked).toEqual({ reason: "Coming soon", kind: NOT_PLAYED_YET.kind })
   })
 
