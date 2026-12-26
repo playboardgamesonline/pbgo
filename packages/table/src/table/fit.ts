@@ -38,7 +38,7 @@ export const TABLE_AIR = 0.07
  * The near camera of the card games (the owner's choice, 2026-12-13: big cards first): the air a board keeps round what is seen, as a share of the window's smaller side and over and under it as a share of its height. A board that takes it fits what is seen and
  * nothing else: no `reach` and no `avoid` of the platform's boxes, so the edges of its table may pass under them
  */
-export const NEAR_CAMERA = { gap: 0.07, air: 0.1, dodgeUnit: 0.045 }
+export const NEAR_CAMERA = { gap: 0.07, air: 0.1, dodgeUnit: 0.045, shift: 0.09 }
 
 /**
  * The band at the top of the window that a board may keep clear for the moments of information (`INFO_MOMENT.top` is their middle, so twice it is their foot), as a share of the window's height (`FitOptions.headroom`): the cards across the table stand
@@ -54,12 +54,12 @@ export function playersBox({ width, rail = 0 }: Viewport, players: number, teams
 }
 
 /**
- * The `gap` and `air` of the near camera for a window (`NEAR_CAMERA`). Given how many `players` sit at the table (and how many `teams` share a score), it also keeps what is seen out from under their list on a phone (`playersBox`): the table is made smaller there, down to `NEAR_CAMERA.dodgeUnit`. Every new game gives them
+ * The `gap` and `air` of the near camera for a window (`NEAR_CAMERA`). Given how many `players` sit at the table (and how many `teams` share a score), it also keeps what is seen out from under their list on a phone (`playersBox`): the table stands a little to the left there, by `NEAR_CAMERA.shift` of the width at the most, and is made smaller, down to `NEAR_CAMERA.dodgeUnit`. Every new game gives them
  */
-export const nearFit = (viewport: Viewport, players?: number, teams = 0): Pick<FitOptions, "gap" | "air" | "avoid" | "coverage" | "clearReach" | "dodgeUnit" | "leastUnit"> & { gap: number; air: number } => ({
+export const nearFit = (viewport: Viewport, players?: number, teams = 0): Pick<FitOptions, "gap" | "air" | "avoid" | "coverage" | "clearReach" | "shift" | "dodgeUnit" | "leastUnit"> & { gap: number; air: number } => ({
   gap: NEAR_CAMERA.gap * Math.min(viewport.width, viewport.height),
   air: NEAR_CAMERA.air,
-  ...(players !== undefined && !viewport.rail && { avoid: playersBox(viewport, players, teams), coverage: 0, clearReach: true, dodgeUnit: NEAR_CAMERA.dodgeUnit * viewport.height, leastUnit: NEAR_CAMERA.dodgeUnit * viewport.height }),
+  ...(players !== undefined && !viewport.rail && { avoid: playersBox(viewport, players, teams), coverage: 0, clearReach: true, shift: NEAR_CAMERA.shift * viewport.width, dodgeUnit: NEAR_CAMERA.dodgeUnit * viewport.height, leastUnit: NEAR_CAMERA.dodgeUnit * viewport.height }),
 })
 
 /** The boxes of the platform over a window, for a table of `players` players: the log of the turns, the list of the players and the message box. What `FitOptions.avoid` is for */
@@ -115,6 +115,8 @@ export type FitOptions = {
   coverage?: number
   /** What is in `reach` is kept out from under the boxes of `avoid` too (default false): the hands of the other players, which are drawn */
   clearReach?: boolean
+  /** How far to the left of the middle of the window the table may stand, in pixels, when that lets it be larger beside the boxes of `avoid` (default 0: always in the middle) */
+  shift?: number
   /** The smallest the table may be made, in pixels for a unit of the table at the point the camera looks at, only to get out from under the boxes of `avoid` (default 6.5 % of the height of the window). Past it the table stays in the middle and big, and the boxes cover what they cover */
   dodgeUnit?: number
   /** The air kept between the table and the edge of the window, in pixels (default `PLATFORM_HUD.gap`) */
@@ -147,7 +149,7 @@ const REACH = 8
  * The target that puts the middle of `seen` in the middle of the window for a camera that stands `d` away: the height of the middle only follows how far the target is along the ground (the table moves up as the target goes toward the far side), and its
  * place across only follows the target across, so each is a search for the zero of a number that always goes the same way.
  */
-function centreOn(seen: readonly Quad[], d: number, base: CameraSettings, viewport: Viewport, room: Rect): [number, number] {
+function centreOn(seen: readonly Quad[], d: number, base: CameraSettings, viewport: Viewport, room: Rect, aside: number, turns: number): [number, number] {
   const middle = (tx: number, tz: number): [number, number] => {
     const rect = unionOf(seen.map((quad) => windowRectOf(quad, d, tx, tz, base, viewport)))
     return [(rect.left + rect.right) / 2, (rect.top + rect.bottom) / 2]
@@ -156,7 +158,7 @@ function centreOn(seen: readonly Quad[], d: number, base: CameraSettings, viewpo
     if (error(lo) <= 0) return lo
     if (error(hi) >= 0) return hi
     let [a, b] = [lo, hi]
-    for (let i = 0; i < 42; i++) {
+    for (let i = 0; i < turns; i++) {
       const m = (a + b) / 2
       if (error(m) > 0) a = m
       else b = m
@@ -164,14 +166,14 @@ function centreOn(seen: readonly Quad[], d: number, base: CameraSettings, viewpo
     return (a + b) / 2
   }
   const tz = zero(base.targetZ - REACH, base.targetZ + REACH, (value) => middle(base.targetX, value)[1] - (room.top + room.bottom) / 2)
-  const tx = zero(base.targetX - REACH, base.targetX + REACH, (value) => middle(value, tz)[0] - viewport.width / 2)
+  const tx = zero(base.targetX - REACH, base.targetX + REACH, (value) => middle(value, tz)[0] - (viewport.width / 2 - aside))
   // A table made the same on both sides is centred across by its own symmetry: no target a hair off it
   return [Math.abs(tx - base.targetX) < 1e-7 ? base.targetX : tx, tz]
 }
 
 /**
  * The camera for a window: the nearest that has the whole table in it, with the scene always in the middle. The middle of what is seen is the middle of the window, whatever the window, the number of seats or what the platform draws over it: the camera
- * only stands farther when the table does not fit, never off to a side. It also stands farther to get out from under the platform's boxes (`avoid`), while they cover more than `coverage` of any one thing that is seen, but never so far that a unit of the table is
+ * only stands farther when the table does not fit, never off to a side unless it is let to (`shift`, the near camera of a phone). It also stands farther to get out from under the platform's boxes (`avoid`), while they cover more than `coverage` of any one thing that is seen, but never so far that a unit of the table is
  * smaller than `dodgeUnit` for that alone: in a small window the boxes cover a corner of a table in the middle rather than a table made small to be clear of them. If the table does not fit even at the farthest distance that still reads (`leastUnit`), it is
  * kept there, in the middle (`fits` is false). Keeps the tilt, the turn and the field of view of `base`.
  *
@@ -181,7 +183,7 @@ function centreOn(seen: readonly Quad[], d: number, base: CameraSettings, viewpo
 export function fitCamera(
   viewport: Viewport,
   base: CameraSettings,
-  { seen, reach = [], avoid = [], coverage = 0.04, clearReach = false, dodgeUnit = viewport.height * 0.065, gap = PLATFORM_HUD.gap, air = 0, headroom = 0, nearest = 13, leastUnit = 38 }: FitOptions,
+  { seen, reach = [], avoid = [], coverage = 0.04, clearReach = false, shift = 0, dodgeUnit = viewport.height * 0.065, gap = PLATFORM_HUD.gap, air = 0, headroom = 0, nearest = 13, leastUnit = 38 }: FitOptions,
 ): Fit {
   const edge = Math.max(gap, air * viewport.height)
   const right = viewport.rail ? Math.max(gap, viewport.rail + PLATFORM_HUD.gap) : gap
@@ -192,8 +194,10 @@ export function fitCamera(
   // The distance at which a unit of the table is `dodgeUnit` wide: no farther than this to get out from under the platform's boxes
   const dodgeLimit = Math.min(farthest, Math.max(nearest, viewport.height / 2 / (dodgeUnit * half)))
   const quads = [...seen, ...reach]
+  /** How far to the left of the middle the table stands (`shift`). A camera that may stand aside is looked for several times, so each search stops at a thousandth of the way: a phone does not wait for it */
+  let aside = 0
   const placeAt = (d: number) => {
-    const [tx, tz] = centreOn(seen, d, base, viewport, room)
+    const [tx, tz] = centreOn(seen, d, base, viewport, room, aside, shift > 0 ? 26 : 42)
     return { d, tx, tz }
   }
   /** The table at a distance, centred: whether all of it is in the window, and the share of what is seen that the platform's boxes cover */
@@ -206,11 +210,11 @@ export function fitCamera(
     return { inside, covered }
   }
   /** The nearest distance for which `ok` holds, a table only ever getting smaller, and further from the corners, as the camera backs off. Null when it holds at none up to `limit` */
-  const nearestThat = (ok: (seen: ReturnType<typeof look>) => boolean, limit: number): number | null => {
+  const nearestThat = (ok: (seen: ReturnType<typeof look>) => boolean, limit: number, turns = shift > 0 ? 14 : 30): number | null => {
     if (!ok(look(limit))) return null
     if (ok(look(nearest))) return nearest
     let [near, far] = [nearest, limit]
-    for (let i = 0; i < 30; i++) {
+    for (let i = 0; i < turns; i++) {
       const mid = (near + far) / 2
       if (ok(look(mid))) far = mid
       else near = mid
@@ -225,10 +229,26 @@ export function fitCamera(
   }
   // Not in the window at any distance that reads: the farthest, in the middle
   if (insideAt === null) return result(farthest)
-  const clearAt = nearestThat((it) => it.inside && it.covered <= coverage + 1e-9, dodgeLimit)
+  const clear = (it: ReturnType<typeof look>) => it.inside && it.covered <= coverage + 1e-9
+  let clearAt = nearestThat(clear, dodgeLimit)
+  // A little to the left when the table is larger there, as few pixels as it takes: a step is kept only for a table 2 % larger
+  if (shift > 0 && clearAt !== insideAt) {
+    let best = { aside: 0, d: clearAt ?? Infinity }
+    for (let step = 1; step <= SHIFT_STEPS; step++) {
+      aside = (shift * step) / SHIFT_STEPS
+      // asked first where the table is that much larger, so that a step that is no help costs one look; a hundredth of the way is near enough for the rest
+      const d = nearestThat(clear, Math.min(dodgeLimit, best.d * 0.98), 8)
+      if (d !== null) best = { aside, d }
+    }
+    aside = best.aside
+    if (best.aside > 0) clearAt = best.d
+  }
   // Out from under the boxes when that costs no more than `dodgeUnit`; otherwise as near as the window allows, and no farther than `dodgeUnit` for the boxes' sake
   return result(clearAt ?? Math.max(insideAt, dodgeLimit))
 }
+
+/** In how many steps the camera tries to stand the table to the left (`FitOptions.shift`) */
+const SHIFT_STEPS = 4
 
 /** How much wider than the room beside the column a table framed with air at its sides may be taken to be (`clearScale`) */
 const COLUMN_AIR = 1.08

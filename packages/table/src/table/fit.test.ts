@@ -276,6 +276,17 @@ describe("the near camera of a phone", () => {
       }
     }
   })
+  it("stands the table a little to the left when it is larger there, and never more than it is let to", () => {
+    const asked = nearFit(phone, 4, 2)
+    const aside = fitCamera(phone, BASE, { seen: SEEN, reach: REACH, ...asked })
+    const middle = fitCamera(phone, BASE, { seen: SEEN, reach: REACH, ...asked, shift: 0 })
+    expect(aside.camera.distance).toBeLessThan(middle.camera.distance)
+    expect(aside).toMatchObject({ clear: true, fits: true })
+    const rects = SEEN.map((quad) => windowRectOf(quad, standingDistance(aside.camera, phone), aside.camera.targetX, aside.camera.targetZ, aside.camera, phone))
+    const centre = (Math.min(...rects.map((r) => r.left)) + Math.max(...rects.map((r) => r.right))) / 2
+    expect(centre).toBeLessThan(phone.width / 2)
+    expect(centre).toBeGreaterThanOrEqual(phone.width / 2 - asked.shift! - 1e-3)
+  })
   it("leaves more room to a list whose teams share a score", () => {
     const [alone, teams] = [playersBox(phone, 4)[0]!, playersBox(phone, 4, 2)[0]!]
     expect(teams.left).toBeLessThan(alone.left)
