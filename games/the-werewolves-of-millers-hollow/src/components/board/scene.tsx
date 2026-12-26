@@ -2,12 +2,16 @@
 
 import type { PlayerView } from "@the-werewolves-of-millers-hollow/engine"
 import { useMemo } from "react"
-import { PlayerSeat, Table, Timer, useSettings, Zone, type ZoneCard } from "@pbgo/table"
+import { gameCloth, PlayerSeat, Table, Timer, useMatPicture, useSettings, Zone, type ZoneCard } from "@pbgo/table"
+import { lightOf } from "@pbgo/table/table-lights"
 import { BUILDING_NAMES, ROLE_NAMES, WORDS } from "../../lib/words"
 import { CAMERA } from "./camera"
 import { CLOCK, cardPose, DECK_POSE, LAYOUT_SETTINGS, middlePose, seatBox, seatFrame, seats } from "./layout"
 import type { ClientCatalog } from "../../lib/catalog"
-import { CARD_SIZE, MAT_COLOR, MAT_LAYERS, MAT_LIGHT, MAT_RESOLUTION, useFaces } from "./textures"
+import { CARD_SIZE, MAT_COLOR, MAT_LIGHT, useFaces } from "./textures"
+
+/** The village at night: the moon through the leaves of a garden, a few fireflies */
+const LIGHT = lightOf({ place: "garden" })
 
 /**
  * The village round the table: each player's plate and their one character card, face up when the viewer may know it (their own, a Werewolf's
@@ -91,8 +95,17 @@ type SceneProps = {
 }
 
 export function Scene(props: SceneProps) {
+  // The table: a night-dark cloth with the official Werewolf card strewn over it, tone on tone, faint
+  const wolf = useMatPicture(props.catalog.faces.werewolf)
+  const surface = useMemo(
+    () => ({
+      ...gameCloth(MAT_COLOR, wolf && { kind: "motif", picture: wolf, line: "#3a3440", ink: "light", levels: [10, 200], across: 5, scale: 0.6, opacity: 0.08, scatter: { jitter: 0.5, sizes: [0.4, 1], gaps: 0.4 } }),
+      light: MAT_LIGHT,
+    }),
+    [wolf],
+  )
   return (
-    <Table camera={CAMERA} surface={{ color: MAT_COLOR, layers: MAT_LAYERS, resolution: MAT_RESOLUTION, light: MAT_LIGHT }} held={props.held} onLoaded={props.onLoaded}>
+    <Table camera={CAMERA} surface={surface} ambience={LIGHT} held={props.held} onLoaded={props.onLoaded}>
       <World {...props} />
     </Table>
   )

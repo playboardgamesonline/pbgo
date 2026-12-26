@@ -10,15 +10,20 @@ import { DebugSlot } from "@pbgo/core/components/game/debug-controls"
 import { useDebugFolder } from "@pbgo/core/components/game/debug-folders"
 import { GameOver, winnerAnnouncement } from "@pbgo/core/components/game/game-over"
 import { GameHud, groupTurns, Ticker, TurnInfo, useAnnouncements } from "@pbgo/core/components/game/hud"
+import { useInfoMoments } from "@pbgo/core/components/game/info-moment"
 import { askText } from "@pbgo/core/components/game/prompt"
 import { StalledTurn } from "@pbgo/core/components/game/stalled-turn"
+import { useMoveClock, useToldLog } from "@pbgo/core/components/game/use-move-clock"
+import { useMoves } from "@pbgo/core/components/game/use-moves"
 import { useSkin, useText } from "@pbgo/core/components/skin-provider"
 import type { ClientDebugCommand } from "@pbgo/core/lib/api"
 import { useApi } from "@pbgo/core/lib/binding-context"
 import type { PublicGame } from "@pbgo/core/lib/game-types"
 import { seatsOf } from "@pbgo/core/lib/seat-avatar"
+import { useMotion } from "@pbgo/core/lib/use-motion"
 import { Button } from "@pbgo/ui/game/button"
 import { type ClientCatalog, MISSING_CATALOG } from "../../lib/catalog"
+import { paceOfLog } from "../../lib/pace"
 import { PHASE_NAMES, ROLE_NAMES, WORDS } from "../../lib/words"
 
 const Scene = dynamic(() => import("../board/scene").then((m) => m.Scene), { ssr: false })
@@ -610,13 +615,13 @@ function useSeenView(view: PlayerView): PlayerView {
   }, [log, view])
 }
 
-/** Under the main line of the ticker: the night or the day, and the viewer's own card */
-function Status() {
+/** Under the main line of the ticker: the night or the day, opened with the official back of the cards, and the viewer's own card */
+function Status({ picture }: { picture: string | null }) {
   const { view } = useGame<PlayerView>()
   const night = (NIGHT_STEPS as readonly string[]).includes(view.phase)
   return (
     <>
-      <TurnInfo label={night ? WORDS.night(view.night) : WORDS.day(view.day)} />
+      <TurnInfo picture={picture} label={night ? WORDS.night(view.night) : WORDS.day(view.day)} />
       {view.me && <TurnInfo label={WORDS.yourCard} value={[view.me.card, ...(view.me.second ? [view.me.second] : [])].map((card) => ROLE_NAMES[card.type]).join(" · ")} />}
     </>
   )
@@ -629,27 +634,34 @@ function Table({ data, onUpdate, onLeave, held = false, onLoaded, deadlineAt = n
   const { victoryPhrases, playerColors } = useSkin()
   const { game, view, nickname } = useGame<PlayerView>()
   const log = useGameLog<WerewolfEvent>()
+  // How long the last move takes to play out: the announcements, the end screen and the history wait for it. A table opened or reloaded plays nothing
+  const [opening] = useState(() => game.status === "starting")
+  const motion = useMotion()
+  const timeline = useMemo(() => paceOfLog(log, motion === "reduced"), [log, motion])
+  const { busy } = useMoveClock(timeline, held && opening)
   const settings = useAnnouncementSettings()
-  const { announce, element: announcement, current } = useAnnouncements(settings)
-  const [sending, setSending] = useState(false)
+  const { announce, element: announcement, current } = useAnnouncements(settings, { paused: busy })
+  const moves = useMoves<{ type: string } & Record<string, unknown>>(game, onUpdate)
+  const sending = moves.sending
   // What the viewer has chosen, kept for the step it was chosen in: a new step starts with nothing chosen
   const stepKey = `${view.phase}:${view.night}:${view.day}`
   const [choice, setChoice] = useState<{ step: string; ids: string[] }>({ step: stepKey, ids: [] })
   const picked = choice.step === stepKey ? choice.ids : []
   const setPicked = (ids: string[]) => setChoice({ step: stepKey, ids })
-  const previous = useRef<{ phase: string; night: number; day: number } | null>(null)
+  const previous = useRef<{ phase: string; night: number; day: number; myTurn: boolean } | null>(null)
 
   const meId = view.me ? view.players[view.me.seat]!.id : null
   const ended = view.phase === "over"
   const waiting = game.waitingFor ?? []
   const { pickable, count } = choiceOf(view, meId, waiting)
   const seatsFor = (ids: readonly string[]) => seatsOf(game.players, ids, playerColors)
-  const prompt = ended || !meId ? null : view.me?.turn || waiting.includes(meId) ? PHASE_NAMES[view.phase] : null
+  const myTurn = !ended && !!meId && (!!view.me?.turn || waiting.includes(meId))
+  const prompt = myTurn ? PHASE_NAMES[view.phase] : null
 
   useEffect(() => {
     if (held) return
     const before = previous.current
-    previous.current = { phase: view.phase, night: view.night, day: view.day }
+    previous.current = { phase: view.phase, night: view.night, day: view.day, myTurn }
     if (view.phase === "over") {
       if (before?.phase !== "over") {
         const { phrase, detail, winners, kind } = winnerAnnouncement(game, view, victoryPhrases, (points) => t("pointsShort", { points }), t("defeatTitle"))
@@ -660,8 +672,10 @@ function Table({ data, onUpdate, onLeave, held = false, onLoaded, deadlineAt = n
     if (!before) announce(WORDS.start, "start")
     else if (before.night !== view.night) announce(WORDS.night(view.night), "round")
     else if (before.day !== view.day) announce(WORDS.day(view.day), "round")
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the announcements follow the steps, not every view
-  }, [view.phase, view.night, view.day, held])
+    // The viewer's turn: at night their character wakes, by day their vote is awaited
+    if (myTurn && (!before?.myTurn || before.phase !== view.phase)) announce(t("yourTurn"), "turn", { sound: "turn", replace: ["turn"], seats: seatsFor(meId ? [meId] : []) })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the announcements follow the steps and the viewer's turn, not every view
+  }, [view.phase, view.night, view.day, myTurn, held])
 
   function runDebugCommand(command: ClientDebugCommand) {
     api
@@ -684,23 +698,17 @@ function Table({ data, onUpdate, onLeave, held = false, onLoaded, deadlineAt = n
     [game.code],
   )
 
-  const send: Send = (action) => {
-    if (sending) return
-    setSending(true)
-    api
-      .action(game.code, action)
-      .then(onUpdate)
-      .catch((e: Error) => toast.error(e.message))
-      .finally(() => setSending(false))
-  }
+  const send: Send = (action) => void moves.send(action)
 
   // A card pressed on the table chooses its player, as the panel's button does
   const pick = (id: string) => setPicked(picked.includes(id) ? picked.filter((p) => p !== id) : count === 1 ? [id] : [...picked, id].slice(-count))
 
+  // The history says each line once the table has shown it
+  const told = useToldLog(log, timeline, busy, held && opening)
   const history = useMemo(() => {
     const idOf = (seat: number | null) => (seat === null || seat < 0 ? null : (view.players[seat]?.id ?? null))
     return groupTurns(
-      log.map((line) => line.event),
+      told.map((line) => line.event),
       {
         actor: (e) => (PRIVATE.has(e.type) ? meId : e.type === "cleared" ? idOf(e.by) : e.type === "death" || e.type === "mesmerized" || e.type === "sheriff" || e.type === "captain" || e.type === "shot" || e.type === "idiot" || e.type === "served" ? idOf(e.seat) : null),
         render: (e) => {
@@ -716,23 +724,40 @@ function Table({ data, onUpdate, onLeave, held = false, onLoaded, deadlineAt = n
         },
       },
     )
-  }, [log, view.players, nickname, meId])
+  }, [told, view.players, nickname, meId])
   const shown = useSeenView(view)
+
+  // What another player did to the viewer, said on their screen alone: the Hunter's last shot at them, their card swapped by the Thief, their bite by the Accursed Wolf-Father
+  const idOfSeat = (seat: number) => view.players[seat]?.id ?? null
+  const mySeat = view.me?.seat ?? null
+  const moments = useInfoMoments<WerewolfEvent>({
+    log,
+    held,
+    paused: !!current || busy,
+    momentOf: (e) => {
+      if (mySeat === null) return null
+      if (e.type === "shot" && e.target === mySeat) return { by: idOfSeat(e.seat), text: WORDS.momentShot }
+      if (e.type === "swapped" && e.seat === mySeat) return { by: null, text: WORDS.momentSwapped, picture: catalog.faces[e.card.type] }
+      if (e.type === "turned" && e.seat === mySeat) return { by: null, text: WORDS.momentTurned }
+      return null
+    },
+  })
 
   return (
     <GameHud
       onLeave={onLeave}
-      ticker={<Ticker activePlayerId={null} waitingFor={ended ? undefined : game.waitingFor} prompt={prompt} status={!ended && <Status />} history={history} />}
+      ticker={<Ticker activePlayerId={null} waitingFor={ended ? undefined : game.waitingFor} prompt={prompt} status={!ended && <Status picture={catalog.backUrl} />} history={history} />}
       overlay={
         <>
           {announcement}
+          {moments}
           <div className="pointer-events-none absolute inset-x-0 top-24 z-20 flex flex-col items-center gap-2 px-4">
             <Wall />
             <Notes />
           </div>
           <ActionPanel picked={picked} setPicked={setPicked} sending={sending} send={send} />
           <StalledTurn onUpdate={onUpdate} />
-          {ended && !current && <GameOver onUpdate={onUpdate} history={history} />}
+          {ended && !current && !busy && <GameOver onUpdate={onUpdate} history={history} />}
           <DebugSlot />
         </>
       }

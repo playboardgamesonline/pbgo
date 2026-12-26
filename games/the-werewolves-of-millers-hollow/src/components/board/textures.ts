@@ -2,7 +2,7 @@
 
 import { ROLE_KEYS, type RoleKey } from "@the-werewolves-of-millers-hollow/engine"
 import { missing } from "@pbgo/core/lib/missing"
-import { type CardSize, cardPicture, loadEach, type MatLayer, pictureLoader, standIn } from "@pbgo/table"
+import { type CardSize, cardPicture, loadEach, pictureLoader, standIn } from "@pbgo/table"
 import { use } from "react"
 import type { Texture } from "three"
 import type { ClientCatalog } from "../../lib/catalog"
@@ -37,8 +37,6 @@ export function useFaces(catalog: ClientCatalog): Faces {
   }
 }
 
-/** The mat: a night-dark wood, with a pool of moonlight on the middle */
+/** The cloth: night-dark, with a pool of moonlight on the middle */
 export const MAT_COLOR = "#0d0b0a"
 export const MAT_LIGHT = { color: "#2a2630", radius: 22 }
-export const MAT_LAYERS: MatLayer[] = [{ kind: "lattice", line: "#16130f", diamonds: 3, width: 2.5 }]
-export const MAT_RESOLUTION = 256

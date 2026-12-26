@@ -21,7 +21,7 @@ describe("the seed", () => {
     expect(new Set(docs.map((d) => d._id)).size).toBe(docs.length)
     expect(docs.filter((d) => d._type === "role")).toHaveLength(ROLES.length)
     expect(docs.filter((d) => d._type === "building")).toHaveLength(BUILDINGS.length)
-    for (const doc of docs.filter((d) => d._type !== "game")) {
+    for (const doc of docs.filter((d) => d._type === "role" || d._type === "building")) {
       const name = doc.name as { en?: string; fr?: string; es?: string; de?: string }
       expect(name.en, doc._id).toBeTruthy()
       expect(name.fr, doc._id).toBeTruthy()

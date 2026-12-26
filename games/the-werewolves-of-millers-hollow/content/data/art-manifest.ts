@@ -8,6 +8,9 @@ import { buildingId, roleId } from "./names.ts"
 
 export const GAME_ID = "game"
 
+/** The shared `settings` singleton, which holds the logo of every game */
+export const SETTINGS_ID = "settings"
+
 /** The file of each character where its official name is not its key: the Pact's names (the Raven is its Scandalmonger, the Stuttering Judge its Wandering Judge). */
 const ROLE_FILES: Record<string, string> = {
   villager: "card-simple-villager",
@@ -66,4 +69,7 @@ const gameSlots: ArtSlot[] = [
   { name: "token-vagabond-bindle", label: "Vagabond's bindle", maxSize: 1024, docId: GAME_ID, place: setField("bindle") },
 ]
 
-export const ART_SLOTS: ArtSlot[] = [...roleSlots, ...buildingSlots, ...gameSlots]
+/** The official French logo of the 2020 edition, "Loups-Garous de Thiercelieux" (Lui-Même / Asmodee): the logo the board shows in its corner */
+const settingsSlots: ArtSlot[] = [{ name: "logo", label: "Logo", maxSize: 1500, docId: SETTINGS_ID, place: setField("logo") }]
+
+export const ART_SLOTS: ArtSlot[] = [...roleSlots, ...buildingSlots, ...gameSlots, ...settingsSlots]

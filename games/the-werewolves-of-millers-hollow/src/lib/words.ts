@@ -103,6 +103,10 @@ export const CHAT_ROOMS: Record<Room, string> = {
 }
 
 export const WORDS = {
+  /** The moments of information, said to the viewer alone: `{player}` is the one who did it */
+  momentShot: "{player} shot you with their last breath",
+  momentSwapped: "The Thief swapped cards with you",
+  momentTurned: "You were bitten: you are a Werewolf now",
   night: (n: number) => `Night ${n}`,
   day: (n: number) => `Day ${n}`,
   start: "Night falls on the village",

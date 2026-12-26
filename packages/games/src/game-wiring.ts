@@ -37,6 +37,7 @@ export const GOES_WITHOUT: Record<string, Record<string, string>> = {
   skyjo: { moments: "nobody can act on another player's cards" },
   odin: { moments: "nobody can act on another player's cards" },
   "skull-king": { moments: "nobody can act on another player's cards" },
+  "the-werewolves-of-millers-hollow": { rest: "a game is one deal: the nights and the days follow on with no new deal", "round-pack": "a game is one deal: the cards stay before their players to the end" },
 }
 
 const codeOf = (dir: string): string =>
