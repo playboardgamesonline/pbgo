@@ -4,13 +4,13 @@ import { cardTitle } from "../../apps/studio/schemaTypes/constants.ts"
 import { CARD_LIST } from "./cards.ts"
 import { GAME_ID } from "./game.ts"
 
-// Every image the Tarot content needs, and where it goes. A file is named after its slot (`card-spades-12.png`, `card-trump-21.png`, `card-back.png`). The faces of the suits are the public-domain deck of
-// Byron Knoll's "Vector Playing Cards" (github.com/notpeter/Vector-Playing-Cards), the knights, the trumps and the excuse wait for the
-// Tarot nouveau of Grimaud (1898, public domain: nothing is drawn for the platform, the table shows its stand-in meanwhile); the back is "Playing cards back side" by BdRGames (opengameart.org/content/playing-cards-back-vector-svg, CC0), its design 2, rendered 500 by 727 on the card's white (red). The art
+// Every image the Tarot content needs, and where it goes. A file is named after its slot (`card-spades-12.jpg`, `card-trump-21.jpg`, `card-back.jpg`). The 78 faces and
+// the back are the owner's choice (2026-12-26): the Tarot "La Ducale" of J.-M. Simon (Tarot nouveau, "Tarot Spécial Cercle"), from the
+// collector's scans of gkards.com (deck 000294). Protected art: the files live in the game's Sanity project only, never in this repo. The art
 // folder is outside the repo and is passed with an absolute `--art-dir`. See docs/content-pipeline.md.
 
-/** A face and the back are 500 by 727: the proportions of the deck's SVGs (167.09 by 242.67 points). */
-const CARD_RATIO: [number, number] = [500, 727]
+/** A face and the back are 709 by 1335: the scans of the Ducale deck (a French tarot card is 60 by 113 mm). */
+const CARD_RATIO: [number, number] = [709, 1335]
 
 const cardSlots: ArtSlot[] = CARD_LIST.map(({ suit, rank, id }) => ({
   name: id,

@@ -8,11 +8,11 @@ import type { Texture } from "three"
 import type { ClientCatalog } from "../../lib/catalog"
 import { CARD } from "./layout"
 
-/** The size of a card of the game in world units: the same for every card (the faces and the back of Sanity are 500 by 727) */
+/** The size of a card of the game in world units: the same for every card (the faces and the back of Sanity are 709 by 1335: the tall cards of the French tarot) */
 export const CARD_SIZE: CardSize = CARD
 
 /** Pixels across a face and the back: the size of the pictures */
-const ACROSS = 500
+const ACROSS = 709
 
 const IDS = FULL_DECK.map((card) => card.id)
 
