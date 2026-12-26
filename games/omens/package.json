@@ -13,18 +13,20 @@
   },
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p content",
     "dev:studio": "pnpm --filter omens-studio dev",
-    "deploy:studio": "pnpm --filter omens-studio run deploy"
+    "deploy:studio": "pnpm --filter omens-studio run deploy",
+    "content:seed": "node --disable-warning=ExperimentalWarning content/seed.ts"
   },
   "dependencies": {
     "@omens/engine": "workspace:*",
     "@pbgo/core": "workspace:*",
     "@pbgo/table": "workspace:*",
     "@pbgo/ui": "workspace:*",
-    "@react-three/drei": "catalog:",
     "@react-three/fiber": "catalog:",
+    "@sanity/client": "catalog:",
     "maath": "catalog:",
+    "next-sanity": "catalog:",
     "server-only": "catalog:",
     "sonner": "catalog:",
     "three": "catalog:"
@@ -35,6 +37,7 @@
     "react-dom": "catalog:"
   },
   "devDependencies": {
+    "@pbgo/content-kit": "workspace:*",
     "@pbgo/engine-kit": "workspace:*",
     "@pbgo/tsconfig": "workspace:*",
     "@types/node": "catalog:",

@@ -50,9 +50,9 @@ import {
 } from "@pbgo/table"
 import { lightOf } from "@pbgo/table/table-lights"
 import { useDeferredValue, useMemo, useState } from "react"
+import type { ClientCatalog } from "../../lib/catalog"
 import { symbolOf } from "../../lib/teams"
 import { cardWords, fill, type Words, wordsFor } from "../../lib/words"
-import motif from "./art/motif.webp"
 import { cameraFor } from "./camera"
 import { dealtFrom, discardBox, discardPoses, frontInWorld, frontPose, HAND_SETTINGS, heldFrom, heldLayout, heldShadowOf, LAYOUT_FIELDS, LAYOUT_SETTINGS, lines, MIDDLE, plateSettingsOf, TEAM } from "./layout"
 import { PACE_FIELDS, PACE_SETTINGS, type Shown, type Timeline } from "./pacing"
@@ -60,6 +60,8 @@ import { CARD_SIZE, useFaces } from "./textures"
 import { type Choice, type ClientAction, type Goal, layCard, NO_CHOICE, type Step } from "./turn"
 
 export type SceneProps = {
+  /** The pictures of the game, from its Sanity project */
+  catalog: ClientCatalog
   view: PlayerView
   /** What lies on the table now: the view, or the bout that has just ended while it is read (`shownOf`) */
   shown: Shown
@@ -89,7 +91,7 @@ const CHOICE_BUTTON = { ...HAND_ACTION_SETTINGS, width: HAND_ACTION_SETTINGS.wid
 
 const goalId = (goal: Goal) => (goal.kind === "discard" ? "discard" : `${goal.kind}:${goal.id}`)
 
-function World({ view, shown, onAction, busy, step, onChoice, origins, deal, reveal, onRevealed, held: onStartScreen }: SceneProps) {
+function World({ catalog, view, shown, onAction, busy, step, onChoice, origins, deal, reveal, onRevealed, held: onStartScreen }: SceneProps) {
   useSettings("Layout", LAYOUT_SETTINGS, LAYOUT_FIELDS, { order: 1 })
   useSettings("Pace", PACE_SETTINGS, PACE_FIELDS, { order: 2 })
   useSettings("Hand", HAND_SETTINGS, SCREEN_HAND_FIELDS, { order: 3 })
@@ -97,7 +99,7 @@ function World({ view, shown, onAction, busy, step, onChoice, origins, deal, rev
   const words: Words = wordsFor(useWords().locale)
   const { nickname } = useGame<PlayerView>()
   const lettering = useLettering()
-  const faces = useFaces()
+  const faces = useFaces(catalog)
 
   const meId = view.me?.id ?? null
   const count = view.players.length
@@ -317,7 +319,7 @@ export function Scene(props: SceneProps) {
   const seated = props.view.me !== null
   const camera = useMemo(() => cameraFor(players, viewport, seated), [players, viewport, seated])
   // The almanac of the game, tone on tone: Day and Night among the four seasons, and the eye of the back between them (`CLAUDE.md`)
-  const picture = useMatPicture(motif.src)
+  const picture = useMatPicture(props.catalog.motifUrl)
   const surface = useMemo(() => gameCloth(theme.surface, picture && tableMotif(picture)), [theme.surface, picture])
   const sweep = useMemo(() => dealtFrom(), [])
   // What is picked is let go by a press on the empty table, as by a second press on it

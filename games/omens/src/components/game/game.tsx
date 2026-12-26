@@ -20,10 +20,10 @@ import { useApi } from "@pbgo/core/lib/binding-context"
 import type { PublicGame } from "@pbgo/core/lib/game-types"
 import { seatsOf } from "@pbgo/core/lib/seat-avatar"
 import { useMotion } from "@pbgo/core/lib/use-motion"
+import { type ClientCatalog, MISSING_CATALOG } from "../../lib/catalog"
 import { actorOf, sentenceOf } from "../../lib/history"
 import { symbolOf } from "../../lib/teams"
 import { fill, wordsFor } from "../../lib/words"
-import back from "../board/art/back.jpg"
 import { givenTo, PACE_SETTINGS, shownOf, shownTo, type Timeline, timelineOf } from "../board/pacing"
 import { type Choice, type ClientAction, NO_CHOICE, promptOf, stepOf } from "../board/turn"
 
@@ -34,7 +34,7 @@ const NO_ORIGINS: Timeline["origins"] = new Map()
 /** `held` and `onLoaded` are the start screen's (PLT-107): behind it the board is drawn and loads, says so, and holds its opening until the screen goes */
 type Props = {
   game: PublicGame<PlayerView>
-  /** What `loadGameData` of the server binding gave: nothing here, the game has no Sanity content yet */
+  /** What `loadGameData` of the server binding gave: the catalog, or nothing when there is none */
   data?: unknown
   onUpdate: (p: PublicGame) => void
   onLeave: () => void
@@ -67,7 +67,8 @@ function useBoutEnd({ v, bout }: Timeline, playing: boolean): 0 | 1 | 2 {
   return told.v === v ? told.at : 0
 }
 
-function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded }: Props) {
+function Board({ data, onUpdate, onLeave, held = false, deadlineAt = null, onLoaded }: Props) {
+  const catalog = (data as ClientCatalog | undefined) ?? MISSING_CATALOG
   const api = useApi()
   const words = wordsFor(useWords().locale)
   const { playerColors } = useSkin()
@@ -207,7 +208,7 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded }:
           activePlayerId={active}
           waitingFor={ended ? undefined : game.waitingFor}
           prompt={sending || busy ? null : promptOf(view, step, words, nickname)}
-          status={!ended && <TurnInfo picture={back.src} text={words.round} values={{ round: view.round }} />}
+          status={!ended && <TurnInfo picture={catalog.backUrl} text={words.round} values={{ round: view.round }} />}
           history={history}
           rest={phase.kind === "between" && !busy ? { round: view.round, endsAt: phase.clock ? deadlineAt : null } : null}
         />
@@ -235,6 +236,7 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded }:
       }
     >
       <Scene
+        catalog={catalog}
         view={view}
         shown={shown}
         onAction={(action) => void send(action)}
