@@ -314,11 +314,11 @@ export function Scene(props: SceneProps) {
   const viewport = useDeferredValue(useViewport())
   const seated = props.view.me !== null
   const camera = useMemo(() => cameraFor(players, viewport, seated), [players, viewport, seated])
-  // The table: the colour of the game's settings and the kit's fabric, with its motif (runs of card corners in sequence, a suit a row, with the joker's four pips where a card is missing) laid over it at a low opacity (`gameCloth(colour, motif, fabric)`), its own light and the vignette of
+  // The table: the colour of the game's settings and the kit's fabric, with its motif (dots in a quincunx) laid over it at a low opacity (`gameCloth(colour, motif, fabric)`), its own light and the vignette of
   // every table
   const { theme } = useSiteSettings()
   const motif = useMatPicture(props.catalog.motifUrl)
-  const surface = useMemo(() => gameCloth(theme.surface, motif && { kind: "picture" as const, picture: motif, opacity: 0.22 }), [motif, theme.surface])
+  const surface = useMemo(() => gameCloth(theme.surface, motif && { kind: "picture" as const, picture: motif, opacity: 0.16 }), [motif, theme.surface])
   return (
     <Table round={props.view.round} camera={camera} ambience={TABLE_LIGHT} surface={surface} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded}>
       <CardLook body={CARD_BODY} motion={CARD_MOTION}>

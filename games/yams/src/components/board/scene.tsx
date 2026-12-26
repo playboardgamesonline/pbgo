@@ -7,6 +7,7 @@ import {
   Die,
   effectiveState,
   gameCloth,
+  useMatPicture,
   Hotspot,
   hotspotOf,
   NO_TOUCH,
@@ -221,7 +222,7 @@ function World({ view, catalog, nameOf, colorOf, onAction, sending, timeline, bu
   )
 }
 
-/** The light of the table: a lamp over the dice, discreet, so that the dice and the sheet stay what is read. A game of dice has no card back to cut a motif from: the cloth stays plain */
+/** The light of the table: a lamp over the dice, discreet, so that the dice and the sheet stay what is read */
 const TABLE_LIGHT = lightOf({ place: "lamp", strength: 0.35 })
 
 export function Scene(props: SceneProps) {
@@ -229,7 +230,9 @@ export function Scene(props: SceneProps) {
   const viewport = useDeferredValue(useViewport())
   const camera = useMemo(() => cameraFor(players, viewport), [players, viewport])
   const { theme } = useSiteSettings()
-  const surface = useMemo(() => gameCloth(theme.surface), [theme.surface])
+  // The table: the colour of the game's settings with its motif (the pips of a die in rows, `tableMotif` in Sanity) laid over it at a low opacity
+  const motif = useMatPicture(props.catalog.motifUrl)
+  const surface = useMemo(() => gameCloth(theme.surface, motif && { kind: "picture" as const, picture: motif, opacity: 0.16 }), [motif, theme.surface])
   return (
     <Table round={props.view.round} camera={camera} ambience={TABLE_LIGHT} surface={surface} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded}>
       <World {...props} />

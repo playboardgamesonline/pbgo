@@ -2,6 +2,7 @@ import "server-only"
 import type { LoaderContext } from "@pbgo/core/lib/binding"
 import { type Locale, translate } from "@pbgo/core/lib/i18n"
 import { isMissing, missing } from "@pbgo/core/lib/missing"
+import { fixedUrlFor } from "@pbgo/core/sanity/image"
 import { type ClientCatalog, MISSING_CATALOG } from "../lib/catalog"
 import { type Vocabulary, WORD_FIELDS } from "../lib/words"
 import { getCatalog } from "./catalog"
@@ -22,8 +23,9 @@ function reportMissing(slug: string, locale: Locale, catalog: ClientCatalog) {
 export async function getClientCatalog({ game: module, locale, sanity }: LoaderContext): Promise<ClientCatalog> {
   if (!sanity) return MISSING_CATALOG
   try {
-    const { texts } = await getCatalog(sanity)
+    const { game, texts } = await getCatalog(sanity)
     const catalog: ClientCatalog = {
+      motifUrl: game?.tableMotif ? fixedUrlFor(module, game.tableMotif).url() : null,
       words: Object.fromEntries(WORD_FIELDS.map((field) => [field, translate(texts?.[field] ?? undefined, locale)?.trim() || missing(field)])) as Vocabulary,
     }
     reportMissing(module.slug, locale, catalog)

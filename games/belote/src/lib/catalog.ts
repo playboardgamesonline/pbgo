@@ -14,7 +14,7 @@ export type ClientCatalog = {
   faces: Record<CardId, string | null>
   /** The back of the 32 cards: `cardBack` of the `game` document */
   backUrl: string | null
-  /** The motif of the table, `tableMotif` of the `game` document: the king and the queen of each suit side by side, the belote, with the pip of their suit, cut from the faces of the cards. `null` while it has none, and the table is bare */
+  /** The motif of the table, `tableMotif` of the `game` document: a lattice of diamonds, a simple pattern the owner asked for. `null` while it has none, and the table is bare */
   motifUrl: string | null
   /** The words of the board (`WORD_FIELDS`), in the language asked */
   words: Vocabulary
