@@ -196,7 +196,7 @@ describe("pnpm check:game on a board of a repository of its own", () => {
     for (const slug of ["raw", "told"]) {
       write(
         `games/${slug}/src/components/game/game.tsx`,
-        'useInfoMoments(); useToldLog(); useMoveClock(); useMoves(); announce(t("yourTurn"), "turn")\nexport const Game = () => (\n  <>\n    <Table round={1} />\n    <Ticker status={<TurnInfo picture="back.webp" />} rest={null} />\n    <StalledTurn />\n    <GameOver />\n  </>\n)\n',
+        'useInfoMoments(); useToldLog(); useMoveClock(); useMoves(); announce(t("yourTurn"), "turn")\nexport const Game = () => (\n  <>\n    <Table round={1} ambience={LIGHT} surface={gameCloth("#123456", useMatPicture(back))} />\n    <Ticker status={<TurnInfo picture="back.webp" />} rest={null} />\n    <StalledTurn />\n    <GameOver />\n  </>\n)\n',
       )
     }
     // "mute" gives a card an effect in its Studio and draws no hint; "told" does both

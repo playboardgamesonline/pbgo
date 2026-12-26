@@ -243,19 +243,7 @@ const CHECKS = [
       const { missing, stale } = readWiring(ROOT, g.slug)
       if (missing.length) return ["fail", `the screen leaves out what every game does: ${missing.map(({ what }) => what).join("; ")}. The model is template/src/components/game/game.tsx; a game with no use for one says why in packages/games/src/game-wiring.ts (a private game, in its own wiring.json)`]
       if (stale.length) return ["warn", `exceptions that are no longer true, to take out: ${list(stale)}`]
-      return ["ok", "moments, history, pauses, the line of the turn: what every game does is there"]
-    },
-  ],
-  [
-    "board",
-    "world",
-    (g) => {
-      if (!g.board) return ["warn", "no board to read"]
-      const scene = BOARD_DIRS.flatMap((dir) => sources(join(g.dir, dir)).map((file) => read(g.dir, join(dir, file)))).join("\n")
-      const bare = []
-      if (!/\bambience=/.test(scene)) bare.push("its light is the lamp of the house: give it the light of its world (`ambience`, docs/engine/02-components/40-ambience.md)")
-      if (!/useMatPicture|\bkind: "|\blayers:/.test(scene)) bare.push("its cloth is plain: lay a motif cut from its own art (`gameCloth(colour, motif)`)")
-      return bare.length ? ["warn", bare.join("; ")] : ["ok", "the light and the motif of its own world"]
+      return ["ok", "light, motif, moments, history, pauses, the line of the turn: what every game does is there"]
     },
   ],
   [
