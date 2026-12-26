@@ -7,17 +7,17 @@
 //        pnpm check:game --all                   every game of the registry: the last stage it passed, and what stops it
 //        pnpm check:game <slug> --json           one line of JSON (slug, missing, reached, failing): what `pnpm game-flow` reads
 //        pnpm check:game <slug> --tests          also runs the tests of the game's engine (with any other flag, but not `--all`)
-//        pnpm check:game <slug> --online         also asks Sanity whether the game's project is there (any other flag, and `--all`, as well)
+//        pnpm check:game <slug> --online         also asks Sanity whether the game's project is there and has the logo and the rules published (any other flag, and `--all`, as well)
 // A check is `ok`, `warn` (look at it: a convention or something only a person can judge) or `fail` (the stage is not done). What a machine cannot see, the words of the rules, the look of the board, a table played with two seats, is in the skills
 // (`.claude/skills/engine-rules`, `engine-board`, `game-go-live`); this script is the part of them that does not need a person. It reads files only: no network, no build, no secret. The exceptions are `--tests`, which runs the engine's own, and `--online`:
 // an id of the right shape is no proof of a project (the games that came with the old standalone repositories hold ids of projects that are gone), so it asks the public API of that project's production dataset, with no token.
 import { spawnSync } from "node:child_process"
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs"
-import { homedir } from "node:os"
 import { dirname, join, relative } from "node:path"
 import { fileURLToPath } from "node:url"
 // Run by Node, which strips the types: the reading of a board (which pieces of the kit it loads, which three.js it writes itself) is the one `pnpm check:kit` prints and the tests of the boards keep
 import { readBoard } from "../packages/games/src/board-kit.ts"
+import { assetsDir } from "../packages/games/src/assets-dir.ts"
 
 // `PBGO_REPO_DIR` moves the repository it reads (a test's own world); it is this checkout's root otherwise
 const ROOT = process.env.PBGO_REPO_DIR ?? join(dirname(fileURLToPath(import.meta.url)), "..")
@@ -71,6 +71,17 @@ async function probeProject(id) {
     return [200, 401, 403].includes(res.status) ? "alive" : "unknown"
   } catch {
     return "unknown"
+  }
+}
+
+/** What the published settings of a game have of the two things every live game shows on its screen, its logo and its rules in English (a file or an address). `null`: Sanity did not say. */
+async function readHouseFiles(id) {
+  const query = '*[_id == "settings"][0]{ "logo": defined(logo.asset), "rules": defined(rulesPdfEnFile.asset) || defined(rulesPdfEn) }'
+  try {
+    const res = await fetch(`https://${id}.api.sanity.io/v2025-02-19/data/query/production?query=${encodeURIComponent(query)}`, { signal: AbortSignal.timeout(15_000) })
+    return res.ok ? ((await res.json()).result ?? { logo: false, rules: false }) : null
+  } catch {
+    return null
   }
 }
 
@@ -298,6 +309,16 @@ const CHECKS = [
       return /La Plus Haute/.test(notes) ? ["warn", "CLAUDE.md still describes the template's demo game"] : /glossary/i.test(notes) && /rules/i.test(notes) ? ["ok", "CLAUDE.md has the glossary and the rules as coded"] : ["warn", "CLAUDE.md has no glossary or rules as coded: write the plan there"]
     },
   ],
+  [
+    "live",
+    "logo and rules",
+    (g) => {
+      if (g.houseFiles === undefined) return ["ok", "not asked: `--online` asks Sanity whether the settings have the logo and the rules in English published"]
+      if (g.houseFiles === null) return ["warn", "Sanity did not say whether the settings have the logo and the rules in English: try again"]
+      const missing = [!g.houseFiles.logo && "the logo", !g.houseFiles.rules && "the rules in English"].filter(Boolean)
+      return missing.length ? ["fail", `the published settings lack ${missing.join(" and ")}, which every live game shows on its screen: ask the owner for the file, then upload it and publish (the skill \`game-assets\`)`] : ["ok", "the published settings have the logo and the rules in English"]
+    },
+  ],
   ["live", "flags", (g) => (!g.entry ? ["fail", "not registered"] : g.entry.live && g.entry.indexable ? ["ok", "live and indexable"] : g.entry.live || g.entry.indexable ? ["warn", `live ${g.entry.live} but indexable ${g.entry.indexable}: set both when the game goes live`] : ["fail", "not live: `live` and `indexable` are false"])],
 ]
 
@@ -307,7 +328,10 @@ async function check(slug, { online = false, tests = false } = {}) {
   if (!existsSync(dir)) return { slug, missing: true, results: [], reached: null }
   // the template's id is a stand-in, and a placeholder is not asked about: neither is a project that could be gone
   const asks = online && slug !== "template" && entry !== null && entry.projectId !== "" && !entry.projectId.startsWith("__")
-  const game = { slug, entry, dir, project: asks ? await probeProject(entry.projectId) : null, board: readBoard(ROOT, slug), tests }
+  const project = asks ? await probeProject(entry.projectId) : null
+  // `undefined` when nothing was asked, `null` when Sanity gave no answer; a project that is gone is the scaffold's failure
+  const houseFiles = project === null || project === "gone" ? undefined : await readHouseFiles(entry.projectId)
+  const game = { slug, entry, dir, project, houseFiles, board: readBoard(ROOT, slug), tests }
   const results = CHECKS.map(([stage, name, run]) => ({ stage, name, ...(([level, message]) => ({ level, message }))(run(game)) }))
   // The last stage with no failure from the first stage on: the game has got that far
   let reached = null
@@ -323,7 +347,7 @@ async function check(slug, { online = false, tests = false } = {}) {
  * never copied, so that this report and the flow's cannot disagree. The stages above are this script's; the flow's steps come before them.
  */
 function flowOf(slug) {
-  const assets = process.env.PBGO_ASSETS_DIR || join(homedir(), "Companies", "PBGO", "assets")
+  const assets = assetsDir()
   // the game's own folder, or its place in the folder of its line (`<assets>/<family>/<slug>`)
   const candidates = [join(assets, slug, "pipeline.json")]
   try {
