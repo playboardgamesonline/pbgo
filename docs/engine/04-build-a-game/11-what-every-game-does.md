@@ -1,6 +1,6 @@
 # What every game does
 
-The games of the platform look and play like one family: Courtisans, Flip 7, Skyjo, Love Letter, TimeBomb, Odin, dnup, Hanabi, Trio, Skull King, Flip 7: With a Vengeance, Pili Pili. A new game joins that family. This page is what they share, the owner's rules behind it, and the brief that is asked before a new game's board is drawn. A board that breaks a line here is a task, whatever else passes; `pnpm check:game <slug> --stage board` checks what a machine can see of it.
+The games of the platform look and play like one family: Courtisans, Flip 7, Skyjo, Love Letter, TimeBomb, Odin, dnup, Hanabi, Trio, Skull King, Flip 7: With a Vengeance, Pili Pili. A new game joins that family. This page is what they share, the owner's rules behind it, and the brief that is asked before a new game's board is drawn. A board that breaks a line here is a task, whatever else passes; `pnpm check:game <slug> --stage board` checks what a machine can see of it. What is wired beside the board (moments, history, pace, pause, line of the turn) is one list, `EVERY_GAME` of `packages/games/src/game-wiring.ts`: a test fails for a game that leaves one out, unless it says there why it has no use for it (`GOES_WITHOUT`; a private game says it in a `wiring.json` of its own folder).
 
 `template/` follows every line below, so a fresh `pnpm new-game` already looks like a sibling. What a game changes is its colours, its art, its zones and its rules, never the family's way of doing things.
 
@@ -45,6 +45,9 @@ A board's files are copies: the model is read, its shape kept, its zones replace
 - **Colours come from the box.** `SETTINGS_DEFAULTS.theme.surface` is the colour of the box front itself, taken at about 72 % of its lightness and saturation (the exact colour is "too light and fizzy" on a table); the others are measured pixels of the publisher's files, each named in a comment. The player colours too: light enough to read on the table, far apart in hue, none of them the table's or the accent's.
 - **Fonts are the publisher's**, read from the rulebook PDF and uploaded to the game's settings (Gamemaster › Visual): the HUD and the names on the table read them (`useLettering`). A free official font, or its nearest free cousin, never a pick of ours; `styles.css` names no font.
 - **The table** is `gameCloth(colour, motif, fabric)` with `TABLE_VIGNETTE`: the colour of the game, a motif cut from the game's own art (its card back, its rulebook, its box) at a low opacity, and one fabric for the game's world. No wear, no fingerprints, no rings, no shadow under the cards that lie on it.
+- **The light** is the light of the game's world (`ambience` of the `Table`, [Ambience](../02-components/40-ambience.md)), one place for each game; a table that gives none has the lamp of the house.
+- **The logo** stands at the top left of the screen: the one of the game's settings.
+- **The line of the turn** opens with a picture of the game, the back of its cards or a token (`picture` of `TurnInfo`).
 - **No mat** unless the box has one. Nothing decorative in the middle.
 
 ## The table
@@ -79,6 +82,8 @@ A board's files are copies: the model is read, its shape kept, its zones replace
 - Every move is paced from the lines of the log (`paceOf`, `useMoveClock`), and the announcements wait for it ([Pace](../02-components/33-pace.md)).
 - What another player did to the viewer is an info moment ([Info moments](../02-components/39-info-moments.md)). Announcements are one short fixed phrase each, never one picked at random.
 - The motion is the kit's (Supple, `CardLook` with `CARD_BODY` and `CARD_MOTION`), and less motion is honoured ([Motion](../02-components/36-motion.md)).
+- Between two rounds the table rests: nobody deals, the clock of the break does (`rounds` of the flow, `rest` of the `Ticker`), and what the round gave is read meanwhile ([Timers](../02-components/20-timers.md)).
+- The history says a line once the table has shown it (`useToldLog`).
 - The end screen, the rating and the share photo are core's.
 - [The moments of a game](10-moments.md) is the grid each of these is judged on.
 

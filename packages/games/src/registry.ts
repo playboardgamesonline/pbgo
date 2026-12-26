@@ -204,6 +204,15 @@ export const GAMES = [
     beta: true,
     launchedAt: "2026-12-23",
   },
+  {
+    slug: "the-werewolves-of-millers-hollow",
+    name: "The Werewolves of Miller's Hollow",
+    tagline: "The Werewolves of Miller's Hollow, online with friends.",
+    sanityProjectId: "zy93gjen",
+    aids: ["card-powers"],
+    live: false,
+    indexable: false,
+  },
 ] as const satisfies readonly GameEntry[]
 
 export type GameSlug = (typeof GAMES)[number]["slug"]

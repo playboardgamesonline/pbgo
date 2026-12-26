@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import type { AnyGameDefinition } from "./contract"
 import { EngineError } from "./errors"
-import { canPlayFor, currentPlayer, isMove, playFor, playOn, playUntil, progressOf, waitingPlayers, type TurnHooks } from "./turns"
+import { canPlayFor, chatAccessOf, currentPlayer, isMove, playFor, playOn, playUntil, progressOf, waitingPlayers, type TurnHooks } from "./turns"
 
 type S = { over: boolean; waiting: string[]; active: string | null; log: string[] }
 
@@ -286,5 +286,16 @@ describe("isMove", () => {
 
   it("asks no event of a game that never says what happened", () => {
     expect(isMove(hooks({ waitingFor: (s) => s.waiting }), state(), "a", state(), 0)).toBe(true)
+  })
+})
+
+describe("chatAccessOf", () => {
+  it("lets everybody write at the table, with no room, for a game that says nothing", () => {
+    expect(chatAccessOf({}, {}, "a")).toEqual({ table: true, rooms: [] })
+  })
+
+  it("keeps the rooms a channel can hold, once each, and reads write and table as booleans", () => {
+    const chat = () => ({ table: 1 as unknown as boolean, rooms: [{ key: "wolves", write: true }, { key: "wolves", write: false }, { key: "Bad Key", write: true }, { key: "dead", write: "yes" as unknown as boolean }] })
+    expect(chatAccessOf({ chat }, {}, "a")).toEqual({ table: false, rooms: [{ key: "wolves", write: true }, { key: "dead", write: false }] })
   })
 })

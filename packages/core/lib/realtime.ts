@@ -55,6 +55,22 @@ export function openChat(slug: string, code: string, onMessage: (m: ChatMessage)
   return { close: () => void sb.removeChannel(channel) }
 }
 
+/**
+ * A private room of a game's chat (`GET …/chat` names its channel to a player who may read it): listen-only, as the table's chat, and its messages come tagged with the room.
+ */
+export function openChatRoom(channelName: string, room: string, onMessage: (m: ChatMessage) => void) {
+  const sb = supabase()
+  if (!sb) return null
+  const channel = sb
+    .channel(channelName, { config: { private: true } })
+    .on("broadcast", { event: CHAT_SERVER_EVENT }, ({ payload }) => {
+      const m = payload as Partial<ChatMessage>
+      if (typeof m?.id === "string" && typeof m.playerId === "string" && typeof m.text === "string") onMessage({ id: m.id, playerId: m.playerId, text: m.text.slice(0, CHAT_MAX_LENGTH), at: Date.now(), room })
+    })
+    .subscribe()
+  return { close: () => void sb.removeChannel(channel) }
+}
+
 /** How far each board of a table is loaded, by player id (0 to 1), as the boards report it to each other. */
 export type LoadingProgress = Record<string, number>
 

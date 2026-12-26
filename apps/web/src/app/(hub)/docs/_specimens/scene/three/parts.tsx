@@ -47,7 +47,7 @@ export function Stage({
   children: ReactNode
 }) {
   return (
-    <Table id={id} camera={camera} intro={intro} playIntro={playIntro} held={held} surface={surface ?? feltSurface()} vignette={vignette} sweepTo={sweepTo}>
+    <Table id={id} camera={camera} intro={intro} playIntro={playIntro} held={held} surface={surface ?? feltSurface()} ambience={null} vignette={vignette ?? null} sweepTo={sweepTo}>
       <Ready />
       {children}
     </Table>

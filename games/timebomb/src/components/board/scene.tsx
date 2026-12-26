@@ -215,7 +215,7 @@ export function Scene(props: SceneProps) {
   const mat = useMatPicture(props.catalog.matUrl)
   const surface = useMemo(() => gameCloth("#22140e", mat && { kind: "motif", picture: mat, line: "#533f36", ink: "dark", levels: [208, 222], crop: [900 / 2206, 600 / 1734, 186 / 2206, 145 / 1734], across: 7, scale: 1, opacity: 0.06 }), [mat])
   return (
-    <Table round={props.view.round} camera={camera} plates={plates} surface={surface} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded}>
+    <Table round={props.view.round} camera={camera} plates={plates} ambience={null} surface={surface} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded}>
       <CardLook body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>

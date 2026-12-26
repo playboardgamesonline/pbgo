@@ -55,10 +55,10 @@ export type Author = { name: string; signature?: string; url: string }
 
 /**
  * Settings defaults of a game when Sanity has nothing: theme, fonts, player counts, options and who published the original game.
- * Never an image (logo, favicon and share image come from Sanity only) and never a text (the description and the authors of the
- * credits come from Sanity only).
+ * Never an image (favicon and share image come from Sanity only) and never a text (the description and the authors of the
+ * credits come from Sanity only). `logo` is for a private game that has no Sanity project: the address of the publisher's logo, bundled with its other pictures.
  */
-export type SettingsDefaults = Partial<Omit<SiteSettings, "theme" | "logo" | "favicon" | "shareImage" | "description" | "descriptions" | "creditsAuthors" | "credits">> & {
+export type SettingsDefaults = Partial<Omit<SiteSettings, "theme" | "favicon" | "shareImage" | "description" | "descriptions" | "creditsAuthors" | "credits">> & {
   theme?: Partial<ThemeColors>
   credits?: Partial<Pick<Credits, "publisher" | "publisherUrl">>
 }
@@ -171,6 +171,11 @@ export type GameBinding = {
   ERROR_CODES?: readonly string[]
   /** Chat reactions added to (or replacing) the built-in ones, same `id` = replaced */
   REACTIONS?: Reaction[]
+  /**
+   * The names of the private rooms of the game's chat, by key (`GameDefinition.chat`), as the tabs of the chat show them. A game with rooms names them all; the chat asks the server which rooms a player reads only for a game
+   * that has some.
+   */
+  CHAT_ROOMS?: Record<string, string>
 }
 
 export type LogoProps = { src: string; alt?: string; className?: string }
