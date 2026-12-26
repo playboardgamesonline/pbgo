@@ -1,6 +1,11 @@
 import { doubleOf, variantsOf, wolfCount } from "./roles"
 import {
   actorsOf,
+  canAccuse,
+  canBite,
+  harvest,
+  living,
+  neighbours,
   faceOf,
   hasPower,
   holderOf,
@@ -55,6 +60,25 @@ const VOTES: readonly Phase[] = ["election", "captain", "vote"]
 /** The steps of the night that come after the Werewolves', in which they (and the Cursed Wolf-Father) still know their victim. */
 const afterWolves = (phase: Phase): boolean => isNight(phase) && NIGHT_STEPS.indexOf(phase as NightStep) > NIGHT_STEPS.indexOf("wolves")
 
+/** The Harvest Festival's limits on whom the viewer may choose now (New Moon pp. 13–17): the Werewolves and the Big Bad Wolf, the Defender, the Hunter, a lover in the vote; `null` elsewhere. */
+function reachOf(s: State, seat: number): string[] | null {
+  if (!harvest(s)) return null
+  const ids = (seats: readonly number[]) => s.seats.filter((_, other) => seats.includes(other))
+  switch (s.phase) {
+    case "wolves":
+    case "bigBadWolf":
+      return isWolf(s, seat) ? ids(living(s).filter((other) => canBite(s, seat, other))) : null
+    case "defender":
+      return ids([seat, ...neighbours(s, seat)])
+    case "hunter":
+      return s.shooters[0] === seat ? ids(neighbours(s, seat)) : null
+    case "vote":
+      return ids(living(s).filter((other) => canAccuse(s, seat, other)))
+    default:
+      return null
+  }
+}
+
 function meOf(s: State, seat: number): MeView {
   const wolf = isWolf(s, seat)
   const dead = !s.alive[seat]
@@ -69,6 +93,8 @@ function meOf(s: State, seat: number): MeView {
   const victim = (s.phase === "witch" && witch && s.alive[seat] && s.heal) || (wolf && afterWolves(s.phase)) ? target(s, s.victim) : null
   return {
     seat,
+    reach: reachOf(s, seat),
+    secret: s.deceitful === seat ? target(s, s.secret) : null,
     card: faceOf(s, s.held[seat]!),
     second: s.duo.length > 0 ? faceOf(s, s.duo[seat]!) : null,
     lover: target(s, partner),
@@ -171,6 +197,7 @@ export function playerView(s: State, playerId: string | null): PlayerView {
     condemned: target(s, s.condemned),
     pleaded: s.pleaded,
     innkeeperVote: s.phase === "vote" && innkeeper !== null ? target(s, s.votes[s.seats[innkeeper]!]) : null,
+    sheriffVote: s.phase === "vote" && harvest(s) && s.sheriff !== null ? target(s, s.votes[s.seats[s.sheriff]!]) : null,
     disgrace: s.disgrace,
     standing: s.standing.map((seat) => s.seats[seat]!),
     chooser: target(s, s.chooser),

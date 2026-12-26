@@ -1,5 +1,5 @@
-import { EngineError, allSubmitted, cleanText, isSystemAction, submit } from "@pbgo/engine-kit"
-import { isWolfRole } from "./roles"
+import { EngineError, allSubmitted, cleanText, isSystemAction, shuffle, submit } from "@pbgo/engine-kit"
+import { ROLE_KEYS, isWolfRole } from "./roles"
 import {
   type Ctx,
   actorsOf,
@@ -8,6 +8,7 @@ import {
   canBite,
   chooseNow,
   clearNow,
+  clock,
   close,
   endElection,
   endVote,
@@ -17,6 +18,7 @@ import {
   farmers,
   homeOf,
   hasPower,
+  harvest,
   isVagabond,
   isWolf,
   kill,
@@ -30,9 +32,10 @@ import {
   occupant,
   open,
   pardonNow,
-  partnerOf,
+  lovesOf,
   powerSeat,
   readWall,
+  sheriffFirst,
   roleOf,
   roleOfCard,
   settle,
@@ -42,7 +45,7 @@ import {
   wolfCard,
   WALL_MAX,
 } from "./machine"
-import { type Action, NOBODY, type Phase, type State, TIMEOUT, type WerewolfStep } from "./types"
+import { type Action, DRUNK_RESULTS, NOBODY, type Phase, type State, TIMEOUT, type WerewolfStep } from "./types"
 
 /**
  * The actions of the players and of the clock: each checks what the player may do now, then moves the game on (`machine.ts`). A refusal is an `EngineError` with a code; the game's own codes are in `ERROR_CODES`
@@ -97,6 +100,8 @@ export function steal(ctx: Ctx, seat: number, cardId: number | null, at?: number
   const bothWolves = s.middle.every((card) => isWolfRole(roleOfCard(s, card)))
   if (cardId === null) {
     if (bothWolves) throw new EngineError("MUST_TAKE_WEREWOLF")
+    // The Harvest Festival's Thief must change their card, with the middle or with a player (New Moon p. 14)
+    if (harvest(s)) throw new EngineError("INVALID_ACTION")
   } else {
     const index = s.middle.findIndex((card) => s.ids[card] === cardId)
     if (index < 0) throw new EngineError("UNKNOWN_CARD")
@@ -109,15 +114,46 @@ export function steal(ctx: Ctx, seat: number, cardId: number | null, at?: number
   nextNightStep(ctx, at)
 }
 
-/** Cupid makes two players lovers, themselves possibly (p. 6); the lovers learn each other (p. 12). */
+/**
+ * The Harvest Festival's Thief, who did not take a card of the middle, changes their card with another living player's (New Moon p. 14), but must take a Werewolf of the middle when both are; each learns their
+ * new card.
+ */
+export function swap(ctx: Ctx, seat: number, target: number, at?: number): void {
+  const { s } = ctx
+  actor(s, "thief", seat)
+  if (!harvest(s) || target === seat) throw new EngineError("INVALID_TARGET")
+  if (s.middle.every((card) => isWolfRole(roleOfCard(s, card)))) throw new EngineError("MUST_TAKE_WEREWOLF")
+  const mine = s.held[seat]!
+  s.held[seat] = s.held[target]!
+  s.held[target] = mine
+  tell(ctx, { type: "swapped", seat: target, card: faceOf(s, s.held[seat]!) }, [s.seats[seat]!])
+  tell(ctx, { type: "swapped", seat: target, card: faceOf(s, mine) }, [s.seats[target]!])
+  nextNightStep(ctx, at)
+}
+
+/**
+ * Cupid makes two players lovers, themselves possibly (p. 6); the lovers learn each other (p. 12). With the Harvest Festival, Cupid then points at one of the lovers and another player: the Deceitful Lover and the
+ * Secret Lover, who learn each other (New Moon p. 16).
+ */
 export function couple(ctx: Ctx, seat: number, targets: readonly number[], at?: number): void {
   const { s } = ctx
   actor(s, "cupid", seat)
   const [a, b] = targets
   if (targets.length !== 2 || a === undefined || b === undefined || a === b) throw new EngineError("INVALID_TARGET")
+  if (s.lovers.length === 2) {
+    const deceitful = s.lovers.includes(a) ? a : b
+    const secret = deceitful === a ? b : a
+    if (!s.lovers.includes(deceitful) || s.lovers.includes(secret)) throw new EngineError("INVALID_TARGET")
+    s.deceitful = deceitful
+    s.secret = secret
+    tell(ctx, { type: "secretLovers", seats: [deceitful, secret] }, s.seats.filter((_, other) => other === seat || other === deceitful || other === secret))
+    return nextNightStep(ctx, at)
+  }
   s.lovers = [Math.min(a, b), Math.max(a, b)]
   const told = [...new Set([s.seats[a]!, s.seats[b]!, s.seats[seat]!])]
   tell(ctx, { type: "lovers", seats: [...s.lovers] }, s.seats.filter((id) => told.includes(id)))
+  // The Harvest Festival's Cupid chooses again, when a third player is left to choose, with time anew
+  if (actorsOf(s).includes(seat)) return clock(s, at)
   nextNightStep(ctx, at)
 }
 
@@ -129,6 +165,12 @@ export function see(ctx: Ctx, seat: number, target: number, at?: number): void {
   const { s } = ctx
   actor(s, "seer", seat)
   if (target === seat) throw new EngineError("INVALID_TARGET")
+  if (harvest(s)) {
+    // The Harvest Festival: the chosen player's card and their two living neighbours', with no name (New Moon p. 13)
+    const seen = [target, ...neighbours(s, target)].map((other) => faceOf(s, s.held[other]!))
+    tell(ctx, { type: "visions", cards: shuffle(seen, ctx.rng) }, [s.seats[seat]!])
+    return nextNightStep(ctx, at)
+  }
   tell(ctx, { type: "seen", seat: target, card: faceOf(s, s.held[target]!), ...secondOf(s, target) }, [s.seats[seat]!])
   nextNightStep(ctx, at)
 }
@@ -150,15 +192,18 @@ export function bite(ctx: Ctx, seat: number, target: number, at?: number): void 
 /** The Little Girl spies, once a night, while the Werewolves choose (p. 8). */
 export function spy(ctx: Ctx, seat: number): void {
   const { s } = ctx
-  expect(s, "wolves")
+  // The Harvest Festival's Little Girl wakes too late: she spies on the Witch, and is never caught (New Moon p. 14)
+  expect(s, harvest(s) ? "witch" : "wolves")
   if (!hasPower(s, seat, "littleGirl") || s.spied) throw new EngineError("NOT_YOUR_TURN")
   s.spied = true
+  if (harvest(s)) tell(ctx, { type: "witchSpied", seat: actorsOf(s)[0] ?? null }, [s.seats[seat]!])
 }
 
 /** The Witch heals the victim, poisons a player, both or neither, each potion once in the game (p. 14, reading "The Witch's two potions in one night"). */
 export function brew(ctx: Ctx, seat: number, heal: boolean, poison: number | null, at?: number): void {
   const { s } = ctx
   actor(s, "witch", seat)
+  if (harvest(s)) return pour(ctx, seat, heal, poison, at)
   if (heal && (!s.heal || s.victim === null)) throw new EngineError("POTION_USED")
   if (poison !== null && !s.poison) throw new EngineError("POTION_USED")
   if (heal) {
@@ -170,6 +215,33 @@ export function brew(ctx: Ctx, seat: number, heal: boolean, poison: number | nul
     s.poisoned = poison
   }
   tell(ctx, { type: "potions", healed: heal ? s.victim : null, poisoned: poison }, [s.seats[seat]!])
+  nextNightStep(ctx, at)
+}
+
+/**
+ * The Harvest Festival's drunken Witch has one potion, and does not know which (New Moon p. 15): she chooses a player, or nobody, and the box falls (reading "The Harvest Festival's potion and the box"): healed,
+ * healed and a Simple Villager, healed and a Werewolf, or eliminated, told aloud; the Witch and the player learn whom it fell on.
+ */
+function pour(ctx: Ctx, seat: number, heal: boolean, target: number | null, at?: number): void {
+  const { s } = ctx
+  if (heal) throw new EngineError("INVALID_ACTION")
+  if (target !== null) {
+    if (!s.heal) throw new EngineError("POTION_USED")
+    s.heal = false
+    const result = DRUNK_RESULTS[Math.floor(ctx.rng() * DRUNK_RESULTS.length)]!
+    if (result === "eliminated") s.poisoned = target
+    else if (s.victim === target) s.healed = true
+    if (result === "villager") {
+      s.cards[s.held[target]!] = ROLE_KEYS.indexOf("villager")
+      s.turned[target] = false
+    }
+    if (result === "werewolf" && !isWolf(s, target)) {
+      s.turned[target] = true
+      tell(ctx, { type: "turned", seat: target }, s.seats.filter((_, other) => other === target || (s.alive[other] && isWolf(s, other))))
+    }
+    ctx.events.push({ event: { type: "drunk", result, seat: null } })
+    tell(ctx, { type: "drunk", result, seat: target }, s.seats.filter((_, other) => other === seat || other === target))
+  }
   nextNightStep(ctx, at)
 }
 
@@ -229,6 +301,8 @@ export function shield(ctx: Ctx, seat: number, target: number | null, at?: numbe
   const { s } = ctx
   actor(s, "defender", seat)
   if (target !== null && target === s.lastShielded) throw new EngineError("SAME_PROTECTION")
+  // The Harvest Festival: themselves or a neighbour (New Moon p. 17)
+  if (target !== null && harvest(s) && target !== seat && !neighbours(s, seat).includes(target)) throw new EngineError("INVALID_TARGET")
   s.shielded = target
   nextNightStep(ctx, at)
 }
@@ -293,7 +367,8 @@ export function charm(ctx: Ctx, seat: number, targets: readonly number[], at?: n
   const { s } = ctx
   actor(s, "piper", seat)
   const free = living(s).filter((other) => other !== seat && !s.charmed[other])
-  if (targets.length !== Math.min(2, free.length) || targets.some((target) => !free.includes(target))) throw new EngineError("INVALID_TARGET")
+  // The Harvest Festival's Piper charms one player a night (New Moon p. 17)
+  if (targets.length !== Math.min(harvest(s) ? 1 : 2, free.length) || targets.some((target) => !free.includes(target))) throw new EngineError("INVALID_TARGET")
   for (const target of targets) s.charmed[target] = true
   const charmed = s.seats.flatMap((_, other) => (s.charmed[other] ? [other] : []))
   tell(ctx, { type: "charmed", seats: charmed }, s.seats.filter((_, other) => other === seat || (s.charmed[other] && s.alive[other])))
@@ -323,11 +398,17 @@ export function vote(ctx: Ctx, seat: number, target: number, at?: number): void 
   if (target !== NOBODY) {
     if (!s.alive[target]) throw new EngineError("INVALID_TARGET")
     if (s.phase === "captain" && !farmers(s).includes(target)) throw new EngineError("INVALID_TARGET")
-    if (s.phase === "vote" && partnerOf(s, seat) === target) throw new EngineError("PARTNER_VOTE")
+    if (s.phase === "vote" && lovesOf(s, seat, target)) throw new EngineError("PARTNER_VOTE")
     if (s.phase === "vote" && !canAccuse(s, seat, target)) throw new EngineError("INVALID_TARGET")
   }
+  const sheriff = sheriffFirst(s)
+  if (sheriff !== null && sheriff !== seat) throw new EngineError("NOT_YOUR_TURN")
   s.votes = submit(s.votes, s.seats[seat]!, target)
-  if (!allSubmitted(s.votes)) return
+  if (!allSubmitted(s.votes)) {
+    // The others' time starts once the Sheriff has voted
+    if (sheriff !== null) clock(s, at)
+    return
+  }
   if (s.phase === "vote") endVote(ctx, at)
   else endElection(ctx, at)
 }
@@ -471,6 +552,8 @@ export function shoot(ctx: Ctx, seat: number, target: number, at?: number): void
   const { s } = ctx
   expect(s, "hunter")
   if (s.shooters[0] !== seat) throw new EngineError("NOT_YOUR_TURN")
+  // The Harvest Festival: one of their two living neighbours (New Moon p. 14)
+  if (target !== NOBODY && harvest(s) && !neighbours(s, seat).includes(target)) throw new EngineError("INVALID_TARGET")
   shootNow(ctx, target === NOBODY ? null : target, at)
 }
 
@@ -506,14 +589,19 @@ export function timeout(ctx: Ctx, at: number | undefined): void {
     case "thief":
       if (actors.length > 0) {
         const wolves = s.middle.every((card) => isWolfRole(roleOfCard(s, card)))
-        return steal(ctx, actors[0]!, wolves ? s.ids[s.middle[anyOf(ctx, [0, 1])]!]! : null, at)
+        // The Harvest Festival's Thief must change: a card of the middle, drawn
+        return steal(ctx, actors[0]!, wolves || harvest(s) ? s.ids[s.middle[anyOf(ctx, [0, 1])]!]! : null, at)
       }
       return nextNightStep(ctx, at)
     case "cupid":
       if (actors.length > 0) {
+        if (s.lovers.length === 2) return couple(ctx, actors[0]!, [anyOf(ctx, s.lovers), anyOf(ctx, living(s).filter((seat) => !s.lovers.includes(seat)))], at)
         const first = anyOf(ctx, living(s))
         const second = anyOf(ctx, living(s).filter((seat) => seat !== first))
-        return couple(ctx, actors[0]!, [first, second], at)
+        couple(ctx, actors[0]!, [first, second], at)
+        // The Harvest Festival's second choice, drawn too
+        if (s.phase === "cupid" && s.secret === null) timeout(ctx, at)
+        return
       }
       return nextNightStep(ctx, at)
     case "wildChild":
@@ -530,8 +618,12 @@ export function timeout(ctx: Ctx, at: number | undefined): void {
       return endElection(ctx, at)
     case "debate":
       return toVote(ctx, at)
-    case "vote":
+    case "vote": {
+      // The Harvest Festival's Sheriff who lets the clock run out votes for nobody, and the others' time starts
+      const sheriff = sheriffFirst(s)
+      if (sheriff !== null) return vote(ctx, sheriff, NOBODY, at)
       return endVote(ctx, at)
+    }
     case "chain":
       return clearNow(ctx, anyOf(ctx, s.standing.filter((seat) => seat !== s.chooser)), at)
     case "wall":
@@ -580,6 +672,10 @@ export function step(state: State, action: Action): WerewolfStep {
   const seat = seatOf(s, action.playerId)
   const at = action.at
   switch (action.type) {
+    case "swap":
+      expect(s, "thief")
+      swap(ctx, seat, livingTarget(s, action.target), at)
+      break
     case "steal":
       if (action.card !== null && typeof action.card !== "number") throw new EngineError("INVALID_ACTION")
       steal(ctx, seat, action.card, at)

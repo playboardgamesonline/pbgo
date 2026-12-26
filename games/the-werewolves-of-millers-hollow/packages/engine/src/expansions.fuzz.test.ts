@@ -63,6 +63,8 @@ export function randomAction(s: State, rand: () => number): Action {
     case "post":
     case "burn":
     case "vote":
+    case "swap":
+      return { type, playerId, target: someone() ?? playerId, at }
     case "lodge":
     case "shoot":
       return { type, playerId, target: someone(), at }

@@ -132,6 +132,9 @@ export type State = {
   charmed: boolean[]
   /** The two lovers, as seats, once Cupid has chosen; empty before and without Cupid. */
   lovers: number[]
+  /** The Harvest Festival (New Moon p. 16): the true lover Cupid made the Deceitful Lover, and the Secret Lover; `null` before, and without the variant. */
+  deceitful: number | null
+  secret: number | null
   /** The seat of the Sheriff, or `null`; `sheriffGone` once a Sheriff Village Idiot lost it for good (New Moon p. 24); `elected` once the village has voted for one. */
   sheriff: number | null
   sheriffGone: boolean
@@ -251,6 +254,7 @@ export type State = {
  * - `timeout`: the clock's, at the end of a step; no player sends it.
  */
 export type Action =
+  | { type: "swap"; playerId: string; target: string; at?: number }
   | { type: "steal"; playerId: string; card: number | null; at?: number }
   | { type: "couple"; playerId: string; targets: string[]; at?: number }
   | { type: "see"; playerId: string; target: string; at?: number }
@@ -291,6 +295,7 @@ export const CLIENT_ACTIONS = [
   "see",
   "bite",
   "spy",
+  "swap",
   "potion",
   "model",
   "side",
@@ -351,6 +356,11 @@ export type WerewolfEvent =
   | { type: "stole"; card: Face | null }
   | { type: "lovers"; seats: number[] }
   | { type: "seen"; seat: number; card: Face; second?: Face }
+  | { type: "visions"; cards: Face[] }
+  | { type: "swapped"; seat: number; card: Face }
+  | { type: "secretLovers"; seats: number[] }
+  | { type: "witchSpied"; seat: number | null }
+  | { type: "drunk"; result: Drunk; seat: number | null }
   | { type: "victim"; seat: number | null }
   | { type: "caught"; seat: number }
   | { type: "potions"; healed: number | null; poisoned: number | null }
@@ -389,6 +399,10 @@ export type WerewolfEvent =
 
 export type WerewolfStep = Step<State, WerewolfEvent>
 
+/** What the drunken Witch's potion did, one chance in four each (New Moon p. 15, reading "The Harvest Festival's potion and the box"). */
+export const DRUNK_RESULTS = ["healed", "villager", "werewolf", "eliminated"] as const
+export type Drunk = (typeof DRUNK_RESULTS)[number]
+
 /** A seat as a viewer sees it. */
 export type SeatView = {
   id: string
@@ -415,6 +429,10 @@ export type SeatView = {
 /** What the viewer knows of their own place in the game. */
 export type MeView = {
   seat: number
+  /** The Harvest Festival: the players the viewer may choose in this step, where the variant keeps them to their neighbours (New Moon pp. 13–17); `null` without a limit. */
+  reach: string[] | null
+  /** The Harvest Festival: the Secret Lover, to the Deceitful Lover. */
+  secret: string | null
   card: Face
   /** Double You: the viewer's second card. */
   second: Face | null
@@ -474,6 +492,8 @@ export type PlayerView = {
   pleaded: boolean
   /** The Innkeeper's vote, which everybody sees as soon as it is cast (reading "The Innkeeper's vote"). */
   innkeeperVote: string | null
+  /** The Harvest Festival: the Sheriff's vote, cast before the others' and seen by everybody (New Moon p. 14). */
+  sheriffVote: string | null
   /** The Villagers have lost their powers (New Moon p. 25). */
   disgrace: boolean
   /** "It surely isn't him!": the players still standing, and who clears one now. */

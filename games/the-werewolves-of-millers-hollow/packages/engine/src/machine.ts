@@ -74,11 +74,39 @@ export function holderOf(s: State, role: RoleKey): number | null {
   return seat < 0 ? null : seat
 }
 
-/** The other lover of `seat`, or `null`. */
+/** The Harvest Festival is played (New Moon pp. 13–17). */
+export const harvest = (s: State): boolean => s.options.harvest === true
+
+/** The other lover of `seat`, or `null`; with the Harvest Festival's Secret Lover, the one each lover knows: the Jilted Lover and the Secret Lover know the Deceitful Lover, who knows both. */
 export function partnerOf(s: State, seat: number): number | null {
+  if (s.secret === seat) return s.deceitful
   if (s.lovers.length !== 2 || !s.lovers.includes(seat)) return null
   return s.lovers[0] === seat ? s.lovers[1]! : s.lovers[0]!
 }
+
+/**
+ * Whether `seat` may not vote against, nor devour, `other` for love: a lover never acts against the other (p. 6); with the Harvest Festival's Secret Lover, the Jilted Lover never against the Deceitful Lover, who
+ * may vote against them, and the Deceitful and the Secret Lovers never against each other (New Moon p. 17).
+ */
+export function lovesOf(s: State, seat: number, other: number): boolean {
+  if (s.secret === null) return partnerOf(s, seat) === other
+  const d = s.deceitful
+  return (other === d && (s.lovers.includes(seat) || seat === s.secret)) || (seat === d && other === s.secret)
+}
+
+/** Who dies of grief with `seat` (p. 6): the other lover; with the Secret Lover, nobody for the Jilted Lover, both others for the Deceitful Lover, the Deceitful Lover for the Secret Lover (New Moon p. 16). */
+export function griefOf(s: State, seat: number): number[] {
+  if (s.secret === null) {
+    const partner = partnerOf(s, seat)
+    return partner === null ? [] : [partner]
+  }
+  if (seat === s.deceitful) return [...s.lovers.filter((lover) => lover !== seat), s.secret]
+  if (seat === s.secret) return [s.deceitful!]
+  return []
+}
+
+/** The pair of lovers who may win together (p. 18): the two lovers, or with the Secret Lover the Deceitful and the Secret Lovers (New Moon p. 16). */
+export const coupleOf = (s: State): number[] => (s.secret !== null && s.deceitful !== null ? [s.deceitful, s.secret] : s.lovers)
 
 /** The next living seat from `seat` in one direction: `1` is the left (the next seats), `-1` the right; `null` when nobody else lives. Only the living count (Characters p. 14). */
 export function nextLiving(s: State, seat: number, direction: 1 | -1, when: (other: number) => boolean = () => true): number | null {
@@ -128,9 +156,10 @@ export function actorsOf(s: State, phase: Phase = s.phase): number[] {
   const living = (role: RoleKey) => powerSeats(s, role)
   switch (phase) {
     case "thief":
-      return s.thief !== null && s.alive[s.thief] && s.middle.some((card) => roleOfCard(s, card) !== "thief") ? [s.thief] : []
+      // The Harvest Festival's Thief may change cards with a player too (New Moon p. 14)
+      return s.thief !== null && s.alive[s.thief] && (harvest(s) || s.middle.some((card) => roleOfCard(s, card) !== "thief")) ? [s.thief] : []
     case "cupid":
-      return s.lovers.length === 0 ? living("cupid") : []
+      return s.lovers.length === 0 || (harvest(s) && s.secret === null && living_(s).length > 2) ? living("cupid") : []
     case "sisters":
       return living("sister")
     case "brothers":
@@ -251,8 +280,11 @@ export function waitingFor(s: State): string[] {
   switch (s.phase) {
     case "election":
     case "captain":
-    case "vote":
-      return pendingSubmissions(s.votes, s.seats)
+    case "vote": {
+      // The Harvest Festival's Sheriff votes before the others (New Moon p. 14)
+      const sheriff = sheriffFirst(s)
+      return sheriff === null ? pendingSubmissions(s.votes, s.seats) : [s.seats[sheriff]!]
+    }
     case "debate":
       return pendingSubmissions(s.ready, s.seats)
     case "wall":
@@ -282,9 +314,16 @@ export function votersOf(s: State): number[] {
   return living(s).filter((seat) => seat !== s.idiot && seat !== teacher && !s.forbidden.includes(seat) && (s.voters === null || s.voters.includes(seat)))
 }
 
-/** Whom `voter` may vote against: another living player, never their lover (p. 6), never the Innkeeper the Tavern protects (The Village p. 12). */
+/** Whom `voter` may vote against: another living player, never their lover (p. 6; New Moon p. 17), never the Innkeeper the Tavern protects (The Village p. 12). */
 export function canAccuse(s: State, voter: number, target: number): boolean {
-  return s.alive[target] === true && target !== voter && partnerOf(s, voter) !== target && target !== shelteredInnkeeper(s)
+  return s.alive[target] === true && target !== voter && !lovesOf(s, voter, target) && target !== shelteredInnkeeper(s)
+}
+
+/** The Harvest Festival's Sheriff, while the others wait for their vote (New Moon p. 14), or `null`. */
+export function sheriffFirst(s: State): number | null {
+  if (!harvest(s) || s.phase !== "vote" || s.sheriff === null) return null
+  const id = s.seats[s.sheriff]!
+  return id in s.votes && (s.votes[id] === null || s.votes[id] === undefined) ? s.sheriff : null
 }
 
 /**
@@ -292,9 +331,11 @@ export function canAccuse(s: State, voter: number, target: number): boolean {
  * Innkeeper is the last one they could choose (reading "The last guest of the Tavern"); with Lycanthropic Trance, not a player they mesmerized already, unless nobody else is left.
  */
 export function canBite(s: State, wolf: number, target: number): boolean {
-  if (s.alive[target] !== true || isWolf(s, target) || partnerOf(s, wolf) === target) return false
+  if (s.alive[target] !== true || isWolf(s, target) || lovesOf(s, wolf, target)) return false
+  // The Harvest Festival: a neighbour of one of the Werewolves only (New Moon p. 13)
+  if (harvest(s) && !livingWolves(s).some((other) => neighbours(s, other).includes(target))) return false
   const innkeeper = shelteredInnkeeper(s)
-  const prey = (other: number) => other !== innkeeper && !isWolf(s, other) && partnerOf(s, wolf) !== other
+  const prey = (other: number) => other !== innkeeper && !isWolf(s, other) && !lovesOf(s, wolf, other) && (!harvest(s) || livingWolves(s).some((w) => neighbours(s, w).includes(other)))
   // Lycanthropic Trance: a mesmerized player is not chosen again, while somebody else is left (New Moon p. 20)
   if (s.mesmerized[target] === true) return !living(s).some((other) => prey(other) && !s.mesmerized[other])
   if (target !== innkeeper) return true
@@ -303,7 +344,7 @@ export function canBite(s: State, wolf: number, target: number): boolean {
 
 /** The two lovers belong to the two sides. */
 function mixedLovers(s: State): boolean {
-  const [a, b] = s.lovers
+  const [a, b] = coupleOf(s)
   return a !== undefined && b !== undefined && isWolf(s, a) !== isWolf(s, b)
 }
 
@@ -318,7 +359,7 @@ export function winnerOf(s: State): Winner | null {
   if (alive.length === 0) return "nobody"
   const piper = powerSeat(s, "piper")
   if (piper !== null && alive.every((seat) => seat === piper || s.charmed[seat])) return "piper"
-  const [a, b] = s.lovers
+  const [a, b] = coupleOf(s)
   if (mixedLovers(s) && alive.length === 2 && alive.includes(a!) && alive.includes(b!)) return "lovers"
   if (alive.length === 1 && roleOf(s, alive[0]!) === "whiteWerewolf") return "whiteWerewolf"
   const wolves = alive.filter((seat) => isWolf(s, seat)).length
@@ -340,10 +381,10 @@ export function winnersOf(s: State): number[] {
   if (winner === null || winner === "nobody") return solo
   const loner = (role: RoleKey) => s.seats.flatMap((_, seat) => (roleOf(s, seat) === role ? [seat] : []))
   if (winner === "angel" || winner === "piper" || winner === "whiteWerewolf") return [...new Set([...loner(winner), ...solo])]
-  if (winner === "lovers") return [...new Set([...s.lovers, ...solo])]
+  if (winner === "lovers") return [...new Set([...coupleOf(s), ...solo])]
   const mixed = mixedLovers(s)
   const side = s.seats.flatMap((_, seat) => {
-    if (mixed && s.lovers.includes(seat)) return []
+    if (mixed && coupleOf(s).includes(seat)) return []
     const role = roleOf(s, seat)
     if (role === "whiteWerewolf" || role === "piper" || (role === "manipulator" && !s.infected[seat])) return []
     if (role === "angel" && !s.lovers.includes(seat) && s.day < 2) return []
@@ -380,6 +421,7 @@ export function startNight(ctx: Ctx, at: number | undefined): void {
   s.night += 1
   s.victim = null
   s.caught = false
+  s.spied = false
   s.second = null
   s.betrayed = null
   s.healed = false
@@ -560,8 +602,8 @@ export function kill(ctx: Ctx, seat: number, cause: Cause, poisoned = false): vo
     s.homes[seat] = VAGABOND
   }
   if (angel) s.angelWon = true
-  const partner = partnerOf(s, seat)
-  if (partner !== null) kill(ctx, partner, "grief")
+  // A death of grief takes nobody else along: the Secret Lover's death takes the Deceitful Lover, never the Jilted one (New Moon p. 16)
+  if (cause !== "grief" || s.secret === null) for (const other of griefOf(s, seat)) kill(ctx, other, "grief")
   // Lycanthropic Trance: a mesmerized player lynched takes every other mesmerized player along (New Moon p. 20)
   if (cause === "lynch" && s.mesmerized[seat]) for (const other of living(s).filter((other) => s.mesmerized[other])) kill(ctx, other, "trance")
 }
@@ -688,8 +730,11 @@ export function endVote(ctx: Ctx, at: number | undefined): void {
   const best = Math.max(...counts)
   const top = counts.flatMap((count, seat) => (count === best ? [seat] : []))
   let chosen = best > 0 && top.length === 1 ? top[0]! : null
-  const goat = best > 0 && top.length > 1 ? powerSeat(s, "scapegoat") : null
+  let goat = best > 0 && top.length > 1 && !harvest(s) ? powerSeat(s, "scapegoat") : null
   if (goat !== null) chosen = goat
+  // The Harvest Festival's Scapegoat dies in the place of a neighbour the village condemns, and no longer for a tie (New Moon p. 14)
+  const harvestGoat = harvest(s) ? powerSeat(s, "scapegoat") : null
+  if (chosen !== null && harvestGoat !== null && neighbours(s, harvestGoat).includes(chosen)) chosen = goat = harvestGoat
   noteEvent(ctx, { type: "votes", kind: "lynch", votes, chosen })
   const innkeeper = shelteredInnkeeper(s)
   if (innkeeper !== null && chosen !== null && votes[innkeeper] === chosen) s.immune = false

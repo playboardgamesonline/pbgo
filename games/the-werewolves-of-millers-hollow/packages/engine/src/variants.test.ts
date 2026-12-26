@@ -3,7 +3,7 @@ import { autoPlayFor } from "./autoplay"
 import { isWolf } from "./machine"
 import type { RoleKey } from "./roles"
 import { act, id, newGame, rigged, said, seedOf, timeout, until } from "./test-utils"
-import type { State } from "./types"
+import type { State, WerewolfStep } from "./types"
 import { playerView } from "./view"
 
 /** A table of 8: two Werewolves in seats 0 and 1, the characters given from seat 2, Simple Villagers after them. */
@@ -189,5 +189,101 @@ describe("Double You (New Moon p. 11)", () => {
     const step = said(s, { type: "see", playerId: id(s, seer), target: id(s, target) })
     const seen = step.events.find((entry) => entry.event.type === "seen")!.event
     expect(seen.type === "seen" && seen.second).toBeTruthy()
+  })
+})
+
+describe("The Harvest Festival (New Moon pp. 13–17)", () => {
+  const H = { harvest: true }
+  const events = (step: WerewolfStep) => step.events.map((entry) => entry.event)
+
+  it("lets the Werewolves devour a neighbour of one of them only", () => {
+    const s = until(table([], H), "wolves")
+    expect(() => act(s, { type: "bite", playerId: id(s, 0), target: id(s, 4) })).toThrow("INVALID_TARGET")
+    expect(playerView(s, id(s, 0)).me?.reach).toEqual([id(s, 2), id(s, 7)])
+    const after = bite(table([], H), 7)
+    expect(until(after, "debate").alive[7]).toBe(false)
+  })
+
+  it("shows the Seer three cards with no name: the chosen player's and their two living neighbours'", () => {
+    const s = until(table(["seer"], H), "seer")
+    const step = said(s, { type: "see", playerId: id(s, 2), target: id(s, 5) })
+    const visions = events(step).find((e) => e.type === "visions") as { type: "visions"; cards: { type: string }[] }
+    expect(visions.cards.map((card) => card.type).sort()).toEqual(["villager", "villager", "villager"])
+    expect(events(step).some((e) => e.type === "seen")).toBe(false)
+  })
+
+  it("keeps the Hunter's shot and the Defender's protection to their neighbours", () => {
+    let s = until(table(["defender"], H), "defender")
+    expect(() => act(s, { type: "shield", playerId: id(s, 2), target: id(s, 5) })).toThrow("INVALID_TARGET")
+    s = act(s, { type: "shield", playerId: id(s, 2), target: id(s, 3) })
+    let h = until(bite(table(["hunter"], H), 2), "hunter")
+    expect(() => act(h, { type: "shoot", playerId: id(h, 2), target: id(h, 5) })).toThrow("INVALID_TARGET")
+    h = act(h, { type: "shoot", playerId: id(h, 2), target: id(h, 3) })
+    expect(h.alive[3]).toBe(false)
+  })
+
+  it("lets the Little Girl spy on the Witch only, and never be caught", () => {
+    const s = until(table(["witch", "littleGirl"], H), "wolves")
+    expect(() => act(s, { type: "spy", playerId: id(s, 3) })).toThrow("INVALID_PHASE")
+    const w = until(s, "witch")
+    const step = said(w, { type: "spy", playerId: id(w, 3) })
+    expect(events(step)).toContainEqual({ type: "witchSpied", seat: 2 })
+  })
+
+  it("makes the Thief change their card, with the middle or with a player", () => {
+    const s = rigged(["thief", "werewolf", "werewolf", "seer", "villager", "villager", "villager", "villager", "villager", "hunter"], H)
+    const t = until(s, "thief")
+    expect(() => act(t, { type: "steal", playerId: id(t, 0), card: null })).toThrow("INVALID_ACTION")
+    const after = act(t, { type: "swap", playerId: id(t, 0), target: id(t, 3) })
+    expect(after.cards[after.held[0]!]).toBe(2)
+    expect(after.cards[after.held[3]!]).not.toBe(2)
+  })
+
+  it("has the Sheriff vote first, for everybody to see, and keeps the others waiting", () => {
+    let s = until(table([], { ...H, sheriff: true }), "election")
+    for (const voter of Object.keys(s.votes)) if (s.phase === "election") s = act(s, { type: "vote", playerId: voter, target: id(s, 4) })
+    expect(s.sheriff).toBe(4)
+    s = until(s, "vote")
+    expect(() => act(s, { type: "vote", playerId: id(s, 5), target: id(s, 0) })).toThrow("NOT_YOUR_TURN")
+    s = act(s, { type: "vote", playerId: id(s, 4), target: id(s, 0) })
+    expect(playerView(s, id(s, 6)).sheriffVote).toBe(id(s, 0))
+    expect(playerView(s, id(s, 6)).players.length).toBe(8)
+  })
+
+  it("puts the Scapegoat in the place of a neighbour the village condemns, and spares a tie", () => {
+    const s = lynch(table(["scapegoat"], H), 3)
+    expect(s.alive[2]).toBe(false)
+    expect(s.alive[3]).toBe(true)
+  })
+
+  it("gives the drunken Witch one potion that falls at random", () => {
+    const s = until(bite(table(["witch"], H), 7), "witch")
+    expect(playerView(s, id(s, 2)).me?.potions).toEqual({ heal: true, poison: false })
+    const step = said(s, { type: "potion", playerId: id(s, 2), heal: false, poison: id(s, 5) })
+    const told = events(step).filter((e) => e.type === "drunk") as { type: "drunk"; seat: number | null; result: string }[]
+    expect(told.map((e) => e.seat)).toEqual([null, 5])
+    expect(step.state.heal).toBe(false)
+  })
+
+  it("adds a Secret Lover, with the griefs and the bans of the three", () => {
+    let s = until(table(["cupid"], H), "cupid")
+    s = act(s, { type: "couple", playerId: id(s, 2), targets: [id(s, 3), id(s, 4)] })
+    expect(s.phase).toBe("cupid")
+    s = act(s, { type: "couple", playerId: id(s, 2), targets: [id(s, 3), id(s, 5)] })
+    expect([s.deceitful, s.secret]).toEqual([3, 5])
+    expect(playerView(s, id(s, 3)).me?.secret).toBe(id(s, 5))
+    // the Deceitful and the Secret Lovers may not vote against each other, the Deceitful Lover may vote against the Jilted one
+    let v = until(s, "vote")
+    expect(() => act(v, { type: "vote", playerId: id(v, 3), target: id(v, 5) })).toThrow("PARTNER_VOTE")
+    expect(() => act(v, { type: "vote", playerId: id(v, 4), target: id(v, 3) })).toThrow("PARTNER_VOTE")
+    expect(() => act(v, { type: "vote", playerId: id(v, 3), target: id(v, 4) })).not.toThrow()
+    // the Secret Lover dies: only the Deceitful Lover follows
+    for (const voter of Object.keys(v.votes)) {
+      if (v.phase !== "vote") break
+      const seat = v.seats.indexOf(voter)
+      v = act(v, { type: "vote", playerId: voter, target: seat === 5 || seat === 3 ? null : id(v, 5) })
+    }
+    expect(v.alive[3]).toBe(false)
+    expect(v.alive[4]).toBe(true)
   })
 })

@@ -1,6 +1,6 @@
 "use client"
 
-import { NIGHT_STEPS, type PlayerView, WALL_MAX, type WerewolfEvent } from "@the-werewolves-of-millers-hollow/engine"
+import { type Face, NIGHT_STEPS, type PlayerView, type RoleKey, WALL_MAX, type WerewolfEvent } from "@the-werewolves-of-millers-hollow/engine"
 import dynamic from "next/dynamic"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { toast } from "sonner"
@@ -68,8 +68,24 @@ function choiceOf(view: PlayerView, meId: string | null, waiting: readonly strin
   const living = view.players.filter((p) => p.alive).map((p) => p.id)
   const others = living.filter((id) => id !== meId)
   const housed = view.players.filter((p) => p.alive && p.home !== null).map((p) => p.id)
-  if (me.turn && alive) {
+  const harvest = view.mix.variants.includes("harvest")
+  // The Harvest Festival keeps some choices to the neighbours: the engine says which players are left
+  const within = (choice: { pickable: string[]; count: number }) => (me.reach === null ? choice : { ...choice, pickable: choice.pickable.filter((id) => me.reach!.includes(id)) })
+  if (me.turn && alive) return within(nightChoice(me))
+  if (waiting.includes(meId)) return within(dayChoice(me))
+  const power = dayPower(view)
+  if (power) {
+    const vagabond = (id: string) => view.players.find((p) => p.id === id)?.home === null
+    const pool = power.type === "confess" ? others : power.type === "mend" ? view.players.filter((p) => p.alive && p.used && p.id !== meId).map((p) => p.id) : others.filter((id) => !vagabond(id))
+    return { pickable: pool, count: power.count }
+  }
+  return none
+
+  function nightChoice(me: NonNullable<PlayerView["me"]>): { pickable: string[]; count: number } {
     switch (view.phase) {
+      case "thief":
+        // The Harvest Festival's Thief may change cards with a player
+        return harvest ? { pickable: others, count: 1 } : none
       case "cupid":
         return { pickable: living, count: 2 }
       case "seer":
@@ -85,6 +101,8 @@ function choiceOf(view: PlayerView, meId: string | null, waiting: readonly strin
       case "whiteWolf":
         return { pickable: me.wolves.filter((id) => living.includes(id)), count: 1 }
       case "witch":
+        // The drunken Witch of the Harvest Festival pours her one potion on anybody
+        if (harvest) return { pickable: me.potions?.heal ? living : [], count: 1 }
         return { pickable: me.potions?.poison ? others : [], count: 1 }
       case "raven":
         return { pickable: view.mix.village ? housed : living, count: 1 }
@@ -92,13 +110,14 @@ function choiceOf(view: PlayerView, meId: string | null, waiting: readonly strin
         return { pickable: housed, count: 1 }
       case "piper": {
         const free = others.filter((id) => !me.charmed.includes(id))
-        return { pickable: free, count: Math.min(2, free.length) }
+        return { pickable: free, count: Math.min(harvest ? 1 : 2, free.length) }
       }
       default:
         return none
     }
   }
-  if (waiting.includes(meId)) {
+
+  function dayChoice(me: NonNullable<PlayerView["me"]>): { pickable: string[]; count: number } {
     switch (view.phase) {
       case "election":
         return { pickable: living, count: 1 }
@@ -117,15 +136,10 @@ function choiceOf(view: PlayerView, meId: string | null, waiting: readonly strin
         return { pickable: living, count: living.length }
       case "bailiff":
         return { pickable: view.players.filter((p) => p.alive && p.home === null).map((p) => p.id), count: 1 }
+      default:
+        return none
     }
   }
-  const power = dayPower(view)
-  if (power) {
-    const vagabond = (id: string) => view.players.find((p) => p.id === id)?.home === null
-    const pool = power.type === "confess" ? others : power.type === "mend" ? view.players.filter((p) => p.alive && p.used && p.id !== meId).map((p) => p.id) : others.filter((id) => !vagabond(id))
-    return { pickable: pool, count: power.count }
-  }
-  return none
 }
 
 /** What the viewer does now, with buttons: the way of the keyboard and a screen reader, and the confirmations the table has no card for */
@@ -139,7 +153,9 @@ function ActionPanel({ picked, setPicked, sending, send }: { picked: string[]; s
   if (!me || !meId || view.phase === "over") return null
   const seat = view.players[me.seat]!
   const alive = seat.alive
-  const littleGirl = view.phase === "wolves" && (me.card.type === "littleGirl" || me.acting?.type === "littleGirl") && alive
+  const harvest = view.mix.variants.includes("harvest")
+  // The Harvest Festival's Little Girl spies on the Witch, not on the Werewolves (New Moon p. 14)
+  const littleGirl = view.phase === (harvest ? "witch" : "wolves") && (me.card.type === "littleGirl" || me.acting?.type === "littleGirl") && alive && !(harvest && me.turn)
   const judge = (view.phase === "vote" || view.phase === "chain") && me.powers.judge
   const pleading = view.phase === "pardon" && view.condemned === meId && !view.pleaded
   const lord = view.phase === "pardon" && seat.alive && seat.home === "manor"
@@ -200,17 +216,26 @@ function ActionPanel({ picked, setPicked, sending, send }: { picked: string[]; s
               {WORDS.take(ROLE_NAMES[c.type])}
             </Button>
           ))}
-          <Button variant="secondary" disabled={sending} onClick={() => send({ type: "steal", card: null })}>
-            {WORDS.keep}
-          </Button>
+          {!harvest && (
+            <Button variant="secondary" disabled={sending} onClick={() => send({ type: "steal", card: null })}>
+              {WORDS.keep}
+            </Button>
+          )}
+          {harvest && (
+            <>
+              {players(pickable)}
+              {confirm(WORDS.swap, () => target && send({ type: "swap", target }))}
+            </>
+          )}
         </div>
       )
       break
     case "cupid":
       body = (
         <>
+          {harvest && me.lovers.length === 2 && <p className="text-sm">{WORDS.secretLovers}</p>}
           {players(pickable)}
-          {confirm(WORDS.couple, () => send({ type: "couple", targets: picked }))}
+          {confirm(harvest && me.lovers.length === 2 ? WORDS.secretCouple : WORDS.couple, () => send({ type: "couple", targets: picked }))}
         </>
       )
       break
@@ -287,7 +312,18 @@ function ActionPanel({ picked, setPicked, sending, send }: { picked: string[]; s
       body = single(WORDS.betray, "betray")
       break
     case "witch":
-      body = (
+      body = littleGirl ? (
+        <Button disabled={sending} onClick={() => send({ type: "spy" })}>
+          {WORDS.spyWitch}
+        </Button>
+      ) : harvest ? (
+        <>
+          {me.victim && <p className="text-sm">{`${WORDS.victim}: ${nickname(me.victim)}`}</p>}
+          {me.potions?.heal && <p className="text-sm">{WORDS.drunkHelp}</p>}
+          {players(pickable)}
+          {confirm(target ? WORDS.pour : WORDS.noPotion, () => send({ type: "potion", heal: false, poison: target }), true)}
+        </>
+      ) : (
         <>
           {me.victim && <p className="text-sm">{`${WORDS.victim}: ${nickname(me.victim)}`}</p>}
           {me.victim && me.potions?.heal && (
@@ -339,6 +375,8 @@ function ActionPanel({ picked, setPicked, sending, send }: { picked: string[]; s
     case "hunter":
       body = (
         <>
+          {view.sheriffVote && <p className="text-sm">{WORDS.sheriffVote(nickname(view.sheriffVote))}</p>}
+          {view.innkeeperVote && <p className="text-sm">{WORDS.innkeeperVote(nickname(view.innkeeperVote))}</p>}
           {waiting.includes(meId) && (
             <>
               {players(pickable)}
@@ -437,7 +475,7 @@ function Wall() {
   }, [log])
   if (!night || last === null) return null
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-24 z-20 flex justify-center px-4">
+    <div className="flex justify-center">
       <div className="flex max-w-md flex-col items-center gap-1 rounded-2xl bg-black/60 px-5 py-3 text-center text-foreground backdrop-blur">
         <p className="font-display text-sm tracking-[0.14em] uppercase">{WORDS.wall}</p>
         {last.length === 0 ? (
@@ -453,6 +491,122 @@ function Wall() {
       </div>
     </div>
   )
+}
+
+/** The events that only some players are told: what the viewer learnt at night (the Seer's card, the lovers, the potions…) */
+const PRIVATE: ReadonlySet<WerewolfEvent["type"]> = new Set([
+  "stole",
+  "swapped",
+  "lovers",
+  "secretLovers",
+  "seen",
+  "visions",
+  "victim",
+  "caught",
+  "potions",
+  "witchSpied",
+  "family",
+  "model",
+  "hound",
+  "acted",
+  "sniffed",
+  "charmed",
+  "infected",
+  "turned",
+  "confessed",
+] as const)
+
+/** A line for an event the viewer was told, or the drunken Witch's potion told aloud; `null` for the rest */
+function noteOf(e: WerewolfEvent, name: (seat: number | null) => string): string | null {
+  const card = (c: { type: RoleKey }) => ROLE_NAMES[c.type]
+  switch (e.type) {
+    case "stole":
+      return e.card ? WORDS.noteStole(card(e.card)) : WORDS.noteKept
+    case "swapped":
+      return WORDS.noteSwapped(name(e.seat), card(e.card))
+    case "lovers":
+    case "secretLovers":
+      return `${e.type === "lovers" ? WORDS.noteLovers : WORDS.noteSecret}: ${e.seats.map(name).join(" · ")}`
+    case "seen":
+    case "confessed":
+      return `${name(e.seat)} · ${[e.card, ...(e.second ? [e.second] : [])].map(card).join(" · ")}`
+    case "visions":
+      return `${WORDS.noteVisions}: ${e.cards.map(card).join(" · ")}`
+    case "victim":
+      return `${WORDS.victim}: ${e.seat === null ? WORDS.nobody : name(e.seat)}`
+    case "caught":
+      return WORDS.noteCaught(name(e.seat))
+    case "potions":
+      return [e.healed !== null ? `${WORDS.heal} · ${name(e.healed)}` : null, e.poisoned !== null ? `${WORDS.poison} · ${name(e.poisoned)}` : null].filter(Boolean).join(" · ") || WORDS.noPotion
+    case "drunk":
+      return e.seat === null ? WORDS.drunk[e.result] : `${WORDS.drunk[e.result]} · ${name(e.seat)}`
+    case "witchSpied":
+      return e.seat === null ? WORDS.noWitch : WORDS.noteWitch(name(e.seat))
+    case "family":
+      return `${WORDS.family}: ${e.seats.map(name).join(" · ")}`
+    case "model":
+      return `${WORDS.model}: ${name(e.seat)}`
+    case "hound":
+      return e.wolf ? WORDS.wolfSide : WORDS.villageSide
+    case "acted":
+      return e.card ? WORDS.play(card(e.card)) : WORDS.pass
+    case "sniffed":
+      return WORDS.noteSniffed(name(e.seat), e.wolf)
+    case "charmed":
+      return `${WORDS.charmed}: ${e.seats.map(name).join(" · ")}`
+    case "infected":
+    case "turned":
+      return WORDS.noteTurned(name(e.seat))
+    default:
+      return null
+  }
+}
+
+/** What the viewer learnt since the last night began, and the drunken Witch's potion: on the table until the next night */
+function Notes() {
+  const { view, nickname } = useGame<PlayerView>()
+  const log = useGameLog<WerewolfEvent>()
+  const lines = useMemo(() => {
+    const name = (seat: number | null) => (seat === null || seat < 0 ? WORDS.nobody : nickname(view.players[seat]?.id ?? ""))
+    const notes: string[] = []
+    for (let i = log.length - 1; i >= 0; i--) {
+      const e = log[i]!.event
+      if (e.type === "night") break
+      if (PRIVATE.has(e.type) || (e.type === "drunk" && e.seat === null)) {
+        const note = noteOf(e, name)
+        if (note) notes.unshift(note)
+      }
+    }
+    return notes
+  }, [log, view.players, nickname])
+  if (lines.length === 0 || view.phase === "over") return null
+  return (
+    <div className="flex justify-center">
+      <div className="flex max-w-md flex-col items-center gap-1 rounded-2xl bg-black/60 px-5 py-3 text-center text-foreground backdrop-blur">
+        <p className="font-display text-sm tracking-[0.14em] uppercase">{WORDS.notes}</p>
+        {lines.map((line, i) => (
+          // the names in a line are typed by their players: session recordings show it masked
+          <p key={i} className="ph-mask text-sm">
+            {line}
+          </p>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/** The cards the viewer saw (the Seer, the Confessor) stay face up on the table for them, while the player lives and holds it */
+function useSeenView(view: PlayerView): PlayerView {
+  const log = useGameLog<WerewolfEvent>()
+  return useMemo(() => {
+    const seen = new Map<number, Face>()
+    for (const line of log) {
+      const e = line.event
+      if (e.type === "seen" || e.type === "confessed") seen.set(e.seat, e.card)
+    }
+    if (seen.size === 0) return view
+    return { ...view, players: view.players.map((p, seat) => (p.card === null && p.alive && seen.has(seat) ? { ...p, card: seen.get(seat)! } : p)) }
+  }, [log, view])
 }
 
 /** Under the main line of the ticker: the night or the day, and the viewer's own card */
@@ -546,8 +700,9 @@ function Table({ onUpdate, onLeave, held = false, onLoaded, deadlineAt = null }:
     return groupTurns(
       log.map((line) => line.event),
       {
-        actor: (e) => (e.type === "cleared" ? idOf(e.by) : e.type === "death" || e.type === "mesmerized" || e.type === "sheriff" || e.type === "captain" || e.type === "shot" || e.type === "idiot" || e.type === "served" ? idOf(e.seat) : null),
+        actor: (e) => (PRIVATE.has(e.type) ? meId : e.type === "cleared" ? idOf(e.by) : e.type === "death" || e.type === "mesmerized" || e.type === "sheriff" || e.type === "captain" || e.type === "shot" || e.type === "idiot" || e.type === "served" ? idOf(e.seat) : null),
         render: (e) => {
+          if (PRIVATE.has(e.type)) return noteOf(e, (seat) => (seat === null ? WORDS.nobody : nickname(idOf(seat) ?? "")))
           if (e.type === "death") return [WORDS.dead, ROLE_NAMES[e.card.type], ...(e.second ? [ROLE_NAMES[e.second.type]] : [])].join(" · ")
           if (e.type === "cleared") return WORDS.cleared(nickname(idOf(e.seat) ?? ""))
           if (e.type === "mesmerized") return WORDS.mesmerized
@@ -559,7 +714,8 @@ function Table({ onUpdate, onLeave, held = false, onLoaded, deadlineAt = null }:
         },
       },
     )
-  }, [log, view.players, nickname])
+  }, [log, view.players, nickname, meId])
+  const shown = useSeenView(view)
 
   return (
     <GameHud
@@ -568,7 +724,10 @@ function Table({ onUpdate, onLeave, held = false, onLoaded, deadlineAt = null }:
       overlay={
         <>
           {announcement}
-          <Wall />
+          <div className="pointer-events-none absolute inset-x-0 top-24 z-20 flex flex-col items-center gap-2 px-4">
+            <Wall />
+            <Notes />
+          </div>
           <ActionPanel picked={picked} setPicked={setPicked} sending={sending} send={send} />
           <StalledTurn onUpdate={onUpdate} />
           {ended && !current && <GameOver onUpdate={onUpdate} history={history} />}
@@ -576,7 +735,7 @@ function Table({ onUpdate, onLeave, held = false, onLoaded, deadlineAt = null }:
         </>
       }
     >
-      <Scene view={view} pickable={sending ? [] : pickable} picked={picked} onPick={pick} deadlineAt={deadlineAt} held={held} onLoaded={onLoaded} />
+      <Scene view={shown} pickable={sending ? [] : pickable} picked={picked} onPick={pick} deadlineAt={deadlineAt} held={held} onLoaded={onLoaded} />
     </GameHud>
   )
 }
