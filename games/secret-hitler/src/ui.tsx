@@ -1,4 +1,8 @@
 "use client"
 
-/** The game's client components for @pbgo/core. The board follows in the next commit: until then a started table reads "Loading the table" (outside production only, the game is not live). */
+import dynamic from "next/dynamic"
+
+/** The game's client components for @pbgo/core. The board is loaded with the first game: the home page does not pull it in. */
 export { Logo } from "./components/logo"
+
+export const Game = dynamic(() => import("./components/game/game").then((m) => m.Game), { ssr: false })
