@@ -30,6 +30,11 @@ describe("validateProfile", () => {
     expect(codeOf(() => validateProfile({ nickname: " # " }))).toBe("INVALID_NICKNAME")
   })
 
+  it("makes the picture of a guest from the character they drew, and leaves out any other word", () => {
+    expect(validateProfile({ nickname: "Ann", avatar: "fox" })).toEqual({ nickname: "Ann", avatarUrl: "https://playboardgamesonline.app/api/hub/avatar/fox" })
+    for (const avatar of ["dragon", "../logout", "https://evil.example/x.png", "", 7, null, { fox: true }]) expect(validateProfile({ nickname: "Ann", avatar })).toStrictEqual({ nickname: "Ann" })
+  })
+
   it("refuses a nickname that is missing, not a text or empty", () => {
     expect(codeOf(() => validateProfile({}))).toBe("INVALID_NICKNAME")
     expect(codeOf(() => validateProfile({ nickname: 7 }))).toBe("INVALID_NICKNAME")
@@ -45,6 +50,10 @@ describe("profileOf", () => {
 
   it("is the name and the picture of an account, whatever the request says", () => {
     expect(profileOf({ nickname: "Anne Martin", avatarUrl: "https://cdn.example/anne.png" }, { nickname: "Someone else" })).toEqual({ nickname: "Anne Martin", avatarUrl: "https://cdn.example/anne.png" })
+  })
+
+  it("never takes the character of the request for an account", () => {
+    expect(profileOf({ nickname: "Bob", avatarUrl: null }, { nickname: "Ann", avatar: "fox" })).toStrictEqual({ nickname: "Bob" })
   })
 
   it("leaves the picture out for an account that has none", () => {

@@ -271,7 +271,7 @@ export const UI_TEXTS = [
   { key: "rewards", group: "game", title: "End of the game: name of the rewards (screen readers)", fr: "Récompenses" },
   { key: "results", group: "game", title: "End of the game: the button that opens the result again", fr: "Résultats" },
   { key: "signInToSave", group: "game", title: "End of the game: what a guest is offered", fr: "Connectez-vous pour enregistrer votre progression" },
-  { key: "signIn", group: "game", title: "End of the game: the sign-in button", fr: "Se connecter" },
+  { key: "signIn", group: "game", title: "End of the game: the login button", fr: "Connexion" },
   { key: "firstPlace", group: "game", title: "End of the game: the first place (screen readers)", fr: "Première place" },
   { key: "yourPlace", group: "game", title: "End of the game: your place (screen readers)", fr: "Votre place" },
   { key: "closeResult", group: "game", title: "End of the game: the button that closes the card", fr: "Fermer le résultat" },

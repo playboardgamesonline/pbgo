@@ -10,7 +10,7 @@ import { TERMS_REQUIRED_FROM } from "./terms"
 /** What this version of the terms (`TERMS_VERSION`) changes, in a sentence each: `emails`, what a member is written to about, and `changes`, how a new version is told and accepted. */
 export const TERMS_CHANGES: Record<MailLanguage, { emails: string; changes: string }> = {
   en: {
-    emails: "You get e-mails about your account: signing in, security and changes to the terms. The site's news is separate, and only comes if you say yes.",
+    emails: "You get e-mails about your account: logging in, security and changes to the terms. The site's news is separate, and only comes if you say yes.",
     changes: "When the terms change, you are told on the site and by e-mail, and asked to accept them. The version you accepted is kept.",
   },
   fr: {
@@ -42,11 +42,11 @@ export const TERMS_CHANGES: Record<MailLanguage, { emails: string; changes: stri
     changes: "عندما تتغيّر الشروط، يصلك إشعار على الموقع وعبر البريد الإلكتروني ويُطلب منك قبولها. وتُحفظ النسخة التي قبلتها.",
   },
   bn: {
-    emails: "তোমার অ্যাকাউন্ট নিয়ে তুমি ই-মেইল পাও: সাইন-ইন, নিরাপত্তা আর শর্তাবলির পরিবর্তন। সাইটের খবর আলাদা, তুমি হ্যাঁ বললে তবেই পাবে।",
+    emails: "তোমার অ্যাকাউন্ট নিয়ে তুমি ই-মেইল পাও: লগ-ইন, নিরাপত্তা আর শর্তাবলির পরিবর্তন। সাইটের খবর আলাদা, তুমি হ্যাঁ বললে তবেই পাবে।",
     changes: "শর্তাবলি বদলালে তুমি সাইটে ও ই-মেইলে জানতে পারো, আর তোমাকে তা মেনে নিতে বলা হয়। তুমি যে সংস্করণ মেনে নিয়েছ তা রাখা হয়।",
   },
   hi: {
-    emails: "तुम्हें अपने खाते के बारे में ई-मेल मिलते हैं: साइन-इन, सुरक्षा और शर्तों में बदलाव। साइट की ख़बरें अलग हैं, और तुम्हारे हाँ कहने पर ही मिलती हैं।",
+    emails: "तुम्हें अपने खाते के बारे में ई-मेल मिलते हैं: लॉग-इन, सुरक्षा और शर्तों में बदलाव। साइट की ख़बरें अलग हैं, और तुम्हारे हाँ कहने पर ही मिलती हैं।",
     changes: "शर्तें बदलने पर तुम्हें साइट पर और ई-मेल से बताया जाता है, और उन्हें स्वीकार करने को कहा जाता है। तुमने जो संस्करण स्वीकार किया, वह रखा जाता है।",
   },
   pt: {

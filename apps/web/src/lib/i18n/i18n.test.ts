@@ -141,22 +141,22 @@ describe("a game's page in every language", () => {
   })
 })
 
-describe("the tabs and the sign-in in every language", () => {
+describe("the tabs and the login in every language", () => {
   it("has its words in each language, filled", () => {
     for (const locale of SITE_LOCALES) {
       const auth = AUTH_TEXTS[locale]
-      expect(auth.signIn.title, locale).not.toBe("")
-      expect(auth.accept, locale).toHaveLength(3)
+      expect(auth.login.name, locale).not.toBe("")
+      expect(auth.accept, locale).toHaveLength(2)
       expect(auth.code.sent(6).join(""), locale).toMatch(/6/)
       expect(LIST_TEXTS[locale].tables.pickGame, locale).not.toBe("")
       expect(WELCOME_TEXTS[locale].title, locale).not.toBe("")
-      expect(auth.signUp.age, locale).toMatch(/13|১৩/)
+      expect(auth.login.age, locale).toMatch(/13|১৩/)
       if (locale !== "en") expect(auth.byEmail.submit, locale).not.toBe(AUTH_TEXTS.en.byEmail.submit)
     }
   })
 
   it("has a page for each language under the folder of the translations", () => {
-    for (const page of ["tables", "tournaments", "login", "signup"]) expect(existsSync(join(__dirname, "../../app/(hub)", INTL_FOLDER, "[lang]", page, "page.tsx")), page).toBe(true)
+    for (const page of ["tables", "tournaments", "login"]) expect(existsSync(join(__dirname, "../../app/(hub)", INTL_FOLDER, "[lang]", page, "page.tsx")), page).toBe(true)
   })
 })
 

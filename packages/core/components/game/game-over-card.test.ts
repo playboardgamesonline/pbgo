@@ -133,8 +133,8 @@ describe("the end screen", () => {
 
   it("invites a guest to sign in, and never a member", () => {
     expect(markup({ signInHref: "/login?next=%2Fgame%2Fskyjo" })).toContain('href="/login?next=%2Fgame%2Fskyjo"')
-    expect(markup({ signInHref: "/login" })).toContain("Sign in to save your progress")
-    expect(markup()).not.toContain("Sign in")
+    expect(markup({ signInHref: "/login" })).toContain("Log in to save your progress")
+    expect(markup()).not.toContain("Log in")
   })
 
   it("has a Continue button and a Rematch button, and never a way back home worded as one", () => {

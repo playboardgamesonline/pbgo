@@ -28,5 +28,5 @@ export async function changing(demo: boolean, run: () => Promise<ChangeOutcome>,
 /** What to tell a member of a change that did not go through, or null when it did. A session that has ended is told as such: the page they are on is no longer theirs to change. */
 export function failureOf(outcome: ChangeOutcome): string | null {
   if (outcome.status === "done") return null
-  return outcome.status === "no-session" ? "You are signed out. Sign in again to make this change." : outcome.message
+  return outcome.status === "no-session" ? "You are signed out. Log in again to make this change." : outcome.message
 }

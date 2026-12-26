@@ -6,8 +6,6 @@ import type { SiteLocale } from "./locales"
 
 export type ChromeTexts = {
   tabs: { games: string; tables: string; tournaments: string; profile: string; career: string; whatsNew: string; about: string; pricing: string }
-  signIn: string
-  letsPlay: string
   backToGames: string
   /** The navbar's list of tabs, for a screen reader, and the name of the logo's button that unrolls them on a phone. */
   mainNav: string
@@ -25,8 +23,6 @@ export type ChromeTexts = {
 export const CHROME_TEXTS: Record<SiteLocale, ChromeTexts> = {
   en: {
     tabs: { games: "Games", tables: "Tables", tournaments: "Tournaments", profile: "Profile", career: "Career", whatsNew: "What's new", about: "About", pricing: "Pricing" },
-    signIn: "Sign in",
-    letsPlay: "Let's play",
     backToGames: "Back to all games",
     mainNav: "Main",
     home: "Home",
@@ -37,8 +33,6 @@ export const CHROME_TEXTS: Record<SiteLocale, ChromeTexts> = {
   },
   fr: {
     tabs: { games: "Jeux", tables: "Tables", tournaments: "Tournois", profile: "Profil", career: "Carrière", whatsNew: "Nouveautés", about: "À propos", pricing: "Tarifs" },
-    signIn: "Se connecter",
-    letsPlay: "C'est parti",
     backToGames: "Retour à tous les jeux",
     mainNav: "Navigation principale",
     home: "Accueil",
@@ -49,8 +43,6 @@ export const CHROME_TEXTS: Record<SiteLocale, ChromeTexts> = {
   },
   es: {
     tabs: { games: "Juegos", tables: "Mesas", tournaments: "Torneos", profile: "Perfil", career: "Trayectoria", whatsNew: "Novedades", about: "Acerca de", pricing: "Precios" },
-    signIn: "Iniciar sesión",
-    letsPlay: "¡A jugar!",
     backToGames: "Volver a todos los juegos",
     mainNav: "Principal",
     home: "Inicio",
@@ -61,8 +53,6 @@ export const CHROME_TEXTS: Record<SiteLocale, ChromeTexts> = {
   },
   de: {
     tabs: { games: "Spiele", tables: "Tische", tournaments: "Turniere", profile: "Profil", career: "Karriere", whatsNew: "Neuigkeiten", about: "Über uns", pricing: "Preise" },
-    signIn: "Anmelden",
-    letsPlay: "Los geht's",
     backToGames: "Zurück zu allen Spielen",
     mainNav: "Hauptmenü",
     home: "Startseite",
@@ -73,8 +63,6 @@ export const CHROME_TEXTS: Record<SiteLocale, ChromeTexts> = {
   },
   zh: {
     tabs: { games: "游戏", tables: "牌桌", tournaments: "锦标赛", profile: "个人资料", career: "生涯", whatsNew: "新内容", about: "关于", pricing: "价格" },
-    signIn: "登录",
-    letsPlay: "开始游戏",
     backToGames: "返回全部游戏",
     mainNav: "主导航",
     home: "首页",
@@ -85,8 +73,6 @@ export const CHROME_TEXTS: Record<SiteLocale, ChromeTexts> = {
   },
   ja: {
     tabs: { games: "ゲーム", tables: "テーブル", tournaments: "トーナメント", profile: "プロフィール", career: "キャリア", whatsNew: "新機能", about: "このサイトについて", pricing: "料金" },
-    signIn: "ログイン",
-    letsPlay: "遊ぼう",
     backToGames: "すべてのゲームに戻る",
     mainNav: "メインメニュー",
     home: "ホーム",
@@ -97,8 +83,6 @@ export const CHROME_TEXTS: Record<SiteLocale, ChromeTexts> = {
   },
   ru: {
     tabs: { games: "Игры", tables: "Столы", tournaments: "Турниры", profile: "Профиль", career: "Карьера", whatsNew: "Что нового", about: "О проекте", pricing: "Цены" },
-    signIn: "Войти",
-    letsPlay: "Играть",
     backToGames: "Ко всем играм",
     mainNav: "Главное меню",
     home: "Главная",
@@ -109,8 +93,6 @@ export const CHROME_TEXTS: Record<SiteLocale, ChromeTexts> = {
   },
   ar: {
     tabs: { games: "الألعاب", tables: "الطاولات", tournaments: "البطولات", profile: "الملف الشخصي", career: "المسيرة", whatsNew: "الجديد", about: "من نحن", pricing: "الأسعار" },
-    signIn: "تسجيل الدخول",
-    letsPlay: "هيا نلعب",
     backToGames: "العودة إلى كل الألعاب",
     mainNav: "القائمة الرئيسية",
     home: "الرئيسية",
@@ -121,8 +103,6 @@ export const CHROME_TEXTS: Record<SiteLocale, ChromeTexts> = {
   },
   bn: {
     tabs: { games: "গেম", tables: "টেবিল", tournaments: "টুর্নামেন্ট", profile: "প্রোফাইল", career: "ক্যারিয়ার", whatsNew: "নতুন কী", about: "পরিচিতি", pricing: "মূল্য" },
-    signIn: "সাইন ইন",
-    letsPlay: "চলো খেলি",
     backToGames: "সব গেমে ফিরে যাও",
     mainNav: "প্রধান মেনু",
     home: "হোম",
@@ -133,8 +113,6 @@ export const CHROME_TEXTS: Record<SiteLocale, ChromeTexts> = {
   },
   hi: {
     tabs: { games: "गेम", tables: "टेबल", tournaments: "टूर्नामेंट", profile: "प्रोफ़ाइल", career: "करियर", whatsNew: "नया क्या है", about: "परिचय", pricing: "कीमतें" },
-    signIn: "साइन इन",
-    letsPlay: "चलो खेलें",
     backToGames: "सभी गेम पर वापस जाएँ",
     mainNav: "मुख्य मेनू",
     home: "होम",
@@ -145,8 +123,6 @@ export const CHROME_TEXTS: Record<SiteLocale, ChromeTexts> = {
   },
   pt: {
     tabs: { games: "Jogos", tables: "Mesas", tournaments: "Torneios", profile: "Perfil", career: "Carreira", whatsNew: "Novidades", about: "Sobre", pricing: "Preços" },
-    signIn: "Entrar",
-    letsPlay: "Bora jogar",
     backToGames: "Voltar a todos os jogos",
     mainNav: "Principal",
     home: "Início",
@@ -157,8 +133,6 @@ export const CHROME_TEXTS: Record<SiteLocale, ChromeTexts> = {
   },
   ko: {
     tabs: { games: "게임", tables: "테이블", tournaments: "토너먼트", profile: "프로필", career: "커리어", whatsNew: "새 소식", about: "소개", pricing: "요금" },
-    signIn: "로그인",
-    letsPlay: "게임 시작",
     backToGames: "모든 게임으로 돌아가기",
     mainNav: "메인 메뉴",
     home: "홈",

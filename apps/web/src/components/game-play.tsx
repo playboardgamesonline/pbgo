@@ -105,6 +105,7 @@ export function GamePlay({
       <OpenTables
         slug={slug}
         signedIn={signedIn}
+        providers={providers}
         rows={rows}
         lobby={lobby}
         creates={anchored && !(live && viewerTable)}
