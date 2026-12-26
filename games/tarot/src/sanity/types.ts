@@ -6,7 +6,7 @@ type LocaleString = { _type?: "localeString"; fr?: string; en?: string; es?: str
 
 /** What `CATALOG_QUERY` gives back (written by hand: the query is small and reads three shapes) */
 export type CATALOG_QUERY_RESULT = {
-  game: { cardBack?: SanityImageSource | null } | null
+  game: { cardBack?: SanityImageSource | null; tableMotif?: SanityImageSource | null } | null
   texts: Partial<Record<WordField, LocaleString>> | null
   cards: { suit: string | null; rank: number | null; image?: SanityImageSource | null }[]
 }

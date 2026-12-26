@@ -45,7 +45,7 @@ import {
 } from "@pbgo/table"
 import { lightOf } from "@pbgo/table/table-lights"
 import { useDeferredValue, useMemo, useState } from "react"
-import { Color, type Texture } from "three"
+import type { Texture } from "three"
 import { cardName, type ClientCatalog } from "../../lib/catalog"
 import { fill } from "../../lib/words"
 import { cameraFor } from "./camera"
@@ -318,22 +318,6 @@ function World({ view, catalog, nameOf, pointsText, onAction, sending, timeline:
 /** The light of the table: its own place, discreet, so that the cards stay what is read */
 const TABLE_LIGHT = lightOf({ place: "blinds", strength: 0.35 })
 
-/** The line of the motif: the table's colour, a little toward the colour of the text, so that the motif is seen only up close */
-const motifLine = (surface: string, foreground: string) => `#${new Color(surface).lerp(new Color(foreground), 0.16).getHexString()}`
-
-/** The rosette in the middle of the back of the cards (BdRGames' back, 500 × 727), strewn in even rows, its dark lines as the ink */
-const rosetteOf = (picture: HTMLImageElement, line: string) => ({
-  kind: "motif" as const,
-  picture,
-  line,
-  ink: "dark" as const,
-  levels: [90, 210] as const,
-  crop: [170 / 500, 284 / 727, 160 / 500, 160 / 727] as const,
-  across: 4,
-  rows: 4,
-  scale: 0.32,
-  opacity: 0.14,
-})
 
 export function Scene(props: SceneProps) {
   const players = props.view.players.length
@@ -341,11 +325,11 @@ export function Scene(props: SceneProps) {
   const viewport = useDeferredValue(useViewport())
   const seated = props.view.me !== null
   const camera = useMemo(() => cameraFor(players, viewport, seated), [players, viewport, seated])
-  // The table: the colour of the game's settings and the kit's fabric, with the rosette of the back of its cards strewn over it tone on tone (`gameCloth(colour, motif, fabric)`), its own light and the vignette of
+  // The table: the colour of the game's settings and the kit's fabric, with its motif (the queen of spades held in a ring of hearts, and between two queens a spade in a smaller ring) laid over it at a low opacity (`gameCloth(colour, motif, fabric)`), its own light and the vignette of
   // every table
   const { theme } = useSiteSettings()
-  const back = useMatPicture(props.catalog.backUrl)
-  const surface = useMemo(() => gameCloth(theme.surface, back && rosetteOf(back, motifLine(theme.surface, theme.foreground))), [back, theme.surface, theme.foreground])
+  const motif = useMatPicture(props.catalog.motifUrl)
+  const surface = useMemo(() => gameCloth(theme.surface, motif && { kind: "picture" as const, picture: motif, opacity: 0.22 }), [motif, theme.surface])
   return (
     <Table round={props.view.round} camera={camera} ambience={TABLE_LIGHT} surface={surface} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded}>
       <CardLook body={CARD_BODY} motion={CARD_MOTION}>

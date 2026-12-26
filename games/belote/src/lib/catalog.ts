@@ -14,6 +14,8 @@ export type ClientCatalog = {
   faces: Record<CardId, string | null>
   /** The back of the 32 cards: `cardBack` of the `game` document */
   backUrl: string | null
+  /** The motif of the table, `tableMotif` of the `game` document: the king and the queen of each suit side by side, the belote, with the pip of their suit, cut from the faces of the cards. `null` while it has none, and the table is bare */
+  motifUrl: string | null
   /** The words of the board (`WORD_FIELDS`), in the language asked */
   words: Vocabulary
 }
@@ -22,6 +24,7 @@ export type ClientCatalog = {
 export const MISSING_CATALOG: ClientCatalog = {
   faces: Object.fromEntries(FULL_DECK.map((card) => [card.id, null])),
   backUrl: null,
+  motifUrl: null,
   words: Object.fromEntries(WORD_FIELDS.map((field) => [field, missing(field)])) as Vocabulary,
 }
 

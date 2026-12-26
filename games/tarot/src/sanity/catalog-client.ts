@@ -40,6 +40,7 @@ export async function getClientCatalog({ game: module, locale, sanity }: LoaderC
     const catalog: ClientCatalog = {
       faces,
       backUrl: url(game?.cardBack),
+      motifUrl: url(game?.tableMotif),
       words: Object.fromEntries(WORD_FIELDS.map((field) => [field, translate(texts?.[field] ?? undefined, locale)?.trim() || missing(field)])) as Vocabulary,
     }
     reportMissing(module.slug, locale, catalog)

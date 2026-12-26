@@ -13,6 +13,13 @@ export const game = defineType({
   ],
   fields: [
     defineField({ name: "cardBack", title: "Card back", type: "image", group: "backs" }),
+    defineField({
+      name: "tableMotif",
+      title: "Table motif",
+      description: "One transparent square that repeats with no seam (2048 px, one colour), composed only from the faces of the cards: laid over the table at a low opacity",
+      type: "image",
+      group: "board",
+    }),
     defineField({ name: "mat", title: "Game mat", type: "image", group: "board" }),
   ],
   preview: { prepare: () => ({ title: "Game" }) },
