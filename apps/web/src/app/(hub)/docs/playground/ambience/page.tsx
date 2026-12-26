@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { AmbienceLab } from "./ambience-lab"
 
-const DESCRIPTION = "The light and the air of every game's table: a window, leaves, a lantern, a fire, water and snow, on the games' real boards, with every setting of the kit."
+const DESCRIPTION = "The light and the air of every game's table: a window, leaves, a lantern, a fire and snow, on the games' real boards, with every setting of the kit."
 
 export const metadata: Metadata = { title: "Ambience lab", description: DESCRIPTION, alternates: { canonical: "/docs/playground/ambience" } }
 
