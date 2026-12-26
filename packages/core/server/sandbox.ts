@@ -35,13 +35,27 @@ function moved(game: PlayableGame, table: SandboxTable, state: unknown, entries:
   return { ...table, state, over: game.binding.GAME.isOver(state), version, steps: logged(table.steps, version, entries) }
 }
 
+/** Plays for the first of the waited players that the game lets play: in a game with no turns, one the game waits for may have nothing to do yet (their card is not the next). Refused for all of them, the first refusal stands */
+function playFor(game: PlayableGame, state: unknown, waiting: readonly string[]) {
+  let refused: unknown
+  for (const id of waiting) {
+    try {
+      return playStepFor(game.binding.GAME, state, id, Date.now())
+    } catch (error) {
+      if (!isEngineError(error)) throw error
+      refused ??= error
+    }
+  }
+  throw refused
+}
+
 /** Plays for the first player the game waits for, `turns` times, or until it waits for nobody or is over */
 function playTurns(game: PlayableGame, table: SandboxTable, turns: number): SandboxTable {
   const { GAME } = game.binding
   let current = table
   for (let i = 0; i < Math.min(turns, SANDBOX_MAX_TURNS) && !current.over; i++) {
-    const [waiting] = waitingPlayers(GAME, current.state)
-    if (waiting === undefined) {
+    const waiting = waitingPlayers(GAME, current.state)
+    if (waiting.length === 0) {
       // The game waits for nobody: a break between two rounds, which its clock ends. It is played at once, at the time it was due
       const due = GAME.nextDeadline ? deadlineOf(GAME, current.state) : null
       if (!due) break
@@ -49,7 +63,7 @@ function playTurns(game: PlayableGame, table: SandboxTable, turns: number): Sand
       current = moved(game, current, step.state, step.events)
       continue
     }
-    const step = playStepFor(GAME, current.state, waiting, Date.now())
+    const step = playFor(game, current.state, waiting)
     current = moved(game, current, step.state, step.events)
   }
   return current
