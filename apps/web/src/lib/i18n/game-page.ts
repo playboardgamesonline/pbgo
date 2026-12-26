@@ -27,9 +27,11 @@ export type GamePageTexts = {
   noTablesDescription: string
   createTitle: string
   createDescription: string
-  /** The window that offers an account to a guest who opens a table: its title, what an account is for (two short lines, the second on the guests), and the way on without one. */
+  /** The window that offers an account to a guest who opens a table: its title, what an account is for (two short lines, the second on the guests), and the way on without one. `accountJoin…` are the words for a guest who joins one. */
   accountTitle: string
   accountDescription: string
+  accountJoinTitle: string
+  accountJoinDescription: string
   accountGuest: string
   startGame: string
   needed: (players: number) => string
@@ -97,6 +99,8 @@ const en: GamePageTexts = {
   createDescription: "Open a table, share its link and play with your friends.",
   accountTitle: "Open your table, keep every game",
   accountDescription: "Free: keep your friends and your stats.\nYour guests can play without an account.",
+  accountJoinTitle: "Join the table, keep every game",
+  accountJoinDescription: "Free: keep your friends and your stats.\nYou come back to the table right after.",
   accountGuest: "Continue as a guest",
   startGame: "Start game",
   needed: (players) => `At least ${players} players are needed to start`,
@@ -164,6 +168,8 @@ const fr: GamePageTexts = {
   createDescription: "Ouvre une table, partage son lien et joue avec tes amis.",
   accountTitle: "Ouvre ta table, garde toutes tes parties",
   accountDescription: "C'est gratuit : garde tes amis et tes stats.\nTes invités peuvent jouer sans compte.",
+  accountJoinTitle: "Rejoins la table, garde toutes tes parties",
+  accountJoinDescription: "C'est gratuit : garde tes amis et tes stats.\nTu reviens à la table juste après.",
   accountGuest: "Continuer en invité",
   startGame: "Lancer la partie",
   needed: (players) => `Il faut au moins ${players} joueurs pour lancer la partie`,
@@ -231,6 +237,8 @@ const es: GamePageTexts = {
   createDescription: "Abre una mesa, comparte su enlace y juega con tus amigos.",
   accountTitle: "Abre tu mesa y guarda todas tus partidas",
   accountDescription: "Es gratis: guarda amigos y estadísticas.\nTus invitados pueden jugar sin cuenta.",
+  accountJoinTitle: "Únete a la mesa y guarda todas tus partidas",
+  accountJoinDescription: "Es gratis: guarda amigos y estadísticas.\nVuelves a la mesa justo después.",
   accountGuest: "Continuar como invitado",
   startGame: "Empezar la partida",
   needed: (players) => `Se necesitan al menos ${players} jugadores para empezar`,
@@ -298,6 +306,8 @@ const de: GamePageTexts = {
   createDescription: "Eröffne einen Tisch, teile seinen Link und spiel mit deinen Freunden.",
   accountTitle: "Eröffne deinen Tisch, behalte jede Partie",
   accountDescription: "Kostenlos: behalte Freunde und Statistiken.\nDeine Gäste können ohne Konto spielen.",
+  accountJoinTitle: "Komm an den Tisch, behalte jede Partie",
+  accountJoinDescription: "Kostenlos: behalte Freunde und Statistiken.\nDanach geht es zurück an den Tisch.",
   accountGuest: "Als Gast fortfahren",
   startGame: "Partie starten",
   needed: (players) => `Zum Starten braucht es mindestens ${players} Spieler`,
@@ -365,6 +375,8 @@ const zh: GamePageTexts = {
   createDescription: "开一张牌桌，分享链接，和朋友一起玩。",
   accountTitle: "开你的牌桌，留住每一局",
   accountDescription: "免费保存你的好友和数据。\n你邀请的人无需账户也可以玩。",
+  accountJoinTitle: "加入牌桌，留住每一局",
+  accountJoinDescription: "免费保存你的好友和数据。\n完成后马上回到牌桌。",
   accountGuest: "以访客身份继续",
   startGame: "开始对局",
   needed: (players) => `至少需要 ${players} 名玩家才能开始`,
@@ -432,6 +444,8 @@ const ja: GamePageTexts = {
   createDescription: "テーブルを開き、リンクを共有して、友達と遊びましょう。",
   accountTitle: "テーブルを開いて、すべての対戦を残そう",
   accountDescription: "無料でフレンドと成績を残せます。\n招待した人はアカウントなしでも遊べます。",
+  accountJoinTitle: "テーブルに参加して、すべての対戦を残そう",
+  accountJoinDescription: "無料でフレンドと成績を残せます。\nそのあとすぐテーブルに戻れます。",
   accountGuest: "ゲストとして続ける",
   startGame: "ゲーム開始",
   needed: (players) => `開始するには${players}人以上必要です`,
@@ -499,6 +513,8 @@ const ru: GamePageTexts = {
   createDescription: "Открой стол, поделись ссылкой и играй с друзьями.",
   accountTitle: "Открой стол и сохрани каждую партию",
   accountDescription: "Бесплатно: сохрани друзей и статистику.\nГости могут играть без аккаунта.",
+  accountJoinTitle: "Садись за стол и сохрани каждую партию",
+  accountJoinDescription: "Бесплатно: сохрани друзей и статистику.\nСразу после этого вернёшься за стол.",
   accountGuest: "Продолжить как гость",
   startGame: "Начать партию",
   needed: (players) => `Чтобы начать, нужно минимум ${players} ${plural("ru", players, { one: "игрок", few: "игрока", many: "игроков", other: "игрока" })}`,
@@ -566,6 +582,8 @@ const ar: GamePageTexts = {
   createDescription: "افتح طاولة وشارك رابطها والعب مع أصدقائك.",
   accountTitle: "افتح طاولتك واحتفظ بكل مبارياتك",
   accountDescription: "مجانًا: احتفظ بأصدقائك وإحصاءاتك.\nيمكن لضيوفك اللعب دون حساب.",
+  accountJoinTitle: "انضم إلى الطاولة واحتفظ بكل مبارياتك",
+  accountJoinDescription: "مجانًا: احتفظ بأصدقائك وإحصاءاتك.\nثم تعود إلى الطاولة مباشرة.",
   accountGuest: "المتابعة كضيف",
   startGame: "ابدأ المباراة",
   needed: (players) => `يلزم ${players} لاعبين على الأقل للبدء`,
@@ -633,6 +651,8 @@ const bn: GamePageTexts = {
   createDescription: "একটি টেবিল খোলো, লিংক শেয়ার করো আর বন্ধুদের সাথে খেলো।",
   accountTitle: "তোমার টেবিল খোলো, প্রতিটি খেলা রেখে দাও",
   accountDescription: "বিনামূল্যে: বন্ধু আর পরিসংখ্যান রেখে দাও।\nঅতিথিরা অ্যাকাউন্ট ছাড়াও খেলতে পারে।",
+  accountJoinTitle: "টেবিলে যোগ দাও, প্রতিটি খেলা রেখে দাও",
+  accountJoinDescription: "বিনামূল্যে: বন্ধু আর পরিসংখ্যান রেখে দাও।\nএরপরই টেবিলে ফিরে আসবে।",
   accountGuest: "অতিথি হিসেবে চালিয়ে যাও",
   startGame: "খেলা শুরু করো",
   needed: (players) => `শুরু করতে অন্তত ${players} জন খেলোয়াড় লাগবে`,
@@ -700,6 +720,8 @@ const hi: GamePageTexts = {
   createDescription: "टेबल खोलो, उसका लिंक शेयर करो और दोस्तों के साथ खेलो।",
   accountTitle: "अपनी टेबल खोलो, हर गेम सहेज कर रखो",
   accountDescription: "मुफ़्त: अपने दोस्त और आँकड़े सहेजो।\nतुम्हारे मेहमान बिना खाते के भी खेल सकते हैं।",
+  accountJoinTitle: "टेबल से जुड़ो, हर गेम सहेज कर रखो",
+  accountJoinDescription: "मुफ़्त: अपने दोस्त और आँकड़े सहेजो।\nइसके तुरंत बाद टेबल पर लौट आओगे।",
   accountGuest: "मेहमान के रूप में जारी रखो",
   startGame: "खेल शुरू करो",
   needed: (players) => `शुरू करने के लिए कम से कम ${players} खिलाड़ी चाहिए`,
@@ -767,6 +789,8 @@ const pt: GamePageTexts = {
   createDescription: "Abra uma mesa, compartilhe o link e jogue com seus amigos.",
   accountTitle: "Abra sua mesa e guarde todas as partidas",
   accountDescription: "É grátis: guarde amigos e estatísticas.\nSeus convidados podem jogar sem conta.",
+  accountJoinTitle: "Entre na mesa e guarde todas as partidas",
+  accountJoinDescription: "É grátis: guarde amigos e estatísticas.\nVocê volta à mesa logo em seguida.",
   accountGuest: "Continuar como convidado",
   startGame: "Começar a partida",
   needed: (players) => `São necessários pelo menos ${players} jogadores para começar`,
@@ -834,6 +858,8 @@ const ko: GamePageTexts = {
   createDescription: "테이블을 열고 링크를 공유해 친구들과 플레이하세요.",
   accountTitle: "테이블을 열고 모든 게임을 간직하세요",
   accountDescription: "무료로 친구와 기록을 간직하세요.\n초대받은 사람은 계정 없이도 할 수 있어요.",
+  accountJoinTitle: "테이블에 참여하고 모든 게임을 간직하세요",
+  accountJoinDescription: "무료로 친구와 기록을 간직하세요.\n바로 테이블로 돌아와요.",
   accountGuest: "게스트로 계속",
   startGame: "게임 시작",
   needed: (players) => `시작하려면 최소 ${players}명이 필요해요`,
