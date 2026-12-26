@@ -2156,6 +2156,9 @@ importers:
       '@pbgo/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@pbgo/studio-kit':
+        specifier: workspace:*
+        version: link:../../packages/studio-kit
       '@pbgo/table':
         specifier: workspace:*
         version: link:../../packages/table

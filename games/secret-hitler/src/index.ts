@@ -9,17 +9,17 @@ export { SOUNDS } from "./lib/sounds"
 
 /**
  * Colors of the game until they are set in /gamemaster/<slug>. The board, the buttons, the announcements and the game over all read them: nothing else in the game holds a colour.
- * template-look: these are the template's placeholders, a calm dark teal. A game takes them from its BOX: `surface` is the colour of the box front itself at about 72 % of its lightness and saturation (the owner
- * found the exact box colours "too light and fizzy", 2026-12-15), `surfaceDark` and `background` a deep colour of its art, `foreground` the white of its rulebook, `accent` a warm colour of its faces, each the measured
- * pixel of a file it names (`docs/engine/04-build-a-game/11-what-every-game-does.md`); `pnpm check:game <slug> --stage board` fails while this line is here. No font is named: the fonts are the publisher's, uploaded
- * to the game's settings, so the page asks no font service for anything.
+ * Stand-ins from the box's look, read by eye from the photos of the table study (`table.md`): the publisher gives out no colour file and the owner has not chosen the art yet (table study, Open
+ * points), so none of them is a measured pixel. `surface` is the warm dark brown of the boards' wood-and-paper world taken down to about 72 % (the family's rule), `surfaceDark` and `background` a deep
+ * sepia, `foreground` the cream paper of the tiles and ballots, `accent` the orange of the title lettering. Measure them again from the chosen art when it is in Sanity. No font is named: the fonts are
+ * the publisher's, uploaded to the game's settings.
  */
 export const SETTINGS_DEFAULTS: SettingsDefaults = {
   theme: {
-    background: "#0b1a1d",
-    foreground: "#f4f6f5",
-    accent: "#f2b84b",
-    surface: "#1f6b6b",
-    surfaceDark: "#0b1a1d",
+    background: "#1a120e",
+    foreground: "#f1e4c4",
+    accent: "#e8763a",
+    surface: "#4a3428",
+    surfaceDark: "#1a120e",
   },
 }
