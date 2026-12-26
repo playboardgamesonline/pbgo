@@ -1,6 +1,6 @@
 # Présages · Play Board Games Online
 
-Présages (Omens), at `/omens`. **Local only**: the art is the publisher's and the rights are not settled, so this branch (`local/omens`) is never pushed to the public repository. `live` stays false in the registry.
+Présages (Omens), at `/omens`. Playable from the preview; `live` stays false in the registry until its content is in Sanity and the readings below are validated.
 
 Play it: `pnpm dev`, then `http://localhost:3100/omens/preview/play?players=4` (no database, no account, no Sanity). `&scenario=` opens a situation of `packages/engine/src/debug.ts` (`turn`, `bout`, `round`, `over`, `dream`, `law`, `secret`, `absolute`, `jealousy`, `wrath`, `betrayal`), `&seat=` another seat.
 
@@ -12,17 +12,22 @@ Play it: `pnpm dev`, then `http://localhost:3100/omens/preview/play?players=4` (
 - `apps/studio`: the Studio of the project `32lh42h9`, still the template's: its forms and its seed are to be made
 
 ## Art
-`art/cards.jpg` is one sheet of 7 by 5 faces in the order of `CARD_KEYS`, cut from the publisher's files that the owner handed over (`_ASSETS/catalog/games/omens/ressources/`). Drawings by Ben Renaut, Spiral Éditions. The French words are printed on the cards.
+`art/cards.jpg` is one sheet of 7 by 5 faces in the order of `CARD_KEYS`, cut from the publisher's files. Drawings by Ben Renaut, Spiral Éditions. The French words are printed on the cards. The pictures are in the code for now: they move to the Sanity project with the rest of the content.
 
 ## Rules as coded
-The spec and the open points are private, in the project's files (`pipeline-assets/omens/rules.md`). The readings that matter:
+- 4 to 6 players. Each gets one Absolute (30 to 35), which makes the teams: at 4 and 5 the highest and the lowest play together against the others, at 6 it is 30 with 35, 31 with 34 and 32 with 33. The highest starts
+- hands, Absolute included: 5 cards at 4, 5 and 4 at 5 (the team of three has 5), 4 at 6
+- a bout: everybody plays a card in front of them, the highest wins (the Mirror: the lowest, Sadness: the second highest). A lightning is played at once, an hourglass at the end of the bout, all together. The winning card and the discarded ones leave, the others go back to the hand
+- a player with no card left wins the round for their team, else, of the players with one card, the one whose card is the highest. 2 rounds win the game
+
+The readings, to validate:
 - the player in front of whom a card lies resolves its lightning, whoever played it
 - the Law binds every card played after it, not the cards exchanged, and does nothing when nobody is left to play
 - Betrayal gives another card than the one taken, and Wrath asks for a different card
 - Mischief is of every colour, Pride works even when it is discarded, the card discarded with Luck has no effect
 
 ## Left before it can go live
-The rights, the validation of the readings, the Sanity content (cards, texts in four languages, rules), the sounds, and `check-board.config.mjs`.
+The agreement of the publisher, the validation of the readings, the Sanity content (cards, texts in four languages, rules), the sounds, and `check-board.config.mjs`.
 
 ## Commits
 Gitmoji format: `<emoji>(omens): <description>`

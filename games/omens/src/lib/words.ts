@@ -1,7 +1,7 @@
 import type { CardKey } from "@omens/engine"
 
 /**
- * The words of the board, in English and French. The board is played in local only and has no Sanity project yet: the day it has one, these become the `texts` and the cards of that project, read by key. The six
+ * The words of the board, in English and French. The game's Sanity project holds no content yet: the day it does, these become the `texts` and the cards of that project, read by key. The six
  * cards worth 30 to 35 share one entry, `absolute`.
  */
 type NamedCard = Exclude<CardKey, `absolute-${number}`> | "absolute"
