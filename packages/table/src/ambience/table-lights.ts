@@ -17,8 +17,13 @@ export const TABLE_LOOKS = {
   "skull-king": { place: "ship", shade: 0.5, rays: 0.42, size: 30, blur: 3, count: 340, glow: 1, moteSize: 1.2 },
 } as const satisfies Record<string, TableLook>
 
-/** The light of a game's table, whole: its place with its own settings over it */
-export function tableLight(slug: keyof typeof TABLE_LOOKS): Ambience {
-  const { place, ...own }: TableLook = TABLE_LOOKS[slug]
+/** A look, whole: its place with its own settings over it. A game that is not in the list above gives its look here */
+export function lightOf({ place, ...own }: TableLook): Ambience {
   return { ...AMBIENCES[place], ...own }
 }
+
+/** The light of a game's table */
+export const tableLight = (slug: keyof typeof TABLE_LOOKS): Ambience => lightOf(TABLE_LOOKS[slug])
+
+/** The light of a table whose board gives none (`Table`): the still, neutral lamp of Skyjo, which suits any cloth. A game takes the light of its own world when its board is drawn */
+export const HOUSE_LIGHT: Ambience = tableLight("skyjo")

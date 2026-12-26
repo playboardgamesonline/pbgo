@@ -17,6 +17,7 @@ export const WORDS = {
   bidStatus: "Bid {bid} · won {won}",
   plays: "Plays the {color} {value}",
   winsTrick: "Wins the trick",
+  momentBeaten: "{player} beats your card",
 }
 
 /** A text with its `{name}` holes filled */

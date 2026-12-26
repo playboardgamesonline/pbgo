@@ -17,7 +17,7 @@ import { SiteFooter } from "@/components/site-footer"
 import { catalogCardProps } from "@/lib/game-card-props"
 import { HUB_TEXTS } from "@/lib/i18n/hub"
 import { hrefIn, type SiteLocale } from "@/lib/i18n/locales"
-import { getHubFigures } from "@/lib/hub-stats"
+import { getPageFigures } from "@/lib/hub-stats"
 import { ABOUT_TEXTS } from "@/lib/i18n/about"
 import { NEWS_TEXTS } from "@/lib/i18n/news"
 import { SITE_NAME, SITE_URL } from "@/site"
@@ -34,7 +34,7 @@ export async function HomeView({ locale }: { locale: SiteLocale }) {
   const t = HUB_TEXTS[locale]
   // The live games of the registry, then the games to come, already in their order (docs/catalog.md). While the platform's Sanity
   // project cannot be read the catalog is the live games alone, each from the registry.
-  const [{ entries }, figures, articles] = await Promise.all([getCatalog(), getHubFigures(), getArticles()])
+  const [{ entries }, figures, articles] = await Promise.all([getCatalog(), getPageFigures(), getArticles()])
   // Each card is the game's game in the Studio, a live game's included (its logo, or icon, and its background come from the image CDN
   // of the platform's project; a picture the game does not have leaves the frame plain): the hub reads no game's own Sanity project, only entering a game does.
   // The registry decides the card's variant alone. This page stays static.

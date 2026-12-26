@@ -17,5 +17,5 @@ export async function EditProfileButton({ head, account, address }: { head: Prof
   if (head.tag === null) return null
   const [{ entries }, suggestions] = await Promise.all([getCatalog(), gameSuggestions(account)])
   const games = entries.map((entry) => ({ value: entry.slug, label: entry.game.name, cover: gameThumb(entry.game) }))
-  return <EditProfileDialog nickname={head.nickname} tag={head.tag} details={head.details} games={games} suggestions={suggestions} countries={countryOptions(await memberLocale())} cities={citySearchAvailable()} demo={isDemoAccount(account)} address={address} />
+  return <EditProfileDialog nickname={head.nickname} tag={head.tag} avatar={account.avatar} ownPicture={account.providerAvatarUrl} details={head.details} games={games} suggestions={suggestions} countries={countryOptions(await memberLocale())} cities={citySearchAvailable()} demo={isDemoAccount(account)} address={address} />
 }

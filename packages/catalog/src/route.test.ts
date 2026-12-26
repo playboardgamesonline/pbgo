@@ -24,7 +24,7 @@ if (!LIVE || !PLANNED || REGISTRY.some((game) => game.slug === STUDIO_ONLY)) {
 const SHORT = "public, max-age=60, s-maxage=60"
 const REDIRECT = "public, max-age=0, s-maxage=10"
 const PICTURE_REDIRECT = "public, max-age=300, s-maxage=3600"
-const ICON = "public, max-age=86400, s-maxage=86400"
+const ICON = "public, max-age=604800, s-maxage=604800"
 const NO_ICON = "public, max-age=86400, s-maxage=86400"
 const SANDBOX = "default-src 'none'; style-src 'unsafe-inline'; sandbox"
 

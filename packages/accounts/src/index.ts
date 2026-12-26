@@ -23,6 +23,8 @@ export {
   waysIn,
 } from "./account"
 export type { Account, AnyProvider, AuthUser, ExternalProvider, LinkedService, Provider } from "./account"
+export { AVATARS, AVATAR_KEY, avatarOf, avatarPath, avatarUrlOf, firstAvatarOf, isAvatar } from "./avatars"
+export type { AvatarId } from "./avatars"
 export { ADD_EMAIL_MESSAGES, EMAIL_CODE_TTL_SECONDS, addEmailMessage, checkAddEmail, cleanEmailCode } from "./add-email"
 export type { AddEmailProblems } from "./add-email"
 export { firstEmailSignIn, providerSignInOf, signInProviderOf } from "./sign-in-report"
