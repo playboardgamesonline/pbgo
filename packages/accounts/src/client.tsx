@@ -11,6 +11,7 @@ import { COUNTRY_KEY } from "./details"
 import { LANGUAGE_KEY, languageCookie, languageFromCookies, languageOf, type PlatformLanguage } from "./language"
 import { applyDisplay, syncDisplay } from "./display"
 import { AIDS_KEY, type AidsOff } from "./aids"
+import { AVATAR_KEY, type AvatarId } from "./avatars"
 import { NICKNAME_KEY, PREFERENCE_KEYS, type PreferenceName, type Preferences } from "./preferences"
 import { MFA_MESSAGES, TOTP_FACTOR_NAME, isTotpCode, mfaMessage, mfaProblem, qrImageOf, secondStepPendingOf } from "./mfa"
 import { safeNext } from "./redirect"
@@ -189,6 +190,11 @@ async function change(run: (supabase: SupabaseClient) => Promise<{ error: unknow
  */
 export function saveNickname(nickname: string | null): Promise<ChangeOutcome> {
   return change((supabase) => supabase.auth.updateUser({ data: { [NICKNAME_KEY]: nickname } }))
+}
+
+/** Keeps the character the member chose for their picture, or takes it away (`null`): they wear their provider's picture again. The database copies it to their profile by itself. */
+export function saveAvatar(avatar: AvatarId | null): Promise<ChangeOutcome> {
+  return change((supabase) => supabase.auth.updateUser({ data: { [AVATAR_KEY]: avatar } }))
 }
 
 /** Keeps one preference of the member on their account, under its own key (`PREFERENCE_KEYS`): the others are left as they are, since `updateUser` merges `data` key by key. */

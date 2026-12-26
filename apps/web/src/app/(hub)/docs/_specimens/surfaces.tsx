@@ -20,6 +20,7 @@ import { Skeleton } from "@pbgo/ui/platform/skeleton"
 import { Spinner } from "@pbgo/ui/platform/spinner"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@pbgo/ui/platform/table"
 import { catalogCardProps, gamePicture } from "@/lib/game-card-props"
+import { AvatarShuffleSpecimen } from "./avatar-shuffle-specimen"
 import { Frame } from "./text"
 
 const ROW = "flex flex-wrap items-center gap-3"
@@ -477,6 +478,7 @@ export const surfacesSpecimens: Specimens = {
   "game-card-a-game-to-come": GameCardAGameToCome,
   "game-card-the-picture-alone": GameCardThePictureAlone,
   "avatar-sizes-badge-and-count": AvatarSizesBadgeAndCount,
+  "avatar-shuffle": AvatarShuffleSpecimen,
   "alert-default-and-destructive": AlertDefaultAndDestructive,
   "progress-bar": ProgressBar,
   "progress-spinner": ProgressSpinner,

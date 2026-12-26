@@ -149,7 +149,7 @@ describe("the tabs and the sign-in in every language", () => {
       expect(auth.accept, locale).toHaveLength(3)
       expect(auth.code.sent(6).join(""), locale).toMatch(/6/)
       expect(LIST_TEXTS[locale].tables.pickGame, locale).not.toBe("")
-      expect(WELCOME_TEXTS[locale].optional, locale).not.toBe("")
+      expect(WELCOME_TEXTS[locale].title, locale).not.toBe("")
       expect(auth.signUp.age, locale).toMatch(/13|১৩/)
       if (locale !== "en") expect(auth.byEmail.submit, locale).not.toBe(AUTH_TEXTS.en.byEmail.submit)
     }
