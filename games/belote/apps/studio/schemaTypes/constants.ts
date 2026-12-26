@@ -70,4 +70,6 @@ export const BOARD_WORD_TITLES: [name: string, title: string][] = [
   ["eventBelote", "History · belote or rebelote ({word})"],
   ["eventTrick", "History · a player wins the trick ({points})"],
   ["eventScored", "History · a round is scored ({a}, {b})"],
+  ["momentCut", "Moment · a player trumps the viewer's card, which held the trick ({player})"],
+  ["momentOver", "Moment · a player takes the trick the viewer's card held ({player})"],
 ]

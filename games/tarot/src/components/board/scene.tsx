@@ -40,9 +40,11 @@ import {
   Zone,
   type ZoneCard,
   ZoneGlow,
+  useMatPicture,
 } from "@pbgo/table"
+import { lightOf } from "@pbgo/table/table-lights"
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react"
-import type { Texture } from "three"
+import { Color, type Texture } from "three"
 import { cardName, cardNameOf, type ClientCatalog, contractName } from "../../lib/catalog"
 import { fill } from "../../lib/words"
 import { cameraFor } from "./camera"
@@ -334,18 +336,39 @@ function World({ view, catalog, pointsText, onAction, sending, timeline: told, p
   )
 }
 
+/** The light of the table: its own place, discreet, so that the cards stay what is read */
+const TABLE_LIGHT = lightOf({ place: "window", strength: 0.35 })
+
+/** The line of the motif: the table's colour, a little toward the colour of the text, so that the motif is seen only up close */
+const motifLine = (surface: string, foreground: string) => `#${new Color(surface).lerp(new Color(foreground), 0.16).getHexString()}`
+
+/** The rosette in the middle of the back of the cards (BdRGames' back, 500 × 727), strewn in even rows, its dark lines as the ink */
+const rosetteOf = (picture: HTMLImageElement, line: string) => ({
+  kind: "motif" as const,
+  picture,
+  line,
+  ink: "dark" as const,
+  levels: [90, 210] as const,
+  crop: [170 / 500, 284 / 727, 160 / 500, 160 / 727] as const,
+  across: 4,
+  rows: 4,
+  scale: 0.32,
+  opacity: 0.14,
+})
+
 export function Scene(props: SceneProps) {
   const players = props.view.players.length
   // The camera stands where the whole table is in the window and clear of what the platform draws over it (`fitCamera`), made again when the window or the number of players changes
   const viewport = useDeferredValue(useViewport())
   const seated = props.view.me !== null
   const camera = useMemo(() => cameraFor(players, viewport, seated), [players, viewport, seated])
-  // The table: the colour of the game's settings (a game takes its box's colour, a little calmer) and the kit's fabric; a game lays on it a motif cut from its own art (`gameCloth(colour, motif, fabric)`), and the
-  // vignette of every table
+  // The table: the colour of the game's settings and the kit's fabric, with the rosette of the back of its cards strewn over it tone on tone (`gameCloth(colour, motif, fabric)`), its own light and the vignette of
+  // every table
   const { theme } = useSiteSettings()
-  const surface = useMemo(() => gameCloth(theme.surface), [theme.surface])
+  const back = useMatPicture(props.catalog.backUrl)
+  const surface = useMemo(() => gameCloth(theme.surface, back && rosetteOf(back, motifLine(theme.surface, theme.foreground))), [back, theme.surface, theme.foreground])
   return (
-    <Table round={props.view.round} camera={camera} surface={surface} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded}>
+    <Table round={props.view.round} camera={camera} ambience={TABLE_LIGHT} surface={surface} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded}>
       <CardLook body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>

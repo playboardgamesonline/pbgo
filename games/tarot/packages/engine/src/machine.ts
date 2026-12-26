@@ -33,7 +33,8 @@ export const seatsOf = (state: State): string[] => state.players.map((player) =>
 export const isOver = (state: State): boolean => state.phase === "over"
 
 export function waitingFor(state: State): string[] {
-  if (state.phase === "over") return []
+  // nobody between two rounds: the clock of the break deals the next one
+  if (state.phase === "over" || state.phase === "between") return []
   return [state.players[state.activePlayer]!.id]
 }
 
@@ -53,7 +54,7 @@ export function clocked(ctx: Ctx, at: number | undefined, play: () => void): voi
   const before = stepKey(s)
   play()
   const seconds = s.options.turnSeconds
-  if (seconds <= 0 || isOver(s)) s.timer = null
+  if (seconds <= 0 || isOver(s) || s.phase === "between") s.timer = null
   else if (before !== stepKey(s)) s.timer = at === undefined ? null : startTimer(at, seconds)
 }
 

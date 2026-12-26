@@ -96,4 +96,7 @@ export const BOARD_WORD_TITLES: [name: string, title: string][] = [
   ["eventPartner", "History · the partner is known"],
   ["eventTrick", "History · a player wins the trick"],
   ["eventScored", "History · a round is scored ({points}, {needed})"],
+  ["momentCut", "Moment · a player trumps the viewer's card, which held the trick ({player})"],
+  ["momentOver", "Moment · a player takes the trick the viewer's card held ({player})"],
+  ["momentCalled", "Moment · the taker calls the king that the viewer holds, at 5 players ({player})"],
 ]

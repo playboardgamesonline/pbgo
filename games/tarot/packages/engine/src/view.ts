@@ -8,7 +8,7 @@ import type { PlayerView, State } from "./types"
 export function playerView(state: State, playerId: string | null): PlayerView {
   const seat = state.players.findIndex((player) => player.id === playerId)
   const me = seat >= 0 ? state.players[seat]! : null
-  const active = !isOver(state) && state.activePlayer === seat
+  const active = !isOver(state) && state.phase !== "between" && state.activePlayer === seat
   const partnerShown = state.partner !== null && (state.partnerKnown || state.partner === seat)
   return {
     phase: state.phase,
@@ -39,7 +39,7 @@ export function playerView(state: State, playerId: string | null): PlayerView {
       scores: player.scores,
       tricks: player.taken.length,
     })),
-    activePlayerId: isOver(state) ? null : (state.players[state.activePlayer]?.id ?? null),
+    activePlayerId: isOver(state) || state.phase === "between" ? null : (state.players[state.activePlayer]?.id ?? null),
     trick: state.trick,
     lastTrick: state.lastTrick,
     tricksPlayed: state.tricksPlayed,

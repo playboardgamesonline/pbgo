@@ -1,4 +1,4 @@
-import type { Results, RngPosition, Standing, Step, Submissions, Timer } from "@pbgo/engine-kit"
+import type { NextRoundAction, Results, RngPosition, Standing, Step, Submissions, Timer } from "@pbgo/engine-kit"
 
 export const SUITS = ["clubs", "diamonds", "spades", "hearts"] as const
 export type Suit = (typeof SUITS)[number]
@@ -47,8 +47,8 @@ export type State = {
   options: HeartsOptions
   players: PlayerState[]
   round: number
-  /** `passing`: the simultaneous step where everybody gives three cards; `playing`: one trick after another */
-  phase: "passing" | "playing" | "over"
+  /** `passing`: the simultaneous step where everybody gives three cards; `playing`: one trick after another; `between` two rounds, while the table reads what the round gave */
+  phase: "passing" | "playing" | "between" | "over"
   /** The three cards each player gives this round, `null` until they chose. Secret while passing */
   passes: Submissions<string[]>
   activePlayer: number
@@ -59,19 +59,22 @@ export type State = {
   /** A heart has been played this round: hearts may now be led */
   heartsBroken: boolean
   timer: Timer | null
+  /** The clock of the break between two rounds, set by the flow of the kit */
+  break?: Timer
 }
+
+/** How long the board takes to show what a round gave before the break is counted, in seconds: the last trick is read, then gathered */
+export const COUNT_SECONDS = 3
 
 export const CLIENT_ACTIONS = ["passCards", "playCard"] as const
 export const TIMEOUT = "timeout"
 
 type Stamped = { at?: number }
 
-export type Action = (
-  | { type: "passCards"; playerId: string; cardIds: string[] }
-  | { type: "playCard"; playerId: string; cardId: string }
-  | { type: typeof TIMEOUT; playerId: string }
-) &
-  Stamped
+/** `nextRound` is the clock of the break's (the flow of the kit plays it); `timeout` is the clock's too. Neither is a client's */
+export type Action =
+  | NextRoundAction
+  | (({ type: "passCards"; playerId: string; cardIds: string[] } | { type: "playCard"; playerId: string; cardId: string } | { type: typeof TIMEOUT; playerId: string }) & Stamped)
 
 export type PlayerView = {
   phase: State["phase"]

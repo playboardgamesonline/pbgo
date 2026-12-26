@@ -10,8 +10,9 @@ import { DebugSlot } from "@pbgo/core/components/game/debug-controls"
 import { useDebugFolder } from "@pbgo/core/components/game/debug-folders"
 import { GameOver, winnerAnnouncement } from "@pbgo/core/components/game/game-over"
 import { GameHud, groupTurns, Ticker, TurnInfo, useAnnouncements } from "@pbgo/core/components/game/hud"
+import { useInfoMoments } from "@pbgo/core/components/game/info-moment"
 import { StalledTurn } from "@pbgo/core/components/game/stalled-turn"
-import { useMoveClock } from "@pbgo/core/components/game/use-move-clock"
+import { useMoveClock, useToldLog } from "@pbgo/core/components/game/use-move-clock"
 import { useMoves } from "@pbgo/core/components/game/use-moves"
 import { useSkin, useText } from "@pbgo/core/components/skin-provider"
 import { pointsKey } from "@pbgo/core/lib/game-over"
@@ -22,6 +23,7 @@ import { seatsOf } from "@pbgo/core/lib/seat-avatar"
 import { useMotion } from "@pbgo/core/lib/use-motion"
 import { type ClientCatalog, MISSING_CATALOG } from "../../lib/catalog"
 import { actorOf, sentenceOf } from "../../lib/history"
+import { laidOnMine } from "../../lib/moments"
 import { fill } from "../../lib/words"
 import { timelineOf } from "../board/pacing"
 
@@ -51,11 +53,11 @@ export function Game(props: Props) {
 }
 
 /** Under the main line of the ticker: the round going on, and the cards left in the stock. What the table already shows is never written again here */
-function RoundStatus({ words }: { words: ClientCatalog["words"] }) {
+function RoundStatus({ words, picture }: { words: ClientCatalog["words"]; picture: string | null }) {
   const { view } = useGame<PlayerView>()
   return (
     <>
-      <TurnInfo text={words.roundNumber} values={{ number: view.round }} />
+      <TurnInfo picture={picture} text={words.roundNumber} values={{ number: view.round }} />
       <TurnInfo text={words.stockCount} values={{ count: view.stockCount }} />
     </>
   )
@@ -158,26 +160,50 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, deadlineAt = null, d
     }),
   })
 
+  // The history says each line once the table has shown it
+  const told = useToldLog(log, timeline, busy, held && opening)
   const history = useMemo(
     () =>
       groupTurns(
-        log.map((line) => line.event),
+        told.map((line) => line.event),
         {
           actor: actorOf,
           closes: (e) => e.type === "discarded" || e.type === "roundScored",
           render: (e) => sentenceOf(e, words),
         },
       ),
-    [log, words],
+    [told, words],
   )
+
+  // What another player did to the viewer, said on their screen alone (the kit's moments of information): a card laid on one of their melds, or their joker taken
+  const moments = useInfoMoments<GameEvent>({
+    log,
+    held,
+    paused: !!current || busy,
+    momentOf: (event) => {
+      const laid = laidOnMine(event, meId, view.melds)
+      return laid && { by: laid.by, text: laid.joker ? words.momentJoker : words.momentLaid, picture: catalog.faces[laid.card.face] ?? undefined }
+    },
+  })
 
   return (
     <GameHud
       onLeave={onLeave}
-      ticker={<Ticker activePlayerId={ended ? null : view.activePlayerId} waitingFor={ended ? undefined : game.waitingFor} prompt={prompt} status={!ended && <RoundStatus words={words} />} history={history} />}
+      ticker={
+        <Ticker
+          activePlayerId={ended ? null : view.activePlayerId}
+          waitingFor={ended ? undefined : game.waitingFor}
+          prompt={prompt}
+          status={!ended && <RoundStatus words={words} picture={catalog.backUrl} />}
+          history={history}
+          // the break between two rounds is said once the last move has played out on the table; its clock deals the next round
+          rest={view.phase === "between" && !busy ? { round: view.round, endsAt: deadlineAt } : null}
+        />
+      }
       overlay={
         <>
           {announcement}
+          {moments}
           <StalledTurn onUpdate={onUpdate} />
           {ended && !current && !busy && <GameOver onUpdate={onUpdate} history={history} />}
           <DebugSlot />

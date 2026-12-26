@@ -1,6 +1,6 @@
 import { EngineError, type SentAction, noteEvent, refusal, seatAtTable } from "@pbgo/engine-kit"
 import { type Ctx, clocked, halvesOf, isBout, isOver, NEEDED, seatsOf } from "./machine"
-import { afterContract, deal, redeal, startPlay } from "./round"
+import { afterContract, redeal, startPlay } from "./round"
 import { refusalOf, winningPlay } from "./rules"
 import { type Action, type Card, CONTRACTS, type Contract, KING, MULTIPLIER } from "./types"
 
@@ -137,7 +137,6 @@ export const withTaker = (s: Ctx["s"], seat: number): boolean => seat === s.take
  */
 function endRound(ctx: Ctx): void {
   const { s } = ctx
-  const n = s.players.length
   const contract = s.contract!
   const cards = s.players.flatMap((player, seat) => (withTaker(s, seat) ? player.taken : []))
   if (contract !== "gardeContre") cards.push(...s.aside)
@@ -173,8 +172,8 @@ function endRound(ctx: Ctx): void {
     s.phase = "over"
     return
   }
-  s.dealer = (s.dealer + 1) % n
-  deal(ctx, s.round + 1)
+  // the break before the next round (`rounds` of the flow): its clock deals it
+  s.phase = "between"
 }
 
 export function perform(ctx: Ctx, action: SentAction<Action["type"]>): void {

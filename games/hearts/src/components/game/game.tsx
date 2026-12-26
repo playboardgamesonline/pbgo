@@ -1,6 +1,6 @@
 "use client"
 
-import type { GameEvent, PlayerView } from "@hearts/engine"
+import { type GameEvent, type PlayerView, QUEEN_OF_SPADES } from "@hearts/engine"
 import dynamic from "next/dynamic"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { toast } from "sonner"
@@ -10,8 +10,9 @@ import { DebugSlot } from "@pbgo/core/components/game/debug-controls"
 import { useDebugFolder } from "@pbgo/core/components/game/debug-folders"
 import { GameOver, winnerAnnouncement } from "@pbgo/core/components/game/game-over"
 import { GameHud, groupTurns, Ticker, TurnInfo, useAnnouncements } from "@pbgo/core/components/game/hud"
+import { useInfoMoments } from "@pbgo/core/components/game/info-moment"
 import { StalledTurn } from "@pbgo/core/components/game/stalled-turn"
-import { useMoveClock } from "@pbgo/core/components/game/use-move-clock"
+import { useMoveClock, useToldLog } from "@pbgo/core/components/game/use-move-clock"
 import { useMoves } from "@pbgo/core/components/game/use-moves"
 import { useSkin, useText } from "@pbgo/core/components/skin-provider"
 import { pointsKey } from "@pbgo/core/lib/game-over"
@@ -22,6 +23,7 @@ import { seatsOf } from "@pbgo/core/lib/seat-avatar"
 import { useMotion } from "@pbgo/core/lib/use-motion"
 import { type ClientCatalog, MISSING_CATALOG, suitName } from "../../lib/catalog"
 import { actorOf, sentenceOf } from "../../lib/history"
+import { passedBy, queenGivenBy } from "../../lib/moments"
 import { fill } from "../../lib/words"
 import { timelineOf } from "../board/pacing"
 
@@ -51,11 +53,11 @@ export function Game(props: Props) {
 }
 
 /** Under the main line of the ticker: the round going on, and whether hearts have been played. What the table already shows is never written again here */
-function RoundStatus({ words }: { words: ClientCatalog["words"] }) {
+function RoundStatus({ words, picture }: { words: ClientCatalog["words"]; picture: string | null }) {
   const { view } = useGame<PlayerView>()
   return (
     <>
-      <TurnInfo text={words.roundNumber} values={{ number: view.round }} />
+      <TurnInfo picture={picture} text={words.roundNumber} values={{ number: view.round }} />
       {view.heartsBroken && view.phase === "playing" && <TurnInfo text={words.heartsBroken} />}
     </>
   )
@@ -163,26 +165,53 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, deadlineAt = null, d
     }),
   })
 
+  // The history says each line once the table has shown it
+  const told = useToldLog(log, timeline, busy, held && opening)
   const history = useMemo(
     () =>
       groupTurns(
-        log.map((line) => line.event),
+        told.map((line) => line.event),
         {
           actor: actorOf,
           closes: (e) => e.type === "trickWon",
           render: (e) => sentenceOf(e, words),
         },
       ),
-    [log, words],
+    [told, words],
   )
+
+  // What another player did to the viewer, said on their screen alone (the kit's moments of information): the queen of spades handed to them, and who passed them their cards
+  const seats = useMemo(() => view.players.map((player) => player.id), [view.players])
+  const moments = useInfoMoments<GameEvent>({
+    log,
+    held,
+    paused: !!current || busy,
+    momentOf: (event) => {
+      const queen = queenGivenBy(log, event, meId)
+      if (queen) return { by: queen, text: words.momentQueen, picture: catalog.faces[QUEEN_OF_SPADES] ?? undefined }
+      const passer = passedBy(event, meId, seats)
+      return passer ? { by: passer, text: words.momentPassed } : null
+    },
+  })
 
   return (
     <GameHud
       onLeave={onLeave}
-      ticker={<Ticker activePlayerId={ended ? null : view.activePlayerId} waitingFor={ended ? undefined : game.waitingFor} prompt={prompt} status={!ended && <RoundStatus words={words} />} history={history} />}
+      ticker={
+        <Ticker
+          activePlayerId={ended ? null : view.activePlayerId}
+          waitingFor={ended ? undefined : game.waitingFor}
+          prompt={prompt}
+          status={!ended && <RoundStatus words={words} picture={catalog.backUrl} />}
+          history={history}
+          // the break between two rounds is said once the last move has played out on the table; its clock deals the next round
+          rest={view.phase === "between" && !busy ? { round: view.round, endsAt: deadlineAt } : null}
+        />
+      }
       overlay={
         <>
           {announcement}
+          {moments}
           <StalledTurn onUpdate={onUpdate} />
           {ended && !current && !busy && <GameOver onUpdate={onUpdate} history={history} />}
           <DebugSlot />

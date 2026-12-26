@@ -1,4 +1,4 @@
-import type { Results, RngPosition, Standing, Step, Timer } from "@pbgo/engine-kit"
+import type { NextRoundAction, Results, RngPosition, Standing, Step, Timer } from "@pbgo/engine-kit"
 
 export const SUITS = ["clubs", "diamonds", "spades", "hearts"] as const
 export type Suit = (typeof SUITS)[number]
@@ -59,7 +59,7 @@ export type State = {
   players: PlayerState[]
   round: number
   dealer: number
-  phase: "playing" | "over"
+  phase: "playing" | "between" | "over"
   /** `draw`: the active player takes the top card of the stock or of the discard pile; `play`: they may meld and lay off, then discard */
   turnStep: "draw" | "play"
   activePlayer: number
@@ -72,14 +72,22 @@ export type State = {
   /** The card the active player took from the discard pile this turn: they may not discard it again */
   taken: string | null
   timer: Timer | null
+  /** The clock of the break between two rounds, set by the flow of the kit */
+  break?: Timer
 }
+
+/** How long the board takes to show what a round gave before the break is counted, in seconds: the last cards are read, then gathered */
+export const COUNT_SECONDS = 3
 
 export const CLIENT_ACTIONS = ["draw", "meld", "layOff", "discard"] as const
 export const TIMEOUT = "timeout"
 
 type Stamped = { at?: number }
 
-export type Action = (
+/** `nextRound` is the clock of the break's (the flow of the kit plays it); `timeout` is the clock's too. Neither is a client's */
+export type Action =
+  | NextRoundAction
+  | ((
   | { type: "draw"; playerId: string; from: "stock" | "discard" }
   /** One meld or more, each its card ids: the first melds of a round together, worth 51 points */
   | { type: "meld"; playerId: string; groups: string[][] }
@@ -87,8 +95,8 @@ export type Action = (
   | { type: "layOff"; playerId: string; cardId: string; meld: number; joker?: boolean }
   | { type: "discard"; playerId: string; cardId: string }
   | { type: typeof TIMEOUT; playerId: string }
-) &
-  Stamped
+    ) &
+      Stamped)
 
 export type PlayerView = {
   phase: State["phase"]

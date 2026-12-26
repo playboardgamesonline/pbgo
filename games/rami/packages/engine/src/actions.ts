@@ -1,7 +1,7 @@
 import { EngineError, type SentAction, noteEvent, refusal, seatAtTable } from "@pbgo/engine-kit"
 import { type Ctx, clocked, isOver, seatsOf, sortHand, totalOf } from "./machine"
 import { extended, jokerFor, meldOf, meldValue, penaltyOf, swapped } from "./melds"
-import { deal, restock } from "./round"
+import { restock } from "./round"
 import { type Action, type Card, type Meld, OPENING } from "./types"
 
 /** What a player who never opened pays at the end of the round, whatever their hand */
@@ -135,8 +135,8 @@ function endRound(ctx: Ctx, winner: number): void {
     s.taken = null
     return
   }
-  s.dealer = (s.dealer + 1) % s.players.length
-  deal(ctx, s.round + 1)
+  // the break before the next round (`rounds` of the flow): its clock deals it
+  s.phase = "between"
 }
 
 export function perform(ctx: Ctx, action: SentAction<Action["type"]>): void {

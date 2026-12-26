@@ -20,7 +20,7 @@ export function playerView(state: State, playerId: string | null): PlayerView {
     takerId: state.taker === null ? null : state.players[state.taker]!.id,
     me: me ? { id: me.id, hand: me.hand, playable: state.phase === "playing" && state.activePlayer === seat ? legalCards(state, seat).map((card) => card.id) : [], team: teamOf(seat) } : null,
     players: state.players.map((player, i) => ({ id: player.id, team: teamOf(i), cardCount: player.hand.length, said: state.said[i] ?? null, belote: state.belote?.seat === i ? state.belote.played : 0 })),
-    activePlayerId: isOver(state) ? null : (state.players[state.activePlayer]?.id ?? null),
+    activePlayerId: isOver(state) || state.phase === "between" ? null : (state.players[state.activePlayer]?.id ?? null),
     trick: state.trick,
     lastTrick: state.lastTrick,
     tricksPlayed: state.tricksPlayed,

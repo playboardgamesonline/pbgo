@@ -76,6 +76,8 @@ export const BOARD_WORDS: (Word & { key: string })[] = [
   { key: "eventScored", en: "Round scored", fr: "Manche comptée", es: "Mano contada", de: "Runde gewertet" },
   { key: "stockOut", en: "The stock is empty: round over", fr: "La pioche est vide : fin de la manche", es: "El mazo se acabó: fin de la mano", de: "Der Stapel ist leer: Rundenende" },
   { key: "eventStockOut", en: "The stock is empty: the round ends", fr: "La pioche est vide : la manche s’arrête", es: "El mazo se acabó: la mano termina", de: "Der Stapel ist leer: die Runde endet" },
+  { key: "momentJoker", en: "{player} takes your joker", fr: "{player} prend ton joker", es: "{player} te quita el comodín", de: "{player} nimmt deinen Joker" },
+  { key: "momentLaid", en: "{player} lays a card on your meld", fr: "{player} pose une carte sur ta combinaison", es: "{player} añade una carta a tu combinación", de: "{player} legt eine Karte an deine Kombination an" },
 ]
 
 /** The phrase of the end of the game: the lowest total of penalties wins. `{pseudo}` is the winner and `{points}` their total, the way the Copy page names them. */

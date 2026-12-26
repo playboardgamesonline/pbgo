@@ -22,6 +22,7 @@ import {
   useViewport,
   ZoneGlow,
 } from "@pbgo/table"
+import { lightOf } from "@pbgo/table/table-lights"
 import { useDeferredValue, useMemo, useState } from "react"
 import { boxName, type ClientCatalog } from "../../lib/catalog"
 import { fill } from "../../lib/words"
@@ -220,6 +221,9 @@ function World({ view, catalog, nameOf, colorOf, onAction, sending, timeline, bu
   )
 }
 
+/** The light of the table: a lamp over the dice, discreet, so that the dice and the sheet stay what is read. A game of dice has no card back to cut a motif from: the cloth stays plain */
+const TABLE_LIGHT = lightOf({ place: "lamp", strength: 0.35 })
+
 export function Scene(props: SceneProps) {
   const players = props.view.players.length
   const viewport = useDeferredValue(useViewport())
@@ -227,7 +231,7 @@ export function Scene(props: SceneProps) {
   const { theme } = useSiteSettings()
   const surface = useMemo(() => gameCloth(theme.surface), [theme.surface])
   return (
-    <Table round={props.view.round} camera={camera} surface={surface} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded}>
+    <Table round={props.view.round} camera={camera} ambience={TABLE_LIGHT} surface={surface} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded}>
       <World {...props} />
     </Table>
   )

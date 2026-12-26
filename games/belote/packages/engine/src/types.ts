@@ -1,4 +1,4 @@
-import type { Results, RngPosition, SharedScore, Standing, Step, Timer } from "@pbgo/engine-kit"
+import type { NextRoundAction, Results, RngPosition, SharedScore, Standing, Step, Timer } from "@pbgo/engine-kit"
 
 export const SUITS = ["clubs", "diamonds", "spades", "hearts"] as const
 export type Suit = (typeof SUITS)[number]
@@ -53,7 +53,7 @@ export type State = {
   round: number
   dealer: number
   /** `bidding`: each player in turn takes the turned card's suit or passes, then names another suit or passes; `playing`: eight tricks */
-  phase: "bidding" | "playing" | "over"
+  phase: "bidding" | "playing" | "between" | "over"
   /** The card turned up after the first five cards: its suit is offered as trump in the first turn of the bidding, and the taker gets it */
   turned: Card | null
   /** The cards left after the first deal, face down: the taker gets two and the others three each */
@@ -70,19 +70,27 @@ export type State = {
   /** The player who holds the king and the queen of trumps, and how many of the two they have played (belote, then rebelote): their team scores 20 */
   belote: { seat: number; played: number } | null
   timer: Timer | null
+  /** The clock of the break between two rounds, set by the flow of the kit */
+  break?: Timer
 }
+
+/** How long the board takes to show what a round gave before the break is counted, in seconds: the last cards are read, then gathered */
+export const COUNT_SECONDS = 3
 
 export const CLIENT_ACTIONS = ["bid", "playCard"] as const
 export const TIMEOUT = "timeout"
 
 type Stamped = { at?: number }
 
-export type Action = (
+/** `nextRound` is the clock of the break's (the flow of the kit plays it); `timeout` is the clock's too. Neither is a client's */
+export type Action =
+  | NextRoundAction
+  | ((
   | { type: "bid"; playerId: string; take: boolean; suit?: Suit }
   | { type: "playCard"; playerId: string; cardId: string }
   | { type: typeof TIMEOUT; playerId: string }
-) &
-  Stamped
+    ) &
+      Stamped)
 
 export type PlayerView = {
   phase: State["phase"]

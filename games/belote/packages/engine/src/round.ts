@@ -1,5 +1,5 @@
 import { noteEvent, shuffle } from "@pbgo/engine-kit"
-import { type Ctx, FULL_DECK, sortHand } from "./machine"
+import { type Ctx, clocked, FULL_DECK, sortHand } from "./machine"
 import type { Suit } from "./types"
 
 const FIRST_DEAL = 5
@@ -15,6 +15,7 @@ export function deal(ctx: Ctx, round: number): void {
   s.turned = deck[n * FIRST_DEAL]!
   s.stock = deck.slice(n * FIRST_DEAL + 1)
   s.round = round
+  delete s.break
   s.phase = "bidding"
   s.bidTurn = 1
   s.said = s.players.map(() => null)
@@ -61,4 +62,13 @@ export function redeal(ctx: Ctx): void {
   s.dealer = (s.dealer + 1) % s.players.length
   noteEvent(ctx, { type: "redeal", dealerId: s.players[s.dealer]!.id })
   deal(ctx, s.round)
+}
+
+/** The break is over: the next player deals the next round */
+export function nextRound(ctx: Ctx, at?: number): void {
+  const { s } = ctx
+  clocked(ctx, at, () => {
+    s.dealer = (s.dealer + 1) % s.players.length
+    deal(ctx, s.round + 1)
+  })
 }

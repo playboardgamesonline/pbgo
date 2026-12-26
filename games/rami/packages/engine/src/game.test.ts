@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest"
-import { playOn } from "@pbgo/engine-kit"
+import { beginOf, deadlineOf, playFor, playOn, ROUND_BREAK_SECONDS, waitingPlayers } from "@pbgo/engine-kit"
 import { NOT_OPENED } from "./actions"
 import { rami } from "./game"
 import { FULL_DECK } from "./machine"
 import { meldOf, meldValue } from "./melds"
-import type { Card, State } from "./types"
+import { type Card, type State, type Action, COUNT_SECONDS } from "./types"
 
 const players = (n = 3) => Array.from({ length: n }, (_, i) => ({ id: `p${i}`, nickname: `P${i}` }))
 const card = (id: string): Card => {
@@ -157,5 +157,30 @@ describe("the melds a player lays at once", () => {
     expect(found).not.toBeNull()
     expect(found.flat()).toHaveLength(7)
     expect(partitionMelds(cards("hearts-5", "spades-9", "hearts-7"))).toBeNull()
+  })
+})
+
+describe("the break between two rounds", () => {
+  const T0 = 1_700_000_000_000
+  const ended = () => {
+    let s = beginOf(rami, rami.setup({ players: players(), options: {}, seed: 3 }), T0)
+    while (s.phase !== "between") s = playFor(rami, s, waitingPlayers(rami, s)[0]!, T0)
+    return s
+  }
+
+  it("waits for nobody, then its clock lets the next player deal the next round", () => {
+    const s = ended()
+    expect(waitingPlayers(rami, s)).toEqual([])
+    const due = deadlineOf(rami, s)!
+    expect(due.at).toBe(T0 + (COUNT_SECONDS + ROUND_BREAK_SECONDS) * 1000)
+    const next = rami.apply(s, due.action as Action)
+    expect(next.round).toBe(s.round + 1)
+    expect(next.phase).toBe("playing")
+    expect(next.dealer).toBe((s.dealer + 1) % s.players.length)
+    expect(next.break).toBeUndefined()
+  })
+
+  it("is not a player's to end", () => {
+    expect(() => rami.apply(ended(), { type: "nextRound", playerId: "p0", at: T0 } as unknown as Action)).toThrow(expect.objectContaining({ code: "INVALID_ACTION" }))
   })
 })

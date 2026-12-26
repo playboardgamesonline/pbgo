@@ -1,6 +1,6 @@
 import { EngineError, type SentAction, noteEvent, refusal, seatAtTable } from "@pbgo/engine-kit"
 import { BELOTE, CAPOT, type Ctx, clocked, isOver, LAST_TRICK, pointsOf, ROUND_POINTS, seatsOf, teamOf, totalsOf, TRICKS } from "./machine"
-import { deal, redeal, startPlay } from "./round"
+import { redeal, startPlay } from "./round"
 import { refusalOf, winningPlay } from "./rules"
 import { type Action, type Card, SUITS, type Suit } from "./types"
 
@@ -109,8 +109,8 @@ function endRound(ctx: Ctx, lastTeam: 0 | 1): void {
     s.phase = "over"
     return
   }
-  s.dealer = (s.dealer + 1) % s.players.length
-  deal(ctx, s.round + 1)
+  // the break before the next round (`rounds` of the flow): its clock deals it
+  s.phase = "between"
 }
 
 export function perform(ctx: Ctx, action: SentAction<Action["type"]>): void {

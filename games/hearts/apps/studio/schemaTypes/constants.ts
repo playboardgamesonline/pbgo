@@ -63,4 +63,6 @@ export const BOARD_WORD_TITLES: [name: string, title: string][] = [
   ["eventTrick", "History · a player wins the trick ({points})"],
   ["eventMoon", "History · a player took every point of the round"],
   ["eventScored", "History · a round is scored ({number})"],
+  ["momentQueen", "Moment · a player gives the viewer the queen of spades in a trick ({player})"],
+  ["momentPassed", "Moment · the player who passes the viewer their 3 cards ({player})"],
 ]

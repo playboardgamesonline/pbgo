@@ -1,5 +1,5 @@
 import { noteEvent, shuffle } from "@pbgo/engine-kit"
-import { type Ctx, DEAL, FULL_DECK, sortHand } from "./machine"
+import { type Ctx, clocked, DEAL, FULL_DECK, sortHand } from "./machine"
 import { type Contract, MULTIPLIER } from "./types"
 
 /** Deals a round: the hands and the chien, and the bidding from the player after the dealer */
@@ -14,6 +14,7 @@ export function deal(ctx: Ctx, round: number): void {
   })
   s.chien = deck.slice(n * hand, n * hand + chien)
   s.round = round
+  delete s.break
   s.phase = "bidding"
   s.said = s.players.map(() => null)
   s.contract = null
@@ -61,4 +62,13 @@ export function afterContract(ctx: Ctx): void {
   s.aside = s.chien
   s.chien = []
   startPlay(ctx)
+}
+
+/** The break is over: the next player deals the next round */
+export function nextRound(ctx: Ctx, at?: number): void {
+  const { s } = ctx
+  clocked(ctx, at, () => {
+    s.dealer = (s.dealer + 1) % s.players.length
+    deal(ctx, s.round + 1)
+  })
 }

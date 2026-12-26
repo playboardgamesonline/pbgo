@@ -2,7 +2,8 @@ import { defineFlow } from "@pbgo/engine-kit"
 import { perform } from "./actions"
 import { autoPlay, timeout } from "./autoplay"
 import { type Ctx, isOver, open, waitingFor } from "./machine"
-import { type Action, CLIENT_ACTIONS, type GameEvent, type State, TIMEOUT } from "./types"
+import { nextRound } from "./round"
+import { type Action, CLIENT_ACTIONS, COUNT_SECONDS, type GameEvent, type State, TIMEOUT } from "./types"
 
 export const FLOW = defineFlow<State, Action, GameEvent, Ctx>({
   open,
@@ -12,4 +13,11 @@ export const FLOW = defineFlow<State, Action, GameEvent, Ctx>({
   perform,
   autoPlay,
   clockActions: { [TIMEOUT]: timeout },
+  // Nobody deals: the clock of the break does, once the table has read what the round gave
+  rounds: {
+    between: (s) => (s.phase === "between" ? s : null),
+    next: nextRound,
+    countSeconds: COUNT_SECONDS,
+    withoutClock: (ctx) => nextRound(ctx),
+  },
 })

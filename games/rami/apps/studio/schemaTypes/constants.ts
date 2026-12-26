@@ -69,4 +69,6 @@ export const BOARD_WORD_TITLES: [name: string, title: string][] = [
   ["eventScored", "History · the round is scored"],
   ["stockOut", "Announcement · the stock ran out a second time: the round ends with nobody out"],
   ["eventStockOut", "History · the stock ran out a second time"],
+  ["momentJoker", "Moment · a player takes the joker of the viewer's meld, laying the card it stood for ({player})"],
+  ["momentLaid", "Moment · a player lays a card on the viewer's meld ({player})"],
 ]

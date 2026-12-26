@@ -26,6 +26,7 @@ export const belote: GameDefinition<State, Action, PlayerView, undefined, GameEv
   view: playerView,
   progress,
   begin,
-  nextDeadline: (state) => (state.timer !== null && !isOver(state) ? { at: state.timer.endsAt, action: systemAction(TIMEOUT, state.timer.endsAt) } : null),
+  // The clock of the step (the option `turnSeconds`); between two rounds, the clock of the break
+  nextDeadline: (state) => (state.timer !== null && !isOver(state) ? { at: state.timer.endsAt, action: systemAction(TIMEOUT, state.timer.endsAt) } : FLOW.nextDeadline(state)),
   debug: debugCommands,
 }

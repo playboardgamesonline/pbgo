@@ -1,5 +1,5 @@
 import { noteEvent, openSubmissions, shuffle } from "@pbgo/engine-kit"
-import { type Ctx, deckFor, directionOf, seatsOf, sortHand, TWO_OF_CLUBS } from "./machine"
+import { type Ctx, clocked, deckFor, directionOf, seatsOf, sortHand, TWO_OF_CLUBS } from "./machine"
 
 /** Deals a round: the whole deck shared out, then the passing step, or the first trick on a round where the cards stay */
 export function deal(ctx: Ctx, round: number): void {
@@ -15,6 +15,7 @@ export function deal(ctx: Ctx, round: number): void {
   // `lastTrick` is kept: the last trick of a round stays the one seen, its cards public, while the next round is dealt
   s.tricksPlayed = 0
   s.heartsBroken = false
+  delete s.break
   const direction = directionOf(round, s.players.length)
   noteEvent(ctx, { type: "newRound", round, direction })
   if (direction === "hold") startPlay(ctx)
@@ -33,4 +34,9 @@ export function startPlay(ctx: Ctx): void {
     0,
     s.players.findIndex((player) => player.hand.some((card) => card.id === TWO_OF_CLUBS)),
   )
+}
+
+/** The break is over: the next round is dealt */
+export function nextRound(ctx: Ctx, at?: number): void {
+  clocked(ctx, at, () => deal(ctx, ctx.s.round + 1))
 }

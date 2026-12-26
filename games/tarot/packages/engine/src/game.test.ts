@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest"
-import { playOn } from "@pbgo/engine-kit"
+import { beginOf, deadlineOf, playFor, playOn, ROUND_BREAK_SECONDS, waitingPlayers } from "@pbgo/engine-kit"
 import { discardable } from "./actions"
 import { tarot } from "./game"
 import { FULL_DECK, halvesOf, isBout, totalOf } from "./machine"
 import { legalCards, winningPlay } from "./rules"
-import type { Card, State } from "./types"
+import { type Card, type State, type Action, COUNT_SECONDS } from "./types"
 
 const players = (n = 4) => Array.from({ length: n }, (_, i) => ({ id: `p${i}`, nickname: `P${i}` }))
 const card = (id: string): Card => {
@@ -213,5 +213,30 @@ describe("Tarot", () => {
     expect(tarot.debug!.turn!(s).lastTrick).not.toBeNull()
     expect(tarot.debug!.round!(s).round).toBe(2)
     expect(tarot.debug!.over!(s).phase).toBe("over")
+  })
+})
+
+describe("the break between two rounds", () => {
+  const T0 = 1_700_000_000_000
+  const ended = () => {
+    let s = beginOf(tarot, tarot.setup({ players: players(), options: {}, seed: 3 }), T0)
+    while (s.phase !== "between") s = playFor(tarot, s, waitingPlayers(tarot, s)[0]!, T0)
+    return s
+  }
+
+  it("waits for nobody, then its clock lets the next player deal the next round", () => {
+    const s = ended()
+    expect(waitingPlayers(tarot, s)).toEqual([])
+    const due = deadlineOf(tarot, s)!
+    expect(due.at).toBe(T0 + (COUNT_SECONDS + ROUND_BREAK_SECONDS) * 1000)
+    const next = tarot.apply(s, due.action as Action)
+    expect(next.round).toBe(s.round + 1)
+    expect(next.phase).toBe("bidding")
+    expect(next.dealer).toBe((s.dealer + 1) % s.players.length)
+    expect(next.break).toBeUndefined()
+  })
+
+  it("is not a player's to end", () => {
+    expect(() => tarot.apply(ended(), { type: "nextRound", playerId: "p0", at: T0 } as unknown as Action)).toThrow(expect.objectContaining({ code: "INVALID_ACTION" }))
   })
 })

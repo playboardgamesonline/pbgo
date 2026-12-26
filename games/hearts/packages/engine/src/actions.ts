@@ -1,6 +1,6 @@
 import { EngineError, type SentAction, allSubmitted, noteEvent, passAround, refusal, seatAtTable, submit, trickWinner } from "@pbgo/engine-kit"
 import { type Ctx, clocked, directionOf, isOver, MOON_POINTS, PASS_SIZE, pointsOf, seatsOf, sortHand, stepsOf, totalsOf } from "./machine"
-import { deal, startPlay } from "./round"
+import { startPlay } from "./round"
 import { refusalOf } from "./rules"
 import type { Action, Card } from "./types"
 
@@ -78,11 +78,8 @@ function endRound(ctx: Ctx): void {
   }
   s.players.forEach((player, i) => player.pointsPerRound.push(points[i]!))
   noteEvent(ctx, { type: "roundScored", points })
-  if (Math.max(...totalsOf(s)) >= s.options.target) {
-    s.phase = "over"
-    return
-  }
-  deal(ctx, s.round + 1)
+  // the end, or the break before the next round (`rounds` of the flow)
+  s.phase = Math.max(...totalsOf(s)) >= s.options.target ? "over" : "between"
 }
 
 export function perform(ctx: Ctx, action: SentAction<Action["type"]>): void {

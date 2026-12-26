@@ -1,5 +1,5 @@
 import { noteEvent, shuffle } from "@pbgo/engine-kit"
-import { type Ctx, FULL_DECK, sortHand } from "./machine"
+import { type Ctx, clocked, FULL_DECK, sortHand } from "./machine"
 import { HAND } from "./types"
 
 /** Deals a round: 13 cards each, the next card turned up to start the discard pile, and the first turn to the player after the dealer */
@@ -16,6 +16,8 @@ export function deal(ctx: Ctx, round: number): void {
   s.melds = []
   s.restocks = 0
   s.round = round
+  s.phase = "playing"
+  delete s.break
   s.turnStep = "draw"
   s.taken = null
   s.activePlayer = (s.dealer + 1) % n
@@ -31,4 +33,13 @@ export function restock(ctx: Ctx): void {
   s.discard = top ? [top] : []
   s.restocks += 1
   noteEvent(ctx, { type: "reshuffled", count: s.stock.length })
+}
+
+/** The break is over: the next player deals the next round */
+export function nextRound(ctx: Ctx, at?: number): void {
+  const { s } = ctx
+  clocked(ctx, at, () => {
+    s.dealer = (s.dealer + 1) % s.players.length
+    deal(ctx, s.round + 1)
+  })
 }

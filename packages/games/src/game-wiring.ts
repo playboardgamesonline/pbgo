@@ -37,6 +37,11 @@ export const GOES_WITHOUT: Record<string, Record<string, string>> = {
   skyjo: { moments: "nobody can act on another player's cards" },
   odin: { moments: "nobody can act on another player's cards" },
   "skull-king": { moments: "nobody can act on another player's cards" },
+  yams: {
+    moments: "each player rolls their own dice and fills their own column: nobody acts on another player",
+    rest: "a round is one turn of each player, with nothing dealt and nothing to count between two",
+    "turn-picture": "a game of dice has no picture of its own (no card, no box): the dice are the kit's",
+  },
 }
 
 const codeOf = (dir: string): string =>

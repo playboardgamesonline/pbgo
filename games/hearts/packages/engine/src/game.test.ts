@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest"
-import { playOn } from "@pbgo/engine-kit"
+import { beginOf, deadlineOf, playFor, playOn, ROUND_BREAK_SECONDS, waitingPlayers } from "@pbgo/engine-kit"
 import { hearts } from "./game"
 import { deckFor, MOON_POINTS, QUEEN_OF_SPADES, TWO_OF_CLUBS } from "./machine"
 import { legalCards } from "./rules"
-import type { Card, State } from "./types"
+import { type Action, type Card, COUNT_SECONDS, type State } from "./types"
 
 const players = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `p${i}`, nickname: `P${i}` }))
 const card = (id: string): Card => {
@@ -156,5 +156,27 @@ describe("Hearts", () => {
     expect(hearts.debug!.turn!(s).lastTrick).not.toBeNull()
     expect(hearts.debug!.round!(s).round).toBe(2)
     expect(hearts.debug!.over!(s).phase).toBe("over")
+  })
+})
+
+describe("the break between two rounds", () => {
+  const T0 = 1_700_000_000_000
+
+  it("waits for nobody, then its clock deals the next round", () => {
+    let s = beginOf(hearts, hearts.setup({ players: players(4), options: {}, seed: 3 }), T0)
+    while (s.phase !== "between") s = playFor(hearts, s, waitingPlayers(hearts, s)[0]!, T0)
+    expect(waitingPlayers(hearts, s)).toEqual([])
+    const due = deadlineOf(hearts, s)!
+    expect(due.at).toBe(T0 + (COUNT_SECONDS + ROUND_BREAK_SECONDS) * 1000)
+    const next = hearts.apply(s, due.action as Action)
+    expect(next.round).toBe(2)
+    expect(next.phase).toBe("passing")
+    expect(next.break).toBeUndefined()
+  })
+
+  it("is not a player's to end", () => {
+    let s = beginOf(hearts, hearts.setup({ players: players(4), options: {}, seed: 3 }), T0)
+    while (s.phase !== "between") s = playFor(hearts, s, waitingPlayers(hearts, s)[0]!, T0)
+    expect(() => hearts.apply(s, { type: "nextRound", playerId: "p0", at: T0 } as unknown as Action)).toThrow(expect.objectContaining({ code: "INVALID_ACTION" }))
   })
 })

@@ -13,7 +13,7 @@ export function playerView(state: State, playerId: string | null): PlayerView {
     turnStep: state.turnStep,
     me: me ? { id: me.id, hand: me.hand, opened: me.opened } : null,
     players: state.players.map((player) => ({ id: player.id, cardCount: player.hand.length, opened: player.opened, total: totalOf(player.penalties), penalties: player.penalties })),
-    activePlayerId: isOver(state) ? null : (state.players[state.activePlayer]?.id ?? null),
+    activePlayerId: isOver(state) || state.phase === "between" ? null : (state.players[state.activePlayer]?.id ?? null),
     stockCount: state.stock.length,
     discardTop: state.discard[state.discard.length - 1] ?? null,
     discardCount: state.discard.length,

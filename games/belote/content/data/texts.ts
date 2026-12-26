@@ -72,6 +72,8 @@ export const BOARD_WORDS: (Word & { key: string })[] = [
   { key: "eventBelote", en: "Says {word}", fr: "Annonce {word}", es: "Anuncia {word}", de: "Sagt {word}" },
   { key: "eventTrick", en: "Wins the trick (+{points})", fr: "Remporte le pli (+{points})", es: "Gana la baza (+{points})", de: "Gewinnt den Stich (+{points})" },
   { key: "eventScored", en: "Round scored: {a} – {b}", fr: "Donne comptée : {a} – {b}", es: "Mano contada: {a} – {b}", de: "Runde gewertet: {a} – {b}" },
+  { key: "momentCut", en: "{player} trumps your card", fr: "{player} coupe ta carte", es: "{player} fallea tu carta", de: "{player} sticht deine Karte" },
+  { key: "momentOver", en: "{player} takes the trick from you", fr: "{player} prend ta levée", es: "{player} te quita la baza", de: "{player} nimmt dir den Stich ab" },
 ]
 
 /** The phrase of the end of the game: the higher team total wins. `{pseudo}` is the winner and `{points}` their total, the way the Copy page names them. */
