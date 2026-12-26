@@ -148,10 +148,10 @@ function MemberTabs({ address, current, locale, foot = false }: { address: strin
  * that lands under it has `scroll-mt-navbar`.
  * The hub's layout mounts it once, and it reads the address to know what is current: the page does not say. That is what lets the fill behind
  * the current item glide from one to the next when the visitor goes from page to page, which a bar that every page drew again could not do.
- * The account is on the right: one button, Login (to `/login`, for a member and a newcomer alike, which brings the visitor back to this page), or, once the
+ * The account is on the right: two buttons, Login (to `/login`, which brings the visitor back to this page) and Let's play (to `/login` too, which makes an account as well, and lands on the games), or, once the
  * browser has read a session, the dock of their friends (`SiteSocial`: one container that is a bar, with the games their friends are in, their picture and the button of the panel, and that grows into a side panel, with the friends, the messages and the requests).
- * The server renders every page as if nobody were signed in, so the static pages stay static; while the browser has not read its session the button keeps
- * its place but is not drawn, so a signed-in visitor never sees it flash. A member's tabs (`MEMBER_TABS`, icons) come with the dock, once the browser has read a session: the bar the server drew is a visitor's, as it has no account.
+ * The server renders every page as if nobody were signed in, so the static pages stay static; while the browser has not read its session the two buttons keep
+ * their place but are not drawn, so a signed-in visitor never sees them flash. A member's tabs (`MEMBER_TABS`, icons) come with the dock, once the browser has read a session: the bar the server drew is a visitor's, as it has no account.
  */
 export function SiteHeader() {
   const address = addressOf(usePathname())
@@ -252,8 +252,11 @@ export function SiteHeader() {
             </SiteLocaleProvider>
           ) : (
             <NavbarEnd>
-              <Button size="lg" className={hidden} asChild>
+              <Button variant="ghost" size="lg" className={hidden} asChild>
                 <HoverLink href={`${hrefIn("/login", locale)}?next=${encodeURIComponent(localizedPath(pathname, locale))}`}>{AUTH_TEXTS[locale].login.name}</HoverLink>
+              </Button>
+              <Button size="lg" className={hidden} asChild>
+                <HoverLink href={`${hrefIn("/login", locale)}?next=${encodeURIComponent(hrefIn("/games", locale))}`}>{t.letsPlay}</HoverLink>
               </Button>
             </NavbarEnd>
           )}
