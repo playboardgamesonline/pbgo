@@ -18,6 +18,7 @@ import { useApi } from "@pbgo/core/lib/binding-context"
 import type { PublicGame } from "@pbgo/core/lib/game-types"
 import { seatsOf } from "@pbgo/core/lib/seat-avatar"
 import { Button } from "@pbgo/ui/game/button"
+import { type ClientCatalog, MISSING_CATALOG } from "../../lib/catalog"
 import { PHASE_NAMES, ROLE_NAMES, WORDS } from "../../lib/words"
 
 const Scene = dynamic(() => import("../board/scene").then((m) => m.Scene), { ssr: false })
@@ -621,7 +622,8 @@ function Status() {
   )
 }
 
-function Table({ onUpdate, onLeave, held = false, onLoaded, deadlineAt = null }: Props) {
+function Table({ data, onUpdate, onLeave, held = false, onLoaded, deadlineAt = null }: Props) {
+  const catalog = (data as ClientCatalog | undefined) ?? MISSING_CATALOG
   const t = useText()
   const api = useApi()
   const { victoryPhrases, playerColors } = useSkin()
@@ -735,7 +737,7 @@ function Table({ onUpdate, onLeave, held = false, onLoaded, deadlineAt = null }:
         </>
       }
     >
-      <Scene view={shown} pickable={sending ? [] : pickable} picked={picked} onPick={pick} deadlineAt={deadlineAt} held={held} onLoaded={onLoaded} />
+      <Scene view={shown} catalog={catalog} pickable={sending ? [] : pickable} picked={picked} onPick={pick} deadlineAt={deadlineAt} held={held} onLoaded={onLoaded} />
     </GameHud>
   )
 }

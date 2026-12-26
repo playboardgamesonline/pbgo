@@ -6,14 +6,15 @@ import { PlayerSeat, Table, Timer, useSettings, Zone, type ZoneCard } from "@pbg
 import { BUILDING_NAMES, ROLE_NAMES, WORDS } from "../../lib/words"
 import { CAMERA } from "./camera"
 import { CLOCK, cardPose, DECK_POSE, LAYOUT_SETTINGS, middlePose, seatBox, seatFrame, seats } from "./layout"
-import { CARD_SIZE, MAT_COLOR, MAT_LAYERS, MAT_LIGHT, MAT_RESOLUTION, backTexture, faceTexture } from "./textures"
+import type { ClientCatalog } from "../../lib/catalog"
+import { CARD_SIZE, MAT_COLOR, MAT_LAYERS, MAT_LIGHT, MAT_RESOLUTION, useFaces } from "./textures"
 
 /**
  * The village round the table: each player's plate and their one character card, face up when the viewer may know it (their own, a Werewolf's
  * to the other Werewolves, every card of the dead, every card to the dead and at the end), and the two cards of the middle to the Thief.
  * A player who can be chosen now is pressed on their card (`onPick`); the panel of the game (`ActionPanel`) asks the same with buttons.
  */
-function World({ view, pickable, picked, onPick, deadlineAt }: SceneProps) {
+function World({ view, catalog, pickable, picked, onPick, deadlineAt }: SceneProps) {
   useSettings("Layout", LAYOUT_SETTINGS, {
     radiusX: ["seat ring radius x", 4, 14, 0.1],
     radiusZ: ["seat ring radius z", 2, 10, 0.1],
@@ -22,7 +23,7 @@ function World({ view, pickable, picked, onPick, deadlineAt }: SceneProps) {
   }, { order: 1 })
   const meId = view.me ? view.players[view.me.seat]!.id : null
   const slots = useMemo(() => seats(view.players.map((p) => p.id), meId), [view.players, meId])
-  const back = useMemo(() => backTexture(), [])
+  const { face, back } = useFaces(catalog)
 
   const cards: ZoneCard[] = view.players.map((p) => {
     const card = p.card
@@ -30,7 +31,7 @@ function World({ view, pickable, picked, onPick, deadlineAt }: SceneProps) {
     return {
       key: `seat:${p.id}`,
       id: card?.id,
-      front: card ? faceTexture(card.type, ROLE_NAMES[card.type]) : back,
+      front: card ? face(card.type) : back,
       back,
       state: !p.alive ? "out" : picked.includes(p.id) ? "selected" : canPick ? "interactive" : "base",
       onPress: canPick ? () => onPick(p.id) : undefined,
@@ -65,7 +66,7 @@ function World({ view, pickable, picked, onPick, deadlineAt }: SceneProps) {
         <Zone
           layout={middle.map((_, i) => middlePose(i, middle.length))}
           size={CARD_SIZE}
-          cards={middle.map((c) => ({ key: `middle:${c.id}`, id: c.id, front: faceTexture(c.type, ROLE_NAMES[c.type]), back }))}
+          cards={middle.map((c) => ({ key: `middle:${c.id}`, id: c.id, front: face(c.type), back }))}
         />
       )}
       {view.timer && <Timer endsAt={deadlineAt} seconds={view.timer.seconds} at={CLOCK.at} size={CLOCK.size} />}
@@ -75,6 +76,8 @@ function World({ view, pickable, picked, onPick, deadlineAt }: SceneProps) {
 
 type SceneProps = {
   view: PlayerView
+  /** The official pictures of the cards, from the game's Sanity project */
+  catalog: ClientCatalog
   /** The players the viewer may choose now */
   pickable: string[]
   /** The players the viewer has chosen in this step */

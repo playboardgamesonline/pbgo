@@ -13,9 +13,10 @@
   },
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p content",
     "dev:studio": "pnpm --filter the-werewolves-of-millers-hollow-studio dev",
-    "deploy:studio": "pnpm --filter the-werewolves-of-millers-hollow-studio run deploy"
+    "deploy:studio": "pnpm --filter the-werewolves-of-millers-hollow-studio run deploy",
+    "content:seed": "node --disable-warning=ExperimentalWarning content/seed.ts"
   },
   "dependencies": {
     "@the-werewolves-of-millers-hollow/engine": "workspace:*",
@@ -27,7 +28,9 @@
     "maath": "catalog:",
     "server-only": "catalog:",
     "sonner": "catalog:",
-    "three": "catalog:"
+    "three": "catalog:",
+    "@sanity/client": "catalog:",
+    "next-sanity": "catalog:"
   },
   "peerDependencies": {
     "next": "catalog:",
@@ -45,6 +48,7 @@
     "react": "catalog:",
     "react-dom": "catalog:",
     "typescript": "catalog:",
-    "vitest": "catalog:"
+    "vitest": "catalog:",
+    "@pbgo/content-kit": "workspace:*"
   }
 }
