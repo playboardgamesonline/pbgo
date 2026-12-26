@@ -9,6 +9,8 @@ import { gameDir } from "./board-kit.ts"
 export type Wiring = { key: string; shows: RegExp; what: string; doc: string }
 
 export const EVERY_GAME: readonly Wiring[] = [
+  { key: "light", shows: /<Table\b[\s\S]*?\bambience=/, what: "lights its table with the light of its own world (`ambience`), not the lamp of the house", doc: "docs/engine/02-components/40-ambience.md" },
+  { key: "motif", shows: /\buseMatPicture|\bkind: "|\blayers:/, what: "lays a cloth with a motif cut from its own art (`gameCloth(colour, motif)`)", doc: "docs/engine/02-components/01-table.md" },
   { key: "moments", shows: /\buseInfoMoments\b/, what: "tells the viewer what another player just did to them (`useInfoMoments`)", doc: "docs/engine/02-components/39-info-moments.md" },
   { key: "told-log", shows: /\buseToldLog\b/, what: "writes a move in the history once the table has shown it (`useToldLog`)", doc: "docs/engine/01-the-game/12-events-and-the-log.md" },
   { key: "pace", shows: /\buseMoveClock\b/, what: "plays each move out before what it leads to is said (`useMoveClock`)", doc: "docs/engine/02-components/33-pace.md" },
@@ -23,7 +25,11 @@ export const EVERY_GAME: readonly Wiring[] = [
 
 /** A game that does without a thing of the list, and why: a decision, never something left for later. A private game is not named here (the repository is public): it says its own in its folder, `wiring.json`. */
 export const GOES_WITHOUT: Record<string, Record<string, string>> = {
-  template: { "turn-picture": "the demo has no picture of its own: a game names the back of its cards" },
+  template: {
+    light: "the demo has no world of its own: a game picks the place it is played in",
+    motif: "the demo has no art of its own: a game cuts its motif from the back of its cards",
+    "turn-picture": "the demo has no picture of its own: a game names the back of its cards",
+  },
   courtisans: {
     "told-log": "its history follows the steps its table plays",
     pace: "its table plays its own steps, the missions and the count of the points",

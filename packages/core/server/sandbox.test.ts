@@ -50,6 +50,16 @@ describe("a made-up table", () => {
     expect((sandboxNew(game, { ...setup, scenario: "nothing" }, options).state as State).count).toBe(0)
   })
 
+  it("plays for the next player waited for when the first has nothing to do yet, and refuses when nobody has", () => {
+    const refuse = () => {
+      throw Object.assign(new Error("INVALID_PHASE"), { name: "EngineError", code: "INVALID_PHASE" })
+    }
+    const together = (last: string) =>
+      ({ slug: "race", binding: { GAME: { ...GAME, waitingFor: (s: State) => (over(s) ? [] : s.seats), autoPlayStep: (s: State, id: string) => (id === last ? { state: add(s, 1), events: [] } : refuse()) } } }) as unknown as PlayableGame
+    expect((sandboxNew(together("preview-3"), { ...setup, turns: 2 }, options).state as State).count).toBe(2)
+    expect(() => sandboxNew(together("nobody"), { ...setup, turns: 1 }, options)).toThrow("INVALID_PHASE")
+  })
+
   it("stops one move before the round ends, which the next move does", () => {
     // A round of two moves
     const kind = { slug: "race", binding: { GAME: { ...GAME, view: (s: State) => ({ round: 1 + Math.floor(s.count / 2) }) } } } as unknown as PlayableGame
