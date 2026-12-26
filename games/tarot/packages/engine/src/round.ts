@@ -1,0 +1,64 @@
+import { noteEvent, shuffle } from "@pbgo/engine-kit"
+import { type Ctx, DEAL, FULL_DECK, sortHand } from "./machine"
+import { type Contract, MULTIPLIER } from "./types"
+
+/** Deals a round: the hands and the chien, and the bidding from the player after the dealer */
+export function deal(ctx: Ctx, round: number): void {
+  const { s } = ctx
+  const n = s.players.length
+  const { hand, chien } = DEAL[n]!
+  const deck = shuffle([...FULL_DECK], ctx.rng)
+  s.players.forEach((player, seat) => {
+    player.hand = sortHand(deck.slice(seat * hand, (seat + 1) * hand))
+    player.taken = []
+  })
+  s.chien = deck.slice(n * hand, n * hand + chien)
+  s.round = round
+  s.phase = "bidding"
+  s.said = s.players.map(() => null)
+  s.contract = null
+  s.taker = null
+  s.called = null
+  s.partner = null
+  s.partnerKnown = false
+  s.aside = []
+  s.trick = []
+  // `lastTrick` is kept: the last trick of a round stays the one seen while the next round is dealt
+  s.tricksPlayed = 0
+  s.excuse = null
+  s.petitAuBout = null
+  s.activePlayer = (s.dealer + 1) % n
+  noteEvent(ctx, { type: "newRound", round, dealerId: s.players[s.dealer]!.id })
+}
+
+/** Nobody took: the cards are dealt again by the next dealer, the round keeps its number */
+export function redeal(ctx: Ctx): void {
+  const { s } = ctx
+  s.dealer = (s.dealer + 1) % s.players.length
+  noteEvent(ctx, { type: "redeal", dealerId: s.players[s.dealer]!.id })
+  deal(ctx, s.round)
+}
+
+/** The first trick is led by the player after the dealer */
+export function startPlay(ctx: Ctx): void {
+  const { s } = ctx
+  s.phase = "playing"
+  s.activePlayer = (s.dealer + 1) % s.players.length
+}
+
+/** The contract is known (and the king called at 5 players): the taker of a petite or a garde takes the chien, shown to all; a garde sans or contre leaves it aside, unseen */
+export function afterContract(ctx: Ctx): void {
+  const { s } = ctx
+  const contract = s.contract as Contract
+  if (MULTIPLIER[contract] <= MULTIPLIER.garde) {
+    noteEvent(ctx, { type: "chienShown", cards: s.chien })
+    const taker = s.players[s.taker!]!
+    taker.hand = sortHand([...taker.hand, ...s.chien])
+    s.phase = "discarding"
+    s.activePlayer = s.taker!
+    return
+  }
+  s.aside = s.chien
+  s.chien = []
+  startPlay(ctx)
+}

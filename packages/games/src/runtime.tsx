@@ -35,6 +35,7 @@ const RUNTIMES: Record<GameSlug, Runtime> = {
   belote: dynamic(() => import("@pbgo-game/belote/runtime")),
   yams: dynamic(() => import("@pbgo-game/yams/runtime")),
   rami: dynamic(() => import("@pbgo-game/rami/runtime")),
+  tarot: dynamic(() => import("@pbgo-game/tarot/runtime")),
 }
 
 /** Wraps the pages of a game with its runtime. The `[game]` layout has already answered 404 for unknown slugs. */

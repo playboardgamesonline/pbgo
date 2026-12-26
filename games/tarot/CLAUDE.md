@@ -1,0 +1,17 @@
+# Tarot · Play Board Games Online
+
+The French Tarot of 78 cards for 3 to 5 players, served by `apps/web` at `/tarot` (not live: playable outside production only). Rules spec: `docs/games/tarot/rules.md`.
+
+## Code conventions
+- **All code is in English**, the game's vocabulary included. Player-facing texts live in the game's Sanity project only (project `l9hj8qbh`, Studio https://pbgo-tarot.sanity.studio), seeded as code from `content/`.
+- Game glossary (FR → EN): preneur → `taker` · chien → `chien` · écart → `aside` (`discard` is the action) · petite / garde / garde sans / garde contre → `petite` / `garde` / `gardeSans` / `gardeContre` · appeler un roi → `call` (`called`, `partner`) · atout → trump (`suit: "trump"`) · excuse → `excuse` · bout → bout (`isBout`) · petit au bout → `petitAuBout` · donne → `round` · pli → trick.
+
+## Structure
+- `packages/engine` — `@tarot/engine`: 3 to 5 players, 78 cards (`FULL_DECK`: `hearts-12` is the knight, `trump-21`, `excuse`), 24, 18 or 15 cards each and a chien of 6 or 3. A round: the bids (`bid`, each player once, a higher contract or pass; all pass = dealt again), the call at 5 (`call`, a king the taker does not hold), the chien (petite or garde: shown and taken, then `discard` of as many cards, no king and no bout; garde sans or contre: aside unseen), then the tricks (`rules.ts`: follow, else trump and overtrump; the excuse goes at any time and stays with its side). `actions.ts` scores a round the FFT's way (25 + the gap to 56/51/41/36 by the bouts, the petit au bout, times 1/2/4/6, paid by each defender), so the totals always add up to 0; the game lasts `rounds` rounds. `autoplay.ts` plays an absent player (bids by strength, the last to speak takes a petite rather than deal again, puts its weakest cards aside, plays its weakest card).
+- `src/` — the binding: `lib/catalog.ts` and `sanity/` read the faces (the 78 `card` documents and the back of the `game` document) and the words (`WORD_FIELDS` of `lib/words.ts`); `components/board/` the board on `@pbgo/table`: the chien in a row in the middle (face down while the players bid, face up to the others while the taker takes it), the trick in a line, the hand on the screen. The bid and the call are windows of the platform (`askChoice`) that open on the viewer's turn and again from the lit chien; the taker picks the cards to put aside in the hand, then presses the lit place of the chien. `components/game/game.tsx` the HUD (round, the king called), the announcements (a contract bid, a new deal, the partner known, the round scored) and the history.
+- `apps/studio` — the Studio: `game` (back, a mat), `card` (the 78 faces: `suit` is a suit, `trump` or `excuse`), `texts` (the words of the board in its Board tab).
+- `content/` — the seed (`pnpm --filter @pbgo-game/tarot content:seed --art-dir <folder>`): the faces of the suits are Byron Knoll's public-domain Vector Playing Cards (the ace is rank 1, the queen 13, the king 14), the knights, the trumps and the excuse are drawn for the platform (`/mnt/project-files/pipeline-assets/tarot/`, with the script) until the Grimaud Tarot nouveau of 1898 (public domain, Wikimedia Commons) replaces them in the Studio; the back is the platform's.
+
+## Commands
+- `pnpm --filter @tarot/engine test` · `pnpm --filter @pbgo-game/tarot test` · `pnpm --filter @pbgo-game/tarot typecheck`
+- `pnpm dev`, then http://localhost:3100/tarot/preview/play?players=4 (`players=5` for the call of a king)
