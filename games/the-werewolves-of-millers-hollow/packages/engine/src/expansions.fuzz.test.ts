@@ -14,6 +14,7 @@ function randomOptions(rand: () => number): OptionValues {
   options.farms = options.village === true && rand() < 0.5
   options.sheriff = rand() < 0.7
   for (const key of VARIANTS) options[key] = rand() < 0.35
+  options.double = rand() < 0.5 ? "off" : rand() < 0.5 ? "small" : "great"
   return options
 }
 
@@ -71,7 +72,7 @@ export function randomAction(s: State, rand: () => number): Action {
 }
 
 function checkInvariants(s: State): void {
-  expect(new Set([...s.held, ...s.middle, ...s.aside]).size).toBe(s.held.length + s.middle.length + s.aside.length)
+  expect(new Set([...s.held, ...s.duo, ...s.middle, ...s.aside]).size).toBe(s.held.length + s.duo.length + s.middle.length + s.aside.length)
   expect(s.lovers.length === 0 || s.lovers.length === 2).toBe(true)
   if (s.sheriff !== null) expect(s.alive[s.sheriff]).toBe(true)
   if (s.captain !== null) expect(s.alive[s.captain]).toBe(true)

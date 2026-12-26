@@ -33,11 +33,15 @@ export const CAUGHT_ONE_IN = 4
 
 export const roleOfCard = (s: State, card: number): RoleKey => ROLE_KEYS[s.cards[card]!]!
 export const roleOf = (s: State, seat: number): RoleKey => roleOfCard(s, s.held[seat]!)
+/** Every character `seat` holds: their card, and with Double You their second card too (New Moon p. 11). */
+export const rolesOf = (s: State, seat: number): RoleKey[] => (s.duo.length > 0 ? [roleOf(s, seat), roleOfCard(s, s.duo[seat]!)] : [roleOf(s, seat)])
+/** `seat` holds a card of the Werewolves' side: with Double You, one Werewolf card of the two makes a Werewolf (New Moon p. 11). */
+export const wolfCard = (s: State, seat: number): boolean => rolesOf(s, seat).some(isWolfRole)
 export const faceOf = (s: State, card: number): Face => ({ id: s.ids[card]!, type: roleOfCard(s, card) })
 /** A character the table plays with: its step is called whether its card is dealt or not. */
 export const has = (s: State, key: Special): boolean => s.specials.includes(key)
 /** A Werewolf: dealt one, or turned into one (the Wild Child, the Wolf-Hound, the infected). */
-export const isWolf = (s: State, seat: number): boolean => isWolfRole(roleOf(s, seat)) || s.turned[seat] === true
+export const isWolf = (s: State, seat: number): boolean => wolfCard(s, seat) || s.turned[seat] === true
 export const living = (s: State): number[] => s.seats.flatMap((_, seat) => (s.alive[seat] ? [seat] : []))
 export const livingIds = (s: State): string[] => living(s).map((seat) => s.seats[seat]!)
 export const livingWolves = (s: State): number[] => living(s).filter((seat) => isWolf(s, seat))
@@ -54,8 +58,8 @@ const LONERS: readonly RoleKey[] = ["piper", "angel", "manipulator", "whiteWerew
  */
 export function hasPower(s: State, seat: number, role: RoleKey): boolean {
   if (!s.alive[seat] || s.mesmerized[seat] === true) return false
-  const own = roleOf(s, seat)
-  if (own !== role && !(own === "actor" && actingRole(s) === role)) return false
+  const own = rolesOf(s, seat)
+  if (!own.includes(role) && !(own.includes("actor") && actingRole(s) === role)) return false
   return !s.disgrace || isWolf(s, seat) || LONERS.includes(role)
 }
 
@@ -66,7 +70,7 @@ export const powerSeat = (s: State, role: RoleKey): number | null => powerSeats(
 
 /** The seat that holds the character `role`, alive or not, or `null` when it is in the middle or not played. */
 export function holderOf(s: State, role: RoleKey): number | null {
-  const seat = s.held.findIndex((card) => roleOfCard(s, card) === role)
+  const seat = s.seats.findIndex((_, other) => rolesOf(s, other).includes(role))
   return seat < 0 ? null : seat
 }
 
@@ -446,7 +450,7 @@ function mesmerize(ctx: Ctx, seat: number): void {
 /** The Werewolves attack `seat`: the Defender's protection, then the Elder's first life, keep them alive (New Moon pp. 25, 27). Whether they die. */
 function attacked(s: State, seat: number): boolean {
   if (s.shielded === seat) return false
-  if (roleOf(s, seat) === "elder" && hasPower(s, seat, "elder") && !s.elderHit) {
+  if (hasPower(s, seat, "elder") && !s.elderHit) {
     s.elderHit = true
     return false
   }
@@ -528,7 +532,7 @@ export function kill(ctx: Ctx, seat: number, cause: Cause, poisoned = false): vo
   const angel = roleOf(s, seat) === "angel" && !s.lovers.includes(seat) && s.day <= 2 && (s.night === 0 || (s.night === 1 && cause !== "lynch" && cause !== "shot" && cause !== "razor"))
   s.alive[seat] = false
   s.lastDead = seat
-  noteEvent(ctx, { type: "death", seat, card: faceOf(s, s.held[seat]!), cause })
+  noteEvent(ctx, { type: "death", seat, card: faceOf(s, s.held[seat]!), ...(s.duo.length > 0 ? { second: faceOf(s, s.duo[seat]!) } : {}), cause })
   if (hunter) s.shooters.push(seat)
   if (s.sheriff === seat) {
     s.sheriff = null

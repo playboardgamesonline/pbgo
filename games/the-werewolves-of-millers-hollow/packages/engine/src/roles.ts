@@ -99,6 +99,23 @@ export const VARIANTS = ["chain", "wall", "trance"] as const
 export type Variant = (typeof VARIANTS)[number]
 export const variantsOf = (options: OptionValues): Variant[] => VARIANTS.filter((key) => options[key] === true)
 
+/** Double You (New Moon p. 11): the characters each player shows or holds, a Simple Villager for every other seat, and the cards that say the side. */
+export const DOUBLE_ROLES = ["seer", "hunter", "witch", "cupid", "defender", "elder", "scapegoat"] as const satisfies readonly RoleKey[]
+export const DOUBLE_SPECIALS: readonly Special[] = ["cupid", "witch", "hunter", "elder", "scapegoat", "defender"]
+/** How a table plays Double You: not at all, the small complication (a character shown and a side hidden) or the great one (two cards hidden). */
+export type Double = "off" | "small" | "great"
+export const doubleOf = (options: OptionValues): Double => (options.double === "small" || options.double === "great" ? options.double : "off")
+
+/**
+ * The two decks of Double You: one character card per player (the seven of the variant, then Simple Villagers; the second copy of the base game that a table of more than 9 needs gives Simple Villagers here), and
+ * one side card per player, the Werewolves of the chart and Simple Villagers.
+ */
+export function doubleDecks(players: number): { faces: RoleKey[]; sides: RoleKey[] } {
+  const faces: RoleKey[] = [...DOUBLE_ROLES, ...Array<RoleKey>(Math.max(0, players - DOUBLE_ROLES.length)).fill("villager")].slice(0, players)
+  const wolves = wolvesFor(players)
+  return { faces, sides: [...Array<RoleKey>(wolves).fill("werewolf"), ...Array<RoleKey>(players - wolves).fill("villager")] }
+}
+
 /** The two sides (p. 3); a pair of lovers of the two sides plays on its own (p. 6). */
 export type Side = "werewolves" | "villagers"
 
@@ -119,6 +136,7 @@ const characterOf = (key: Special) => CHARACTERS.find((character) => character.k
 
 /** The Werewolves of a table: the chart's, or more when the table plays with more characters of the Werewolves' side than the chart has places (reading "Which characters fit 12 seats"). */
 export function wolfCount(players: number, options: OptionValues): number {
+  if (doubleOf(options) !== "off") return wolvesFor(players)
   const wolves = specialsOf(options).filter((key) => isWolfRole(characterOf(key).role)).length
   return Math.max(wolvesFor(players), wolves)
 }
@@ -128,6 +146,8 @@ export function wolfCount(players: number, options: OptionValues): number {
  * the base game's characters, on by default, give their places first, from the last one of the list: what the host turned on in an expansion is played.
  */
 export function dealtSpecials(players: number, options: OptionValues): Special[] {
+  // Double You plays its own characters, whatever the host switched on (New Moon p. 11)
+  if (doubleOf(options) !== "off") return [...DOUBLE_SPECIALS]
   const on = specialsOf(options)
   const wolves = wolfCount(players, options)
   let room = players - wolves - 1

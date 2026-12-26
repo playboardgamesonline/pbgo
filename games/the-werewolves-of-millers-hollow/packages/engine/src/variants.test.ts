@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { autoPlayFor } from "./autoplay"
 import { isWolf } from "./machine"
 import type { RoleKey } from "./roles"
-import { act, id, rigged, said, timeout, until } from "./test-utils"
+import { act, id, newGame, rigged, said, seedOf, timeout, until } from "./test-utils"
 import type { State } from "./types"
 import { playerView } from "./view"
 
@@ -148,5 +148,46 @@ describe("Lycanthropic Trance (New Moon p. 20)", () => {
     s = until(bite(s, 6), "over")
     expect(s.winner).toBe("werewolves")
     expect(s.alive[7]).toBe(true)
+  })
+})
+
+describe("Double You (New Moon p. 11)", () => {
+  const sides = (s: State) => s.seats.map((_, seat) => isWolf(s, seat))
+
+  it("shows every character and hides the side card in the small complication", () => {
+    const s = newGame(9, { double: "small" })
+    expect(s.duo).toHaveLength(9)
+    expect(s.middle).toEqual([])
+    expect(new Set(s.held.map((card) => s.cards[card])).size).toBeGreaterThan(5)
+    expect(sides(s).filter(Boolean)).toHaveLength(2)
+    const view = playerView(s, id(s, 0))
+    expect(view.players.every((p) => p.card !== null)).toBe(true)
+    expect(view.players.filter((p) => p.second !== null).map((p) => p.id)).toEqual([id(s, 0)])
+    expect(view.me?.second).not.toBeNull()
+    expect(view.mix.double).toBe("small")
+    expect(view.mix.specials).not.toContain("thief")
+  })
+
+  it("hides both cards in the great complication, and one Werewolf card of the two makes a Werewolf", () => {
+    const s = newGame(10, { double: "great" })
+    const view = playerView(s, id(s, 0))
+    expect(view.players.filter((p) => p.card !== null).map((p) => p.id)).toEqual([id(s, 0)])
+    for (const [seat] of s.seats.entries()) {
+      const wolf = [s.held[seat]!, s.duo[seat]!].some((card) => s.cards[card] === 0)
+      expect(isWolf(s, seat)).toBe(wolf)
+    }
+  })
+
+  it("lets a player use the power of either card", () => {
+    // a deal where the Seer is somebody's second card
+    const seerOn = (state: State) => state.seats.findIndex((_, seat) => state.cards[state.duo[seat]!] === 2)
+    let s = Array.from({ length: 40 }, (_, i) => newGame(8, { double: "great" }, seedOf(i))).find((state) => seerOn(state) >= 0)!
+    const seer = seerOn(s)
+    s = until(s, "seer")
+    expect(playerView(s, id(s, seer)).me?.turn).toBe(true)
+    const target = seer === 0 ? 1 : 0
+    const step = said(s, { type: "see", playerId: id(s, seer), target: id(s, target) })
+    const seen = step.events.find((entry) => entry.event.type === "seen")!.event
+    expect(seen.type === "seen" && seen.second).toBeTruthy()
   })
 })

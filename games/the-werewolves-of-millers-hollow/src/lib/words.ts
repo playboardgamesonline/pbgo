@@ -175,4 +175,5 @@ export const WORDS = {
   wall: "On the wall",
   emptyWall: "The wall stays blank",
   mesmerized: "Mesmerized",
+  side: (name: string) => `+ ${name}`,
 } as const

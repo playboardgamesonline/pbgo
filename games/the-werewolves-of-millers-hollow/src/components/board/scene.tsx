@@ -45,6 +45,7 @@ function World({ view, pickable, picked, onPick, deadlineAt }: SceneProps) {
         const s = slots.get(p.id)!
         // The marks of the seat, in words until the art: the Sheriff and the Captain, the house, the Raven's poster, the Manipulator's group, the charmed and the mesmerized (to who knows them), the dead
         const line = [
+          p.second ? WORDS.side(ROLE_NAMES[p.second.type]) : null,
           p.sheriff ? WORDS.sheriff : null,
           p.captain ? WORDS.captain : null,
           p.home ? BUILDING_NAMES[p.home] : null,

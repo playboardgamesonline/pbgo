@@ -18,5 +18,6 @@ export const OPTIONS: OptionDefinitions = {
   farms: { type: "boolean", defaultValue: false, requires: ["village"] },
   siblingsWake: { type: "boolean", defaultValue: true },
   ...Object.fromEntries(VARIANTS.map((key) => [key, { type: "boolean", defaultValue: false }])),
+  double: { type: "choice", defaultValue: "off", choices: [{ value: "off" }, { value: "small" }, { value: "great" }] },
   debateSeconds: { type: "number", defaultValue: DEBATE_SECONDS, min: 60, max: 600, step: 30 },
 }

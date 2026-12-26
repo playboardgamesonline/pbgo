@@ -39,6 +39,7 @@ import {
   shootNow,
   tell,
   toVote,
+  wolfCard,
   WALL_MAX,
 } from "./machine"
 import { type Action, NOBODY, type Phase, type State, TIMEOUT, type WerewolfStep } from "./types"
@@ -120,12 +121,15 @@ export function couple(ctx: Ctx, seat: number, targets: readonly number[], at?: 
   nextNightStep(ctx, at)
 }
 
+/** With Double You, the second card of `seat`, which the Seer and the Confessor see with the first (New Moon p. 11). */
+const secondOf = (s: State, seat: number) => (s.duo.length > 0 ? { second: faceOf(s, s.duo[seat]!) } : {})
+
 /** The Seer sees the card of another living player (p. 13). */
 export function see(ctx: Ctx, seat: number, target: number, at?: number): void {
   const { s } = ctx
   actor(s, "seer", seat)
   if (target === seat) throw new EngineError("INVALID_TARGET")
-  tell(ctx, { type: "seen", seat: target, card: faceOf(s, s.held[target]!) }, [s.seats[seat]!])
+  tell(ctx, { type: "seen", seat: target, card: faceOf(s, s.held[target]!), ...secondOf(s, target) }, [s.seats[seat]!])
   nextNightStep(ctx, at)
 }
 
@@ -426,7 +430,7 @@ export function confess(ctx: Ctx, seat: number, target: number): void {
   dweller(s, seat, "church", true)
   if (target === seat) throw new EngineError("INVALID_TARGET")
   s.used[seat] = true
-  tell(ctx, { type: "confessed", seat: target, card: faceOf(s, s.held[target]!) }, [s.seats[seat]!])
+  tell(ctx, { type: "confessed", seat: target, card: faceOf(s, s.held[target]!), ...secondOf(s, target) }, [s.seats[seat]!])
 }
 
 /** The Bonesetter gives a player back the single power of their building, once in the game (The Village p. 8). */
@@ -446,7 +450,7 @@ export function shave(ctx: Ctx, seat: number, target: number, at?: number): void
   if (s.phase !== "debate") throw new EngineError("INVALID_PHASE")
   if (target === seat || isVagabond(s, target)) throw new EngineError("INVALID_TARGET")
   s.used[seat] = true
-  const wolf = isWolfRole(roleOf(s, target))
+  const wolf = wolfCard(s, target)
   kill(ctx, target, "razor")
   if (!wolf) kill(ctx, seat, "razor")
   s.after = "debate"

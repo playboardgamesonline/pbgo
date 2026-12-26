@@ -1,7 +1,7 @@
 import { type SetupArgs, assertPlayers, createSaveableRng, issueIds, normalizeOptions, noteEvent, randomSeed, shuffle, sideSeed } from "@pbgo/engine-kit"
 import { close, open, settle, startNight, tell } from "./machine"
 import { OPTIONS } from "./options"
-import { ROLE_KEYS, type RoleKey, actorCards, dealtSpecials, deckFor } from "./roles"
+import { ROLE_KEYS, type RoleKey, actorCards, dealtSpecials, deckFor, doubleDecks, doubleOf } from "./roles"
 import { BUILDINGS, type Building, type State, VAGABOND, type WerewolfStep } from "./types"
 
 /** The platform seats 12 at the most for now: the rulebook's 13 to 18 are left out (rules spec, "Not in this spec"). */
@@ -38,12 +38,17 @@ export function setupStep({ players, options, seed = randomSeed() }: SetupArgs):
   const n = players.length
   const rng = createSaveableRng(seed)
   const specials = dealtSpecials(n, resolved)
-  const deck = shuffle(deckFor(n, resolved), rng)
+  const double = doubleOf(resolved)
+  const decks = doubleDecks(n)
+  // Double You: the characters and the sides dealt apart (the small complication), or shuffled together and dealt two by two (the great one), New Moon p. 11
+  const pool = double === "great" ? shuffle([...decks.faces, ...decks.sides], rng) : double === "small" ? [...shuffle(decks.faces, rng), ...shuffle(decks.sides, rng)] : null
+  const deck = pool ?? shuffle(deckFor(n, resolved), rng)
   const aside: RoleKey[] = specials.includes("actor") ? actorCards(deck, resolved, (from) => from[Math.floor(rng() * from.length)]!) : []
   const all = [...deck, ...aside]
   const cards = all.map((role) => ROLE_KEYS.indexOf(role))
   const held = players.map((_, seat) => seat)
-  const middle = deck.slice(n).map((_, i) => n + i)
+  const duo = pool ? players.map((_, seat) => n + seat) : []
+  const middle = pool ? [] : deck.slice(n).map((_, i) => n + i)
   const thief = held.findIndex((card) => deck[card] === "thief")
   const homes = resolved.village === true ? homesFor(n, resolved.farms === true, rng) : []
   const half = Math.ceil(n / 2)
@@ -55,6 +60,7 @@ export function setupStep({ players, options, seed = randomSeed() }: SetupArgs):
     cards,
     ids: issueIds(cards.length, createSaveableRng(sideSeed(seed, 1))),
     held,
+    duo,
     middle,
     aside: aside.map((_, i) => deck.length + i),
     thief: thief < 0 ? null : thief,

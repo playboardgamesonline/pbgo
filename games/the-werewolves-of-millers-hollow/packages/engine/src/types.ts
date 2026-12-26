@@ -1,5 +1,5 @@
 import type { CardFace, RngPosition, OptionValues, Results, Step, Submissions, Timer } from "@pbgo/engine-kit"
-import type { RoleKey, Special, Variant, Winner } from "./roles"
+import type { Double, RoleKey, Special, Variant, Winner } from "./roles"
 
 /**
  * The Werewolves of Miller's Hollow: the types the engine and the board share.
@@ -114,6 +114,8 @@ export type State = {
   ids: number[]
   /** By seat: the card the player holds. */
   held: number[]
+  /** Double You (New Moon p. 11), by seat: the player's second card, the side card of the small complication or the second hidden card of the great one; empty without the variant. */
+  duo: number[]
   /** The cards in the middle, with the Thief (p. 9); empty without. */
   middle: number[]
   /** The Actor's cards not used yet (Characters p. 10); empty without. */
@@ -348,7 +350,7 @@ export type WerewolfEvent =
   | { type: "day"; day: number }
   | { type: "stole"; card: Face | null }
   | { type: "lovers"; seats: number[] }
-  | { type: "seen"; seat: number; card: Face }
+  | { type: "seen"; seat: number; card: Face; second?: Face }
   | { type: "victim"; seat: number | null }
   | { type: "caught"; seat: number }
   | { type: "potions"; healed: number | null; poisoned: number | null }
@@ -360,7 +362,7 @@ export type WerewolfEvent =
   | { type: "charmed"; seats: number[] }
   | { type: "infected"; seat: number }
   | { type: "turned"; seat: number }
-  | { type: "death"; seat: number; card: Face; cause: Cause }
+  | { type: "death"; seat: number; card: Face; second?: Face; cause: Cause }
   | { type: "calm" }
   | { type: "growl" }
   | { type: "poster"; seat: number }
@@ -375,7 +377,7 @@ export type WerewolfEvent =
   | { type: "idiot"; seat: number; card: Face }
   | { type: "pardoned"; seat: number }
   | { type: "served"; seat: number; card: Face }
-  | { type: "confessed"; seat: number; card: Face }
+  | { type: "confessed"; seat: number; card: Face; second?: Face }
   | { type: "mended"; seat: number }
   | { type: "shot"; seat: number; target: number | null }
   | { type: "cleared"; seat: number; by: number }
@@ -391,8 +393,9 @@ export type WerewolfStep = Step<State, WerewolfEvent>
 export type SeatView = {
   id: string
   alive: boolean
-  /** The card, when the viewer may know it. */
+  /** The card, when the viewer may know it; with Double You, the second card too (the side card of the small complication). */
   card: Face | null
+  second: Face | null
   sheriff: boolean
   captain: boolean
   /** The building the player lives in, or `null` for a Vagabond or without The Village. */
@@ -413,6 +416,8 @@ export type SeatView = {
 export type MeView = {
   seat: number
   card: Face
+  /** Double You: the viewer's second card. */
+  second: Face | null
   /** The other lover, when the viewer is one. */
   lover: string | null
   /** The lovers, to Cupid. */
@@ -460,7 +465,7 @@ export type PlayerView = {
   night: number
   day: number
   /** What the table plays with, which every player knows: the Werewolves, the special characters dealt, the Sheriff, the buildings. */
-  mix: { wolves: number; specials: Special[]; sheriff: boolean; thief: boolean; village: boolean; variants: Variant[] }
+  mix: { wolves: number; specials: Special[]; sheriff: boolean; thief: boolean; village: boolean; variants: Variant[]; double: Double }
   players: SeatView[]
   /** The viewer at the table, or `null` for anybody outside it. */
   me: MeView | null

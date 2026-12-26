@@ -462,7 +462,7 @@ function Status() {
   return (
     <>
       <TurnInfo label={night ? WORDS.night(view.night) : WORDS.day(view.day)} />
-      {view.me && <TurnInfo label={WORDS.yourCard} value={ROLE_NAMES[view.me.card.type]} />}
+      {view.me && <TurnInfo label={WORDS.yourCard} value={[view.me.card, ...(view.me.second ? [view.me.second] : [])].map((card) => ROLE_NAMES[card.type]).join(" · ")} />}
     </>
   )
 }
@@ -548,7 +548,7 @@ function Table({ onUpdate, onLeave, held = false, onLoaded, deadlineAt = null }:
       {
         actor: (e) => (e.type === "cleared" ? idOf(e.by) : e.type === "death" || e.type === "mesmerized" || e.type === "sheriff" || e.type === "captain" || e.type === "shot" || e.type === "idiot" || e.type === "served" ? idOf(e.seat) : null),
         render: (e) => {
-          if (e.type === "death") return `${WORDS.dead} · ${ROLE_NAMES[e.card.type]}`
+          if (e.type === "death") return [WORDS.dead, ROLE_NAMES[e.card.type], ...(e.second ? [ROLE_NAMES[e.second.type]] : [])].join(" · ")
           if (e.type === "cleared") return WORDS.cleared(nickname(idOf(e.seat) ?? ""))
           if (e.type === "mesmerized") return WORDS.mesmerized
           if (e.type === "sheriff") return WORDS.sheriff

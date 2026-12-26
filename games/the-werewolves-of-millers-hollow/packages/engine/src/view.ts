@@ -1,4 +1,4 @@
-import { variantsOf, wolfCount } from "./roles"
+import { doubleOf, variantsOf, wolfCount } from "./roles"
 import {
   actorsOf,
   faceOf,
@@ -24,6 +24,14 @@ import { DAY_STEPS, type MeView, NIGHT_STEPS, NOBODY, type NightStep, type Phase
  */
 export function knows(s: State, viewer: number | null, seat: number): boolean {
   if (isOver(s) || !s.alive[seat] || s.idiot === seat || roleOf(s, seat) === "trustedVillager") return true
+  // Double You's small complication: every character is shown, the side card is the secret (New Moon p. 11)
+  if (doubleOf(s.options) === "small") return true
+  return knowsSecond(s, viewer, seat)
+}
+
+/** Whether `viewer` may know the second card of `seat` with Double You: their own, a dead player's, every card once the game is over or the viewer is dead. */
+export function knowsSecond(s: State, viewer: number | null, seat: number): boolean {
+  if (isOver(s) || !s.alive[seat]) return true
   if (viewer === null) return false
   return viewer === seat || !s.alive[viewer]
 }
@@ -62,6 +70,7 @@ function meOf(s: State, seat: number): MeView {
   return {
     seat,
     card: faceOf(s, s.held[seat]!),
+    second: s.duo.length > 0 ? faceOf(s, s.duo[seat]!) : null,
     lover: target(s, partner),
     lovers,
     wolves: wolf ? s.seats.filter((_, other) => other !== seat && isWolf(s, other)) : [],
@@ -142,11 +151,13 @@ export function playerView(s: State, playerId: string | null): PlayerView {
       thief: s.specials.includes("thief"),
       village: s.homes.length > 0,
       variants: variantsOf(s.options),
+      double: doubleOf(s.options),
     },
     players: s.seats.map((id, seat) => ({
       id,
       alive: s.alive[seat]!,
       card: knows(s, viewer, seat) ? faceOf(s, s.held[seat]!) : null,
+      second: s.duo.length > 0 && knowsSecond(s, viewer, seat) ? faceOf(s, s.duo[seat]!) : null,
       sheriff: s.sheriff === seat,
       captain: s.captain === seat,
       home: homeOf(s, seat),
