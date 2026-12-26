@@ -32,7 +32,7 @@ describe("withToastDefaults", () => {
   })
 
   it("keeps the other options as they are", () => {
-    const action = { label: "Sign in", onClick: () => {} }
+    const action = { label: "Log in", onClick: () => {} }
     expect(withToastDefaults("error", { description: "Try again", action })).toMatchObject({ action, description: "Try again" })
   })
 

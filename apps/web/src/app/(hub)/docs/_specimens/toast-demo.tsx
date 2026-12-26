@@ -57,7 +57,7 @@ export function ToastKindsDemo() {
       <Button variant="outline" onClick={() => toast.success("Check your e-mail", { description: "We sent a link to confirm your new address." })}>
         With a second line
       </Button>
-      <Button variant="outline" onClick={() => toast.error("The date of birth is needed", { action: { label: "Sign in", onClick: () => toast.dismiss() } })}>
+      <Button variant="outline" onClick={() => toast.error("The date of birth is needed", { action: { label: "Login", onClick: () => toast.dismiss() } })}>
         With a button
       </Button>
     </div>

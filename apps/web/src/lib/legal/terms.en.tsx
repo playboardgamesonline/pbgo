@@ -3,7 +3,7 @@ import { Bullets, DocLink, Mail, Out, P, type LegalDoc } from "@/components/lega
 import { PUBLISHER, SITE_NAME } from "@/site"
 
 /**
- * The Terms of Use in English, for a guest as much as for an account (the sign-in and the sign-up say that going on accepts them: `login-card.tsx`, `signup-card.tsx`). What the owner chose to ship
+ * The Terms of Use in English, for a guest as much as for an account (the login says that going on accepts them: `login-card.tsx`). What the owner chose to ship
  * without is not here: the governing law and courts (`docs/legal.md`, "Decisions of the owner"). The minimum age is the owner's choice: 13, with no parental agreement (Decisions 2). The chat has no
  * banned-word filter yet, so the terms do not mention one. The games are unofficial adaptations and their rights belong to their owners, as the footer says.
  */

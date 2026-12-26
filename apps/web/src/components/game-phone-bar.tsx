@@ -13,7 +13,7 @@ import { toast } from "@pbgo/ui/platform/sonner"
 import { useUiWords } from "@pbgo/ui/platform/ui-words"
 import { consentIn, GAME_ALERT_CONSENTS } from "@pbgo/core/lib/consents"
 import { HEAD_ACTION } from "@/lib/head-action"
-import { CHROME_TEXTS } from "@/lib/i18n/chrome"
+import { AUTH_TEXTS } from "@/lib/i18n/auth"
 import { GAME_MENU_TEXTS } from "@/lib/i18n/game-menu"
 import { hrefIn, localizedPath } from "@/lib/i18n/locales"
 import { useGamePageTexts, useSiteLocale } from "@/lib/i18n/site-locale"
@@ -160,7 +160,7 @@ function Islands({ slug, name, publisherSites, bgg, played, signedIn }: GameMenu
               <DropdownMenuItem asChild className="py-2.5">
                 <Link href={`${hrefIn("/login", locale)}?next=${encodeURIComponent(localizedPath(`/game/${slug}`, locale))}`}>
                   <HugeiconsIcon icon={Login03Icon} strokeWidth={2} aria-hidden="true" />
-                  {CHROME_TEXTS[locale].signIn}
+                  {AUTH_TEXTS[locale].login.name}
                 </Link>
               </DropdownMenuItem>
             </>

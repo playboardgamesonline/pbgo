@@ -91,8 +91,8 @@ describe("confirmNext", () => {
 
 describe("confirmFailedPath", () => {
   it("leads to the sign-up, which says the link did not work, with the way back kept", () => {
-    expect(confirmFailedPath("/me")).toBe("/signup?error=confirm&next=%2Fme")
-    expect(confirmFailedPath("/games?category=Cards&players=5")).toBe("/signup?error=confirm&next=%2Fgames%3Fcategory%3DCards%26players%3D5")
+    expect(confirmFailedPath("/me")).toBe("/login?error=confirm&next=%2Fme")
+    expect(confirmFailedPath("/games?category=Cards&players=5")).toBe("/login?error=confirm&next=%2Fgames%3Fcategory%3DCards%26players%3D5")
   })
 
   it("holds no token", () => {
