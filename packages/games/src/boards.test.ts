@@ -36,7 +36,10 @@ const WITHOUT: Record<string, string[]> = {}
  * it, and a board writes no other: a new element or a new hook is a decision. Ask the engine for the piece, or, when it is only this game's, add it here with the reason. The list is exact, so that one that
  * a board no longer needs is taken out of it, and the day the kit has the piece, the board takes it and the entry goes.
  */
-const OWN_DRAWING: Record<string, { elements: string[]; hooks: string[] }> = {}
+const OWN_DRAWING: Record<string, { elements: string[]; hooks: string[] }> = {
+  // The local board of Présages has no Sanity content yet: it reads the art of the cards from files of its own (`useTexture`), where a game with content reads it with the kit's `pictureLoader`
+  omens: { elements: [], hooks: ["useTexture"] },
+}
 
 describe("the boards of the games", () => {
   it("are found: the four games the kit was moved to, and the template they were made from", () => {

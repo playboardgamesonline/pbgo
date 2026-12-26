@@ -110,6 +110,8 @@ export const GAMES = [
     name: "Présages",
     tagline: "The card game of omens, online.",
     sanityProjectId: "32lh42h9",
+    players: { min: 4, max: 6 },
+    aids: ["card-powers", "unplayable-cards"],
     live: false,
     indexable: false,
   },

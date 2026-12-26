@@ -1,17 +1,28 @@
 # Présages · Play Board Games Online
 
-Présages, served by `apps/web` at `/omens`. Not playable yet: without an engine (`GAME`), its home page says "coming soon" and its table pages answer 404. Listed nowhere until `live` is set in the registry.
+Présages (Omens), at `/omens`. **Local only**: the art is the publisher's and the rights are not settled, so this branch (`local/omens`) is never pushed to the public repository. `live` stays false in the registry.
+
+Play it: `pnpm dev`, then `http://localhost:3100/omens/preview/play?players=4` (no database, no account, no Sanity). `&scenario=` opens a situation of `packages/engine/src/debug.ts` (`turn`, `bout`, `round`, `over`, `dream`, `law`, `secret`, `absolute`, `jealousy`, `wrath`, `betrayal`), `&seat=` another seat.
 
 ## Structure
-- `package.json` — `@pbgo-game/omens`, the binding package that `@pbgo/games` loads on demand
-  - `src/lib/site.ts` — `SLUG`, name, keywords, genres, author, contact (no tagline, no description: a game's texts live in Sanity only)
-  - `src/index.ts` — the binding shared by the server and the client: site constants and the default look (logo, icon, share image and colors), replaced by what is set in `/gamemaster/omens`
-  - `src/ui.tsx` — `Logo` · `src/runtime.tsx` — client runtime (styles, `BindingProvider`) · `src/server.ts` — server side (`SEO`)
-- `packages/engine` — `@omens/engine`, the engine to write (pure TypeScript, Vitest)
-- `apps/studio` — `omens-studio`, Sanity Studio of the project `32lh42h9` (https://omens.sanity.studio)
+- `packages/engine`: `@omens/engine`, the rules. 4 to 6 players in teams made by the Absolutes, first team with 2 rounds. `catalogue.ts` holds the 35 cards, `flow.ts` the moves, `round.ts` the deal, the lightnings and the end of a bout, `machine.ts` what is worked out from the state
+- `src/lib/words.ts`: the words of the board in English and French, our own wording of the effects. They become the texts of the Sanity project the day it is seeded
+- `src/components/board`: `scene.tsx` (the table), `layout.ts` (every measure), `turn.ts` (a card is selected, then its zone is pressed), `pacing.ts` (how long a bout stays to be read), `art/` (the faces, the back and the marks of the teams)
+- `src/components/game/game.tsx`: the HUD, the moments, the history and the end screen
+- `apps/studio`: the Studio of the project `32lh42h9`, still the template's: its forms and its seed are to be made
 
-## Making it playable
-Follow `template/CLAUDE.md` ("Adapting to a new game"): write the engine, export it as `GAME` from `src/index.ts`, add the board (`Game` in `src/ui.tsx`, loaded lazily as in the template), then set `live` (and `indexable` once it is ready for search engines) in `packages/games/src/registry.ts`.
+## Art
+`art/cards.jpg` is one sheet of 7 by 5 faces in the order of `CARD_KEYS`, cut from the publisher's files that the owner handed over (`_ASSETS/catalog/games/omens/ressources/`). Drawings by Ben Renaut, Spiral Éditions. The French words are printed on the cards.
+
+## Rules as coded
+The spec and the open points are private, in the project's files (`pipeline-assets/omens/rules.md`). The readings that matter:
+- the player in front of whom a card lies resolves its lightning, whoever played it
+- the Law binds every card played after it, not the cards exchanged, and does nothing when nobody is left to play
+- Betrayal gives another card than the one taken, and Wrath asks for a different card
+- Mischief is of every colour, Pride works even when it is discarded, the card discarded with Luck has no effect
+
+## Left before it can go live
+The rights, the validation of the readings, the Sanity content (cards, texts in four languages, rules), the sounds, and `check-board.config.mjs`.
 
 ## Commits
 Gitmoji format: `<emoji>(omens): <description>`
