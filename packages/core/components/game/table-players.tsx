@@ -95,7 +95,7 @@ function PlayerRow({ player, score, compact }: { player: PublicGame["players"][n
         <div
           className={cn(
             "pointer-events-auto relative flex items-center transition-opacity hover:opacity-100 motion-reduce:transition-none",
-            compact ? "gap-1.5 py-2 short:gap-1 short:py-1" : "gap-3 py-2.5 snug:justify-end snug:py-1.5 short:py-2 rail:py-1.5",
+            compact ? "gap-1.5 py-2 short:gap-1 short:py-1" : "gap-3 py-2.5 snug:justify-end snug:py-1.5 short:py-1 rail:py-1.5",
             away ? "opacity-50" : anyWaiting && !plays && "opacity-70",
           )}
         >
