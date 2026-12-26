@@ -17,8 +17,7 @@ export const game = defineType({
     defineField({ name: "jokerRed", title: "Red joker", type: "image", group: "backs" }),
     defineField({
       name: "tableMotif",
-      title: "Table motif",
-      description: "One transparent square that repeats with no seam (2048 px, one colour), composed only from the faces of the cards: laid over the table at a low opacity",
+      title: "Table motif (2048 px seamless square, one colour, cut from the card faces)",
       type: "image",
       group: "board",
     }),
