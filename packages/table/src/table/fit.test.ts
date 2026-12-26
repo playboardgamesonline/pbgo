@@ -239,9 +239,10 @@ describe("the boxes of the platform", () => {
     expect(ticker).toMatchObject({ left: 0, top: 0 })
     expect(column!.right).toBe(1280)
     expect(column!.left).toBe(1280 - PLATFORM_HUD.column.right - PLATFORM_HUD.column.width - PLATFORM_HUD.gap)
-    // a row more for each player, until the list stands in columns: eight players take the rows of four
-    expect(column!.bottom - hudBoxes({ width: 1280, height: 800 }, 2)[1]!.bottom).toBeCloseTo(2 * PLATFORM_HUD.column.row, 9)
-    expect(hudBoxes({ width: 1280, height: 800 }, 8)[1]!.bottom).toBe(column!.bottom)
+    // a row more for each player, until the list stands in columns: six players take the rows of three
+    const three = hudBoxes({ width: 1280, height: 800 }, 3)[1]!.bottom
+    expect(three - hudBoxes({ width: 1280, height: 800 }, 2)[1]!.bottom).toBeCloseTo(PLATFORM_HUD.column.row, 9)
+    expect(hudBoxes({ width: 1280, height: 800 }, 6)[1]!.bottom).toBe(three)
   })
 })
 
