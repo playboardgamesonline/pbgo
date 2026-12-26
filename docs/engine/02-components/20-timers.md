@@ -105,6 +105,8 @@ The props are `TimerProps`:
 | `size` | How tall it is (default `TIMER_SIZE`) |
 | `rest` | What is left when no clock runs, from 0 to 1 (default 1) |
 | `sand`, `glass`, `wood` | Its colours |
+| `look` | Its frame: `plain` (thin posts, flat plates, the default) or `turned` (thick posts turned on a lathe, moulded plates: an old hourglass, Loup-Garou's) |
+| `glow` | `#rrggbb`: the warm light of a candle behind it, a halo round the glass, a pool on the table and the edges of the glass caught in it. None by default |
 | `digits` | Writes the seconds that are left in front of it, with a `Counter` (default true) |
 | `onEnd` | The time is out, called once for each clock: a gong. The game does nothing else with it |
 | `onSecond` | A second has gone, with the seconds that are left: a tick |

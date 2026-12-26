@@ -37,6 +37,6 @@ export function useFaces(catalog: ClientCatalog): Faces {
   }
 }
 
-/** The cloth: night-dark, with a pool of moonlight on the middle */
-export const MAT_COLOR = "#0d0b0a"
+/** The cloth: dark wood-brown, which the night darkens further (`NIGHT`) and the day leaves as it is */
+export const MAT_COLOR = "#1c1814"
 export const MAT_LIGHT = { color: "#2a2630", radius: 22 }

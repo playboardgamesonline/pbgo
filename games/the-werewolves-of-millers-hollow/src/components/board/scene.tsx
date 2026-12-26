@@ -1,17 +1,19 @@
 "use client"
 
-import type { PlayerView } from "@the-werewolves-of-millers-hollow/engine"
+import { NIGHT_STEPS, type PlayerView } from "@the-werewolves-of-millers-hollow/engine"
 import { useMemo } from "react"
 import { gameCloth, PlayerSeat, Table, Timer, useMatPicture, useSettings, Zone, type ZoneCard } from "@pbgo/table"
-import { lightOf } from "@pbgo/table/table-lights"
 import { BUILDING_NAMES, ROLE_NAMES, WORDS } from "../../lib/words"
 import { CAMERA } from "./camera"
 import { CLOCK, cardPose, DECK_POSE, LAYOUT_SETTINGS, middlePose, seatBox, seatFrame, seats } from "./layout"
 import type { ClientCatalog } from "../../lib/catalog"
+import { useDayAndNight } from "./day-and-night"
 import { CARD_SIZE, MAT_COLOR, MAT_LIGHT, useFaces } from "./textures"
 
-/** The village at night: the moon through the leaves of a garden, a few fireflies */
-const LIGHT = lightOf({ place: "garden" })
+/** The hourglass of the village: an old one, turned in dark wood, its sand the ochre of the cards, lit by a candle behind it (owner, 2026-12-26: more stylised, in the look of the game, well lit) */
+const HOURGLASS = { look: "turned", wood: "#6b4128", sand: "#e9a23b", glass: "#f3e2c4", glow: "#ffb057" } as const
+
+const isNightStep = (phase: PlayerView["phase"]) => (NIGHT_STEPS as readonly string[]).includes(phase)
 
 /**
  * The village round the table: each player's plate and their one character card, face up when the viewer may know it (their own, a Werewolf's
@@ -74,7 +76,7 @@ function World({ view, catalog, pickable, picked, onPick, deadlineAt }: ScenePro
           cards={middle.map((c) => ({ key: `middle:${c.id}`, id: c.id, front: face(c.type), back, hint: catalog.hints[c.type] }))}
         />
       )}
-      {view.timer && <Timer endsAt={deadlineAt} seconds={view.timer.seconds} at={CLOCK.at} size={CLOCK.size} />}
+      {view.timer && <Timer endsAt={deadlineAt} seconds={view.timer.seconds} at={CLOCK.at} size={CLOCK.size} {...HOURGLASS} />}
     </>
   )
 }
@@ -95,11 +97,12 @@ type SceneProps = {
 }
 
 export function Scene(props: SceneProps) {
-  // The table: a night-dark cloth under the streets of the village, the Werewolf over the roofs (the motif of the Studio, from the official pictures), faint
+  // The table: a dark cloth under the motif of the Studio (from the official pictures), faint; the moon over it at night, the sun by day
   const motif = useMatPicture(props.catalog.motifUrl)
-  const surface = useMemo(() => ({ ...gameCloth(MAT_COLOR, motif && { kind: "picture", picture: motif, opacity: 0.1 }), tile: 22, light: MAT_LIGHT }), [motif])
+  const surface = useMemo(() => ({ ...gameCloth(MAT_COLOR, motif && { kind: "picture", picture: motif, opacity: 0.07 }), tile: 22, light: MAT_LIGHT }), [motif])
+  const ambience = useDayAndNight(isNightStep(props.view.phase))
   return (
-    <Table camera={CAMERA} surface={surface} ambience={LIGHT} held={props.held} onLoaded={props.onLoaded}>
+    <Table camera={CAMERA} surface={surface} ambience={ambience} held={props.held} onLoaded={props.onLoaded}>
       <World {...props} />
     </Table>
   )
