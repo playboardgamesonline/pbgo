@@ -13,7 +13,6 @@ import { Logo } from "@pbgo/ui/platform/logo"
 import { Navbar, NavbarBack, NavbarBrand, NavbarEnd, NavbarIconTab, NavbarMenu, NavbarMenuItem, NavbarMenuSeparator, NavbarSeparator, NavbarStart, NavbarTab, NavbarTabBar, NavbarTabBarItem, NavbarTabs } from "@pbgo/ui/platform/navbar"
 import { cn } from "@pbgo/ui/utils"
 import { HoverLink } from "@/components/hover-link"
-import { NewGameNotice } from "@/components/new-game-notice"
 import { CHROME_TEXTS } from "@/lib/i18n/chrome"
 import { hrefIn, localeOfPath, localizedPath, type SiteLocale } from "@/lib/i18n/locales"
 import { SiteLocaleProvider, useCookieLocale } from "@/lib/i18n/site-locale"
@@ -180,7 +179,6 @@ export function SiteHeader() {
 
   return (
     <>
-      <NewGameNotice pathname={pathname} locale={locale} />
       {/* On a phone a game's page has one bar, its own (`GamePhoneBar`), which has the sign-in of a visitor who has no account */}
       <Navbar className={cn("fixed inset-x-0 top-0 z-40", member && appMode && "max-md:[&>div]:px-3", !member && "max-md:[body:has([data-slot=game-phone-bar])_&]:hidden")}>
         <div className="flex items-center gap-2 max-md:min-w-0">
