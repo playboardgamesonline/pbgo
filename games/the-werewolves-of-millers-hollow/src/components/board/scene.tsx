@@ -95,15 +95,9 @@ type SceneProps = {
 }
 
 export function Scene(props: SceneProps) {
-  // The table: a night-dark cloth with the official Werewolf card strewn over it, tone on tone, faint
-  const wolf = useMatPicture(props.catalog.faces.werewolf)
-  const surface = useMemo(
-    () => ({
-      ...gameCloth(MAT_COLOR, wolf && { kind: "motif", picture: wolf, line: "#3a3440", ink: "light", levels: [10, 200], across: 5, scale: 0.6, opacity: 0.08, scatter: { jitter: 0.5, sizes: [0.4, 1], gaps: 0.4 } }),
-      light: MAT_LIGHT,
-    }),
-    [wolf],
-  )
+  // The table: a night-dark cloth under the streets of the village, the Werewolf over the roofs (the motif of the Studio, from the official pictures), faint
+  const motif = useMatPicture(props.catalog.motifUrl)
+  const surface = useMemo(() => ({ ...gameCloth(MAT_COLOR, motif && { kind: "picture", picture: motif, opacity: 0.1 }), tile: 22, light: MAT_LIGHT }), [motif])
   return (
     <Table camera={CAMERA} surface={surface} ambience={LIGHT} held={props.held} onLoaded={props.onLoaded}>
       <World {...props} />

@@ -67,6 +67,8 @@ const gameSlots: ArtSlot[] = [
   { name: "token-anonymous-accusation-poster", label: "Raven's poster", maxSize: 1024, docId: GAME_ID, place: setField("poster") },
   { name: "token-fire", label: "Fire", maxSize: 1024, docId: GAME_ID, place: setField("fire") },
   { name: "token-vagabond-bindle", label: "Vagabond's bindle", maxSize: 1024, docId: GAME_ID, place: setField("bindle") },
+  // One square of one colour, transparent, that repeats with no seam: the streets of the village (the official buildings of The Village) with the Werewolf of the cards over the roofs
+  { name: "table-motif", label: "Table motif", ratio: SQUARE, maxSize: 2048, docId: GAME_ID, place: setField("tableMotif") },
 ]
 
 /** The official French logo of the 2020 edition, "Loups-Garous de Thiercelieux" (Lui-Même / Asmodee): the logo the board shows in its corner */

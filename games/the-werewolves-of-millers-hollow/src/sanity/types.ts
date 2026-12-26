@@ -170,6 +170,13 @@ export type Game = {
     crop?: SanityImageCrop;
     _type: "image";
   };
+  tableMotif?: {
+    asset?: SanityImageAssetReference;
+    media?: unknown;
+    hotspot?: SanityImageHotspot;
+    crop?: SanityImageCrop;
+    _type: "image";
+  };
 };
 
 export type LocaleStringList = {
@@ -839,14 +846,22 @@ export type AllSanitySchemaTypes =
 
 // Source: ../../src/sanity/queries.ts
 // Variable: CATALOG_QUERY
-// Query: {  "game": *[_id == "game"][0]{ cardBack },  "roles": *[_type == "role"]{ key, name, effect, image }}
+// Query: {  "game": *[_id == "game"][0]{ cardBack, tableMotif },  "roles": *[_type == "role"]{ key, name, effect, image }}
 export type CATALOG_QUERY_RESULT = {
   game:
     | {
         cardBack: null;
+        tableMotif: null;
       }
     | {
         cardBack: {
+          asset?: SanityImageAssetReference;
+          media?: unknown;
+          hotspot?: SanityImageHotspot;
+          crop?: SanityImageCrop;
+          _type: "image";
+        } | null;
+        tableMotif: {
           asset?: SanityImageAssetReference;
           media?: unknown;
           hotspot?: SanityImageHotspot;
@@ -904,7 +919,7 @@ export type CATALOG_QUERY_RESULT = {
 // Query TypeMap
 declare global {
   interface SanityQueries {
-    '{\n  "game": *[_id == "game"][0]{ cardBack },\n  "roles": *[_type == "role"]{ key, name, effect, image }\n}': CATALOG_QUERY_RESULT;
+    '{\n  "game": *[_id == "game"][0]{ cardBack, tableMotif },\n  "roles": *[_type == "role"]{ key, name, effect, image }\n}': CATALOG_QUERY_RESULT;
   }
 }
 // Lets @sanity/client releases that predate the global registry read it too

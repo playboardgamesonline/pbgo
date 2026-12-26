@@ -27,7 +27,7 @@ export async function getClientCatalog({ game: module, locale, sanity }: LoaderC
       const text = translate(role.effect, locale)?.trim()
       hints[role.key] = title && text ? { title, text } : null
     }
-    return { faces, backUrl: url(game?.cardBack), hints }
+    return { faces, backUrl: url(game?.cardBack), motifUrl: url(game?.tableMotif), hints }
   } catch (error) {
     console.error("Sanity catalog unavailable", error)
     return MISSING_CATALOG
