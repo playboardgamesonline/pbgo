@@ -56,17 +56,37 @@ export function checkWords(state: Exclude<CurtainState, "lifted">, words: Words 
   }
 }
 
+/** How a ready check ended without a game, and where the player goes: back to the `table`, or to the page of the `game` when there is no table for them. */
+export type CheckEnd = { why: "late" | "cancelled" | "removed"; to: "table" | "game" }
+
+/** How long before its deadline a check has to end to be one that somebody ended, in milliseconds: under it, it may be the deadline itself, seen by a clock that is a little off. */
+export const EARLY_END_MS = 1500
+
+/** Whether a check that this page counted down to `endsAt` was over before its time when the page heard of it, at `at` (both `performance.now()`). */
+export const endedEarly = (endsAt: number | null, at: number): boolean => endsAt !== null && at < endsAt - EARLY_END_MS
+
 /**
- * What became of a ready check, as the page of the table reads it. `sawCheck`: the page saw the table `starting`; `began`: it saw the game begin (`playing` or `over`); `status` and `players` are the table as it was read last, and `unknown` is that the table is no
- * longer there to be read. Null while the check is not over, was never seen, or ended in a game.
- * - `table`: the table is back in the lobby, with the players who were ready, and the player who was not is no longer seated. It is where they go.
- * - `game`: nobody was ready, so the table is empty or gone (PLT-21 deletes it at once): there is no table to go back to, and the game's page is where they go.
+ * What became of a ready check, as the page of the table reads it. `sawCheck`: the page saw the table `starting` with the player at it; `began`: it saw the game begin with them (`playing` or `over`); `status` and `players` are the table as it was read last, `seated` whether the player is
+ * one of them, `unknown` that the table is no longer there to be read, and `early` that the page heard of it before the time was up (`endedEarly`). Null while the check is not over, was never seen, or ended in a game.
+ * - `removed`: the host removed the player: the others go on without them, or are back in the lobby. They go to the game's page.
+ * - `cancelled`: somebody cancelled before the time was up. The others are back at the table, or on the game's page when the table is gone (the table of a group goes with whoever cancels it).
+ * - `late`: the time was up. The table is back in the lobby with the players who were ready, and the player who was not is no longer seated: it is where they all go. When nobody was ready the table is empty or gone (PLT-21 deletes it at once), and the game's page is where they go.
  */
-export function failedCheck({ sawCheck, began, status, players, unknown }: { sawCheck: boolean; began: boolean; status: GameStatus | null; players: number; unknown: boolean }): "table" | "game" | null {
+export function checkEnd({ sawCheck, began, status, players, seated, unknown, early }: { sawCheck: boolean; began: boolean; status: GameStatus | null; players: number; seated: boolean; unknown: boolean; early: boolean }): CheckEnd | null {
   if (!sawCheck || began) return null
-  if (unknown) return "game"
-  if (status !== "lobby") return null
-  return players === 0 ? "game" : "table"
+  const why = early ? "cancelled" : "late"
+  if (unknown) return { why, to: "game" }
+  // Only the host's removal takes a player out of a check that goes on
+  if (status !== "lobby") return status !== null && !seated ? { why: "removed", to: "game" } : null
+  if (players === 0) return { why, to: "game" }
+  return early && !seated ? { why: "removed", to: "game" } : { why, to: "table" }
+}
+
+/** The words of the screen that says so. */
+export function checkEndWords({ why, to }: CheckEnd, { t }: Words = ENGLISH_WORDS): { title: string; subtitle: string } {
+  if (why === "removed") return { title: t("kickedTitle"), subtitle: t("kickedText") }
+  if (why === "cancelled") return { title: t("notStartedTitle"), subtitle: to === "game" ? t("startCancelledGame") : t("startCancelledTable") }
+  return { title: t("notStartedTitle"), subtitle: to === "game" ? t("notStartedNobody") : t("notStartedSome") }
 }
 
 /** Whole seconds left of the ready check, rounded up so that 0 means the time is up; null outside a check. `readyInMs` is what the server said when `receivedAt` (`performance.now()`) was, `now` is the same clock. */

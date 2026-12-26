@@ -1,7 +1,7 @@
 import { canPlayFor, isEngineError, type LogEntry, playStepFor, waitingPlayers, type AnyGameDefinition } from "@pbgo/engine-kit"
 import type { PublicPlayer } from "../lib/game-types"
 import type { GameRow } from "./games"
-import { withdrawPatch } from "./ready"
+import { cancelPatch, withdrawPatch } from "./ready"
 
 /**
  * The rules of the tables that PLT-120 adds, pure and tested; the routes write what they say.
@@ -35,7 +35,7 @@ export type Departure = "starting" | "playing" | "over"
 /**
  * What a player's leaving writes, null when it changes nothing: they do not sit at the table, or already left it.
  *   - in the lobby they are unseated, and the table has another host if they were it; the table that its host opened for their group (`party`) has none, it is emptied when they leave it, and the route deletes it (`deleteEmptyTable`);
- *   - in its ready check they are unseated and the check is over, since the game was set up for the seats it had (`withdrawPatch`, PLT-107);
+ *   - in its ready check they are unseated and the check is over, since the game was set up for the seats it had (`withdrawPatch`, PLT-107); the table of a group is cancelled for everybody (`cancelPatch`), whoever leaves it;
  *   - in a game in progress their seat is marked `left`, and stays;
  *   - at a table that is over their seat is marked `left` too: nothing is played, the others only stop waiting for them to vote for a rematch.
  */
@@ -49,7 +49,7 @@ export function leavePatch(row: Leaving, playerId: string, party = false): Parti
       return { players, host_id: row.host_id === playerId ? (players[0]?.id ?? row.host_id) : row.host_id }
     }
     case "starting":
-      return withdrawPatch(row, playerId)
+      return party ? cancelPatch(row) : withdrawPatch(row, playerId)
     case "playing":
     case "over":
       return { players: row.players.map((player) => (player.id === playerId ? { ...player, left: true } : player)) }
