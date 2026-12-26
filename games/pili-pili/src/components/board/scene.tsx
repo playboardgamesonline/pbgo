@@ -419,7 +419,7 @@ export function Scene(props: SceneProps) {
   const back = useMatPicture(props.catalog.backUrl)
   const surface = useMemo(() => gameCloth(PILI_TABLE, back && signsOf(back)), [back])
   return (
-    <Table round={props.view.round} camera={camera} surface={surface} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded}>
+    <Table round={props.view.round} camera={camera} ambience={null} surface={surface} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded}>
       <CardLook body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>

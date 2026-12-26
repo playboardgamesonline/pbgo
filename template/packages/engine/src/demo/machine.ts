@@ -44,6 +44,6 @@ export function clocked(ctx: Ctx, at: number | undefined, play: () => void): voi
   const before = stepKey(s)
   play()
   const seconds = s.options.turnSeconds
-  if (seconds <= 0 || isOver(s)) s.timer = null
+  if (seconds <= 0 || isOver(s) || s.phase === "between") s.timer = null
   else if (before !== stepKey(s)) s.timer = at === undefined ? null : startTimer(at, seconds)
 }

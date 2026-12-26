@@ -16,10 +16,14 @@ When one goes up, the ones after it go back to 0. A pull request that changes th
 ## v0.7.0.0
 
 - **Chat rooms**: a game says when a player may write at the table and which private rooms they read, and the platform sends the messages and draws the tabs ([Chat rooms](02-components/41-chat-rooms.md)).
+- **A light on every table**: a board that gives no `ambience` has the lamp of the house, and one that gives no `vignette` has the vignette of every table; `null` leaves them out ([Ambience](02-components/40-ambience.md)).
+- **What every game does, checked**: the moments, the history told with the table, the pause between two rounds, the pack of a round and the line of the turn are read in the code of each game by a test and by `pnpm check:game` ([What every game does](04-build-a-game/11-what-every-game-does.md)).
+- **The template** has the break between two rounds, a moment of information and a history that waits for the table.
+- **The logo of a private game**: a game with no Sanity project gives its publisher's logo in `SETTINGS_DEFAULTS`.
 
 ## v0.6.0.1
 
-The first version with a number. All the live games are on it.
+The first version with a number.
 
 - **The flow of a move**: `defineFlow` checks and plays the moves of every game ([The flow](01-the-game/15-the-flow.md)).
 - **Results**: `scoreOfRounds` and `rankedResults` for the games played in rounds ([Score](02-components/09-score.md)).
