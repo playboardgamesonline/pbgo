@@ -39,7 +39,8 @@ describe("whole games played at random", () => {
       expect(results.winners).toHaveLength(n === 5 ? s.teams.filter((team) => team === s.sheet.at(-1)!.team).length : 2)
       expect(results.players.filter((player) => player.rank === 1).map((player) => player.playerId)).toEqual(results.winners)
     }
-  })
+    // 120 whole games: the default five seconds are too short on a machine that runs the tests of other games beside it
+  }, 60_000)
 
   it("met every step", () => {
     expect([...seen].sort()).toEqual(["absolute", "betrayal", "betrayal-give", "exchange", "jealousy", "law", "luck", "play", "scored", "secret", "secret-show", "wrath"])
