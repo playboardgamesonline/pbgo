@@ -75,3 +75,17 @@ export function withdrawPatch(row: Check, playerId: string): Partial<GameRow> | 
   if (row.status !== "starting" || !row.players.some((player) => player.id === playerId)) return null
   return backToLobby(row, (id) => id !== playerId)
 }
+
+/** What ends the ready check of a table that was opened for a group (PLT-141) when somebody cancels it: nobody is left at it, and the route deletes it. Back in the lobby, the members' tabs would sit them all down again and the table would start again by itself. */
+export const cancelPatch = (row: Check): Partial<GameRow> => backToLobby(row, () => false)
+
+/**
+ * What the host's removal of a player from a ready check writes. With enough players left (`least`) the check goes on without them: `setUp` sets the game up again for the seats that stay, with the whole time and no mark, since every board has a new game to load (a board
+ * whose player has pressed "I'm here" says it again by itself). With too few it is over, as when a player leaves it: the others are back in the lobby, or the table is gone when it was opened for a group (`party`). Null when the player is not at the table (they left in the meantime).
+ */
+export function kickPatch<Started extends Partial<GameRow>>(row: Check, playerId: string, { least, party, setUp }: { least: number; party: boolean; setUp: (players: GameRow["players"]) => Started }): Partial<GameRow> | (Started & Pick<GameRow, "players">) | null {
+  if (row.status !== "starting" || !row.players.some((player) => player.id === playerId)) return null
+  const players = row.players.filter((player) => player.id !== playerId)
+  if (players.length >= least) return { ...setUp(players), players }
+  return party ? cancelPatch(row) : withdrawPatch(row, playerId)
+}

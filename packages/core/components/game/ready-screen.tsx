@@ -38,6 +38,8 @@ export function BoardEntry({
   data,
   onUpdate,
   onLeave,
+  onCancel,
+  onKick,
   onBoardLoaded,
 }: {
   game: PublicGame
@@ -47,6 +49,10 @@ export function BoardEntry({
   data?: unknown
   onUpdate: BoardProps["onUpdate"]
   onLeave: () => void
+  /** The player cancels while the table is in its ready check; no button without it (the made-up table) */
+  onCancel?: () => void
+  /** The host removes a player from the ready check: given to the host alone */
+  onKick?: (player: { id: string; nickname: string }) => void
   /** The board of this player is loaded, behind the screen: for the made-up table, which begins then by itself */
   onBoardLoaded?: () => void
 }) {
@@ -79,6 +85,18 @@ export function BoardEntry({
   if (!knownReady && meId && game.ready.includes(meId)) setKnownReady(true)
   const marked = knownReady || sent
 
+  // The host removed a player during the check: the game is set up again for the seats that stay, so the board is drawn anew from the new game and nobody is marked ready any more. A player who had pressed is not asked twice: it is said again once the new board is loaded
+  const seats = game.players.map((player) => player.id).join(" ")
+  const [deal, setDeal] = useState({ seats, count: 0 })
+  if (starting && deal.seats !== seats) {
+    setDeal({ seats, count: deal.count + 1 })
+    setConfirmed(confirmed || marked)
+    setSent(false)
+    setKnownReady(false)
+    setReported(0)
+    setBoardLoaded(false)
+  }
+
   // A player is ready when they said they are there and their board is loaded; a press made before the board is loaded is sent when it is. The table decides, once everybody is
   useEffect(() => {
     if (!starting || !confirmed || !loaded || marked) return
@@ -101,7 +119,7 @@ export function BoardEntry({
     return () => {
       stopped = true
     }
-  }, [starting, confirmed, loaded, marked, api, game.code, onUpdate, reload])
+  }, [starting, confirmed, loaded, marked, deal.count, api, game.code, onUpdate, reload])
 
   // How far the others are: what the boards of the table tell each other, while the check lasts
   const [others, setOthers] = useState<LoadingProgress>({})
@@ -154,7 +172,7 @@ export function BoardEntry({
       <div className="contents" inert={!lifted}>
         <BoardBoundary onRestart={reload}>
           <TableLineProvider value={line}>
-            <Game game={game} data={data} onUpdate={onUpdate} onLeave={onLeave} held={!lifted} deadlineAt={deadlineAt} onLoaded={onLoaded} onProgress={onProgress} />
+            <Game key={deal.count} game={game} data={data} onUpdate={onUpdate} onLeave={onLeave} held={!lifted} deadlineAt={deadlineAt} onLoaded={onLoaded} onProgress={onProgress} />
           </TableLineProvider>
         </BoardBoundary>
       </div>
@@ -176,10 +194,25 @@ export function BoardEntry({
               />
               <div className="relative">
                 {starting ? (
-                  <CheckScreen state={state} onConfirm={() => {
+                  <CheckScreen
+                    state={state}
+                    onConfirm={() => {
                       setConfirmed(true)
                       phoneFullscreen(desktopOnly)
-                    }} progress={collectiveProgress(rows)} caption={t("readyCount", { ready, count: rows.length })} seconds={left} rows={rows} />
+                    }}
+                    progress={collectiveProgress(rows)}
+                    caption={t("readyCount", { ready, count: rows.length })}
+                    seconds={left}
+                    rows={rows}
+                    onCancel={onCancel}
+                    onKick={
+                      onKick &&
+                      ((id) => {
+                        const player = game.players.find((candidate) => candidate.id === id)
+                        if (player) onKick(player)
+                      })
+                    }
+                  />
                 ) : (
                   <StartScreen title={t("loadingTable")} progress={own} caption={`${Math.round(own * 100)}%`} backdrop={false} />
                 )}
@@ -194,7 +227,7 @@ export function BoardEntry({
 
 /**
  * The start screen of a table in its ready check: the words for where the player stands, the bar and a row for each player, and the button. The button is theirs to press until they do: it takes the focus when the screen comes up, so that Enter or Space
- * presses it, and from the press on it is disabled, with a spinner, and says that the others are awaited.
+ * presses it, and from the press on it is disabled, with a spinner, and says that the others are awaited. Under it, every player can cancel at any moment, and the host has a cross on the row of each other player to remove them.
  */
 function CheckScreen({
   state,
@@ -203,6 +236,8 @@ function CheckScreen({
   caption,
   seconds,
   rows,
+  onCancel,
+  onKick,
 }: {
   state: Exclude<CurtainState, "lifted">
   onConfirm: () => void
@@ -210,15 +245,25 @@ function CheckScreen({
   caption: string
   seconds: number | null
   rows: readonly LoadingRow[]
+  onCancel?: () => void
+  onKick?: (id: string) => void
 }) {
+  const t = useText()
   const words = checkWords(state, useWords())
   const pressed = state !== "confirm"
   return (
-    <StartScreen title={words.title} subtitle={words.subtitle} progress={progress} caption={caption} seconds={seconds} rows={rows} backdrop={false}>
-      <Button size="xl" className="min-w-64" autoFocus disabled={pressed} onClick={onConfirm}>
-        {pressed && <Spinner data-icon="inline-start" />}
-        {words.button}
-      </Button>
+    <StartScreen title={words.title} subtitle={words.subtitle} progress={progress} caption={caption} seconds={seconds} rows={rows} onKick={onKick} backdrop={false}>
+      <div className="flex flex-col items-center gap-2 short:flex-row">
+        <Button size="xl" className="min-w-64" autoFocus disabled={pressed} onClick={onConfirm}>
+          {pressed && <Spinner data-icon="inline-start" />}
+          {words.button}
+        </Button>
+        {onCancel && (
+          <Button size="lg" variant="ghost" onClick={onCancel}>
+            {t("cancel")}
+          </Button>
+        )}
+      </div>
     </StartScreen>
   )
 }

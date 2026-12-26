@@ -194,6 +194,8 @@ function buildApi(slug: string) {
     start: (code: string) => post(`${games}/${code}/start`),
     /** "I'm ready", while the table is `starting` (PLT-107), sent by a player's board once it is loaded: the last player to say it begins the game */
     ready: (code: string) => post(`${games}/${code}/ready`),
+    /** The host removes a player from a table that is `starting`: the others start without them */
+    kick: (code: string, playerId: string) => post(`${games}/${code}/kick`, { playerId }),
     /** `base`: the version of the table the move was made for, sent with the second try of a move whose answer was lost (`createMoveSender`): the server refuses it if the table has moved since */
     action: (code: string, action: { type: string } & Record<string, unknown>, base?: number) => post(`${games}/${code}/action`, base === undefined ? action : { ...action, base }),
     /** Takes the player's last move back, while the table says it can be (`PublicGame.takeBack`) */
