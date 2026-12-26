@@ -98,12 +98,12 @@ export {
   screenMiddleLayout,
   screenViewOf,
 } from "./table/screen-hand-layout"
-export { clearScale, type Fit, fitCamera, type FitOptions, type Ground, hudBoxes, NEAR_CAMERA, nearFit, NOTICE_ROOM, PLATFORM_HUD, type Quad, type Rect, screenGap, screenQuad, standingDistance, TABLE_AIR, type Viewport, windowRectOf } from "./table/fit"
+export { clearScale, type Fit, fitCamera, type FitOptions, type Ground, hudBoxes, NEAR_CAMERA, nearFit, NOTICE_ROOM, PLATFORM_HUD, playersBox, type Quad, type Rect, screenGap, screenQuad, standingDistance, TABLE_AIR, type Viewport, windowRectOf } from "./table/fit"
 export { useViewport } from "./table/use-viewport"
 export { DEFAULT_LIGHTS, type LightsProps } from "./table/lights"
 export type { CardId } from "./table/memory"
 export { TABLE_ITSELF } from "./table/share-photo"
-export { type Fabric, gameCloth, LIGHT_RADIUS, TABLE_FABRICS, type TableFabric, TABLE_WEAVE, TABLE_WOOD, type PoolGlow, type SurfaceLight, type SurfaceProps } from "./table/surface"
+export { type Fabric, gameCloth, LIGHT_RADIUS, MOTIF_OPACITY, tableMotif, TABLE_FABRICS, type TableFabric, TABLE_WEAVE, TABLE_WOOD, type PoolGlow, type SurfaceLight, type SurfaceProps } from "./table/surface"
 export { velvetField, weaveField } from "./table/cloth-field"
 export { type WoodOptions, woodField } from "./table/wood-field"
 export { FELT_DEFAULTS, type FeltOptions, feltField, feltRelief } from "./table/felt-field"

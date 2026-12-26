@@ -11,6 +11,7 @@ import { Ambience } from "../ambience/ambience"
 import { useFramedTable } from "./framed"
 import { RoundContext } from "./round-context"
 import type { Ambience as AmbienceSettings } from "../ambience/settings"
+import { HOUSE_LIGHT } from "../ambience/table-lights"
 import { CAMERA_INTRO, type CameraIntro, type CameraSettings } from "./camera"
 import { openingIntro } from "../transitions/opening"
 import { OpeningProvider } from "../transitions/opening-clock"
@@ -66,8 +67,8 @@ export type TableProps = {
    * of the settings it is given
    */
   plates?: number
-  /** A vignette of the table: the table darkens evenly toward the edges of the window, in an ellipse of the window's shape, whatever the camera looks at; laid on the table itself, under the cards, which keep their light (`vignetteTable`) */
-  vignette?: Vignette
+  /** A vignette of the table: the table darkens evenly toward the edges of the window, in an ellipse of the window's shape, whatever the camera looks at; laid on the table itself, under the cards, which keep their light (`vignetteTable`). Absent: the one of every table (`TABLE_VIGNETTE`); null: none */
+  vignette?: Vignette | null
   /**
    * Where the cards that leave the table for good go (the cards of a round, when the next one is dealt): the board's draw pile or discard, as a pose in the world, the way a card lies there. They fly there together and are gone (`Sweep`), where
    * without it they vanish where they were. A card that changes place (it leaves and a card with its id comes) is not swept: it flies to its new place
@@ -81,9 +82,10 @@ export type TableProps = {
   /** What falls on the winners at the end of the game, and in which colours (default: confetti in the colours of the players' seats; `GameEnd`) */
   celebration?: TableCelebration
   /**
-   * The light of the place the game is played in and what floats in its air (`AMBIENCES`). The rays in the air go on a device that cannot keep up. Absent: none
+   * The light of the place the game is played in and what floats in its air (`AMBIENCES`). The rays in the air go on a device that cannot keep up. Absent: the lamp of the house
+   * (`HOUSE_LIGHT`), so that no table is flat; null: none, for a table that is lit another way
    */
-  ambience?: AmbienceSettings
+  ambience?: AmbienceSettings | null
   /** What lies on the table: cards, seats */
   children: ReactNode
 }
@@ -149,11 +151,11 @@ function Loaded({ onLoaded }: { onLoaded?: () => void }) {
  * The table every game plays on: a canvas with the camera, an endless surface, the lights and the share photo, the memory that lets a card which changes place fly from where it was, and the zones that what is dragged is let go on. Cards and everything else go inside.
  * While the debug panel is open it also holds the tools of the table (`debug/table-debug.tsx`): the folders for what it owns, helpers drawn over it, an inspector and a slow motion.
  */
-export function Table({ id = TABLE_CANVAS_ID, camera, intro, playIntro, surface, lights, near = 0.1, far = 300, held = false, onLoaded, onEmptyPress, plates = 1, vignette, sweepTo = null, round, celebration: ownCelebration, ambience: ownAmbience, children }: TableProps) {
+export function Table({ id = TABLE_CANVAS_ID, camera, intro, playIntro, surface, lights, near = 0.1, far = 300, held = false, onLoaded, onEmptyPress, plates = 1, vignette = TABLE_VIGNETTE, sweepTo = null, round, celebration: ownCelebration, ambience: ownAmbience = HOUSE_LIGHT, children }: TableProps) {
   const framed = useFramedTable()
   // The column of information at the right of a game's screen: the board is centred beside it, and the table goes on under it
   const rail = useContext(RailContext)
-  const ambience = framed.ambience === undefined ? ownAmbience : (framed.ambience ?? undefined)
+  const ambience = framed.ambience === undefined ? ownAmbience : framed.ambience
   const celebration = framed.celebration ? { ...ownCelebration, ...framed.celebration } : ownCelebration
   // Made out here: React context does not cross into the canvas, so the provider sits inside it
   const memory = useMemo(() => createPoseMemory(), [])
@@ -185,7 +187,7 @@ export function Table({ id = TABLE_CANVAS_ID, camera, intro, playIntro, surface,
   const canvas = (
     <Canvas key={redrawn} id={id} style={{ background: surface.color }} gl={{ preserveDrawingBuffer: true }} dpr={[1, density]} resize={{ offsetSize: true }} camera={{ fov: camera.fov, near, far }}>
       {/* Outside the Suspense: the table is there from the first frame, before any texture has loaded */}
-      <Surface {...surface} vignette={vignette} camera={camera} />
+      <Surface {...surface} vignette={vignette ?? undefined} camera={camera} />
       <EmptyPress onPress={onEmptyPress} />
       <PlayGate />
       {ambience && <Ambience ambience={ambience} rays={density >= RAYS_DENSITY} />}

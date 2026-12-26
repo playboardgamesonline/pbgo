@@ -192,6 +192,13 @@ describe("pnpm check:game on a board of a repository of its own", () => {
       ['import { PlayerSeat, Table } from "@pbgo/table"', 'import { useFrame } from "@react-three/fiber"', "export const Scene = () => {", "  useFrame(() => {})", "  return (", "    <Table>", "      <mesh>", "        <planeGeometry />", "      </mesh>", "      <PlayerSeat />", "    </Table>", "  )", "}", ""].join("\n"),
     )
     write("games/nokit/src/components/board/scene.tsx", 'import { PlayerSeat } from "@pbgo/table"\nexport const Scene = () => <PlayerSeat />\n')
+    // The screen beside the board, with all that every game does (`game-wiring.ts`), so that a stage is judged on its board alone
+    for (const slug of ["raw", "told"]) {
+      write(
+        `games/${slug}/src/components/game/game.tsx`,
+        'useInfoMoments(); useToldLog(); useMoveClock(); useMoves(); announce(t("yourTurn"), "turn")\nexport const Game = () => (\n  <>\n    <Table round={1} ambience={LIGHT} surface={gameCloth("#123456", useMatPicture(back))} />\n    <Ticker status={<TurnInfo picture="back.webp" />} rest={null} />\n    <StalledTurn />\n    <GameOver />\n  </>\n)\n',
+      )
+    }
     // "mute" gives a card an effect in its Studio and draws no hint; "told" does both
     write("games/mute/src/components/board/scene.tsx", 'import { PlayerSeat, Table, Zone } from "@pbgo/table"\nexport const Scene = () => (\n  <Table>\n    <Zone cards={[{ key: "a" }]} />\n    <PlayerSeat />\n  </Table>\n)\n')
     write("games/mute/apps/studio/schemaTypes/card.ts", 'export const card = { name: "card", fields: [{ name: "name", type: "localeString" }, { name: "effect", type: "localeText" }] }\n')
@@ -211,6 +218,12 @@ describe("pnpm check:game on a board of a repository of its own", () => {
     const run = board("nokit")
     expect(run.out).toContain("✗ kit: the board takes no `Table` from @pbgo/table")
     expect(run.status).toBe(1)
+  })
+
+  it("fails the stage for a game whose screen leaves out what every game does, and names it", () => {
+    const run = board("mute")
+    expect(run.out).toContain("✗ screen: the screen leaves out what every game does")
+    expect(run.out).toContain("`useInfoMoments`")
   })
 
   it("fails the stage for a board whose Studio gives a card an effect that no card of the board tells, and passes the one that passes it to a hint", () => {

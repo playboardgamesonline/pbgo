@@ -1,4 +1,4 @@
-import { type Ambience, AMBIENCES, type AmbienceName } from "./settings"
+import { type Ambience, type AmbienceLight, AMBIENCES, type AmbienceName } from "./settings"
 
 /** The place of a game's world and what its own table changes of it */
 export type TableLook = { place: AmbienceName } & Partial<Ambience>
@@ -17,8 +17,29 @@ export const TABLE_LOOKS = {
   "skull-king": { place: "ship", shade: 0.5, rays: 0.42, size: 30, blur: 3, count: 340, glow: 1, moteSize: 1.2 },
 } as const satisfies Record<string, TableLook>
 
-/** The light of a game's table, whole: its place with its own settings over it */
-export function tableLight(slug: keyof typeof TABLE_LOOKS): Ambience {
-  const { place, ...own }: TableLook = TABLE_LOOKS[slug]
-  return { ...AMBIENCES[place], ...own }
+const whole = ({ place, ...own }: TableLook): Ambience => ({ ...AMBIENCES[place], ...own })
+
+/** The lights that pass through a plant */
+export const PLANT_LIGHTS: readonly AmbienceLight[] = ["leaves", "canopy", "palm", "bamboo", "cherry", "nopal", "roses"]
+
+/** The shade of a plant on a table, whatever its game asks: few leaves, large and out of focus, and faint (the owner, 2026-12-26). The plate lies at least this wide, at least this blurred, and at most this strong */
+export const PLANT_SHADE = { size: 52, blur: 3, strength: 0.26, rays: 0.3 } as const
+
+/** The light of a table that is not in the list above: its place with its own settings over it, a plant kept large and faint (`PLANT_SHADE`) */
+export function lightOf(look: TableLook): Ambience {
+  const light = whole(look)
+  if (!PLANT_LIGHTS.includes(light.light)) return light
+  return {
+    ...light,
+    size: Math.max(light.size, PLANT_SHADE.size),
+    blur: Math.max(light.blur, PLANT_SHADE.blur),
+    strength: Math.min(light.strength, PLANT_SHADE.strength),
+    rays: Math.min(light.rays, PLANT_SHADE.rays),
+  }
 }
+
+/** The light of a game's table, as it is in the list */
+export const tableLight = (slug: keyof typeof TABLE_LOOKS): Ambience => whole(TABLE_LOOKS[slug])
+
+/** The light of a table whose board gives none (`Table`): the still, neutral lamp of Skyjo, which suits any cloth. A game takes the light of its own world when its board is drawn */
+export const HOUSE_LIGHT: Ambience = tableLight("skyjo")

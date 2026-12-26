@@ -3,7 +3,7 @@ import { seeded } from "../transitions/pack"
 
 /**
  * The shapes the light of an ambience passes through, as a stage light has a plate cut out in front of it: how much light goes through each point, 0 to 1, painted once by arithmetic (no picture to load) and blurred, since a light that comes from far has no
- * sharp edge. Those that repeat (leaves, water) close on themselves, so that they have no seam.
+ * sharp edge. Those that repeat (leaves, bamboo) close on themselves, so that they have no seam.
  */
 export const GOBO_SIZE = 256
 
@@ -11,7 +11,7 @@ export const GOBO_SIZE = 256
 export const goboSize = (light: AmbienceLight) => (["cherry", "nopal", "roses"].includes(light) ? 640 : GOBO_SIZE)
 
 /** Whether the shape repeats over the table, rather than lying once in its middle */
-export const goboRepeats = (light: AmbienceLight) => ["leaves", "water", "canopy", "palm", "bamboo"].includes(light)
+export const goboRepeats = (light: AmbienceLight) => ["leaves", "canopy", "palm", "bamboo"].includes(light)
 
 /** The plate of a light, `size` pixels across, out of focus by `blur` (in 256ths of the plate) on top of the softness its shape has of its own */
 export function gobo(light: AmbienceLight, size = GOBO_SIZE, blurred = 0): Uint8Array {
@@ -21,7 +21,6 @@ export function gobo(light: AmbienceLight, size = GOBO_SIZE, blurred = 0): Uint8
   if (light === "leaves") paintLeaves(field, size)
   if (light === "lantern") paintLantern(field, size)
   if (light === "hearth") paintPool(field, size)
-  if (light === "water") paintWater(field, size)
   if (light === "blinds") paintBlinds(field, size)
   if (light === "canopy") paintCanopy(field, size)
   if (light === "palm") paintLayers(field, size, 61, 5, paintPalm)
@@ -29,7 +28,7 @@ export function gobo(light: AmbienceLight, size = GOBO_SIZE, blurred = 0): Uint8
   if (light === "nopal") paintNopal(field, size)
   if (light === "roses") paintRoses(field, size)
   if (light === "bamboo") paintLayers(field, size, 83, 4, paintBamboo)
-  const soft = { none: 0, window: 3, leaves: 1.5, lantern: 3, hearth: 0, water: 1, canopy: 1.2, palm: 1, bamboo: 1, cherry: 1, nopal: 1.2, roses: 0.7, blinds: 2 }[light] * scale + (light === "none" ? 0 : blurred * scale)
+  const soft = { none: 0, window: 3, leaves: 1.5, lantern: 3, hearth: 0, canopy: 1.2, palm: 1, bamboo: 1, cherry: 1, nopal: 1.2, roses: 0.7, blinds: 2 }[light] * scale + (light === "none" ? 0 : blurred * scale)
   const done = soft > 0 ? blur(field, size, Math.max(1, Math.round(soft)), goboRepeats(light)) : field
   // a shape out of focus spreads past where it ended: it is gone before the edge of the plate all the same
   if (!goboRepeats(light)) fadeOut(done, size)
@@ -515,34 +514,6 @@ function paintCanopy(field: Float32Array, size: number) {
         }
     }
   }
-}
-
-/** The net of light under moving water: bright where a point is as near to one cell as to the next. It repeats */
-function paintWater(field: Float32Array, size: number) {
-  cellsOf(size, 6, 7, (at, first, second) => {
-    field[at] = (1 - smooth(0, 0.4, second - first)) ** 1.6
-  })
-}
-
-/** Goes through the pixels of a plate strewn with `cells` by `cells` points, which closes on itself: how far the nearest point and the next one are, in cells */
-function cellsOf(size: number, cells: number, seed: number, paint: (at: number, first: number, second: number) => void) {
-  const random = seeded(seed)
-  const points = Array.from({ length: cells * cells }, (_, n) => ({ x: (n % cells) + 0.15 + random() * 0.7, y: Math.floor(n / cells) + 0.15 + random() * 0.7 }))
-  for (let j = 0; j < size; j++)
-    for (let i = 0; i < size; i++) {
-      const x = ((i + 0.5) / size) * cells
-      const y = ((j + 0.5) / size) * cells
-      let first = 9
-      let second = 9
-      for (const point of points) {
-        const dx = Math.abs(point.x - x)
-        const dy = Math.abs(point.y - y)
-        const d = Math.hypot(Math.min(dx, cells - dx), Math.min(dy, cells - dy))
-        if (d < first) [first, second] = [d, first]
-        else if (d < second) second = d
-      }
-      paint(j * size + i, first, second)
-    }
 }
 
 /** Three passes of a box blur, each way, which is close to a round one */

@@ -55,10 +55,10 @@ export type Author = { name: string; signature?: string; url: string }
 
 /**
  * Settings defaults of a game when Sanity has nothing: theme, fonts, player counts, options and who published the original game.
- * Never an image (logo, favicon and share image come from Sanity only) and never a text (the description and the authors of the
- * credits come from Sanity only).
+ * Never an image (favicon and share image come from Sanity only) and never a text (the description and the authors of the
+ * credits come from Sanity only). `logo` is for a private game that has no Sanity project: the address of the publisher's logo, bundled with its other pictures (`bundledLogo`).
  */
-export type SettingsDefaults = Partial<Omit<SiteSettings, "theme" | "logo" | "favicon" | "shareImage" | "description" | "descriptions" | "creditsAuthors" | "credits">> & {
+export type SettingsDefaults = Partial<Omit<SiteSettings, "theme" | "favicon" | "shareImage" | "description" | "descriptions" | "creditsAuthors" | "credits">> & {
   theme?: Partial<ThemeColors>
   credits?: Partial<Pick<Credits, "publisher" | "publisherUrl">>
 }
