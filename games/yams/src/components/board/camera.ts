@@ -10,5 +10,5 @@ export const NEAREST = 6
 /** The camera for a table of `players` players in a window (`fitCamera` of the kit): the sheet and the tray in the middle, as near as they fit */
 export function cameraFor(players: number, viewport: Viewport): CameraSettings {
   const { sheet, tray } = tableOf(players)
-  return fitCamera(viewport, CAMERA, { seen: [quadOf(sheet), quadOf(tray)], nearest: NEAREST, ...nearFit(viewport) }).camera
+  return fitCamera(viewport, CAMERA, { seen: [quadOf(sheet), quadOf(tray)], nearest: NEAREST, ...nearFit(viewport, players) }).camera
 }

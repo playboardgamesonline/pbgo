@@ -13,7 +13,7 @@ export const NEAREST = 6
  * board. A spectator has no seat in front.
  */
 export const fitFor = (players: number, viewport: Viewport, base: CameraSettings = CAMERA, seated = true): Fit =>
-  fitCamera(viewport, base, { seen: seenQuads(players, seated), reach: reachQuads(players, seated), nearest: NEAREST, ...nearFit(viewport) })
+  fitCamera(viewport, base, { seen: seenQuads(players, seated), reach: reachQuads(players, seated), nearest: NEAREST, ...nearFit(viewport, players) })
 
 /** The camera of `fitFor`, for the board */
 export const cameraFor = (players: number, viewport: Viewport, seated = true): CameraSettings => fitFor(players, viewport, CAMERA, seated).camera
