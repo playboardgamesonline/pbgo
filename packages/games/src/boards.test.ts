@@ -29,7 +29,10 @@ const EVERY_BOARD = [
 ]
 
 /** A board that does without a piece of the list, and why: a game with no cards, say, has no use for the card. None does today. */
-const WITHOUT: Record<string, string[]> = {}
+const WITHOUT: Record<string, string[]> = {
+  // a dice game: five dice in a tray and a score sheet, no card on its table
+  yams: ["card/card.tsx", "zone/zone.tsx"],
+}
 
 /**
  * The three.js a board writes itself: the scene's elements (never `group`, which draws nothing) and what it takes from react-three-fiber and drei. Each is a piece that the kit does not have, said beside

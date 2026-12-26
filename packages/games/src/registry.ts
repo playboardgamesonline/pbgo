@@ -222,6 +222,14 @@ export const GAMES = [
     indexable: false,
     aids: ["unplayable-cards"],
   },
+  {
+    slug: "yams",
+    name: "Yam's",
+    tagline: "Yam's, online with friends.",
+    sanityProjectId: "g3sxfvvg",
+    live: false,
+    indexable: false,
+  },
 ] as const satisfies readonly GameEntry[]
 
 export type GameSlug = (typeof GAMES)[number]["slug"]
