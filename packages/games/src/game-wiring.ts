@@ -47,6 +47,7 @@ export const GOES_WITHOUT: Record<string, Record<string, string>> = {
     moments: "each player rolls their own dice and fills their own column: nobody acts on another player",
     rest: "a round is one turn of each player, with nothing dealt and nothing to count between two",
     "turn-picture": "a game of dice has no picture of its own (no card, no box): the dice are the kit's",
+    motif: "a public-domain game of dice with no art of its own to cut a motif from, and none is drawn for it",
   },
 }
 
