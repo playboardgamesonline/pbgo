@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { AMBIENCES, MOTES_MOST } from "./settings"
-import { TABLE_LOOKS, tableLight } from "./table-lights"
+import { HOUSE_LIGHT, lightOf, TABLE_LOOKS, tableLight } from "./table-lights"
 
 describe("the light of each game's table", () => {
   it("is its place with its own settings over it", () => {
@@ -8,5 +8,10 @@ describe("the light of each game's table", () => {
   })
   it("never asks for more motes than a table has", () => {
     for (const slug of Object.keys(TABLE_LOOKS) as (keyof typeof TABLE_LOOKS)[]) expect(tableLight(slug).count).toBeLessThanOrEqual(MOTES_MOST)
+  })
+  it("is the still lamp of the house for a table that has no world of its own yet", () => {
+    expect(HOUSE_LIGHT.light).toBe(AMBIENCES.lamp.light)
+    expect(HOUSE_LIGHT.count).toBeLessThanOrEqual(MOTES_MOST)
+    expect(lightOf({ place: "lamp" })).toEqual(AMBIENCES.lamp)
   })
 })
