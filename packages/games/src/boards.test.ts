@@ -3,6 +3,7 @@ import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { describe, expect, it } from "vitest"
 import { BOARD_DIR, gameDir, KIT_DIR, kitFiles, readBoards, reachedBy } from "./board-kit.ts"
+import { EVERY_GAME, GOES_WITHOUT, readWiring } from "./game-wiring.ts"
 import { GAMES } from "./registry"
 
 // The boards of the games are drawn on one kit, `@pbgo/table`, so that an edit of the kit changes every one of them. Nothing at run time says so: a game can stop using the kit's `Card` for a copy of its own and
@@ -29,7 +30,10 @@ const EVERY_BOARD = [
 ]
 
 /** A board that does without a piece of the list, and why: a game with no cards, say, has no use for the card. None does today. */
-const WITHOUT: Record<string, string[]> = {}
+const WITHOUT: Record<string, string[]> = {
+  // a dice game: five dice in a tray and a score sheet, no card on its table
+  yams: ["card/card.tsx", "zone/zone.tsx"],
+}
 
 /**
  * The three.js a board writes itself: the scene's elements (never `group`, which draws nothing) and what it takes from react-three-fiber and drei. Each is a piece that the kit does not have, said beside
@@ -76,6 +80,27 @@ describe("the boards of the games", () => {
   it("keep the lists of exceptions true: a game that is not there, or a piece that is not one of the list, has no entry", () => {
     for (const slug of [...Object.keys(OWN_DRAWING), ...Object.keys(WITHOUT)]) expect(slugs, `${slug} has an exception and no board`).toContain(slug)
     for (const [slug, pieces] of Object.entries(WITHOUT)) for (const piece of pieces) expect(EVERY_BOARD, `${slug} does without ${piece}, which is not in the list`).toContain(piece)
+  })
+})
+
+describe("the screens of the games", () => {
+  it.each(slugs)("%s does what every game does beside its board, or says why not", (slug) => {
+    const { missing, stale } = readWiring(REPO, slug)
+    expect(
+      missing.map(({ what, doc }) => `${what}: ${doc}`),
+      `${slug} leaves out what every game does. Wire it (template/src/components/game/game.tsx is the model), or say in GOES_WITHOUT (game-wiring.ts) why this game has no use for it`,
+    ).toEqual([])
+    expect(stale, `${slug} does what its exceptions say it goes without: take them out`).toEqual([])
+  })
+
+  it("have no exception without a board, nor one that is not in the list", () => {
+    for (const [slug, without] of Object.entries(GOES_WITHOUT)) {
+      expect(slugs, `${slug} has an exception and no board`).toContain(slug)
+      for (const [key, why] of Object.entries(without)) {
+        expect(EVERY_GAME.map((wiring) => wiring.key)).toContain(key)
+        expect(why.length).toBeGreaterThan(10)
+      }
+    }
   })
 })
 

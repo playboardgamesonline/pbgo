@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { CORNER_LOGO, cornerLogoHeight } from "./corner-logo"
+import { bundledLogo, CORNER_LOGO, cornerLogoHeight } from "./corner-logo"
 
 const at = (width: number, height: number) => cornerLogoHeight(`https://cdn.sanity.io/images/x/production/abc-${width}x${height}.png?w=600`)
 
@@ -18,5 +18,9 @@ describe("the logo at the top left of a game", () => {
   it("has a height for a picture whose address says no size", () => {
     expect(cornerLogoHeight("/logo.svg")).toBe(cornerLogoHeight("a-200x100.png"))
     expect(at(0, 100)).toBe(cornerLogoHeight(""))
+  })
+  it("knows the size of a logo bundled with the code of a game", () => {
+    expect(cornerLogoHeight(bundledLogo({ src: "/_next/static/media/logo.1a2b.webp", width: 720, height: 138 }))).toBe(at(720, 138))
+    expect(bundledLogo("/logo.webp")).toBe("/logo.webp")
   })
 })
