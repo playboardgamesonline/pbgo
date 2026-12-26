@@ -32,6 +32,7 @@ import {
   type Spot,
   Table,
   TABLE_VIGNETTE,
+  tableMotif,
   type TableBox,
   TableText,
   type Touch,
@@ -307,7 +308,7 @@ function World({ view, shown, onAction, busy, step, onChoice, origins, deal, rev
 }
 
 /** The world of the game is the night sky of its cards: the moon through the leaves of a garden, large and out of focus, and a few golden fireflies */
-const LIGHT = lightOf({ place: "garden", strength: 0.28, shade: 0.42, size: 40, blur: 2, x: 3, z: 3, rays: 0.35, count: 14, moteSize: 1.2 })
+const LIGHT = lightOf({ place: "garden", strength: 0.26, shade: 0.42, size: 52, blur: 3, x: 3, z: 3, rays: 0.35, count: 14, moteSize: 1.2 })
 
 export function Scene(props: SceneProps) {
   const { theme } = useSiteSettings()
@@ -317,7 +318,7 @@ export function Scene(props: SceneProps) {
   const camera = useMemo(() => cameraFor(players, viewport, seated), [players, viewport, seated])
   // The almanac of the game, tone on tone: Day and Night among the four seasons, and the eye of the back between them (`CLAUDE.md`)
   const picture = useMatPicture(motif.src)
-  const surface = useMemo(() => gameCloth(theme.surface, picture && { kind: "picture", picture, opacity: 0.25 }), [theme.surface, picture])
+  const surface = useMemo(() => gameCloth(theme.surface, picture && tableMotif(picture)), [theme.surface, picture])
   const sweep = useMemo(() => dealtFrom(), [])
   // What is picked is let go by a press on the empty table, as by a second press on it
   const letGo = !props.busy && (props.choice.card || props.choice.player) ? () => props.onChoice(NO_CHOICE) : undefined
