@@ -98,7 +98,7 @@ export {
   screenMiddleLayout,
   screenViewOf,
 } from "./table/screen-hand-layout"
-export { clearScale, type Fit, fitCamera, type FitOptions, type Ground, hudBoxes, NEAR_CAMERA, nearFit, NOTICE_ROOM, PLATFORM_HUD, type Quad, type Rect, screenGap, screenQuad, standingDistance, TABLE_AIR, type Viewport, windowRectOf } from "./table/fit"
+export { clearScale, type Fit, fitCamera, type FitOptions, type Ground, hudBoxes, NEAR_CAMERA, nearFit, NOTICE_ROOM, PLATFORM_HUD, playersBox, type Quad, type Rect, screenGap, screenQuad, standingDistance, TABLE_AIR, type Viewport, windowRectOf } from "./table/fit"
 export { useViewport } from "./table/use-viewport"
 export { DEFAULT_LIGHTS, type LightsProps } from "./table/lights"
 export type { CardId } from "./table/memory"

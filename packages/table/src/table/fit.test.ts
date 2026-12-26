@@ -2,7 +2,7 @@ import { PerspectiveCamera, Vector3 } from "three"
 import { describe, expect, it } from "vitest"
 import { type CameraSettings } from "./camera"
 import { placeCamera } from "./camera"
-import { clearScale, fitCamera, hudBoxes, PLATFORM_HUD, type Quad, type Rect, standingDistance, type Viewport, windowRectOf } from "./fit"
+import { clearScale, fitCamera, hudBoxes, nearFit, PLATFORM_HUD, playersBox, type Quad, type Rect, standingDistance, type Viewport, windowRectOf } from "./fit"
 
 const BASE: CameraSettings = { tilt: 46, yaw: 0, distance: 23, fov: 34, targetX: 0, targetZ: 0.8 }
 const WINDOWS: Viewport[] = [
@@ -260,5 +260,30 @@ describe("a window with the information column over its right", () => {
     expect(clearScale(viewport)).toBeGreaterThan(1)
     expect(clearScale({ width: 1382, height: 900 })).toBe(1)
     expect(clearScale({ width: 2458, height: 900, rail: 200 })).toBe(1)
+  })
+})
+
+describe("the near camera of a phone", () => {
+  const phone: Viewport = { width: 844, height: 390 }
+  it("keeps the table out from under the list of the players when it is told how many sit", () => {
+    for (const players of [2, 4, 5, 6, 8]) {
+      const { camera, clear } = fitCamera(phone, BASE, { seen: SEEN, reach: REACH, ...nearFit(phone, players) })
+      expect(clear).toBe(true)
+      const [box] = playersBox(phone, players)
+      for (const quad of [...SEEN, ...REACH]) {
+        const rect = windowRectOf(quad, standingDistance(camera, phone), camera.targetX, camera.targetZ, camera, phone)
+        expect(rect.right <= box!.left + 1e-6 || rect.top >= box!.bottom - 1e-6).toBe(true)
+      }
+    }
+  })
+  it("leaves more room to a list whose teams share a score", () => {
+    const [alone, teams] = [playersBox(phone, 4)[0]!, playersBox(phone, 4, 2)[0]!]
+    expect(teams.left).toBeLessThan(alone.left)
+    expect(teams.bottom).toBeGreaterThan(alone.bottom)
+  })
+  it("changes nothing beside the column of information, nor for a board that does not say", () => {
+    const laptop: Viewport = { width: 1280, height: 800, rail: 229 }
+    expect(fitCamera(laptop, BASE, { seen: SEEN, ...nearFit(laptop, 5) }).camera).toEqual(fitCamera(laptop, BASE, { seen: SEEN, ...nearFit(laptop) }).camera)
+    expect(nearFit(phone)).not.toHaveProperty("avoid")
   })
 })
