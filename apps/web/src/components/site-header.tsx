@@ -1,7 +1,6 @@
 "use client"
 
 import { Fragment, useState, useSyncExternalStore } from "react"
-import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { ArrowLeft02Icon, Cards01Icon, PlayIcon, Medal01Icon, MeetingRoomIcon, TrophyIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
@@ -13,6 +12,7 @@ import { Button } from "@pbgo/ui/platform/button"
 import { Logo } from "@pbgo/ui/platform/logo"
 import { Navbar, NavbarBack, NavbarBrand, NavbarEnd, NavbarIconTab, NavbarMenu, NavbarMenuItem, NavbarMenuSeparator, NavbarSeparator, NavbarStart, NavbarTab, NavbarTabBar, NavbarTabBarItem, NavbarTabs } from "@pbgo/ui/platform/navbar"
 import { cn } from "@pbgo/ui/utils"
+import { HoverLink } from "@/components/hover-link"
 import { NewGameNotice } from "@/components/new-game-notice"
 import { CHROME_TEXTS } from "@/lib/i18n/chrome"
 import { hrefIn, localeOfPath, localizedPath, type SiteLocale } from "@/lib/i18n/locales"
@@ -128,7 +128,7 @@ function MemberTabs({ address, current, locale, foot = false }: { address: strin
   const Tab = foot ? NavbarTabBarItem : NavbarIconTab
   const items = MEMBER_TABS.map((tab) => (
     <Tab key={tab.id} asChild current={tab.id === shown} icon={tab.icon} label={tab.id === "home" ? t.play : t.tabs[tab.id]}>
-      <Link
+      <HoverLink
         href={hrefIn(tab.href, locale)}
         onClick={(event) => {
           // A press that opens another tab or window of the browser leaves this page where it is
@@ -186,17 +186,17 @@ export function SiteHeader() {
         <div className="flex items-center gap-2 max-md:min-w-0">
           {back && (
             <NavbarBack asChild className={cn("max-sm:hidden", member && appMode && isGamePage(pathname) && "max-md:hidden")}>
-              <Link href={hrefIn("/games", locale)} aria-label={t.backToGames} title={t.backToGames}>
+              <HoverLink href={hrefIn("/games", locale)} aria-label={t.backToGames} title={t.backToGames}>
                 <HugeiconsIcon icon={ArrowLeft02Icon} strokeWidth={2} className="size-5" aria-hidden="true" />
-              </Link>
+              </HoverLink>
             </NavbarBack>
           )}
           <NavbarStart className={cn(member && appMode && "max-md:hidden")}>
             {/* A member's bar has no logo: it is not the current item there, or its fill, which nobody sees, would take the one of the Play tab (they are one element, `layoutId`) */}
             <NavbarBrand asChild current={current === "home" && !member} className={cn("max-md:hidden", member && "hidden")}>
-              <Link href={hrefIn("/", locale)} aria-label={SITE_NAME}>
+              <HoverLink href={hrefIn("/", locale)} aria-label={SITE_NAME}>
                 <Logo className="h-6" />
-              </Link>
+              </HoverLink>
             </NavbarBrand>
             {/* On a phone the tabs have no room in the bar: the logo unrolls them, after the front page, every one of them whatever the width */}
             <NavbarMenu
@@ -205,7 +205,7 @@ export function SiteHeader() {
               items={
                 <>
                   <NavbarMenuItem asChild current={current === "home"}>
-                    <Link href={hrefIn("/", locale)}>{t.home}</Link>
+                    <HoverLink href={hrefIn("/", locale)}>{t.home}</HoverLink>
                   </NavbarMenuItem>
                   {tabs.map((tab, index) => {
                     const previous = tabs[index - 1]
@@ -213,7 +213,7 @@ export function SiteHeader() {
                       <Fragment key={tab.id}>
                         {(!previous || previous.group !== tab.group) && <NavbarMenuSeparator />}
                         <NavbarMenuItem asChild current={tab.id === current}>
-                          <Link href={hrefIn(tab.href, locale)}>{t.tabs[tab.id]}</Link>
+                          <HoverLink href={hrefIn(tab.href, locale)}>{t.tabs[tab.id]}</HoverLink>
                         </NavbarMenuItem>
                       </Fragment>
                     )
@@ -232,7 +232,7 @@ export function SiteHeader() {
                   <Fragment key={tab.id}>
                     {previous && previous.group !== tab.group && <NavbarSeparator className={cn("max-lg:hidden", previous.group === "member" && "max-xl:hidden")} />}
                     <NavbarTab asChild current={tab.id === current} className={TAB_ROOM[tab.group]}>
-                      <Link href={hrefIn(tab.href, locale)}>{t.tabs[tab.id]}</Link>
+                      <HoverLink href={hrefIn(tab.href, locale)}>{t.tabs[tab.id]}</HoverLink>
                     </NavbarTab>
                   </Fragment>
                 )
@@ -252,10 +252,10 @@ export function SiteHeader() {
           ) : (
             <NavbarEnd>
               <Button variant="ghost" size="lg" className={hidden} asChild>
-                <Link href={`${hrefIn("/login", locale)}?next=${encodeURIComponent(localizedPath(pathname, locale))}`}>{t.signIn}</Link>
+                <HoverLink href={`${hrefIn("/login", locale)}?next=${encodeURIComponent(localizedPath(pathname, locale))}`}>{t.signIn}</HoverLink>
               </Button>
               <Button size="lg" className={hidden} asChild>
-                <Link href={`${hrefIn("/signup", locale)}?next=${encodeURIComponent(hrefIn("/games", locale))}`}>{t.letsPlay}</Link>
+                <HoverLink href={`${hrefIn("/signup", locale)}?next=${encodeURIComponent(hrefIn("/games", locale))}`}>{t.letsPlay}</HoverLink>
               </Button>
             </NavbarEnd>
           )}
