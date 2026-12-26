@@ -136,7 +136,7 @@ export type ClientEvents = {
   newsletter_set: { on: boolean }
   /** A signed-in member accepted the new terms in the window of the hub: whether they could still put it off: how many, never who. */
   terms_accepted: { required: boolean }
-  /** The notice of a game that went live, on the pages of the hub: its link was followed, or it was closed. */
+  /** The notice of a game that went live, on the front page: its link was followed, or it was closed. */
   launch_notice_opened: { game: string }
   launch_notice_closed: { game: string }
   rules_opened: { game: string }

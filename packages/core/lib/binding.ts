@@ -39,7 +39,7 @@ export type GameEntry = {
   indexable: boolean
   /** A live game still being polished: it wears a small "Beta" badge on its card in the hub's lists, in the head of its page and in the search's suggestions (`isBetaGame` of `@pbgo/games/registry`). Absent: out of the beta. */
   beta?: boolean
-  /** The day it went live in production (`YYYY-MM-DD`), written by the pull request that puts it online (`game-go-live`): for a few days the pages of the hub tell every visitor it is new (`recentLaunches`, `NewGameNotice`). Absent for the games that went live before the notice existed. */
+  /** The day it went live in production (`YYYY-MM-DD`), written by the pull request that puts it online (`game-go-live`): for two weeks the front page of the hub says it is new (`recentLaunches`, `HomeGameNotice`). Absent for the games that went live before the notice existed. */
   launchedAt?: string
   /**
    * The aids of the game, which each player may switch off for themselves (the menu of its screen, and the Helpers of a member's settings: docs/engine/02-components/37-aids.md): concepts of the kit's list
