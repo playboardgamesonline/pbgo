@@ -1,8 +1,10 @@
 import { frameBoxOfPoses, inFrame, onAxis, onTable, type Pose, SEAT_ARCS, seats as ringOf, type Spot, type TableBox } from "@pbgo/table"
-import { CAMERA } from "./camera"
 import { CARD_SIZE } from "./textures"
 
 /** A seat at the table: where it stands and the yaw that turns what lies there to face the middle */
+/** How far the camera leans over the table, in degrees: the boxes of the seats are worked out for it */
+export const VIEW_TILT = 46
+
 export type SeatSpot = Required<Spot>
 
 /** The ring of a village of eight to twelve: wide, since every player has one card and a plate */
@@ -28,7 +30,7 @@ export function cardPose(seat: SeatSpot, up: boolean): Pose {
 
 /** The box of a seat's card, in its frame, as the camera sees it: the plate of the seat stands above it */
 export function seatBox(seat: SeatSpot): TableBox {
-  return onAxis(frameBoxOfPoses([onTable(0, 0, { scale: 0.8 })], CARD_SIZE, seatFrame(seat), { tilt: CAMERA.tilt })!)
+  return onAxis(frameBoxOfPoses([onTable(0, 0, { scale: 0.8 })], CARD_SIZE, seatFrame(seat), { tilt: VIEW_TILT })!)
 }
 
 /** The cards of the middle, to the Thief, and the Actor's cards, to the Actor: side by side in the middle of the table */
@@ -36,8 +38,8 @@ export function middlePose(index: number, count = 2): Pose {
   return onTable((index - (count - 1) / 2) * 1.6, 0.4, { scale: 0.9 })
 }
 
-/** The hourglass of the clock: at the viewer's right, where no seat stands */
-export const CLOCK = { at: { x: 4.2, z: 5.6 }, size: 2 }
+/** The hourglass of the clock: inside the ring, at the viewer's right of the middle, clear of the seats round it and of the cards of the middle */
+export const CLOCK = { at: { x: 3.2, z: 1.2 }, size: 2 }
 
 /** Where the cards are dealt from: above the middle of the table, face down */
 export const DECK_POSE = onTable(0, -0.5, { y: 3.2, face: "down", scale: 0.9 })

@@ -1,10 +1,10 @@
 "use client"
 
 import { NIGHT_STEPS, type PlayerView } from "@the-werewolves-of-millers-hollow/engine"
-import { useMemo } from "react"
-import { gameCloth, PlayerSeat, Table, Timer, useMatPicture, useSettings, Zone, type ZoneCard } from "@pbgo/table"
+import { useDeferredValue, useMemo } from "react"
+import { gameCloth, PlayerSeat, Table, Timer, useMatPicture, useSettings, useViewport, Zone, type ZoneCard } from "@pbgo/table"
 import { BUILDING_NAMES, ROLE_NAMES, WORDS } from "../../lib/words"
-import { CAMERA } from "./camera"
+import { cameraFor } from "./camera"
 import { CLOCK, cardPose, DECK_POSE, LAYOUT_SETTINGS, middlePose, seatBox, seatFrame, seats } from "./layout"
 import type { ClientCatalog } from "../../lib/catalog"
 import { useDayAndNight } from "./day-and-night"
@@ -101,8 +101,12 @@ export function Scene(props: SceneProps) {
   const motif = useMatPicture(props.catalog.motifUrl)
   const surface = useMemo(() => ({ ...gameCloth(MAT_COLOR, motif && { kind: "picture", picture: motif, opacity: 0.07 }), tile: 22, light: MAT_LIGHT }), [motif])
   const ambience = useDayAndNight(isNightStep(props.view.phase))
+  // The camera stands where the whole village is in the window, clear of the column of information; a window dragged to another size waits before the camera follows
+  const viewport = useDeferredValue(useViewport())
+  const players = props.view.players.length
+  const camera = useMemo(() => cameraFor(players, viewport), [players, viewport])
   return (
-    <Table camera={CAMERA} surface={surface} ambience={ambience} held={props.held} onLoaded={props.onLoaded}>
+    <Table camera={camera} surface={surface} ambience={ambience} held={props.held} onLoaded={props.onLoaded}>
       <World {...props} />
     </Table>
   )
