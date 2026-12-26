@@ -44,7 +44,7 @@ export function TablePlayers({ className }: { className?: string }) {
         {scoreGroups(game.players, view.sharedScores).map((group) => (
           <div key={group.players[0]?.id} className="col-span-full grid grid-cols-subgrid">
             <div className={cn("flex min-w-0 items-stretch snug:gap-2", columns > 1 ? "gap-1.5" : "gap-2.5", !group.shared && "col-span-full")}>
-              <ul aria-labelledby={titleId} className={columns > 1 ? "grid min-w-0 flex-1 grid-flow-col gap-x-3" : "flex min-w-0 flex-1 flex-col"} style={columns > 1 ? { gridTemplateRows: `repeat(${Math.ceil(group.players.length / columns)}, auto)`, gridAutoColumns: "auto" } : undefined}>
+              <ul aria-labelledby={titleId} className={columns > 1 ? "grid min-w-0 flex-1 grid-flow-col gap-x-3 short:gap-x-2" : "flex min-w-0 flex-1 flex-col"} style={columns > 1 ? { gridTemplateRows: `repeat(${Math.ceil(group.players.length / columns)}, auto)`, gridAutoColumns: "auto" } : undefined}>
                 {group.players.map((player) => (
                   <PlayerRow key={player.id} player={player} score={scores.get(player.id)} compact={columns > 1} />
                 ))}
@@ -95,7 +95,7 @@ function PlayerRow({ player, score, compact }: { player: PublicGame["players"][n
         <div
           className={cn(
             "pointer-events-auto relative flex items-center transition-opacity hover:opacity-100 motion-reduce:transition-none",
-            compact ? "gap-1.5 py-2 short:gap-1.5 short:py-1" : "gap-3 py-2.5 snug:justify-end snug:py-1.5 short:py-2 rail:py-1.5",
+            compact ? "gap-1.5 py-2 short:gap-1 short:py-1" : "gap-3 py-2.5 snug:justify-end snug:py-1.5 short:py-2 rail:py-1.5",
             away ? "opacity-50" : anyWaiting && !plays && "opacity-70",
           )}
         >

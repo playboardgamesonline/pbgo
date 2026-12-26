@@ -53,7 +53,7 @@ A board's files are copies: the model is read, its shape kept, its zones replace
 
 ## The table
 
-- **The camera** is fitted to the window (`fitCamera` with `nearFit`): as near as it can be, the table in the middle, clear of the platform's boxes and of the cookie banner's strip.
+- **The camera** is fitted to the window (`fitCamera` with `nearFit`): as near as it can be, the table in the middle, clear of the platform's boxes and of the cookie banner's strip. `nearFit(viewport, players)` is told how many sit, and how many `teams` share a score (`nearFit(viewport, players, 2)`): on a phone the list of the players lies over the table, and the camera then keeps the cards and the hands out from under it.
 - **The seats** follow `SEAT_ARCS` at every count. Every player is one line along the axis of their seat: the plate (round avatar, name, the line under it), then what lies in front of them, then their hand. Names face the middle.
 - **The viewer's hand** is held on the screen (`ScreenHand`): three quarters of each card above the bottom edge, a gap from the left edge (`inset`), a centred fan with no yaw and no roll, near the middle of the screen (`anchor`) when nothing of the table lies under it.
 - **The others' hands** are small fans of backs that stand (`HeldHand`), 0.8 of a card on the table, with their round shadow.
