@@ -20,6 +20,7 @@
   "dependencies": {
     "@pbgo-game/6-nimmt": "workspace:*",
     "@pbgo-game/7-wonders": "workspace:*",
+    "@pbgo-game/belote": "workspace:*",
     "@pbgo-game/courtisans": "workspace:*",
     "@pbgo-game/cry-baby": "workspace:*",
     "@pbgo-game/dnup": "workspace:*",

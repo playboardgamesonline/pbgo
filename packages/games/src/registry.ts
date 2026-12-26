@@ -213,6 +213,15 @@ export const GAMES = [
     indexable: false,
     aids: ["unplayable-cards"],
   },
+  {
+    slug: "belote",
+    name: "Belote",
+    tagline: "Belote, online with friends.",
+    sanityProjectId: "0zsi9yjo",
+    live: false,
+    indexable: false,
+    aids: ["unplayable-cards"],
+  },
 ] as const satisfies readonly GameEntry[]
 
 export type GameSlug = (typeof GAMES)[number]["slug"]
