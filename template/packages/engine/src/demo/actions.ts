@@ -1,6 +1,5 @@
 import { EngineError, type SentAction, allSubmitted, noteEvent, refusal, seatAtTable, submit } from "@pbgo/engine-kit"
 import { type Ctx, clocked, seatsOf } from "./machine"
-import { deal } from "./round"
 import type { Action, PlayedCard, PlayerState } from "./types"
 
 /**
@@ -50,16 +49,11 @@ function endTrick(ctx: Ctx): void {
   if (s.players.every((player) => player.hand.length === 0)) endRound(ctx)
 }
 
-/** One more point for each exact bid (the points of the round are the tricks the player won), then the next round or the end. */
+/** One more point for each exact bid (the points of the round are the tricks the player won), then the end, or the break before the next round (`rounds` of the flow). */
 function endRound(ctx: Ctx): void {
   const { s } = ctx
   if (s.options.bids) s.players.filter((player) => player.pointsPerRound.at(-1) === s.bids[player.id]).forEach(addPoint)
-  if (s.round >= s.options.rounds) {
-    s.phase = "over"
-    return
-  }
-  s.roundLeader = (s.roundLeader + 1) % s.players.length
-  deal(ctx, s.round + 1)
+  s.phase = s.round >= s.options.rounds ? "over" : "between"
 }
 
 /** The rules of an action. The flow of the kit (`flow.ts`) has checked that the game is not over and that the action is well formed: its fields are checked by the rule that reads them. */

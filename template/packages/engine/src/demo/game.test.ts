@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
-import { beginOf, deadlineOf, deadlineIn, playFor, playOn, playStepFor, progressOf, settleDeadlines, setupOf, stepOf, SYSTEM_PLAYER, systemAction, viewLog, waitingPlayers } from "@pbgo/engine-kit"
+import { beginOf, deadlineOf, deadlineIn, playFor, playOn, playStepFor, progressOf, settleDeadlines, setupOf, stepOf, SYSTEM_PLAYER, systemAction, viewLog, waitingPlayers, ROUND_BREAK_SECONDS } from "@pbgo/engine-kit"
 import { demo } from "./game"
-import type { Action, State } from "./types"
+import { type Action, COUNT_SECONDS, type State } from "./types"
 
 const players = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `j${i}`, nickname: `J${i}` }))
 const bid = (state: State, playerId: string, amount: number) => demo.apply(state, { type: "bid", playerId, amount })
@@ -292,6 +292,40 @@ describe("how far the game has come", () => {
   })
 })
 
+describe("the break between two rounds", () => {
+  const T0 = 1_700_000_000_000
+  /** The last card of the first round, played at a time */
+  const ended = (turnSeconds = 0) => {
+    let e = beginOf(demo, demo.setup({ players: players(2), options: { bids: false, rounds: 2, handSize: 3, turnSeconds }, seed: 5 }), T0)
+    while (e.phase === "playing") {
+      const j = e.players[e.activePlayer]!
+      e = demo.apply(e, { type: "playCard", playerId: j.id, cardId: j.hand[0]!.id, at: T0 })
+    }
+    return e
+  }
+
+  it("waits for nobody, then its clock deals the next round to another leader, whose turn starts then", () => {
+    for (const seconds of [0, 10]) {
+      const e = ended(seconds)
+      expect(e.phase).toBe("between")
+      expect(waitingPlayers(demo, e)).toEqual([])
+      expect(e.timer).toBeNull()
+      const due = deadlineOf(demo, e)!
+      expect(due.at).toBe(T0 + (COUNT_SECONDS + ROUND_BREAK_SECONDS) * 1000)
+      const next = demo.apply(e, due.action as Action)
+      expect(next.phase).toBe("playing")
+      expect(next.round).toBe(2)
+      expect(next.break).toBeUndefined()
+      expect(next.roundLeader).toBe((e.roundLeader + 1) % 2)
+      expect(next.timer?.endsAt).toBe(seconds ? due.at + seconds * 1000 : undefined)
+    }
+  })
+
+  it("is not a player's to end", () => {
+    expect(() => demo.apply(ended(), { type: "nextRound", playerId: "j0", at: T0 } as unknown as Action)).toThrow(expect.objectContaining({ code: "INVALID_ACTION" }))
+  })
+})
+
 describe("the turn timer", () => {
   const SECONDS = 10
   const T0 = 1_700_000_000_000
@@ -422,17 +456,6 @@ describe("the turn timer", () => {
       return state
     }
     expect(play()).toEqual(play())
-  })
-
-  it("starts a new round's clock from the card that ended the last one", () => {
-    let state = table({ bids: false, rounds: 2, handSize: 3 })
-    let clock = T0
-    while (state.round === 1) {
-      const active = state.players[state.activePlayer]!
-      clock += 2_000
-      state = demo.apply(state, { type: "playCard", playerId: active.id, cardId: active.hand[0]!.id, at: clock })
-    }
-    expect(state.timer).toEqual({ endsAt: clock + SECONDS * 1000, seconds: SECONDS })
   })
 
   it("has no clock for a step that nobody told the time of, rather than one that began in 1970", () => {

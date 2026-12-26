@@ -18,6 +18,7 @@ import { dirname, join, relative } from "node:path"
 import { fileURLToPath } from "node:url"
 // Run by Node, which strips the types: the reading of a board (which pieces of the kit it loads, which three.js it writes itself) is the one `pnpm check:kit` prints and the tests of the boards keep
 import { readBoard } from "../packages/games/src/board-kit.ts"
+import { readWiring } from "../packages/games/src/game-wiring.ts"
 
 // `PBGO_REPO_DIR` moves the repository it reads (a test's own world); it is this checkout's root otherwise
 const ROOT = process.env.PBGO_REPO_DIR ?? join(dirname(fileURLToPath(import.meta.url)), "..")
@@ -232,6 +233,17 @@ const CHECKS = [
       const missing = ["gameCloth", "TABLE_VIGNETTE", "useLettering"].filter((name) => g.board && !scene.includes(name))
       if (missing.length) odd.push(`no ${list(missing)} in the board (the cloth of the table, its vignette, the game's lettering on the plates)`)
       return odd.length ? ["warn", `apart from the look of the family (fine when the game chose it with the owner): ${odd.join("; ")}`] : ["ok", "the look of the family: round plates, the game's own cloth, vignette and lettering"]
+    },
+  ],
+  [
+    "board",
+    "screen",
+    (g) => {
+      if (!g.board) return ["warn", "no board to read"]
+      const { missing, stale } = readWiring(ROOT, g.slug)
+      if (missing.length) return ["fail", `the screen leaves out what every game does: ${missing.map(({ what }) => what).join("; ")}. The model is template/src/components/game/game.tsx; a game with no use for one says why in packages/games/src/game-wiring.ts (a private game, in its own wiring.json)`]
+      if (stale.length) return ["warn", `exceptions that are no longer true, to take out: ${list(stale)}`]
+      return ["ok", "light, motif, moments, history, pauses, the line of the turn: what every game does is there"]
     },
   ],
   [

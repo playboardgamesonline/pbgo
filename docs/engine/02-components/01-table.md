@@ -20,6 +20,8 @@ scene-table
 | `onEmptyPress` | A press on the table where nothing answers, for a board that lets go of what is picked when the visitor presses elsewhere. A plane under everything takes it, so what lies on the table and takes its own press (a card, a zone, a button) keeps it. The plane is there with or without it: it also tells the cards that can be chosen to swell once ([Cards](04-cards.md)) |
 | `surface` | The table the cards lie on, as `SurfaceProps`. Required: it has no end, the canvas is never transparent and the page behind it never shows through |
 | `lights` | `true` for `DEFAULT_LIGHTS`, or a `LightsProps` that overrides the fields it names; without it, no light |
+| `ambience` | The light of the place the game is played in ([Ambience](40-ambience.md)); without it the lamp of the house, `null` for none |
+| `vignette` | How the table darkens toward the edges of the window; without it `TABLE_VIGNETTE`, `null` for none |
 | `id` | The DOM id of the canvas's wrapper; `TABLE_CANVAS_ID` of core when not given, which is the id the share image looks for: leave it at its default |
 | `near`, `far` | How close and how far the camera sees; read once, when the canvas is created |
 | `children` | What lies on the table: cards, seats |

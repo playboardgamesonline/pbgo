@@ -29,7 +29,7 @@ export const demo: GameDefinition<State, Action, PlayerView, undefined, GameEven
   view: playerView,
   progress,
   begin,
-  // The clock of the step (the option `turnSeconds`): when it runs out, the players it waited for are played for
-  nextDeadline: (state) => (state.timer !== null && !isOver(state) ? { at: state.timer.endsAt, action: systemAction(TIMEOUT, state.timer.endsAt) } : null),
+  // The clock of the step (the option `turnSeconds`): when it runs out, the players it waited for are played for. Between two rounds it is the clock of the break
+  nextDeadline: (state) => (state.timer !== null && !isOver(state) ? { at: state.timer.endsAt, action: systemAction(TIMEOUT, state.timer.endsAt) } : FLOW.nextDeadline(state)),
   debug: debugCommands,
 }
