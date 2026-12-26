@@ -24,7 +24,7 @@
 | card | Trump | 21 | Numbered 1 (the petit) to 21 | web |
 | card | Excuse | 1 | The card that excuses a player from following | web |
 
-The faces of the suits are the public-domain deck of Byron Knoll's Vector Playing Cards; the knights, the trumps and the excuse are drawn for the platform in the same palette until the public-domain Tarot nouveau of Grimaud (1898) replaces them; the back is the platform's own.
+The faces of the suits are the public-domain deck of Byron Knoll's Vector Playing Cards; the knights, the trumps and the excuse will be those of the public-domain Tarot nouveau of Grimaud (1898), and the back is BdRGames' CC0 "Playing cards back side" (OpenGameArt).
 
 ## Setup
 

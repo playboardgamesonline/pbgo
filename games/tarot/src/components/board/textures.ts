@@ -27,7 +27,7 @@ const pictures = pictureLoader(async ({ faces, back }: Addresses) => {
 export type Faces = {
   /** The texture of the face of a card, by the engine's id: its picture from Sanity, or a stand-in that says `[missing: <id>]` */
   face: (id: string) => Texture
-  /** The back of the 32 cards: the picture of the `game` document, or a stand-in that says `[missing: cardBack]` */
+  /** The back of the 78 cards: the picture of the `game` document, or a stand-in that says `[missing: cardBack]` */
   back: Texture
 }
 

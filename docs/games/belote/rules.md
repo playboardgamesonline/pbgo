@@ -26,7 +26,7 @@
 | card | Hearts card | 8 | The hearts suit, 7 to ace | web |
 | sheet | Score sheet | 1 | Something to note each team's points round by round | web |
 
-The deck is the French 32-card deck, one back for all the cards. The board shows the faces of Byron Knoll's public-domain "Vector Playing Cards" and the platform's own back.
+The deck is the French 32-card deck, one back for all the cards. The board shows the faces of Byron Knoll's public-domain "Vector Playing Cards" and BdRGames' CC0 "Playing cards back side" (OpenGameArt) as the back.
 
 ## Setup
 

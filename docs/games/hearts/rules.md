@@ -26,7 +26,7 @@
 | card | Hearts card | 13 | The hearts suit, 2 to ace; each heart is worth 1 point | web |
 | sheet | Score sheet | 1 | Something to note each player's points round by round | web |
 
-The deck is the standard 52-card deck, one back for all the cards. The board shows the faces of Byron Knoll's public-domain "Vector Playing Cards" and the platform's own back.
+The deck is the standard 52-card deck, one back for all the cards. The board shows the faces of Byron Knoll's public-domain "Vector Playing Cards" and BdRGames' CC0 "Playing cards back side" (OpenGameArt) as the back.
 
 ## Setup
 

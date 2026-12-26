@@ -5,8 +5,8 @@ import { CARD_LIST } from "./cards.ts"
 import { GAME_ID } from "./game.ts"
 
 // Every image the Tarot content needs, and where it goes. A file is named after its slot (`card-spades-12.png`, `card-trump-21.png`, `card-back.png`). The faces of the suits are the public-domain deck of
-// Byron Knoll's "Vector Playing Cards" (github.com/notpeter/Vector-Playing-Cards), the knights, the trumps and the excuse are drawn for the platform until the Tarot nouveau of Grimaud (1898, public domain) replaces
-// them; the back is the platform's own, the brand's mark on its black. The art
+// Byron Knoll's "Vector Playing Cards" (github.com/notpeter/Vector-Playing-Cards), the knights, the trumps and the excuse wait for the
+// Tarot nouveau of Grimaud (1898, public domain: nothing is drawn for the platform, the table shows its stand-in meanwhile); the back is "Playing cards back side" by BdRGames (opengameart.org/content/playing-cards-back-vector-svg, CC0), its design 2, rendered 500 by 727 on the card's white (red). The art
 // folder is outside the repo and is passed with an absolute `--art-dir`. See docs/content-pipeline.md.
 
 /** A face and the back are 500 by 727: the proportions of the deck's SVGs (167.09 by 242.67 points). */

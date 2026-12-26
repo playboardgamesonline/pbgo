@@ -23,7 +23,7 @@
 | card | Playing card | 104 | Two decks of 52 cards: 4 suits, 2 to 10, jack, queen, king, ace | web |
 | card | Joker | 4 | Stands for any card in a meld | web |
 
-The faces are the public-domain deck of Byron Knoll's Vector Playing Cards; the back is the platform's own.
+The faces are the public-domain deck of Byron Knoll's Vector Playing Cards; the back is BdRGames' CC0 "Playing cards back side" (OpenGameArt).
 
 ## Setup
 

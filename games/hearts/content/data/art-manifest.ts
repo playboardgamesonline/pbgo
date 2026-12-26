@@ -5,7 +5,7 @@ import { CARD_LIST } from "./cards.ts"
 import { GAME_ID } from "./game.ts"
 
 // Every image the Hearts content needs, and where it goes. A file is named after its slot (`card-spades-12.png`, `card-back.png`). The faces are the public-domain deck of Byron Knoll's "Vector Playing Cards"
-// (github.com/notpeter/Vector-Playing-Cards, its courts drawn from the 19th-century American pattern), each SVG rendered 500 pixels wide; the back is the platform's own, the brand's mark on its black. The art
+// (github.com/notpeter/Vector-Playing-Cards, its courts drawn from the 19th-century American pattern), each SVG rendered 500 pixels wide; the back is "Playing cards back side" by BdRGames (opengameart.org/content/playing-cards-back-vector-svg, CC0), its design 2, rendered 500 by 727 on the card's white (red). The art
 // folder is outside the repo and is passed with an absolute `--art-dir`. See docs/content-pipeline.md.
 
 /** A face and the back are 500 by 727: the proportions of the deck's SVGs (167.09 by 242.67 points). */

@@ -12,7 +12,7 @@ export const DESCRIPTIONS: Localized = {
 }
 
 /** A traditional game: no author, no publisher. The credit goes to the deck the faces come from. */
-const DECK_CREDIT = "Cards: Vector Playing Cards, Byron Knoll (public domain)"
+const DECK_CREDIT = "Cards: Vector Playing Cards, Byron Knoll (public domain) · Back: BdRGames (CC0)"
 
 /** The part of `settings` the content seed fills: the description and the credit line. Everything else (the title, the logo, colors, fonts, options) is set in the Studio and left alone. */
 export function buildSettings(): SeedDoc {
@@ -21,6 +21,6 @@ export function buildSettings(): SeedDoc {
     _type: "settings",
     descriptionI18n: localeText(DESCRIPTIONS),
     creditsAuthors: DECK_CREDIT,
-    creditsAuthorsI18n: localeString({ fr: "Cartes : Vector Playing Cards, Byron Knoll (domaine public)", en: DECK_CREDIT, es: "Cartas: Vector Playing Cards, Byron Knoll (dominio público)", de: "Karten: Vector Playing Cards, Byron Knoll (gemeinfrei)" }),
+    creditsAuthorsI18n: localeString({ fr: "Cartes : Vector Playing Cards, Byron Knoll (domaine public) · Dos : BdRGames (CC0)", en: DECK_CREDIT, es: "Cartas: Vector Playing Cards, Byron Knoll (dominio público) · Dorso: BdRGames (CC0)", de: "Karten: Vector Playing Cards, Byron Knoll (gemeinfrei) · Rückseite: BdRGames (CC0)" }),
   }
 }
