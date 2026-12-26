@@ -6,6 +6,7 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import { Dialog as DialogPrimitive } from "radix-ui"
 import { AnimatePresence, motion, type PanInfo } from "motion/react"
 import { SPRING_SHEET } from "../motion"
+import { stayForBanner } from "../outside"
 import { MotionPreference } from "../reduced-motion"
 import { cn } from "../utils"
 import { Button } from "./button"
@@ -63,6 +64,7 @@ function SideView({
                 asChild
                 ref={content}
                 aria-describedby={undefined}
+                onInteractOutside={stayForBanner()}
                 // The focus goes to the view itself, and the first press of Tab to the button that goes back
                 onOpenAutoFocus={(event) => {
                   event.preventDefault()

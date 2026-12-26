@@ -46,8 +46,20 @@ A new piece is something of a game table in general. It never copies the art, th
 
 - One subject, larger than the rest, and small pieces at its foot in twos and threes, one of them fallen over.
 - Two uses: a **scene**, for an e-mail, a cover or a news, and a **piece alone** on a transparent ground, for the site.
+- An avatar has a style of its own, next section.
 - Room is left for the words beside the picture. No title and no text in it: they would need translating. The logo is the one exception.
 - An object is never slipped between the letters of a title in a picture. The home's title is text, and has its own pieces.
+
+## The avatars
+
+The default avatars are 8 characters of games, each one in its world: knight, pirate, astronaut, fox, wizard, queen, samurai and cat. `scripts/visuals/avatars.py` draws them, with the soft shapes of `scripts/visuals/shapes.py`.
+
+- **Shapes**: large and round, melted into each other. A character is known by its headgear and 2 or 3 signs, never by small details: no hair by hair, no scratches, no fabric texture.
+- **Matter**: one satin, a plain colour a little translucent. The metals are satin too, and nothing reflects a photographed place.
+- **Face**: two black eyes with a spark, a round nose, no more than a closed smile. It turns a little to the right and fills most of the square.
+- **World**: a sky that goes from one deep colour to a brighter one, then 2 to 4 simple shapes, all sharp. No piece of a game in it: no die, no coin, no card, no token, no pawn.
+- **Light**: a warm lamp at the left, wide and soft, and the cold light of the night on the right edge. The view is `Khronos PBR Neutral`, which keeps the colours of the palette.
+- **Use**: a square of 512 pixels, opaque to its corners, cut in a circle by the interface and read from 24 pixels up. The world serves all year: nothing of a season in it.
 
 ## Making one
 
@@ -57,7 +69,7 @@ It runs without the Blender app, with Python 3.13:
 
 ```sh
 python3.13 -m venv ~/.venvs/visuals
-~/.venvs/visuals/bin/pip install bpy pillow --extra-index-url https://download.blender.org/pypi/
+~/.venvs/visuals/bin/pip install bpy pillow numpy scikit-image --extra-index-url https://download.blender.org/pypi/
 ~/.venvs/visuals/bin/python scripts/visuals/table.py table.png
 ```
 
@@ -91,6 +103,8 @@ visual-title-pieces
 
 - A clip is short, starts and ends on the same still pose, and plays now and then or under the pointer, never in a loop. With less motion the still is all there is ([Motion](07-motion.md)).
 - `scripts/visuals/title.py` draws them, one picture a frame, blurred by their own speed. `scripts/visuals/title.sh` draws the four and packs them.
+- `scripts/visuals/signup.py` stands the two cards of the home's title, a bag, dice, pawns, tokens and its gold coin on a table of grey felt that fades out, in one still on a transparent ground: the picture over the title of the sign-up.
+- `scripts/visuals/lights.py` cuts the lights of a scene (bulbs, a star) into small pictures that the page fades over the scene with everything out: the fir behind the sign-up during the holidays. A page moves a light by its opacity alone, never with a layer as large as the window: that halves its frame rate.
 - What is thrown is thrown for real: `scripts/visuals/throw.py` drops hundreds of dice with Blender's physics and keeps the best throw. A fall, a bounce or a roll drawn by hand looks wrong.
 - The site plays a sheet of pictures and not a video file: no one video format keeps its transparency in Chrome, Safari and Firefox alike. The script also writes each clip as a WebM and a MOV with transparency, for a montage.
 - `title-clips.ts` says how many pictures a sheet has and their size. `title-clips.test.ts` fails when the files do not match it, or are too heavy for a front page.

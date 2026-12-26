@@ -2,7 +2,7 @@
 // `./server` (Server Components and route handlers) and `./proxy` (the session refresh), kept apart so that none of them reaches the others' bundle. The visitor's language has
 // its own small entries, which the games' pages import too: `./language` (the same pure part, alone) and `./set-language` (the setter, with no Supabase in it).
 
-export { AFTER_SIGN_IN, safeNext } from "./redirect"
+export { AFTER_SIGN_IN, WELCOME_PATH, safeNext, welcomePath } from "./redirect"
 export { OLDEST_AGE, RESTRICTED_FROM, SITE_MINIMUM_AGE, ageInYears, ageOn, ageRefusal, birthdateProblem, isRealDay, restrictedAge, utcDayOf } from "./age"
 export type { AgeRefusal, AgeSubject, BirthdateProblem, CalendarDate } from "./age"
 export {
@@ -23,9 +23,11 @@ export {
   waysIn,
 } from "./account"
 export type { Account, AnyProvider, AuthUser, ExternalProvider, LinkedService, Provider } from "./account"
+export { AVATARS, AVATAR_KEY, avatarOf, avatarPath, avatarUrlOf, firstAvatarOf, isAvatar } from "./avatars"
+export type { AvatarId } from "./avatars"
 export { ADD_EMAIL_MESSAGES, EMAIL_CODE_TTL_SECONDS, addEmailMessage, checkAddEmail, cleanEmailCode } from "./add-email"
 export type { AddEmailProblems } from "./add-email"
-export { providerSignInOf, signInProviderOf } from "./sign-in-report"
+export { firstEmailSignIn, providerSignInOf, signInProviderOf } from "./sign-in-report"
 export type { ProviderSignIn } from "./sign-in-report"
 export { NONCE_MAX_AGE_MS, STATE_PATTERN, STEAM_FALLBACK_NAME, STEAM_LOGIN_URL, STEAM_STATE_COOKIE, STEAM_STATE_MAX_AGE, assertionOf, checkAssertion, fetchSteamProfile, newState, sameSecret, steamConfirms, steamLoginUrl, steamProfileOf, steamReturnTo } from "./steam"
 export type { AssertionCheck, AssertionProblem, SteamProfile } from "./steam"
@@ -86,8 +88,8 @@ export {
 export type { LanguagePlan, LanguageRegion, LanguageSources, PlatformLanguage } from "./language"
 export { MFA_MESSAGES, TOTP_FACTOR_NAME, TOTP_LENGTH, aalOf, formatSetupKey, isTotpCode, mfaMessage, mfaProblem, qrImageOf, secondStepDevicesOf, secondStepPending, secondStepPendingOf, sinceLabel } from "./mfa"
 export type { Assurance, AuthFactor, MfaProblem, SecondStepDevice } from "./mfa"
-export { CODE_LENGTH, DISPLAY_NAME_MAX, NEWSLETTER_AT_SIGNUP_KEY, PASSWORD_MIN, RESEND_SECONDS, checkSignup, secondsLeft } from "./signup"
-export type { ResendOutcome, SignupEntry, SignupFields, SignupOutcome, SignupProblems } from "./signup"
+export { CODE_LENGTH, DISPLAY_NAME_MAX, PASSWORD_MIN, RESEND_SECONDS, secondsLeft } from "./signup"
+export type { ResendOutcome } from "./signup"
 export { confirmEmail, confirmEmailSession, confirmFailedPath, confirmNext, confirmRequestOf } from "./confirm"
 export { DELETION_MESSAGES, REOPEN_PATH, deletionDate, deletionMessage, hasMailbox, isReopenToken, isUserId, maskEmail, reopenLink, reopenLinkOf } from "./deletion"
 export type { DeletionAnswer, DeletionRequest } from "./deletion"

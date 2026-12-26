@@ -20,7 +20,6 @@ export type EditProfileTexts = {
   typePlace: string
   citiesOff: string
   noPlace: string
-  citiesBy: string
   bioHint: string
   languages: string
   addLanguage: string
@@ -55,7 +54,6 @@ export const EDIT_PROFILE_TEXTS: Record<SiteLocale, EditProfileTexts> = {
     typePlace: "Type the first letters of your city or your country.",
     citiesOff: "Cities can't be searched right now.",
     noPlace: "No city or country matches.",
-    citiesBy: "Cities by",
     bioHint: "A few words about you",
     languages: "Languages spoken",
     addLanguage: "Add a language",
@@ -88,7 +86,6 @@ export const EDIT_PROFILE_TEXTS: Record<SiteLocale, EditProfileTexts> = {
     typePlace: "Tape les premières lettres de ta ville ou de ton pays.",
     citiesOff: "La recherche de villes est indisponible pour le moment.",
     noPlace: "Aucune ville ni aucun pays ne correspond.",
-    citiesBy: "Villes :",
     bioHint: "Quelques mots sur toi",
     languages: "Langues parlées",
     addLanguage: "Ajouter une langue",
@@ -121,7 +118,6 @@ export const EDIT_PROFILE_TEXTS: Record<SiteLocale, EditProfileTexts> = {
     typePlace: "Escribe las primeras letras de tu ciudad o tu país.",
     citiesOff: "Ahora mismo no se pueden buscar ciudades.",
     noPlace: "Ninguna ciudad ni país coincide.",
-    citiesBy: "Ciudades:",
     bioHint: "Unas palabras sobre ti",
     languages: "Idiomas que hablas",
     addLanguage: "Añadir un idioma",
@@ -154,7 +150,6 @@ export const EDIT_PROFILE_TEXTS: Record<SiteLocale, EditProfileTexts> = {
     typePlace: "Gib die ersten Buchstaben deiner Stadt oder deines Landes ein.",
     citiesOff: "Städte können gerade nicht gesucht werden.",
     noPlace: "Keine passende Stadt und kein passendes Land.",
-    citiesBy: "Städte:",
     bioHint: "Ein paar Worte über dich",
     languages: "Gesprochene Sprachen",
     addLanguage: "Sprache hinzufügen",
@@ -187,7 +182,6 @@ export const EDIT_PROFILE_TEXTS: Record<SiteLocale, EditProfileTexts> = {
     typePlace: "输入城市或国家名称的前几个字。",
     citiesOff: "暂时无法搜索城市。",
     noPlace: "没有匹配的城市或国家。",
-    citiesBy: "城市数据：",
     bioHint: "简单介绍一下自己",
     languages: "使用的语言",
     addLanguage: "添加语言",
@@ -220,7 +214,6 @@ export const EDIT_PROFILE_TEXTS: Record<SiteLocale, EditProfileTexts> = {
     typePlace: "都市名または国名の最初の文字を入力してください。",
     citiesOff: "現在、都市を検索できません。",
     noPlace: "該当する都市や国がありません。",
-    citiesBy: "都市データ：",
     bioHint: "自己紹介をひとこと",
     languages: "話せる言語",
     addLanguage: "言語を追加",
@@ -253,7 +246,6 @@ export const EDIT_PROFILE_TEXTS: Record<SiteLocale, EditProfileTexts> = {
     typePlace: "Введи первые буквы города или страны.",
     citiesOff: "Сейчас искать города нельзя.",
     noPlace: "Такого города или страны нет.",
-    citiesBy: "Города:",
     bioHint: "Пара слов о себе",
     languages: "Языки",
     addLanguage: "Добавить язык",
@@ -286,7 +278,6 @@ export const EDIT_PROFILE_TEXTS: Record<SiteLocale, EditProfileTexts> = {
     typePlace: "اكتب الأحرف الأولى من مدينتك أو بلدك.",
     citiesOff: "لا يمكن البحث عن المدن الآن.",
     noPlace: "لا توجد مدينة أو بلد مطابق.",
-    citiesBy: "المدن:",
     bioHint: "بضع كلمات عنك",
     languages: "اللغات التي تتحدثها",
     addLanguage: "إضافة لغة",
@@ -319,7 +310,6 @@ export const EDIT_PROFILE_TEXTS: Record<SiteLocale, EditProfileTexts> = {
     typePlace: "তোমার শহর বা দেশের প্রথম কয়েকটি অক্ষর লেখো।",
     citiesOff: "এখন শহর খোঁজা যাচ্ছে না।",
     noPlace: "কোনো শহর বা দেশ মেলেনি।",
-    citiesBy: "শহর:",
     bioHint: "তোমার সম্পর্কে কয়েকটি কথা",
     languages: "যেসব ভাষা বলো",
     addLanguage: "ভাষা যোগ করো",
@@ -352,7 +342,6 @@ export const EDIT_PROFILE_TEXTS: Record<SiteLocale, EditProfileTexts> = {
     typePlace: "अपने शहर या देश के पहले अक्षर लिखो।",
     citiesOff: "अभी शहर नहीं खोजे जा सकते।",
     noPlace: "कोई शहर या देश नहीं मिला।",
-    citiesBy: "शहर:",
     bioHint: "अपने बारे में कुछ शब्द",
     languages: "बोली जाने वाली भाषाएँ",
     addLanguage: "भाषा जोड़ो",
@@ -385,7 +374,6 @@ export const EDIT_PROFILE_TEXTS: Record<SiteLocale, EditProfileTexts> = {
     typePlace: "Digite as primeiras letras da sua cidade ou do seu país.",
     citiesOff: "Não é possível buscar cidades agora.",
     noPlace: "Nenhuma cidade ou país encontrado.",
-    citiesBy: "Cidades:",
     bioHint: "Algumas palavras sobre você",
     languages: "Idiomas falados",
     addLanguage: "Adicionar um idioma",
@@ -418,7 +406,6 @@ export const EDIT_PROFILE_TEXTS: Record<SiteLocale, EditProfileTexts> = {
     typePlace: "도시나 국가의 첫 글자를 입력하세요.",
     citiesOff: "지금은 도시를 검색할 수 없어요.",
     noPlace: "일치하는 도시나 국가가 없어요.",
-    citiesBy: "도시 데이터:",
     bioHint: "간단한 자기소개",
     languages: "사용하는 언어",
     addLanguage: "언어 추가",

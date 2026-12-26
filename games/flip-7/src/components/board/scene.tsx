@@ -3,7 +3,7 @@
 import type { CardFace, PlayerView, PublicSeat } from "@flip-7/engine"
 import { useGame } from "@pbgo/core/components/game/context"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
-import { boxShape, Burst, CARD_BODY, CARD_MOTION, CardLook, type CardState, chairsOf, DiscardPeek, dropLit, effectiveState, FloorButton, gameCloth, Glide, Hotspot, hotspotOf, LightPool, NO_TOUCH, onTable, Pile, pile, plateScale, PlayerSeat, PointsPop, type Pose, Shake, type SurfaceProps, Table, type Touch, useCount, useDragState, useDropZones, useHandDrag, useLettering, usePeek, useSettings, useViewport, type Vignette, Zone, type ZoneCard } from "@pbgo/table"
+import { boxShape, Burst, CARD_BODY, CARD_MOTION, CardLook, type CardState, chairsOf, DiscardPeek, dropLit, effectiveState, FloorButton, gameCloth, Glide, Hotspot, hotspotOf, LightPool, LineAction, NO_TOUCH, onTable, Pile, pile, plateScale, PlayerSeat, PointsPop, type Pose, Shake, type SurfaceProps, Table, TABLE_ICONS, type Touch, useCount, useDragState, useDropZones, useHandDrag, useLettering, usePeek, useSettings, useViewport, type Vignette, Zone, type ZoneCard } from "@pbgo/table"
 import { tableLight } from "@pbgo/table/table-lights"
 import { type ReactNode, useDeferredValue, useMemo, useState } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
@@ -11,7 +11,7 @@ import { madeFlip7 } from "../../lib/flip7-line"
 import { fill } from "../../lib/words"
 import { cameraFor } from "./camera"
 import { peekCards } from "./discard-peek"
-import { CARD, cardScaleOf, cardsBox, dealtFrom, floorPlan, frameOf, heldPoses, LAYOUT_FIELDS, LAYOUT_SETTINGS, linePoses, lines, pilePlaces, seatSpots, stickerPlaces, stripShift, zones } from "./layout"
+import { CARD, cardScaleOf, cardsBox, dealtFrom, floorPlan, frameOf, heldPoses, LAYOUT_FIELDS, LAYOUT_SETTINGS, linePoses, lines, lyingBox, pilePlaces, seatSpots, stickerPlaces, stripShift, zones } from "./layout"
 import { PACE_FIELDS, PACE_SETTINGS } from "./pacing"
 import { Sticker } from "./stickers"
 import { CARD_SIZE, useFaces } from "./textures"
@@ -198,6 +198,10 @@ function World({ view, catalog, pointsText, onHit, onStay, onDeal, onTarget, ent
               {/* The Freeze and Flip Three cards flipped during a Flip Three wait, face up, beyond the line on the side of the player, until its three cards are done */}
               <Zone frame={frame} layout={heldPoses(player.held.length, line)} size={CARD_SIZE} cards={cardsOf(player.held, state)} />
             </LineMoments>
+            {/* On the viewer's turn Stay lies on the table just right of their own cards, an open hand with no word (the owner, 2026-12-25): it keeps what it is beside. It is there but dim when the viewer holds nothing to bank */}
+            {myTurn && player.id === meId && (
+              <LineAction frame={frame} box={lyingBox(player.cards.length, line)} icon={TABLE_ICONS.stay} ariaLabel={words.stay} disabled={!phase.canStay} onPress={onStay} />
+            )}
             {/* The area of the table that is pressed to give this player the card the viewer holds: their cards with their plate, and a little room round them. It is invisible, the cards say that it can be pressed; a player with no card yet is lit by a pool of light where their cards will lie */}
             {pickable && (
               <>
@@ -220,7 +224,7 @@ function World({ view, catalog, pointsText, onHit, onStay, onDeal, onTarget, ent
         )
       })}
 
-      {/* The draw pile, the pad of Stay and Deal and the action card to give lie in one group that glides: while the discard has no card (the first round) they lie centred on the table, shifted to the right by `stripShift`, and when it gets its first card they make room for it and glide to their places, with the word over the pile and its count */}
+      {/* The draw pile, the pad of Deal and the action card to give lie in one group that glides: while the discard has no card (the first round) they lie centred on the table, shifted to the right by `stripShift`, and when it gets its first card they make room for it and glide to their places, with the word over the pile and its count */}
       <Glide at={{ x: shift, z: 0 }}>
         {/* The draw pile: on the viewer's turn pressing it, or the word over it, turns the next card over (Hit). Only its size is known, so it is a count, which the pile writes under itself */}
         <Pile
@@ -233,10 +237,7 @@ function World({ view, catalog, pointsText, onHit, onStay, onDeal, onTarget, ent
           action={myTurn ? { label: words.hit, onPress: onHit } : undefined}
         />
 
-        {/* On the viewer's turn Stay lies beside the draw pile, across the strip between the piles and as deep as the pile: a floor button, for an action that has no object, in the quieter tone. It is there but dim when the viewer holds nothing to bank */}
-        {myTurn && <FloorButton at={plan.pad} width={plan.pad.width} depth={plan.pad.depth} tone="neutral" label={words.stay} disabled={!phase.canStay} onPress={onStay} />}
-
-        {/* A round that ended with no clock is dealt by its dealer, from the same pad, in the tone of the action that goes on */}
+        {/* A round that ended with no clock is dealt by its dealer, from a pad beside the draw pile, in the tone of the action that goes on */}
         {dealing && <FloorButton at={plan.pad} width={plan.pad.width} depth={plan.pad.depth} tone="primary" label={words.deal} onPress={onDeal} />}
 
         {/* An action card drawn lies face up beside the draw pile, for everybody, picked for the one who holds it: what to do is the ticker's sentence, and the players who can get it have their cards lit */}

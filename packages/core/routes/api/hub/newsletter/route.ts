@@ -3,7 +3,7 @@ import { getAccount } from "@pbgo/accounts/server"
 import { consentIn, NEWSLETTER_CONSENTS } from "../../../../lib/consents"
 import { ApiError, assertSameOrigin, handle, readJson } from "../../../../server/api"
 import { isMissingTable } from "../../../../server/db-error"
-import { claimSignupNewsletter, readNewsletter, subscribeNewsletter, withdrawNewsletter } from "../../../../server/newsletter"
+import { readNewsletter, subscribeNewsletter, withdrawNewsletter } from "../../../../server/newsletter"
 import { rateLimit } from "../../../../server/rate-limit"
 
 /** The table is missing where migration 0031 is not applied yet: the routes say so with a 503, and the switch says the choice cannot be kept for now. */
@@ -26,7 +26,7 @@ export const GET = handle(async (request: Request) => {
 })
 
 /**
- * `POST /api/hub/newsletter`: a signed-in member turns the newsletter on (`{ "on": true, "source": "settings" }`, the switch of the settings, or `"source": "signup"`, the box of the sign-up claimed once the address is confirmed, which subscribes only an account whose sign-up ticked it) or off (`"on": false`). The
+ * `POST /api/hub/newsletter`: a signed-in member turns the newsletter on (`{ "on": true, "source": "settings" }`, the switch of the settings, or `"source": "signup"`, the box that the first page of a new account had, which no page sends now) or off (`"on": false`). The
  * request must come from this site, and the words agreed to are the server's (`NEWSLETTER_CONSENTS`, in the language of the page: `locale`), never the browser's. An account with no confirmed address cannot get it (409 `NEWSLETTER_NO_EMAIL`). 401 `NOT_SIGNED_IN`, 503
  * `NEWSLETTER_UNAVAILABLE` where migration 0031 is not applied; the demo account writes nothing. The answer is `{ "on": true | false }`.
  */
@@ -42,10 +42,8 @@ export const POST = handle(async (request: Request) => {
     await unlessMissing(() => withdrawNewsletter({ userId: account.id, email: account.email }, "settings"))
     return { on: false }
   }
-  // The box of the sign-up is claimed from the account's metadata, where the sign-up wrote it: a browser cannot make a consent of the sign-up out of nothing
-  if (source === "signup") return { on: await unlessMissing(() => claimSignupNewsletter(account.id)) }
   if (!account.email) throw new ApiError("NEWSLETTER_NO_EMAIL", 409)
   const email = account.email
-  await unlessMissing(() => subscribeNewsletter({ userId: account.id, email }, "settings", consentIn(NEWSLETTER_CONSENTS, locale)))
+  await unlessMissing(() => subscribeNewsletter({ userId: account.id, email }, source === "signup" ? "signup" : "settings", consentIn(NEWSLETTER_CONSENTS, locale)))
   return { on: true }
 })

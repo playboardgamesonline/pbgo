@@ -252,7 +252,7 @@ describe("tables", () => {
 
   it("tells the moments it measured against", async () => {
     const report = await purgeExpired({ now: NOW })
-    expect(report.cutoffs).toEqual({ tables: daysAgo(30), abandoned: hoursAgo(6), feedback: YEAR_AGO, presence: daysAgo(1), states: daysAgo(1), seats: YEAR_AGO, friendRequests: daysAgo(30), invitations: daysAgo(1), messages: daysAgo(30) })
+    expect(report.cutoffs).toEqual({ tables: daysAgo(30), abandoned: hoursAgo(6), feedback: YEAR_AGO, presence: daysAgo(1), states: daysAgo(1), seats: YEAR_AGO, friendRequests: daysAgo(30), invitations: daysAgo(1), messages: daysAgo(30), shares: daysAgo(30) })
   })
 })
 
@@ -297,6 +297,23 @@ describe("abandoned tables", () => {
     const report = await purgeExpired({ now: NOW })
     expect(codes()).toEqual(["AAAA"])
     expect(report.abandoned).toBe(0)
+  })
+
+  it("has a game in play written down before its table goes, and deletes the others, and the ones that could not be, itself", async () => {
+    h.tables.games = [{ ...unfinished("AAAA", "playing", 8), state: { deck: [] } }, unfinished("BBBB", "playing", 8), unfinished("CCCC", "lobby", 8), unfinished("DDDD", "playing", 1)]
+    const closed: string[] = []
+    const report = await purgeExpired({
+      now: NOW,
+      closeAbandoned: async (row) => {
+        closed.push(`${row.game}/${row.code}/${row.version}`)
+        if (row.code !== "AAAA") return false
+        h.tables.games = h.tables.games!.filter((one) => one.code !== "AAAA")
+        return true
+      },
+    })
+    expect(closed).toEqual(["timebomb/AAAA/12", "timebomb/BBBB/12"])
+    expect(codes()).toEqual(["DDDD"])
+    expect(report).toMatchObject({ abandoned: 3, errors: [] })
   })
 
   it("counts what it would delete and deletes nothing in a dry run", async () => {

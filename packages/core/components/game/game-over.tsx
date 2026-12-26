@@ -4,17 +4,18 @@ import type { PlayerResult } from "@pbgo/engine-kit"
 import { useEffect, useMemo, useState, type CSSProperties } from "react"
 import { toast } from "sonner"
 import { CREST_COLOURS } from "@pbgo/ui/crest-colours"
-import { TurnCrown } from "@pbgo/ui/game/turn-crown"
+import { CROWN_SRC, TurnCrown } from "@pbgo/ui/game/turn-crown"
 import { RankEmblem } from "@pbgo/ui/platform/rank-emblem"
 import { cn } from "@pbgo/ui/utils"
 import { useApi, useBinding } from "../../lib/binding-context"
-import { endingOf, labelledPlacesOf, type Place, summaryOf, type GameOverEntry } from "../../lib/game-over"
+import { endingOf, labelledPlacesOf, type Place, scoredOf, summaryOf, type GameOverEntry } from "../../lib/game-over"
 import type { PublicGame } from "../../lib/game-types"
 import { endMomentLeft } from "../../lib/end-moment"
-import { captureGamePhoto, useTableCapture } from "../../lib/photo"
+import { tableDark, useTableCapture } from "../../lib/photo"
 import { rematchOf } from "../../lib/rematch"
 import { seatAvatar } from "../../lib/seat-avatar"
 import { gameOverTheme } from "../../lib/ui-theme"
+import { gameUrl } from "../../lib/site-url"
 import { useMotion } from "../../lib/use-motion"
 import { useSiteSettings } from "../settings-provider"
 import { useSkin, useText, useWords } from "../skin-provider"
@@ -23,10 +24,10 @@ import { useGame } from "./context"
 import { AnimatePresence } from "motion/react"
 import { GameOverCard, GameOverVeil, ResultsButton, type ResultDetailRenderer } from "./game-over-card"
 import { HostIcon } from "./host-icon"
-import { SharePreview } from "./preview-sharing"
 import { SessionRating } from "./session-rating"
+import { SharePanel } from "./share-panel"
 import { useSeatTheme } from "./seat-label"
-import { generateShareImage, type ShareRow } from "./sharing"
+import { generateShareImage, shareLookOf, type ShareRow, uploadShare } from "./sharing"
 import type { HistoryTurn } from "./ticker"
 import { useRankChange } from "./use-rank-change"
 import { useRematchToasts } from "./use-rematch-toasts"
@@ -77,14 +78,13 @@ export function GameOver({
   const seat = useSeatTheme()
   const theme = useMemo(() => gameOverTheme(UI_THEME?.gameOver), [UI_THEME?.gameOver])
   const { view, game, nickname, color, avatarUrl } = useGame()
-  const { title } = useSiteSettings()
+  const { title, logo } = useSiteSettings()
   const mode = useMotion()
   const goOn = useContinue()
   const [voting, setVoting] = useState(false)
   const [image, setImage] = useState<File | null>(null)
-  // The photo of the whole table from the visitor's side, as the game left it: the thumbnail of the share in the corner of the card
-  const [shot, setShot] = useState<string | null>(null)
-  const [preview, setPreview] = useState(false)
+  // The page of the card that shares the game is open
+  const [sharing, setSharing] = useState(false)
   // The card can be closed to look at the table as the game left it, and opened again
   const [open, setOpen] = useState(true)
   // The table's moment of the end of the game (the camera to the winners, the rain) plays out before the card comes
@@ -98,11 +98,14 @@ export function GameOver({
   const lost = !!results && endingOf(results) === "defeat"
   const me = game.players.find((player) => player.id === game.meId)
   const rematch = rematchOf(game.players, game.replay, game.meId, GAME?.minPlayers ?? 1)
-  // A guest has no rank to move and earns no experience: only a member asks for the points
-  const rank = useRankChange(game.code, !!results && !!me?.tag)
+  // A guest has no rank to move and earns no experience: they are told how long the game lasted, for the share picture
+  const rank = useRankChange(game.code, !!results && !!me)
+  const seconds = rank?.seconds ?? null
   // The table seen from above, with nothing on it: the background of the card. Taken in the next frame, once the board has drawn what it just changed, and again when the window has a new size (a phone turned)
   const captureTable = useTableCapture()
   const [table, setTable] = useState<string | null>(null)
+  // The dark of that table: the ground of the card and of the picture to share, so that both are of one colour with the table
+  const [dark, setDark] = useState<string | null>(null)
   const over = !!results
   useEffect(() => {
     if (!captureTable || !over) return
@@ -123,6 +126,12 @@ export function GameOver({
       window.removeEventListener("resize", onResize)
     }
   }, [captureTable, over])
+  useEffect(() => {
+    if (!table) return
+    let cancelled = false
+    void tableDark(table).then((color) => !cancelled && setDark(color))
+    return () => void (cancelled = true)
+  }, [table])
   // The rank points of every player of a ranked game, by the place they sat at
   const pointsOf = useMemo(() => (rank?.seats?.length ? Object.fromEntries(rank.seats.flatMap(({ seat, points }) => (game.players[seat] ? [[game.players[seat]!.id, points]] : []))) : undefined), [rank, game.players])
   // The share picture, small in the corner of the card
@@ -130,9 +139,9 @@ export function GameOver({
   useEffect(() => () => void (imageUrl && URL.revokeObjectURL(imageUrl)), [imageUrl])
 
   const resultsKey = results ? `${game.code}|${results.coop ?? ""}|${results.winners.join()}|${results.players.map((j) => `${j.playerId}:${j.total}`).join()}` : null
-  useEffect(() => {
-    if (!results) return
-    let cancelled = false
+  // Photographs the table and draws the picture to share
+  async function drawShare() {
+    if (!results) return null
     const lines: ShareRow[] = [...results.players]
       .sort((a, b) => a.rank - b.rank)
       .map((j) => ({
@@ -142,10 +151,13 @@ export function GameOver({
         total: j.total,
         winner: results.winners.includes(j.playerId),
       }))
+    return generateShareImage({ lines, title, lost, scored: scoredOf(results), seconds }, shareLookOf(logo, CROWN_SRC, dark), `${SLUG}-${game.code}`, locale, t)
+  }
+  useEffect(() => {
+    if (!results) return
+    let cancelled = false
     const timer = setTimeout(() => {
-      const photo = captureGamePhoto(960, 720)
-      if (photo) setShot(photo.toDataURL("image/jpeg", 0.86))
-      generateShareImage(lines, SLUG, game.code, title, locale, t, lost)
+      drawShare()
         .then((f) => !cancelled && setImage(f))
         .catch(() => !cancelled && toast.error(t("imageError")))
     }, SHOT_DELAY)
@@ -154,7 +166,14 @@ export function GameOver({
       clearTimeout(timer)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [resultsKey, locale])
+  }, [resultsKey, locale, dark, seconds])
+
+  /** Opens the page of the card that shares the game, on a picture drawn again from the table as it is now: on a page that was just loaded, the first one was taken before the cards had their faces. */
+  async function openShare() {
+    const file = await drawShare().catch(() => null)
+    if (file) setImage(file)
+    setSharing(true)
+  }
 
   /** Votes for another game: whether it went through (a vote that is refused says why, in a toast, and the button can be pressed again). */
   async function vote(): Promise<boolean> {
@@ -178,11 +197,11 @@ export function GameOver({
   // A table that lost together has no winner to name: the text names the whole table
   const names = (lost ? results.players : results.players.filter((v) => results.winners.includes(v.playerId))).map((v) => nickname(v.playerId)).join(" & ")
   const points = (lost ? results.players[0]?.total : results.players.find((v) => results.winners.includes(v.playerId))?.total) ?? 0
-  const shareText = lost ? t("lostWith", { names, points }) : t("winsWith", { names, points })
+  // The sentence that says the points is for one winner of a game that counts them: a team, a tie or a game with no points is told in two words
+  const shareText = !scoredOf(results) || (!lost && results.winners.length > 1) ? `${names} · ${t(lost ? "defeatTitle" : "victoryTitle")}` : lost ? t("lostWith", { names, points }) : t("winsWith", { names, points })
 
   return (
     <>
-      <SharePreview file={preview ? image : null} text={shareText} onClose={() => setPreview(false)} />
       {/* Now and then, in the corner: how much the player enjoyed the game */}
       <SessionRating game={SLUG} code={game.code} players={game.players.length} ranked={!!rank?.ranked} member={!!me?.tag} theme={theme} motion={mode} enabled={!!me} tucked={open} />
       <AnimatePresence>
@@ -190,11 +209,12 @@ export function GameOver({
           <div key="result" className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center p-8 short:p-3">
             <GameOverVeil motion={mode} onClose={() => setOpen(false)} />
             <GameOverCard
-              theme={theme}
+              theme={dark ? { ...theme, surface: dark } : theme}
               seat={seat}
               pattern={decor.pattern}
               table={table}
-              shareImage={shot ?? imageUrl}
+              shareImage={imageUrl}
+              sharing={sharing && image && imageUrl ? <SharePanel file={image} src={imageUrl} text={shareText} link={gameUrl(SLUG)} publish={(file) => uploadShare(SLUG, game.code, file, locale)} onBack={() => setSharing(false)} /> : undefined}
               pointsOf={pointsOf}
               game={title}
               crown={(size) => (hostIcon ? <HostIcon className={cn("inline-block shrink-0 bg-current", size)} /> : <TurnCrown still className={size} />)}
@@ -211,9 +231,12 @@ export function GameOver({
               onRematch={() => void vote()}
               onContinue={goOn ?? undefined}
               signInHref={me && !me.tag ? `/login?next=${encodeURIComponent(`/game/${SLUG}`)}` : undefined}
-              onShare={image ? () => setPreview(true) : undefined}
+              onShare={image ? () => void openShare() : undefined}
               renderDetail={renderDetail}
-              onClose={() => setOpen(false)}
+              onClose={() => {
+                setOpen(false)
+                setSharing(false)
+              }}
               emblem={(rank) => <RankEmblem rank={rank} className="size-10 rounded-xl text-xl" style={CREST_STYLE} />}
               motion={mode}
             />

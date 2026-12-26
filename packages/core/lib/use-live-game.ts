@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { ApiClientError } from "./api"
 import { useApi, useGameSlug } from "./binding-context"
 import type { PublicGame } from "./game-types"
+import { pacedPoll } from "./paced-poll"
 import { subscribeToGame } from "./realtime"
 import { isBehind, pingMatters, sameTable } from "./table-sync"
 
@@ -14,6 +15,8 @@ export function useLiveGame(code: string) {
   // When `game` arrived (`performance.now()`): the ready check's time left is a duration measured from then (`PublicGame.readyInMs`)
   const [receivedAt, setReceivedAt] = useState(0)
   const [error, setError] = useState<string | null>(null)
+  // When the table was first read as gone, on the same clock
+  const [goneAt, setGoneAt] = useState<number | null>(null)
   // The table shown, for what is worked out outside of a render: whether a ping or a poll brings anything (`table-sync`)
   const shown = useRef<PublicGame | null>(null)
 
@@ -28,16 +31,27 @@ export function useLiveGame(code: string) {
     try {
       apply(await api.read(code))
       setError(null)
+      setGoneAt(null)
     } catch (e) {
-      if (e instanceof ApiClientError && (e.code === "GAME_NOT_FOUND" || e.code === "INVALID_CODE")) setError(e.code)
+      if (e instanceof ApiClientError && (e.code === "GAME_NOT_FOUND" || e.code === "INVALID_CODE")) {
+        setError(e.code)
+        setGoneAt((at) => at ?? performance.now())
+      }
     }
   }, [api, code, apply])
 
   useEffect(() => {
     void Promise.resolve().then(reload)
+    const poll = pacedPoll(() => void reload())
     // The channel may open, or open again after a cut, once the table was read: what was said in between was said to nobody here
-    const stop = subscribeToGame(slug, code, { onUpdate: (v) => pingMatters(shown.current, v) && void reload(), onOpen: () => void reload() })
-    const poll = setInterval(reload, 8000)
+    const stop = subscribeToGame(slug, code, {
+      onUpdate: (v) => pingMatters(shown.current, v) && void reload(),
+      onOpen: () => {
+        poll.setOpen(true)
+        void reload()
+      },
+      onCut: () => poll.setOpen(false),
+    })
     // A phone that wakes up, a page that comes back from the browser's cache, a network that is back: the table is read at once, not at the next poll
     let backAt = -Infinity
     const back = () => {
@@ -55,10 +69,10 @@ export function useLiveGame(code: string) {
     for (const [target, event] of targets) target.addEventListener(event, back)
     return () => {
       stop()
-      clearInterval(poll)
+      poll.stop()
       for (const [target, event] of targets) target.removeEventListener(event, back)
     }
   }, [slug, code, reload])
 
-  return { game, receivedAt, error, apply, reload }
+  return { game, receivedAt, error, goneAt, apply, reload }
 }

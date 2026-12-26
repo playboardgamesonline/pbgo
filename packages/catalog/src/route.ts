@@ -20,9 +20,9 @@ const SHORT = "public, max-age=60, s-maxage=60"
 const REDIRECT = "public, max-age=0, s-maxage=10"
 const PICTURE_REDIRECT = "public, max-age=300, s-maxage=3600"
 const NEVER = "no-store"
-// The icon of a publisher's website changes once in years: a day, and so is the answer for a site that has none, which is not looked at again before the day is over
-const ICON_FRESH = "public, max-age=86400, s-maxage=86400"
-const ICON_ABSENT = ICON_FRESH
+// The icon of a publisher's website changes once in years: a week, under an address that carries the version of the website. The answer for a site that has none is kept a day, and it is not looked at again before the day is over
+const ICON_FRESH = "public, max-age=604800, s-maxage=604800"
+const ICON_ABSENT = "public, max-age=86400, s-maxage=86400"
 /** How long a website that could not be reached is left alone: every visit to the page of its game would ask it again, and some would hold a function for the whole time limit. Per server instance. */
 export const SITE_FAILURE_MEMO_MS = 5 * 60_000
 /** How long a website that answered and has no icon is left alone: asking is five requests to a site that has nothing for the server, and nothing but this keeps the answer, a 204 being no CDN's to keep. Per server instance. */
@@ -71,7 +71,7 @@ function staleVersion(request: Request, game: Pick<CatalogGame, "slug">, slot: s
 type Skipped = { until: number; cache: string }
 
 /**
- * The icon of a website, a publisher's or BoardGameGeek's, found there (`fetchFavicon`): a day for the browser and the CDN, and a 204 for a site that has none or that cannot be reached now. That site is
+ * The icon of a website, a publisher's or BoardGameGeek's, found there (`fetchFavicon`): a week for the browser and the CDN, and a 204 for a site that has none or that cannot be reached now. That site is
  * then left alone (`skipped`: website → what it was left for), for `SITE_ABSENT_MEMO_MS` when it answered and has no icon and for `SITE_FAILURE_MEMO_MS` when it could not be reached (the next try may find the
  * icon), so that a website that has none, or that is down, or that has a broken certificate, is not asked again by every visit to its game's page. `what` says whose icon it is, for the line that is logged
  * when it cannot be served.

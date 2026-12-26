@@ -1,9 +1,12 @@
 "use client"
 
+import { Cancel01Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 import { motion, type Variants } from "motion/react"
 import type { ReactNode } from "react"
 import { Avatar, AvatarFallback, AvatarImage } from "@pbgo/ui/platform/avatar"
 import { Badge } from "@pbgo/ui/platform/badge"
+import { Button } from "@pbgo/ui/platform/button"
 import { Item, ItemActions, ItemContent, ItemMedia, ItemTitle } from "@pbgo/ui/platform/item"
 import { Logo as PlatformLogo } from "@pbgo/ui/platform/logo"
 import { Progress } from "@pbgo/ui/platform/progress"
@@ -28,6 +31,7 @@ export function StartScreen({
   caption,
   seconds = null,
   rows,
+  onKick,
   children,
   backdrop = true,
 }: {
@@ -43,6 +47,8 @@ export function StartScreen({
   seconds?: number | null
   /** Seat by seat, how far each board is */
   rows?: readonly LoadingRow[]
+  /** A cross on the row of each other player, which removes them: for the host of a table in its ready check */
+  onKick?: (id: string) => void
   /** What goes under the title and its line: a button */
   children?: ReactNode
   /** The screen's own black (default true). The start screen of a table draws its black as a layer of its own, which opens onto the board (`OPENING`) */
@@ -99,6 +105,16 @@ export function StartScreen({
                     ) : (
                       <span className="text-sm text-muted-foreground tabular-nums">{Math.round(row.progress * 100)}%</span>
                     )}
+                    {onKick &&
+                      (row.me ? (
+                        // The room of the cross, so that the ends of the rows line up
+                        <span aria-hidden className="size-8" />
+                      ) : (
+                        <Button type="button" variant="ghost" size="icon-sm" onClick={() => onKick(row.id)}>
+                          <HugeiconsIcon icon={Cancel01Icon} />
+                          <span className="ph-mask sr-only">{t("kickTitle", { name: row.name })}</span>
+                        </Button>
+                      ))}
                   </ItemActions>
                 </Item>
               </li>

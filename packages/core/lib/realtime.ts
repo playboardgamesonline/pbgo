@@ -15,8 +15,8 @@ function supabase() {
   return client
 }
 
-/** `onUpdate` hears the version of each write of the table; `onOpen` is called each time the channel opens, the first time and after every cut */
-export function subscribeToGame(slug: string, code: string, { onUpdate, onOpen }: { onUpdate: (version: number) => void; onOpen?: () => void }): () => void {
+/** `onUpdate` hears the version of each write of the table; `onOpen` is called each time the channel opens, the first time and after every cut, and `onCut` each time it is lost or could not open */
+export function subscribeToGame(slug: string, code: string, { onUpdate, onOpen, onCut }: { onUpdate: (version: number) => void; onOpen?: () => void; onCut?: () => void }): () => void {
   const sb = supabase()
   if (!sb) return () => {}
   const channel = sb
@@ -24,6 +24,7 @@ export function subscribeToGame(slug: string, code: string, { onUpdate, onOpen }
     .on("broadcast", { event: UPDATE_EVENT }, ({ payload }) => onUpdate((payload as { version: number }).version))
     .subscribe((status) => {
       if (status === "SUBSCRIBED") onOpen?.()
+      else onCut?.()
     })
   return () => {
     sb.removeChannel(channel)

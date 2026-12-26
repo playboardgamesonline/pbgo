@@ -77,6 +77,7 @@ export function WatchClient({ initial, data }: { initial: PublicGame; data?: unk
       read: () => reload(),
       join: same,
       leave: same,
+      kick: same,
       options: same,
       settings: same,
       start: same,

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { PlayIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
+import type { AnyProvider } from "@pbgo/accounts"
 import { trackClient } from "@pbgo/analytics/client"
 import { BottomSheet } from "@pbgo/ui/platform/bottom-sheet"
 import { Button } from "@pbgo/ui/platform/button"
@@ -33,6 +34,8 @@ export type PlaySetup = {
   languages: readonly LanguageOption[]
   rank: { rank: Rank | null; progress: { points: number; needed: number } | null } | null
   seated: boolean
+  /** What the sign-in offers, for a guest who opens a table (`TableCreator`). */
+  providers: readonly AnyProvider[] | null
 }
 
 /**
@@ -129,7 +132,7 @@ export function PlaySheet({ open, onClose, slug, name, signedIn, setup, onSearch
                 </Button>
               </Foot>
             ) : (
-              <TableCreator slug={slug} live range={setup.range} expansions={setup.expansions} helpers={setup.helpers} modes={setup.modes} languages={setup.languages} signedIn={signedIn} flat sheet bare className="h-auto flex-1 overflow-visible py-0 [--card-spacing:--spacing(3)] *:data-[slot=card-footer]:px-0" />
+              <TableCreator slug={slug} live range={setup.range} expansions={setup.expansions} helpers={setup.helpers} modes={setup.modes} languages={setup.languages} signedIn={signedIn} providers={setup.providers} flat sheet bare className="h-auto flex-1 overflow-visible py-0 [--card-spacing:--spacing(3)] *:data-[slot=card-footer]:px-0" />
             )}
           </Pane>
         </div>

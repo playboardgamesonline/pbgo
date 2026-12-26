@@ -20,7 +20,7 @@ export const PRIVACY_DE = privacyDoc(
       visit: ["Wenn Sie die Website besuchen", "Wie bei jeder Website erhalten unsere Server Ihre IP-Adresse, Ihren Browser und die angeforderte Seite, um sie Ihnen zu senden und Missbrauch zu verhindern."],
       play: [
         "Wenn Sie spielen",
-        "Der Name und das Bild, unter denen Sie spielen, die Tische, an denen Sie sitzen, und was dort geschieht (Züge, Punkte, Ergebnisse), sowie ein Cookie, das Sie an Ihrem Tisch wiedererkennt. Der Chat geht an die Spieler an Ihrem Tisch und wird nicht gespeichert.",
+        "Der Name und das Bild, unter denen Sie spielen, die Tische, an denen Sie sitzen, und was dort geschieht (Züge, Punkte, Ergebnisse), sowie ein Cookie, das Sie an Ihrem Tisch wiedererkennt. Der Chat geht an die Spieler an Ihrem Tisch und wird nicht gespeichert. Wenn Sie das Bild einer beendeten Partie in einem sozialen Netzwerk teilen, wird das Bild mit den Namen am Tisch auf einer Seite aufbewahrt, die jeder mit dem Link sehen kann.",
       ],
       account: {
         sub: "Wenn Sie ein Konto haben",
@@ -88,6 +88,7 @@ export const PRIVACY_DE = privacyDoc(
         ["Eine Anmeldung mit Steam oder die Prüfung einer E-Mail-Adresse abschließen", "10 Minuten"],
         ["Ihre Antwort auf den Cookie-Hinweis speichern", "13 Monate"],
         ["Ihre Tischsuche behalten", "Bis Sie den Tab schließen"],
+        ["Den Tisch, den Sie eröffnen, während der Anmeldung behalten, oder Ihre Wahl, als Gast fortzufahren", "Bis Sie den Tab schließen"],
       ],
       choicesSub: "Ihre Auswahl auf diesem Gerät",
       choicesText: "Sie merken sich Ihre Vorlieben (Ihre Sprache, Ihre Anzeigeeinstellungen, Ihren Ton, die geschlossenen Hinweise) ein Jahr lang oder bis Sie Ihre Browserdaten löschen.",
@@ -110,6 +111,7 @@ export const PRIVACY_DE = privacyDoc(
       chat: ["Der Chat", "Nicht gespeichert"],
       unranked: ["Nicht gewertete Spiele", "{n}, danach bleiben nur Ihre Gesamtwerte"],
       messages: "Nachrichten",
+      shares: "Geteilte Spielbilder",
       requests: "Unbeantwortete Freundschaftsanfragen",
       invitations: "Einladungen",
       groups: ["Gruppen", "Höchstens {n} ohne Aktivität"],

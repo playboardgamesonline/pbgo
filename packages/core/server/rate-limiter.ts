@@ -35,6 +35,8 @@ export const RATE_LIMITS = {
   start: { limit: 10, windowMs: 60_000 },
   /** "I'm ready" of the ready check (PLT-107): one request per player, a few more for one that lost a race */
   ready: { limit: 20, windowMs: 10_000 },
+  /** The host removes a player from the ready check: one request per player removed */
+  kick: { limit: 20, windowMs: 60_000 },
   /** Game moves (including Courtisans `readMissions` and its retries): per player, never per table */
   action: { limit: 20, windowMs: 10_000 },
   /** The countdown of a table's deadline came to 0 (`POST …/tick`): each board sends one, and a few more when the server's clock is a hair behind the board's */
@@ -46,6 +48,8 @@ export const RATE_LIMITS = {
   rank: { limit: 30, windowMs: 60_000 },
   /** The rooms of a game's chat a player may read, with the names of their channels (`GET …/chat`): the chat asks again each time the step of the game changes */
   chatRooms: { limit: 60, windowMs: 60_000 },
+  /** The picture of a finished game kept for the link of a post (`POST …/share`): one for each press of a network, and a file each */
+  share: { limit: 10, windowMs: 10 * 60_000 },
   /** Votes to play for the players the game waits for and who don't play (core `takeover`) */
   vote: { limit: 10, windowMs: 60_000 },
   /** Feedback form: fast in-memory gate in front of the durable checks done in the database (room to resend after a validation error) */

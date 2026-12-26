@@ -8,20 +8,20 @@ export type ConsentLanguage = Exclude<PlatformLanguage, "en-GB">
 
 type ConsentTexts = Readonly<Record<ConsentLanguage, string>>
 
-/** The newsletter, next to the box of the sign-up and the switch of the settings: what they get, how often at most, and that it stops in one click. */
+/** The newsletter, next to the box of the sign-up and the switch of the settings: one sentence, two lines at the most, that says what they get and how. It promises no frequency (the owner, 2026-12-25); the Privacy Policy says how to take it back, and so does every newsletter. */
 export const NEWSLETTER_CONSENTS: ConsentTexts = {
-  en: "Send me the news of Play Board Games Online: new games and features, at most twice a month. Unsubscribe in one click.",
-  fr: "Je veux recevoir les actualités de Play Board Games Online : nouveaux jeux et nouveautés, deux fois par mois au plus. Désinscription en un clic.",
-  es: "Quiero recibir las novedades de Play Board Games Online: nuevos juegos y funciones, dos veces al mes como máximo. Baja en un clic.",
-  de: "Ich möchte die Neuigkeiten von Play Board Games Online erhalten: neue Spiele und Funktionen, höchstens zweimal im Monat. Abmeldung mit einem Klick.",
-  zh: "向我发送 Play Board Games Online 的最新消息：新游戏和新功能，每月最多两次。一键即可退订。",
-  ja: "Play Board Games Online のニュース（新しいゲームや機能）を受け取ります。月に2回まで。ワンクリックで配信停止できます。",
-  ru: "Присылай мне новости Play Board Games Online: новые игры и функции, не чаще двух раз в месяц. Отписка в один клик.",
-  ar: "أرسلوا إليّ أخبار Play Board Games Online: ألعاب وميزات جديدة، مرتين في الشهر على الأكثر. إلغاء الاشتراك بنقرة واحدة.",
-  bn: "আমাকে Play Board Games Online-এর খবর পাঠাও: নতুন গেম ও ফিচার, মাসে সর্বোচ্চ দুইবার। এক ক্লিকেই আনসাবস্ক্রাইব।",
-  hi: "मुझे Play Board Games Online की ख़बरें भेजो: नए गेम और फ़ीचर, महीने में ज़्यादा से ज़्यादा दो बार। एक क्लिक में सदस्यता ख़त्म।",
-  pt: "Quero receber as novidades do Play Board Games Online: novos jogos e recursos, no máximo duas vezes por mês. Cancele com um clique.",
-  ko: "Play Board Games Online 소식을 받을게요: 새 게임과 기능, 한 달에 최대 두 번. 클릭 한 번으로 수신 거부할 수 있어요.",
+  en: "I'd like to get the news of Play Board Games Online by e-mail.",
+  fr: "Je souhaite être informé des nouveautés de Play Board Games Online par e-mail.",
+  es: "Quiero recibir por correo las novedades de Play Board Games Online.",
+  de: "Ich möchte Neuigkeiten von Play Board Games Online per E-Mail erhalten.",
+  zh: "我想通过邮件接收 Play Board Games Online 的最新消息。",
+  ja: "Play Board Games Online の最新情報をメールで受け取る。",
+  ru: "Хочу получать новости Play Board Games Online по почте.",
+  ar: "أرغب في تلقي أخبار Play Board Games Online عبر البريد الإلكتروني.",
+  bn: "আমি ই-মেইলে Play Board Games Online-এর খবর পেতে চাই।",
+  hi: "मुझे Play Board Games Online की ख़बरें ई-मेल से चाहिए।",
+  pt: "Quero receber as novidades do Play Board Games Online por e-mail.",
+  ko: "Play Board Games Online 소식을 이메일로 받을게요.",
 }
 
 /** The e-mail of a game to come, under the button a member presses: one e-mail, for this game, and nothing else. */

@@ -1,6 +1,6 @@
 # Floor buttons
 
-A floor button is for an action that has no object on the table, such as stopping or dealing: a choice between objects is made by pressing the objects ([Rules of the board](26-rules-of-the-board.md)). It is a button drawn flat on the table, not floating over it: a pad of a colour with a thin outline and its label, on the felt like a card or a plate. Stay is a floor button, and so is Deal; Hit is not, since it has an object, the draw pile ([Action labels](27-action-labels.md#over-a-pile)). Its colour is a tone of the game's theme, `primary` or `neutral`, never a colour a board types ([Tones](#tones)). A player is not chosen with one: that is a [hotspot](#choosing-a-player) over their cards. At rest the pad is a tint with an outline. Under the pointer, under the keyboard focus and while it is held, its border lifts off the table: the rim rises, a soft shadow shows under it and the fill brightens. A canvas takes no keyboard, so each pad that can be pressed also puts one real, hidden button in the page, which the Tab key reaches (`useStandIn`, which a `Card` that can be pressed uses too). The table's side is `packages/table/src/floor/`: `floor-button.tsx` draws it, `hotspot.tsx` is the invisible area that chooses a player, `lift.ts` holds what is pure (how far the rim has lifted, the colours at each stage) and `lift.test.ts` tests it.
+A floor button is for an action that has no object on the table, such as dealing or skipping: a choice between objects is made by pressing the objects ([Rules of the board](26-rules-of-the-board.md)). It is a button drawn flat on the table, not floating over it: a pad of a colour with a thin outline and its label, on the felt like a card or a plate. Deal is a floor button; Hit is not, since it has an object, the draw pile ([Action labels](27-action-labels.md#over-a-pile)), and Stay is a round icon [beside the viewer's own cards](#beside-the-players-own-cards). Its colour is a tone of the game's theme, `primary` or `neutral`, never a colour a board types ([Tones](#tones)). A player is not chosen with one: that is a [hotspot](#choosing-a-player) over their cards. At rest the pad is a tint with an outline. Under the pointer, under the keyboard focus and while it is held, its border lifts off the table: the rim rises, a soft shadow shows under it and the fill brightens. A canvas takes no keyboard, so each pad that can be pressed also puts one real, hidden button in the page, which the Tab key reaches (`useStandIn`, which a `Card` that can be pressed uses too). The table's side is `packages/table/src/floor/`: `floor-button.tsx` draws it, `hotspot.tsx` is the invisible area that chooses a player, `lift.ts` holds what is pure (how far the rim has lifted, the colours at each stage) and `lift.test.ts` tests it.
 
 Move the pointer over the buttons, or press Tab to walk the keyboard focus through them, and Enter or Space to press. Switch them off to see them lie flat and dim.
 
@@ -44,7 +44,7 @@ A `FloorButton` is shared: `packages/table/src/floor/floor-button.tsx`. The prop
 
 ## Beside the hand on the screen
 
-An action that is the viewer's own and has no object (pass, stay) can be held with their hand rather than laid on the table: `HandAction` stands a floor button up in the frame of the `ScreenHand`, just right of the hand's last card, and keeps it there as the hand grows and shrinks and the camera moves. It takes what a floor button takes (`label`, `tone`, `onPress`, `disabled`, `ariaLabel`) and what places it: the `view` the `ScreenHand` gives its children, the `count` of cards, the `card` size and the `hand` settings the hand is laid out with, and `index` for several buttons stacked upward. Its size and gaps are shares of the height a card of the hand is drawn at (`HAND_ACTION_SETTINGS`), and `handActionPlace` is the pure rule.
+An action that is the viewer's own and has no object (pass) can be held with their hand rather than laid on the table: `HandAction` stands a floor button up in the frame of the `ScreenHand`, just right of the hand's last card, and keeps it there as the hand grows and shrinks and the camera moves. It takes what a floor button takes (`label`, `tone`, `onPress`, `disabled`, `ariaLabel`) and what places it: the `view` the `ScreenHand` gives its children, the `count` of cards, the `card` size and the `hand` settings the hand is laid out with, and `index` for several buttons stacked upward. Its size and gaps are shares of the height a card of the hand is drawn at (`HAND_ACTION_SETTINGS`), and `handActionPlace` is the pure rule.
 
 ```tsx
 <ScreenHand settings={HAND}>
@@ -57,7 +57,7 @@ An action that is the viewer's own and has no object (pass, stay) can be held wi
 </ScreenHand>
 ```
 
-An action that a glyph says better than a word (pass, turn the hand) gives `icon` to `HandAction`: the button is then a quiet round `IconButton` (a faint disc and the icon, no rim, no glow, no words; brighter and a little bigger under the pointer or the focus, sinking when pressed), and `label` is what a screen reader says. The icons are `TABLE_ICONS` (`rotate`, `pass`: a cross, `stay`: an open hand held up, Lucide's `hand`), path data of a 24 by 24 grid in the style of the platform's icons (Lucide); a game may give its own the same way. Odin's Pass, dnup's Rotate and Flip 7: With a Vengeance's Stay are such buttons.
+An action that a glyph says better than a word (pass, turn the hand) gives `icon` to `HandAction`: the button is then a quiet round `IconButton` (a faint disc and the icon, no rim, no glow, no words; brighter and a little bigger under the pointer or the focus, sinking when pressed), and `label` is what a screen reader says. The icons are `TABLE_ICONS` (`rotate`, `pass`: a cross, `stay`: an open hand held up, Lucide's `hand`), path data of a 24 by 24 grid in the style of the platform's icons (Lucide); a game may give its own the same way. Odin's Pass and dnup's Rotate are such buttons.
 
 ```tsx
 <HandAction view={screen} count={hand.length} card={CARD} hand={HAND} icon={TABLE_ICONS.pass} label={words.pass} onPress={pass} />
@@ -75,9 +75,22 @@ A choice that is not one press on the table (a colour or a value told to a teamm
 )}
 ```
 
+## Beside the player's own cards
+
+An action about the cards a player has in front of them, and that has no object to press (stay: keep these cards), lies on the table just right of those cards: `LineAction`, a quiet round `IconButton` in the frame of the seat. The Stay of Flip 7 and of Flip 7: With a Vengeance are such buttons, with the open hand (`TABLE_ICONS.stay`).
+
+```tsx
+<LineAction frame={frameOf(line)} box={lyingBox(cards.length, line)} icon={TABLE_ICONS.stay} ariaLabel={words.stay} disabled={!canStay} onPress={onStay} />
+```
+
+- `box` is the box of the cards as they lie, in the frame of the seat: the button follows the last card as the line grows. `lineActionPlace` is the pure rule, and its size and its gap are shares of the height of a card (`LINE_ACTION_SETTINGS`).
+- The layout of the game keeps the room at the end of the viewer's line free (`lineActionRoom`): a long row moves to the left, then draws its cards closer, so the button never reaches the seat beside it.
+- The press reaches a little past the disc, for a finger on a phone.
+- It is not there while nobody may play (the opening, the end of a round, the deal), and dim with `disabled`.
+
 ## Tones
 
-A button has one of two tones, and the game's theme gives each its colour: `primary` for the action that goes on (Deal, Play) and `neutral` for the quieter ones (Stay, Keep, Swap). By default `primary` is the accent of the game's theme and `neutral` its text colour, which the settings change in the gamemaster, so a button follows the colours of the game without a board typing one. A game that wants others says it once, in its `UI_THEME`:
+A button has one of two tones, and the game's theme gives each its colour: `primary` for the action that goes on (Deal, Play) and `neutral` for the quieter ones (Keep, Swap). By default `primary` is the accent of the game's theme and `neutral` its text colour, which the settings change in the gamemaster, so a button follows the colours of the game without a board typing one. A game that wants others says it once, in its `UI_THEME`:
 
 ```ts
 button: { primary: "accent", neutral: "#b4c6d8" }
@@ -91,8 +104,8 @@ Each is a key of the theme (`accent`, `foreground`, `surface`…) or `#rrggbb` (
 
 | What | Where | Tone |
 | --- | --- | --- |
-| Stay, beside the draw pile, one pad across the strip between the two piles and as deep as them, on the viewer's turn. It lies dim when the viewer holds nothing to bank | `floorPlan().pad` | `neutral` |
-| Deal, the same pad, for the dealer between two rounds | `floorPlan().pad` | `primary` |
+| Stay, a round open hand just right of the viewer's own cards, on their turn ([Beside the player's own cards](#beside-the-players-own-cards)). It lies dim when the viewer holds nothing to bank | `lyingBox()` | `neutral` |
+| Deal, one pad across the strip between the two piles and as deep as them, for the dealer of a round that has no clock | `floorPlan().pad` | `primary` |
 | Hit is not a button: it is the draw pile, whose top card is pressed, with the word "Hit" over it | `action` of its `Pile` | |
 | The area of each seat that can get the action card the viewer holds: a `Hotspot` over the cards and the plate, which lights the cards as the pointer goes over it, and a pool of light where a player has no card yet, see [Choosing a player](#choosing-a-player) | `zones()` (`growAreas` of the kit, `ZONE_PADDING`) | none: the cards are lit by the bloom of their state |
 

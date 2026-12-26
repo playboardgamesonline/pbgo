@@ -1,17 +1,18 @@
 "use client"
 
 import { Fragment, useState, useSyncExternalStore } from "react"
-import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { ArrowLeft02Icon, Cards01Icon, PlayIcon, Medal01Icon, MeetingRoomIcon, TrophyIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
 import { useFeatureFlag } from "@pbgo/analytics/client"
+import { WELCOME_PATH } from "@pbgo/accounts"
 import { useAccount } from "@pbgo/accounts/client"
 import { findGame } from "@pbgo/games/registry"
 import { Button } from "@pbgo/ui/platform/button"
 import { Logo } from "@pbgo/ui/platform/logo"
 import { Navbar, NavbarBack, NavbarBrand, NavbarEnd, NavbarIconTab, NavbarMenu, NavbarMenuItem, NavbarMenuSeparator, NavbarSeparator, NavbarStart, NavbarTab, NavbarTabBar, NavbarTabBarItem, NavbarTabs } from "@pbgo/ui/platform/navbar"
 import { cn } from "@pbgo/ui/utils"
+import { HoverLink } from "@/components/hover-link"
 import { NewGameNotice } from "@/components/new-game-notice"
 import { CHROME_TEXTS } from "@/lib/i18n/chrome"
 import { hrefIn, localeOfPath, localizedPath, type SiteLocale } from "@/lib/i18n/locales"
@@ -57,8 +58,8 @@ const MEMBER_TABS: readonly { id: "home" | "games" | "tables" | "tournaments" | 
 /** From which width the tabs of a group are drawn: the ones for playing always, the ones about the site from `lg`, the member's own from `xl`. */
 const TAB_ROOM = { play: undefined, about: "max-lg:hidden", member: "max-xl:hidden" } as const
 
-/** What the bar marks as current: a tab, or the logo (`home`, the front page, which no tab leads to), or nothing (`account`, `player`, `docs`, `legal`: pages that have the bar and no tab). */
-type SiteCurrent = (typeof TABS)[number]["id"] | "home" | "account" | "player" | "docs" | "legal"
+/** What the bar marks as current: a tab, or the logo (`home`, the front page, which no tab leads to), or nothing (`account`, `player`, `share`, `docs`, `legal`: pages that have the bar and no tab). */
+type SiteCurrent = (typeof TABS)[number]["id"] | "home" | "account" | "player" | "share" | "docs" | "legal"
 
 /**
  * The address the bar reads. Once Vercel has regenerated the front page in the background, the server renders it at `/index` (the route in the page's flight data
@@ -78,13 +79,15 @@ const isShelfPage = (pathname: string) => pathname.startsWith("/games/")
 
 /**
  * What the bar marks as current on a page of the hub, from its address: the logo on the front page, a tab on the page of that tab (Profile and Career on the member's own pages, `/me/profile` and `/career`), Games on a
- * game's page on the hub (`/game/<slug>`, or `/<slug>`), and nothing on the other pages of an account (`/me`: the settings, when their address is the page), a public profile (`/player/<nickname>-<tag>`), the way into the docs (`/docs`) and the legal pages (`/privacy`, `/terms` and `/legal`, in the languages they are written in), which have the bar and no tab; the changelog (`/changelog`, in every language) and the news (`/news`, `/news/<slug>`) are the What's new tab, and the page of a shelf (`/games/party`) marks Games. `null` on a
- * page that has no bar (the sign-in and the sign-up, which are a page of their own with the logo alone (`AuthShell`), the pages of a doc, which have a side menu of their own, the 404).
+ * game's page on the hub (`/game/<slug>`, or `/<slug>`), and nothing on the other pages of an account (`/me`: the settings, when their address is the page), a public profile (`/player/<nickname>-<tag>`), a shared game (`/share/<slug>/<id>`), the way into the docs (`/docs`) and the legal pages (`/privacy`, `/terms` and `/legal`, in the languages they are written in), which have the bar and no tab; the changelog (`/changelog`, in every language) and the news (`/news`, `/news/<slug>`) are the What's new tab, and the page of a shelf (`/games/party`) marks Games. `null` on a
+ * page that has no bar (the sign-in, the sign-up and the first page of a new account, which are a page of their own with the logo alone (`AuthShell`), the pages of a doc, which have a side menu of their own, the 404).
  */
 function currentOf(pathname: string): SiteCurrent | null {
   if (pathname === "/" || pathname === "/play") return "home"
+  if (pathname === WELCOME_PATH) return null
   if (pathname === "/me" || pathname.startsWith("/me/")) return SITE_TABS.find((tab) => tab.href === pathname)?.id ?? "account"
   if (pathname.startsWith("/player/")) return "player"
+  if (pathname.startsWith("/share/")) return "share"
   if (pathname === "/docs") return "docs"
   if (pathname === "/legal" || pathname === "/privacy" || pathname === "/terms") return "legal"
   if (isGamePage(pathname) || isShelfPage(pathname)) return "games"
@@ -125,7 +128,7 @@ function MemberTabs({ address, current, locale, foot = false }: { address: strin
   const Tab = foot ? NavbarTabBarItem : NavbarIconTab
   const items = MEMBER_TABS.map((tab) => (
     <Tab key={tab.id} asChild current={tab.id === shown} icon={tab.icon} label={tab.id === "home" ? t.play : t.tabs[tab.id]}>
-      <Link
+      <HoverLink
         href={hrefIn(tab.href, locale)}
         onClick={(event) => {
           // A press that opens another tab or window of the browser leaves this page where it is
@@ -139,7 +142,7 @@ function MemberTabs({ address, current, locale, foot = false }: { address: strin
 
 /**
  * The navbar of the hub's own pages (the home, the pages of the tabs and a game's page), fixed to the top of the window in capsule
- * containers kept apart, on the edges of the window: the logo and the tabs on the left, the search in the middle (`NavSearchButton`, which opens the window of the search, `SiteSearch`), the account on the right, with nothing drawn between
+ * containers kept apart, on the edges of the window: the logo and the tabs on the left, the search at the right, just before the account (`NavSearchButton`, which opens the window of the search, `SiteSearch`), the account on the right, with nothing drawn between
  * them. A game's page has a third, the way back to the games, an island of its own at the left of the first one (`NavbarBack`, from `sm`). A page leaves `pt-navbar` under it, and an anchor
  * that lands under it has `scroll-mt-navbar`.
  * The hub's layout mounts it once, and it reads the address to know what is current: the page does not say. That is what lets the fill behind
@@ -183,17 +186,17 @@ export function SiteHeader() {
         <div className="flex items-center gap-2 max-md:min-w-0">
           {back && (
             <NavbarBack asChild className={cn("max-sm:hidden", member && appMode && isGamePage(pathname) && "max-md:hidden")}>
-              <Link href={hrefIn("/games", locale)} aria-label={t.backToGames} title={t.backToGames}>
+              <HoverLink href={hrefIn("/games", locale)} aria-label={t.backToGames} title={t.backToGames}>
                 <HugeiconsIcon icon={ArrowLeft02Icon} strokeWidth={2} className="size-5" aria-hidden="true" />
-              </Link>
+              </HoverLink>
             </NavbarBack>
           )}
           <NavbarStart className={cn(member && appMode && "max-md:hidden")}>
             {/* A member's bar has no logo: it is not the current item there, or its fill, which nobody sees, would take the one of the Play tab (they are one element, `layoutId`) */}
             <NavbarBrand asChild current={current === "home" && !member} className={cn("max-md:hidden", member && "hidden")}>
-              <Link href={hrefIn("/", locale)} aria-label={SITE_NAME}>
+              <HoverLink href={hrefIn("/", locale)} aria-label={SITE_NAME}>
                 <Logo className="h-6" />
-              </Link>
+              </HoverLink>
             </NavbarBrand>
             {/* On a phone the tabs have no room in the bar: the logo unrolls them, after the front page, every one of them whatever the width */}
             <NavbarMenu
@@ -202,7 +205,7 @@ export function SiteHeader() {
               items={
                 <>
                   <NavbarMenuItem asChild current={current === "home"}>
-                    <Link href={hrefIn("/", locale)}>{t.home}</Link>
+                    <HoverLink href={hrefIn("/", locale)}>{t.home}</HoverLink>
                   </NavbarMenuItem>
                   {tabs.map((tab, index) => {
                     const previous = tabs[index - 1]
@@ -210,7 +213,7 @@ export function SiteHeader() {
                       <Fragment key={tab.id}>
                         {(!previous || previous.group !== tab.group) && <NavbarMenuSeparator />}
                         <NavbarMenuItem asChild current={tab.id === current}>
-                          <Link href={hrefIn(tab.href, locale)}>{t.tabs[tab.id]}</Link>
+                          <HoverLink href={hrefIn(tab.href, locale)}>{t.tabs[tab.id]}</HoverLink>
                         </NavbarMenuItem>
                       </Fragment>
                     )
@@ -229,7 +232,7 @@ export function SiteHeader() {
                   <Fragment key={tab.id}>
                     {previous && previous.group !== tab.group && <NavbarSeparator className={cn("max-lg:hidden", previous.group === "member" && "max-xl:hidden")} />}
                     <NavbarTab asChild current={tab.id === current} className={TAB_ROOM[tab.group]}>
-                      <Link href={hrefIn(tab.href, locale)}>{t.tabs[tab.id]}</Link>
+                      <HoverLink href={hrefIn(tab.href, locale)}>{t.tabs[tab.id]}</HoverLink>
                     </NavbarTab>
                   </Fragment>
                 )
@@ -238,7 +241,7 @@ export function SiteHeader() {
           </NavbarStart>
         </div>
         <SiteLocaleProvider locale={locale}>
-          <NavSearchButton onHome={pathname === "/"} />
+          <NavSearchButton />
         </SiteLocaleProvider>
         <div className={cn("flex shrink-0 items-center gap-2", member && appMode && "max-md:min-w-0 max-md:flex-1")}>
           {account.status === "signed-in" ? (
@@ -249,10 +252,10 @@ export function SiteHeader() {
           ) : (
             <NavbarEnd>
               <Button variant="ghost" size="lg" className={hidden} asChild>
-                <Link href={`${hrefIn("/login", locale)}?next=${encodeURIComponent(localizedPath(pathname, locale))}`}>{t.signIn}</Link>
+                <HoverLink href={`${hrefIn("/login", locale)}?next=${encodeURIComponent(localizedPath(pathname, locale))}`}>{t.signIn}</HoverLink>
               </Button>
               <Button size="lg" className={hidden} asChild>
-                <Link href={`${hrefIn("/signup", locale)}?next=${encodeURIComponent(hrefIn("/games", locale))}`}>{t.letsPlay}</Link>
+                <HoverLink href={`${hrefIn("/signup", locale)}?next=${encodeURIComponent(hrefIn("/games", locale))}`}>{t.letsPlay}</HoverLink>
               </Button>
             </NavbarEnd>
           )}

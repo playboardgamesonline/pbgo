@@ -8,6 +8,7 @@ import { POST as chat } from "../routes/api/games/[code]/chat/route"
 import { POST as action } from "../routes/api/games/[code]/action/route"
 import { POST as debug } from "../routes/api/games/[code]/debug/route"
 import { postJoin } from "../routes/api/games/[code]/join/route"
+import { POST as kick } from "../routes/api/games/[code]/kick/route"
 import { POST as leave } from "../routes/api/games/[code]/leave/route"
 import { postOptions } from "../routes/api/games/[code]/options/route"
 import { POST as ready } from "../routes/api/games/[code]/ready/route"
@@ -74,6 +75,8 @@ const h = vi.hoisted(() => ({
   seatMember: vi.fn<(game: { slug: string }, code: string, playerId: string, userId: string | null) => Promise<void>>(async () => {}),
   /** What the routes tell the recorder of the games (`results.ts`) once the response has left: a game that ended, one that began, the players the others played for */
   record: vi.fn<(game: { slug: string }, row: { code: string; status: string; version: number }, context?: object) => Promise<void>>(async () => {}),
+  /** Writes down a game that nobody will finish and deletes its table: false, as where migration 0040 is not applied, leaves the delete to the route */
+  abandon: vi.fn<(game: { slug: string }, row: { code: string; status: string; version: number; players: Array<{ id: string }> }) => Promise<boolean>>(async () => false),
   started: vi.fn<(game: { slug: string }, row: { code: string; status: string }) => Promise<void>>(async () => {}),
   takenOver: vi.fn<(game: { slug: string }, code: string, players: readonly string[]) => Promise<void>>(async () => {}),
   /** What the action route tells the recorder once the response has left, for each move a player played themselves: their experience, one point an action (migration 0026) */
@@ -106,7 +109,7 @@ vi.mock("@pbgo/accounts/server", () => ({ getAccount: async () => h.account }))
 vi.mock("./player", () => ({ getPlayerId: async () => h.playerId, getOrCreatePlayerId: async () => h.playerId }))
 vi.mock("./rate-limit", () => ({ rateLimit: async () => {} }))
 vi.mock("./presence", () => ({ markSeen: async () => {}, seatMember: h.seatMember }))
-vi.mock("./results", () => ({ recordGameResult: h.record, markGameStarted: h.started, markTakenOver: h.takenOver, countAction: h.counted }))
+vi.mock("./results", () => ({ abandonGame: h.abandon, recordGameResult: h.record, markGameStarted: h.started, markTakenOver: h.takenOver, countAction: h.counted }))
 vi.mock("./supabase", () => {
   class Filters {
     filters: Record<string, unknown> = {}
@@ -417,6 +420,7 @@ beforeEach(() => {
   h.track.mockReset()
   h.seatMember.mockClear()
   h.record.mockClear()
+  h.abandon.mockClear()
   h.started.mockClear()
   h.takenOver.mockClear()
   h.counted.mockClear()
@@ -800,6 +804,73 @@ describe("the ready check", () => {
     expect(stored()).toMatchObject({ status: "starting", version })
   })
 
+  it("goes on without a player whom the host removes: a new game for the seats that stay, the whole time, and nobody marked ready", async () => {
+    starting(["p1", "p2", "p3"], ["p1", "p2"], 5_000)
+    h.playerId = "p1"
+    const table = await body(await call(kick, { playerId: "p3" }))
+    expect(table).toMatchObject({ status: "starting", ready: [], meId: "p1" })
+    expect(table.readyInMs).toBeGreaterThan(50_000)
+    expect(stored()).toMatchObject({ status: "starting", host_id: "p1", state: { players: ["p1", "p2"], turn: 0 } })
+    expect(stored().players.map((player) => player.id)).toEqual(["p1", "p2"])
+    // The game then begins with the two of them
+    await call(ready)
+    h.playerId = "p2"
+    expect(await body(await call(ready))).toMatchObject({ status: "playing" })
+    // The one who was removed is not at the table
+    h.playerId = "p3"
+    expect(await body(await call(read))).toMatchObject({ meId: null })
+  })
+
+  it("is over when the host removes a player and too few are left, and the table of a group is then gone", async () => {
+    starting(["p1", "p2"], ["p1"])
+    h.playerId = "p1"
+    expect(await body(await call(kick, { playerId: "p2" }))).toMatchObject({ status: "lobby", meId: "p1" })
+    expect(stored().players.map((player) => player.id)).toEqual(["p1"])
+
+    starting(["p1", "p2"], ["p1"], 30_000, { settings: { visibility: "private", party: true } })
+    expect((await call(kick, { playerId: "p2" })).status).toBe(200)
+    expect(h.rows.size).toBe(0)
+  })
+
+  it("lets only the host remove a player, never themselves, never at a ranked table nor out of a ready check", async () => {
+    const refused = async (who: string | null, playerId: unknown, status: number, error: string) => {
+      h.playerId = who
+      const version = stored().version
+      const answer = await call(kick, { playerId })
+      expect([answer.status, ((await answer.json()) as { error: string }).error]).toEqual([status, error])
+      expect(stored().version).toBe(version)
+    }
+    starting(["p1", "p2", "p3"], [])
+    await refused("p2", "p3", 403, "HOST_ONLY")
+    await refused(null, "p3", 403, "HOST_ONLY")
+    await refused("p1", "p1", 400, "INVALID_TARGET")
+    await refused("p1", 3, 400, "INVALID_REQUEST")
+    starting(["p1", "p2", "p3"], [], 30_000, { settings: { visibility: "public", ranked: true } })
+    await refused("p1", "p2", 409, "RANKED_TABLE_LOCKED")
+    playing(["p1", "p2", "p3"], 0)
+    await refused("p1", "p2", 409, "GAME_IN_PROGRESS")
+    seed({ players: [ann, bob] })
+    await refused("p1", "p2", 409, "GAME_NOT_STARTED")
+  })
+
+  it("does not change when the host removes a player who has just gone, and removes the right one after a lost race", async () => {
+    starting(["p1", "p2", "p3"], [])
+    h.playerId = "p1"
+    const version = stored().version
+    expect((await call(kick, { playerId: "ghost" })).status).toBe(200)
+    expect(stored().version).toBe(version)
+    race(() => ({ ready_at: { p2: new Date().toISOString() } }))
+    expect((await call(kick, { playerId: "p3" })).status).toBe(200)
+    expect(stored().players.map((player) => player.id)).toEqual(["p1", "p2"])
+  })
+
+  it("is cancelled for the whole group by any of its members, and its table goes", async () => {
+    starting(["p1", "p2", "p3"], ["p1"], 30_000, { settings: { visibility: "private", party: true } })
+    h.playerId = "p2"
+    expect((await call(leave)).status).toBe(200)
+    expect(h.rows.size).toBe(0)
+  })
+
   it("turns away a new player and the host's changes to the options while the game is being set up", async () => {
     starting(["p1", "p2"], [])
     h.playerId = "p3"
@@ -1025,6 +1096,7 @@ describe("the result of a game", () => {
     expect(h.record).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ slug: SLUG }), expect.objectContaining({ status: "over" }), { debug: true })
 
     h.record.mockClear()
+    h.abandon.mockClear()
     expect((await call(debug, { command: "over" }, CODE, debuggable)).status).toBe(200)
     await afterResponse()
     expect(h.record).not.toHaveBeenCalled()
@@ -2022,16 +2094,34 @@ describe("leaving a game in progress", () => {
 
   it("does not play a game out alone when the last player who is there leaves: the table is abandoned, and goes", async () => {
     withLeft(["p1", "p2"], 1, ["p1"])
+    const stored0 = stored().version
     h.playerId = "p2"
     const answer = await table(await call(leave))
     // What the leave answered: nobody was left to play for, the game stays where it was
     expect(answer.players.map((player) => player.left)).toEqual([true, true])
     expect(answer.status).toBe("playing")
     expect(answer.view?.turn).toBe(1)
-    // Nobody sits at it and nobody can come back: the table is deleted (PLT-21)
+    // Nobody sits at it and nobody can come back: the table is deleted (PLT-21), once its game was given to the history as it stood, before the response
+    expect(h.abandon).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ slug: SLUG }), expect.objectContaining({ status: "playing", version: stored0 + 1, players: expect.arrayContaining([expect.objectContaining({ id: "p1" })]) }))
     expect(h.rows.has(KEY)).toBe(false)
     await afterResponse()
     expect(h.record).not.toHaveBeenCalled()
+  })
+
+  it("deletes nothing itself when the game was written down and its table went with it, and still says that it is gone", async () => {
+    withLeft(["p1", "p2"], 1, ["p1"])
+    h.playerId = "p2"
+    h.abandon.mockResolvedValueOnce(true)
+    await call(leave)
+    expect(h.rows.has(KEY)).toBe(true)
+    expect(await names()).toContain("table_deleted")
+  })
+
+  it("does not give up a game that somebody is still playing", async () => {
+    withLeft(["p1", "p2", "p3"], 0, ["p1"])
+    h.playerId = "p2"
+    await call(leave)
+    expect(h.abandon).not.toHaveBeenCalled()
   })
 
   it("changes nothing for a player who leaves twice, or a stranger", async () => {

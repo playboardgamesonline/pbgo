@@ -6,6 +6,7 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import { Dialog as DialogPrimitive } from "radix-ui"
 import { AnimatePresence, motion, useDragControls, type PanInfo } from "motion/react"
 import { SPRING_SHEET } from "../motion"
+import { stayForBanner } from "../outside"
 import { MotionPreference } from "../reduced-motion"
 import { cn } from "../utils"
 import { Button } from "./button"
@@ -41,6 +42,7 @@ function BottomSheet({ open, onClose, onClosed, title, showTitle = false, fit = 
                 asChild
                 ref={content}
                 aria-describedby={undefined}
+                onInteractOutside={stayForBanner()}
                 // The first button is the cross: the focus goes to the sheet itself, and the first press of Tab to the cross
                 onOpenAutoFocus={(event) => {
                   event.preventDefault()

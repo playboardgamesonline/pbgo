@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { AFTER_SIGN_IN, safeNext } from "./redirect"
+import { AFTER_SIGN_IN, safeNext, welcomePath } from "./redirect"
 
 describe("safeNext", () => {
   it("goes back to a path of this site, query and fragment kept", () => {
@@ -29,7 +29,7 @@ describe("safeNext", () => {
     expect(safeNext("/me\u007f")).toBe(AFTER_SIGN_IN)
   })
 
-  it.each(["/login", "/login?next=/me", "/login/", "/signup", "/signup?next=/me", "/signup/", "/logout", "/auth/callback", "/auth/confirm?token_hash=x&type=email", "/auth/demo?next=/me", "/auth/steam?next=/me", "/auth/steam/callback?next=/me&state=x", "/auth"])(
+  it.each(["/login", "/login?next=/me", "/login/", "/signup", "/signup?next=/me", "/signup/", "/logout", "/auth/callback", "/auth/confirm?token_hash=x&type=email", "/auth/demo?next=/me", "/auth/steam?next=/me", "/auth/steam/callback?next=/me&state=x", "/auth", "/me/welcome?next=/games"])(
     "does not go back to the sign-in's own way, or the sign-up's (%j)",
     (value) => {
       expect(safeNext(value)).toBe(AFTER_SIGN_IN)
@@ -45,5 +45,12 @@ describe("safeNext", () => {
   it("falls back to the one it is given", () => {
     expect(safeNext("https://evil.example", "/games")).toBe("/games")
     expect(safeNext(null, "/")).toBe("/")
+  })
+})
+
+describe("welcomePath", () => {
+  it("leads a new account through its first page to where it was going, on this site only", () => {
+    expect(welcomePath("/game/trio?players=3")).toBe("/me/welcome?next=%2Fgame%2Ftrio%3Fplayers%3D3")
+    expect(welcomePath("https://evil.example")).toBe("/me/welcome?next=%2Fme%2Fprofile")
   })
 })

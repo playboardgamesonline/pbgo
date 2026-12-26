@@ -7,7 +7,7 @@ vi.mock("./supabase", () => ({ supabaseAdmin: () => ({ from: mocks.from }) }))
 
 import { rankOfPoints } from "../lib/ladder"
 import { NO_RANK_CHANGE } from "../lib/rank-change"
-import { readRankChange } from "./rank-change"
+import { readGameSeconds, readRankChange } from "./rank-change"
 
 const USER = "0b9f6a52-8c0e-4d6e-9d53-4a1d2f6a7c11"
 const TABLE = { game: "testgame", userId: USER, tableCreatedAt: "2026-11-08T10:00:00.000Z", startedAt: null }
@@ -96,5 +96,22 @@ describe("the experience of a game that was written down", () => {
     mocks.from.mockClear()
     expect(await readRankChange({ ...TABLE, userId: "demo" })).toEqual(NO_RANK_CHANGE)
     expect(mocks.from).not.toHaveBeenCalled()
+  })
+})
+
+describe("the length of a game that was written down", () => {
+  const { game, tableCreatedAt } = TABLE
+
+  it("is that of the latest game of the table since play began", async () => {
+    const log = tables({ game_results: [{ data: [{ duration_s: 1440 }], error: null }] })
+    expect(await readGameSeconds({ game, tableCreatedAt, startedAt: "2026-11-08T10:05:00.000Z" })).toBe(1440)
+    expect(log[0]!.calls).toContainEqual(["gt", ["finished_at", "2026-11-08T10:05:00.000Z"]])
+  })
+
+  it("tells a game that is not written down from one whose length is not known", async () => {
+    tables({ game_results: [{ data: [], error: null }, { data: [{ duration_s: null }], error: null }, { data: null, error: { message: "down" } }] })
+    expect(await readGameSeconds({ game, tableCreatedAt, startedAt: null })).toBeUndefined()
+    expect(await readGameSeconds({ game, tableCreatedAt, startedAt: null })).toBeNull()
+    expect(await readGameSeconds({ game, tableCreatedAt, startedAt: null })).toBeNull()
   })
 })

@@ -1,4 +1,4 @@
-import { type CameraSettings, type Fit, fitCamera, HAND_ACTION_SETTINGS, PLATFORM_HUD, type Rect, type Viewport, nearFit } from "@pbgo/table"
+import { type CameraSettings, type Fit, fitCamera, PLATFORM_HUD, type Rect, type Viewport, nearFit } from "@pbgo/table"
 import { CARD, HAND_SETTINGS, seenQuads } from "./layout"
 
 /**
@@ -9,13 +9,12 @@ export const CAMERA: CameraSettings = { tilt: 46, yaw: 0, distance: 23, fov: 34,
 
 /**
  * The corner of the window the viewer's hand takes, in pixels: the card they play, held at the bottom left of the screen (`ScreenHand` with `HAND_SETTINGS`: a card is a share of the height of the picture, flush with its left edge, the top of it in
- * sight), and Stay just right of it (`HandAction`). It is drawn over the table, so the camera keeps what is seen from under it as it does the platform's boxes. A little room is added for the lean of the hand and the air round it
+ * sight). It is drawn over the table, so the camera keeps what is seen from under it as it does the platform's boxes. A little room is added for the lean of the hand and the air round it
  */
 export function handBox({ height }: Viewport): Rect {
   const card = (HAND_SETTINGS.size / 2) * height
   const width = card * (CARD.width / CARD.height)
-  const A = HAND_ACTION_SETTINGS
-  return { left: 0, top: height - card * (0.5 + HAND_SETTINGS.y) - PLATFORM_HUD.gap, right: width + card * (A.gap + A.width) + PLATFORM_HUD.gap * 2, bottom: height }
+  return { left: 0, top: height - card * (0.5 + HAND_SETTINGS.y) - PLATFORM_HUD.gap, right: width + PLATFORM_HUD.gap * 2, bottom: height }
 }
 
 

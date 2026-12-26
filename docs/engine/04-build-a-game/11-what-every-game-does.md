@@ -59,7 +59,7 @@ A board's files are copies: the model is read, its shape kept, its zones replace
 
 - **A card of the hand is picked, never played, by a click**: it rises a little. A click on the place it goes plays it: the zone where it lands, lit wide (`ZoneGlow`, `Hotspot`), or the player it targets, haloed. It can be dragged there too (`useHandDrag`, `useDropZones`). Several cards are picked in order, then the zone.
 - **A card lying on the table is held up in 3D** by a click (`CardFocus`), never a card of the hand.
-- **An action with no object** (pass, stay, rotate) is a small round button by the hand with an icon alone (`HandAction icon`, `TABLE_ICONS`), never a bordered button with words, never a pad on the table.
+- **An action with no object** (pass, stay, rotate) is a small round button with an icon alone (`TABLE_ICONS`), by the hand (`HandAction icon`) or, when it is about the cards in front of the player, just right of them (`LineAction`), never a bordered button with words, never a pad on the table.
 - **A choice among values** (a bet, a guess) is a moment of the game, not a button that opens a window: the values are offered when the step comes, as round borderless buttons or as cards of the game on the table.
 - **No instruction is written.** The banner says whose turn it is and the state the table cannot show; what to do is said by what lights up. (Courtisans is the one exception the owner made.)
 - **Cards that cannot be played** are darkened by the kit's rule (`useUnplayable`); nothing that decides for the player is ever shown.

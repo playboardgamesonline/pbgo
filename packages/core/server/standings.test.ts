@@ -475,6 +475,21 @@ describe("the accounts that sat in a seat, named by their profile", () => {
     expect(JSON.stringify(game)).not.toContain(BOB)
   })
 
+  it("says what everybody had for a game that was given up, and for no other", async () => {
+    const seat = (id: string, outcome: string) => ({ game_result_id: id, seat: 0, outcome, rank: null, score: 142, finished_at: "2026-12-25T10:00:00+00:00", game_results: { game: "flip-7-vengeance", ranked: false, player_count: 2, duration_s: 600, options: {} } })
+    const other = (id: string) => ({ game_result_id: id, seat: 1, user_id: null, display_name: "Guest", avatar_url: null, score: 118 })
+    tables({
+      game_participants: [
+        { data: [seat("r1", "abandoned"), seat("r2", "win")], error: null },
+        { data: [other("r1"), other("r2")], error: null },
+      ],
+      rating_changes: [{ data: [], error: null }],
+    })
+    const [given, played] = await readMemberGames(USER, 20)
+    expect(given).toMatchObject({ outcome: "abandoned", place: null, score: 142, opponents: [{ name: "Guest", score: 118 }] })
+    expect(played?.opponents[0]).not.toHaveProperty("score")
+  })
+
   it("leaves the cards without a record, and the history whole, when the records cannot be read", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {})
     tables({

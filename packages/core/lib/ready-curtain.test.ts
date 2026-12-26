@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { checkWords, collectiveProgress, curtainState, failedCheck, loadingRows, MAX_WHILE_LOADING, READY_LOAD_GRACE_MS, secondsLeft } from "./ready-curtain"
+import { checkEnd, checkEndWords, checkWords, collectiveProgress, curtainState, endedEarly, loadingRows, MAX_WHILE_LOADING, READY_LOAD_GRACE_MS, secondsLeft } from "./ready-curtain"
 
 describe("curtainState", () => {
   const check = (confirmed: boolean, marked: boolean, loaded: boolean) => curtainState({ status: "starting", confirmed, marked, loaded })
@@ -51,31 +51,59 @@ describe("checkWords", () => {
   })
 })
 
-describe("failedCheck", () => {
-  const seen = { sawCheck: true, began: false, unknown: false }
+describe("checkEnd", () => {
+  const late = { sawCheck: true, began: false, unknown: false, seated: true, early: false }
+  const early = { ...late, early: true }
 
-  it("sends the players back to the table when it is in the lobby again with the players who were ready, the one who was not ready included", () => {
-    expect(failedCheck({ ...seen, status: "lobby", players: 1 })).toBe("table")
-    expect(failedCheck({ ...seen, status: "lobby", players: 4 })).toBe("table")
+  it("sends the players back to the table when the time was up and it is in the lobby again, the one who was not ready included", () => {
+    expect(checkEnd({ ...late, status: "lobby", players: 1 })).toEqual({ why: "late", to: "table" })
+    expect(checkEnd({ ...late, seated: false, status: "lobby", players: 4 })).toEqual({ why: "late", to: "table" })
   })
 
   it("sends them to the game's page when nobody was ready: the table is empty, or already deleted, and there is none to go back to", () => {
-    expect(failedCheck({ ...seen, status: "lobby", players: 0 })).toBe("game")
-    expect(failedCheck({ ...seen, status: "starting", players: 2, unknown: true })).toBe("game")
-    expect(failedCheck({ ...seen, status: null, players: 0, unknown: true })).toBe("game")
+    expect(checkEnd({ ...late, status: "lobby", players: 0 })).toEqual({ why: "late", to: "game" })
+    expect(checkEnd({ ...late, status: "starting", players: 2, unknown: true })).toEqual({ why: "late", to: "game" })
+    expect(checkEnd({ ...late, status: null, players: 0, seated: false, unknown: true })).toEqual({ why: "late", to: "game" })
+  })
+
+  it("says that somebody cancelled when it ended before its time", () => {
+    expect(checkEnd({ ...early, status: "lobby", players: 2 })).toEqual({ why: "cancelled", to: "table" })
+    expect(checkEnd({ ...early, status: "starting", players: 2, unknown: true })).toEqual({ why: "cancelled", to: "game" })
+  })
+
+  it("tells a player the host removed, whether the others go on without them or are back in the lobby", () => {
+    const removed = { why: "removed", to: "game" }
+    expect(checkEnd({ ...early, seated: false, status: "starting", players: 2 })).toEqual(removed)
+    expect(checkEnd({ ...late, seated: false, status: "playing", players: 2 })).toEqual(removed)
+    expect(checkEnd({ ...early, seated: false, status: "lobby", players: 1 })).toEqual(removed)
   })
 
   it("says nothing while the check is on, and once the game has begun, whatever happens to the table after", () => {
-    expect(failedCheck({ ...seen, status: "starting", players: 2 })).toBeNull()
-    expect(failedCheck({ ...seen, began: true, status: "playing", players: 2 })).toBeNull()
-    expect(failedCheck({ ...seen, began: true, status: "over", players: 2 })).toBeNull()
+    expect(checkEnd({ ...early, status: "starting", players: 2 })).toBeNull()
+    expect(checkEnd({ ...late, began: true, status: "playing", players: 2 })).toBeNull()
+    expect(checkEnd({ ...late, began: true, status: "over", players: 2 })).toBeNull()
     // A game that began and whose table is gone later (everybody left it, or it was cleaned up) is not a check that fell through
-    expect(failedCheck({ ...seen, began: true, status: "playing", players: 0, unknown: true })).toBeNull()
+    expect(checkEnd({ ...late, began: true, status: "playing", players: 0, unknown: true })).toBeNull()
   })
 
   it("says nothing of a table whose check this page never saw: a lobby it is shown is the platform's to open", () => {
-    expect(failedCheck({ sawCheck: false, began: false, unknown: false, status: "lobby", players: 2 })).toBeNull()
-    expect(failedCheck({ sawCheck: false, began: false, unknown: true, status: null, players: 0 })).toBeNull()
+    expect(checkEnd({ ...late, sawCheck: false, status: "lobby", players: 2 })).toBeNull()
+    expect(checkEnd({ ...late, sawCheck: false, unknown: true, status: null, players: 0 })).toBeNull()
+  })
+
+  it("has words for each end", () => {
+    expect(checkEndWords({ why: "removed", to: "game" }).title).toBe("You were removed from the table")
+    const lines = (["late", "cancelled"] as const).flatMap((why) => (["table", "game"] as const).map((to) => checkEndWords({ why, to }).subtitle))
+    expect(new Set(lines).size).toBe(4)
+  })
+})
+
+describe("endedEarly", () => {
+  it("is before the deadline, with a margin for a clock that is a little off, and never without a deadline", () => {
+    expect(endedEarly(60_000, 30_000)).toBe(true)
+    expect(endedEarly(60_000, 59_500)).toBe(false)
+    expect(endedEarly(60_000, 61_000)).toBe(false)
+    expect(endedEarly(null, 0)).toBe(false)
   })
 })
 

@@ -7,6 +7,7 @@ import {
   INVITATION_RETENTION_DAYS,
   MESSAGE_RETENTION_DAYS,
   PRESENCE_RETENTION_DAYS,
+  SHARE_PICTURE_RETENTION_DAYS,
   TABLE_RETENTION_DAYS,
   UNRANKED_SEAT_RETENTION_MONTHS,
 } from "@pbgo/core/lib/retention"
@@ -49,7 +50,8 @@ export const PRIVACY_FR: LegalDoc = {
           <Sub>Quand vous jouez</Sub>
           <P>
             Le nom et la photo sous lesquels vous jouez, les tables où vous vous asseyez et ce qui s&apos;y passe (coups, scores, résultats), et un cookie qui vous reconnaît à votre table. Le chat va aux
-            joueurs de votre table et n&apos;est pas enregistré.
+            joueurs de votre table et n&apos;est pas enregistré. Si vous partagez l&apos;image d&apos;une partie terminée sur un réseau social, l&apos;image, avec les noms de la table, est gardée sur une page que toute
+            personne qui a le lien peut voir.
           </P>
 
           <Sub>Quand vous avez un compte</Sub>
@@ -184,6 +186,7 @@ export const PRIVACY_FR: LegalDoc = {
               ["Terminer une connexion avec Steam ou la vérification d'une adresse e-mail", "10 minutes"],
               ["Retenir votre réponse au bandeau des cookies", "13 mois"],
               ["Garder votre recherche de table", "Jusqu'à la fermeture de l'onglet"],
+              ["Garder la table que vous ouvrez pendant votre connexion, ou votre choix de continuer en invité", "Jusqu'à la fermeture de l'onglet"],
             ]}
           />
           <Sub>Vos choix sur cet appareil</Sub>
@@ -233,6 +236,7 @@ export const PRIVACY_FR: LegalDoc = {
               ["Le chat", "Pas enregistré"],
               ["Les parties non classées", `${UNRANKED_SEAT_RETENTION_MONTHS} mois, puis seuls vos totaux restent`],
               ["Les messages", jours(MESSAGE_RETENTION_DAYS)],
+              ["Les images de parties partagées", jours(SHARE_PICTURE_RETENTION_DAYS)],
               ["Les demandes d'ami sans réponse", jours(FRIEND_REQUEST_RETENTION_DAYS)],
               ["Les invitations", jours(INVITATION_RETENTION_DAYS)],
               ["Les groupes", `${jours(GROUP_IDLE_DAYS)} sans activité au plus`],
