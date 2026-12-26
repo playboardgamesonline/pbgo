@@ -23,6 +23,8 @@ export type Quad = readonly Ground[]
 export const PLATFORM_HUD = {
   ticker: { left: 24, top: 20, width: 320, height: 300 },
   column: { right: 24, width: 240, top: 108, row: 40, padding: 27 },
+  /** What the list of the players itself takes of the column in a corner of a phone, for the near camera, which only keeps clear of what is really there: its width, how much wider the brace and the score of a team make it, where its first row starts and how high a row is */
+  list: { width: 128, shared: 52, top: 114, row: 34 },
   /** The message box at the bottom right, the form of the chat of the table: 352 wide and 42 high, 20 from the right and from the bottom (the messages that come up over it, and the box when the social panel is open and it steps aside, are not kept clear of) */
   chat: { right: 20, width: 352, bottom: 20, height: 42 },
   /** The air kept round those boxes, and round the window */
@@ -36,7 +38,7 @@ export const TABLE_AIR = 0.07
  * The near camera of the card games (the owner's choice, 2026-12-13: big cards first): the air a board keeps round what is seen, as a share of the window's smaller side and over and under it as a share of its height. A board that takes it fits what is seen and
  * nothing else: no `reach` and no `avoid` of the platform's boxes, so the edges of its table may pass under them
  */
-export const NEAR_CAMERA = { gap: 0.07, air: 0.1 }
+export const NEAR_CAMERA = { gap: 0.07, air: 0.1, dodgeUnit: 0.045 }
 
 /**
  * The band at the top of the window that a board may keep clear for the moments of information (`INFO_MOMENT.top` is their middle, so twice it is their foot), as a share of the window's height (`FitOptions.headroom`): the cards across the table stand
@@ -44,8 +46,21 @@ export const NEAR_CAMERA = { gap: 0.07, air: 0.1 }
  */
 export const NOTICE_ROOM = INFO_MOMENT.top * 2
 
-/** The `gap` and `air` of the near camera for a window (`NEAR_CAMERA`) */
-export const nearFit = (viewport: Viewport): { gap: number; air: number } => ({ gap: NEAR_CAMERA.gap * Math.min(viewport.width, viewport.height), air: NEAR_CAMERA.air })
+/** The room the list of the players takes over the board of a phone or a narrow window, where it stands in the corner (`PLATFORM_HUD.list`, measured on it like the rest); none where the column of information holds it. `teams` is how many scores several players have together (`view.sharedScores`): 1 for a table that plays on one side */
+export function playersBox({ width, rail = 0 }: Viewport, players: number, teams = 0): Rect[] {
+  if (rail > 0) return []
+  const { column, list, gap } = PLATFORM_HUD
+  return [{ left: width - column.right - list.width - (teams > 0 ? list.shared : 0) - gap, top: 0, right: width, bottom: list.top + list.row * (playerRows(players, false) + Math.max(0, teams - 1)) + gap }]
+}
+
+/**
+ * The `gap` and `air` of the near camera for a window (`NEAR_CAMERA`). Given how many `players` sit at the table (and how many `teams` share a score), it also keeps what is seen out from under their list on a phone (`playersBox`): the table is made smaller there, down to `NEAR_CAMERA.dodgeUnit`. Every new game gives them
+ */
+export const nearFit = (viewport: Viewport, players?: number, teams = 0): Pick<FitOptions, "gap" | "air" | "avoid" | "coverage" | "clearReach" | "dodgeUnit" | "leastUnit"> & { gap: number; air: number } => ({
+  gap: NEAR_CAMERA.gap * Math.min(viewport.width, viewport.height),
+  air: NEAR_CAMERA.air,
+  ...(players !== undefined && !viewport.rail && { avoid: playersBox(viewport, players, teams), coverage: 0, clearReach: true, dodgeUnit: NEAR_CAMERA.dodgeUnit * viewport.height, leastUnit: NEAR_CAMERA.dodgeUnit * viewport.height }),
+})
 
 /** The boxes of the platform over a window, for a table of `players` players: the log of the turns, the list of the players and the message box. What `FitOptions.avoid` is for */
 export function hudBoxes({ width, height, rail = 0 }: Viewport, players: number): Rect[] {
@@ -98,6 +113,8 @@ export type FitOptions = {
   avoid?: readonly Rect[]
   /** The most of any one thing that is seen that the boxes of `avoid` may cover, as a share of its area (default 0.04): a corner of a card under a box is not worth a smaller table, a name under it is */
   coverage?: number
+  /** What is in `reach` is kept out from under the boxes of `avoid` too (default false): the hands of the other players, which are drawn */
+  clearReach?: boolean
   /** The smallest the table may be made, in pixels for a unit of the table at the point the camera looks at, only to get out from under the boxes of `avoid` (default 6.5 % of the height of the window). Past it the table stays in the middle and big, and the boxes cover what they cover */
   dodgeUnit?: number
   /** The air kept between the table and the edge of the window, in pixels (default `PLATFORM_HUD.gap`) */
@@ -164,7 +181,7 @@ function centreOn(seen: readonly Quad[], d: number, base: CameraSettings, viewpo
 export function fitCamera(
   viewport: Viewport,
   base: CameraSettings,
-  { seen, reach = [], avoid = [], coverage = 0.04, dodgeUnit = viewport.height * 0.065, gap = PLATFORM_HUD.gap, air = 0, headroom = 0, nearest = 13, leastUnit = 38 }: FitOptions,
+  { seen, reach = [], avoid = [], coverage = 0.04, clearReach = false, dodgeUnit = viewport.height * 0.065, gap = PLATFORM_HUD.gap, air = 0, headroom = 0, nearest = 13, leastUnit = 38 }: FitOptions,
 ): Fit {
   const edge = Math.max(gap, air * viewport.height)
   const right = viewport.rail ? Math.max(gap, viewport.rail + PLATFORM_HUD.gap) : gap
@@ -183,7 +200,7 @@ export function fitCamera(
   const look = (d: number) => {
     const { tx, tz } = placeAt(d)
     const inside = quads.every((quad) => within(windowRectOf(quad, d, tx, tz, base, viewport), room))
-    const rects = seen.map((quad) => windowRectOf(quad, d, tx, tz, base, viewport))
+    const rects = (clearReach ? quads : seen).map((quad) => windowRectOf(quad, d, tx, tz, base, viewport))
     // the worst of the things that are seen, not their sum: a plate half under a box is a name lost, whatever the size of the rest
     const covered = rects.reduce((worst, rect) => Math.max(worst, area(rect) > 0 ? Math.min(1, avoid.reduce((over, box) => over + common(rect, box), 0) / area(rect)) : 0), 0)
     return { inside, covered }
