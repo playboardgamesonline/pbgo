@@ -32,7 +32,7 @@ function Navbar({ className, children, ...props }: React.ComponentProps<"header"
     <MotionPreference>
       <LayoutGroup id={group}>
         <header data-slot="navbar" className={cn("pointer-events-none h-navbar", className)} {...props}>
-          <div className="flex w-full items-center justify-between gap-4 p-6 md:px-8 md:has-data-[slot=navbar-search]:grid md:has-data-[slot=navbar-search]:grid-cols-[1fr_minmax(3rem,max(9.75rem,21vw))_auto] md:has-data-[slot=navbar-search]:gap-2">{children}</div>
+          <div className="flex w-full items-center justify-between gap-2 p-6 max-sm:px-4 md:gap-4 md:px-8 md:has-data-[slot=navbar-search]:grid md:has-data-[slot=navbar-search]:grid-cols-[1fr_minmax(3rem,clamp(9.75rem,15vw,14.5rem))_auto] md:has-data-[slot=navbar-search]:gap-2">{children}</div>
         </header>
       </LayoutGroup>
     </MotionPreference>
@@ -131,7 +131,7 @@ function NavbarSearch({ className, hint, children, ...props }: React.ComponentPr
         <HugeiconsIcon icon={Search01Icon} strokeWidth={2} className="size-5 shrink-0" aria-hidden="true" />
         <span className="hidden min-w-0 flex-1 truncate text-start @min-[7.5rem]:block">{children}</span>
         {hint && (
-          <Kbd aria-hidden="true" className="-me-1 hidden @min-[13rem]:inline-flex">
+          <Kbd aria-hidden="true" className="-me-1 hidden @min-[11.5rem]:inline-flex">
             {hint}
           </Kbd>
         )}

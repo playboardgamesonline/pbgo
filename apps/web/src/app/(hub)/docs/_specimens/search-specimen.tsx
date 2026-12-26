@@ -1,12 +1,13 @@
 "use client"
 
 import { useState } from "react"
+import { AnimatePresence } from "motion/react"
 import { HourglassIcon, Medal01Icon, UserMultipleIcon } from "@hugeicons/core-free-icons"
 import { Button } from "@pbgo/ui/platform/button"
 import { DialFigure, FilterButton, FilterCount, FilterSection, FilterTiles, SeatsFigure } from "@pbgo/ui/platform/filters"
 import { NavbarSearch } from "@pbgo/ui/platform/navbar"
-import { SearchField, SearchSuggestions, SearchSuggestionsAll } from "@pbgo/ui/platform/search-field"
-import { SearchWindow } from "@pbgo/ui/platform/search-window"
+import { SearchField, SearchKindSuggestion, SearchSuggestionGroup, SearchSuggestions, SearchSuggestionsAll } from "@pbgo/ui/platform/search-field"
+import { SearchWindow, SearchWindowFoot } from "@pbgo/ui/platform/search-window"
 
 const PLAYERS = [1, 2, 3, 4, 5, 6, 7, 8]
 const MINUTES = [10, 15, 20, 30, 45, 55]
@@ -24,12 +25,15 @@ export function SearchSpecimen() {
   const close = () => setOpen(false)
   return (
     <>
-      <NavbarSearch aria-label="Search" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
-        Search
-      </NavbarSearch>
-      <SearchWindow
-        open={open}
-        onOpenChange={setOpen}
+      <div data-slot="specimen-search">
+        <NavbarSearch aria-label="Search" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
+          Search
+        </NavbarSearch>
+      </div>
+      <AnimatePresence>{open && <SearchWindow
+        key="search"
+        onClose={close}
+        from="[data-slot=specimen-search]"
         label="Search"
         field={
           <>
@@ -41,9 +45,11 @@ export function SearchSpecimen() {
         }
         foot={
           filtering && (
-            <Button type="button" size="lg" className="ms-auto" onClick={close}>
-              Show 12 games
-            </Button>
+            <SearchWindowFoot>
+              <Button type="button" size="lg" className="ms-auto" onClick={close}>
+                Show 12 games
+              </Button>
+            </SearchWindowFoot>
           )
         }
       >
@@ -67,10 +73,12 @@ export function SearchSpecimen() {
           </div>
         ) : (
           <SearchSuggestions aria-label="Suggestions">
-            <SearchSuggestionsAll onClick={close}>Show 12 games</SearchSuggestionsAll>
+            <SearchSuggestionGroup heading="Games" end={<SearchSuggestionsAll onClick={close}>Show 12 games</SearchSuggestionsAll>}>
+              <SearchKindSuggestion href="#" icon={UserMultipleIcon} title="Two-player games" active onClick={(event) => { event.preventDefault(); close() }} />
+            </SearchSuggestionGroup>
           </SearchSuggestions>
         )}
-      </SearchWindow>
+      </SearchWindow>}</AnimatePresence>
     </>
   )
 }
