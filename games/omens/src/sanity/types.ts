@@ -64,6 +64,8 @@ export type Card = {
     | "absolute-33"
     | "absolute-34"
     | "absolute-35";
+  name?: LocaleString;
+  effect?: LocaleText;
   image?: {
     asset?: SanityImageAssetReference;
     media?: unknown;
@@ -87,78 +89,6 @@ export type SanityImageHotspot = {
   y?: number;
   height?: number;
   width?: number;
-};
-
-export type Game = {
-  _id: string;
-  _type: "game";
-  _createdAt: string;
-  _updatedAt: string;
-  _rev: string;
-  cardBack?: {
-    asset?: SanityImageAssetReference;
-    media?: unknown;
-    hotspot?: SanityImageHotspot;
-    crop?: SanityImageCrop;
-    _type: "image";
-  };
-  teamStar?: {
-    asset?: SanityImageAssetReference;
-    media?: unknown;
-    hotspot?: SanityImageHotspot;
-    crop?: SanityImageCrop;
-    _type: "image";
-  };
-  teamStarLaurels?: {
-    asset?: SanityImageAssetReference;
-    media?: unknown;
-    hotspot?: SanityImageHotspot;
-    crop?: SanityImageCrop;
-    _type: "image";
-  };
-  teamMoon?: {
-    asset?: SanityImageAssetReference;
-    media?: unknown;
-    hotspot?: SanityImageHotspot;
-    crop?: SanityImageCrop;
-    _type: "image";
-  };
-  teamMoonLaurels?: {
-    asset?: SanityImageAssetReference;
-    media?: unknown;
-    hotspot?: SanityImageHotspot;
-    crop?: SanityImageCrop;
-    _type: "image";
-  };
-  teamDiamond?: {
-    asset?: SanityImageAssetReference;
-    media?: unknown;
-    hotspot?: SanityImageHotspot;
-    crop?: SanityImageCrop;
-    _type: "image";
-  };
-  teamDiamondLaurels?: {
-    asset?: SanityImageAssetReference;
-    media?: unknown;
-    hotspot?: SanityImageHotspot;
-    crop?: SanityImageCrop;
-    _type: "image";
-  };
-  tableMotif?: {
-    asset?: SanityImageAssetReference;
-    media?: unknown;
-    hotspot?: SanityImageHotspot;
-    crop?: SanityImageCrop;
-    _type: "image";
-  };
-};
-
-export type LocaleStringList = {
-  _type: "localeStringList";
-  fr?: Array<string>;
-  en?: Array<string>;
-  es?: Array<string>;
-  de?: Array<string>;
 };
 
 export type LocaleText = {
@@ -434,6 +364,148 @@ export type Texts = {
     _type: "engineText";
     _key: string;
   }>;
+  start?: LocaleString;
+  target?: LocaleString;
+  teamOf?: LocaleString;
+  teamStar?: LocaleString;
+  teamMoon?: LocaleString;
+  teamDiamond?: LocaleString;
+  round?: LocaleString;
+  lower?: LocaleString;
+  higher?: LocaleString;
+  show?: LocaleString;
+  ask?: LocaleString;
+  deal?: LocaleString;
+  play?: LocaleString;
+  playBefore?: LocaleString;
+  takeCard?: LocaleString;
+  choose?: LocaleString;
+  discardHere?: LocaleString;
+  winsBout?: LocaleString;
+  discarded?: LocaleString;
+  roundWon?: LocaleString;
+  thanksTo?: LocaleString;
+  victory?: LocaleString;
+  defeat?: LocaleString;
+  yourTurn?: LocaleString;
+  won?: LocaleString;
+  lineRounds?: LocaleString;
+  lineBouts?: LocaleString;
+  lineShed?: LocaleString;
+  momentShow?: LocaleString;
+  momentGive?: LocaleString;
+  momentAsk?: LocaleString;
+  momentExchange?: LocaleString;
+  momentWrath?: LocaleString;
+  momentBetrayal?: LocaleString;
+  momentDream?: LocaleString;
+  promptPlay?: LocaleString;
+  promptDreamAnswer?: LocaleString;
+  promptLaw?: LocaleString;
+  promptJealousy?: LocaleString;
+  promptWrath?: LocaleString;
+  promptBetrayal?: LocaleString;
+  promptBetrayalGive?: LocaleString;
+  promptSecret?: LocaleString;
+  promptSecretShow?: LocaleString;
+  promptAbsolute?: LocaleString;
+  promptExchange?: LocaleString;
+  promptLuck?: LocaleString;
+  logTeams?: LocaleString;
+  logRound?: LocaleString;
+  logPlay?: LocaleString;
+  logPlayBefore?: LocaleString;
+  logIdle?: LocaleString;
+  logLawLower?: LocaleString;
+  logLawHigher?: LocaleString;
+  logJealousy?: LocaleString;
+  logWrath?: LocaleString;
+  logBetrayal?: LocaleString;
+  logPlaced?: LocaleString;
+  logAskedShow?: LocaleString;
+  logAskedAsk?: LocaleString;
+  logShowed?: LocaleString;
+  logShowedCard?: LocaleString;
+  logExchange?: LocaleString;
+  logExchanged?: LocaleString;
+  logExchangedCards?: LocaleString;
+  logBout?: LocaleString;
+  logBoutOthers?: LocaleString;
+  logLuck?: LocaleString;
+  logWon?: LocaleString;
+  logOver?: LocaleString;
+};
+
+export type LocaleStringList = {
+  _type: "localeStringList";
+  fr?: Array<string>;
+  en?: Array<string>;
+  es?: Array<string>;
+  de?: Array<string>;
+};
+
+export type Game = {
+  _id: string;
+  _type: "game";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  cardBack?: {
+    asset?: SanityImageAssetReference;
+    media?: unknown;
+    hotspot?: SanityImageHotspot;
+    crop?: SanityImageCrop;
+    _type: "image";
+  };
+  teamStar?: {
+    asset?: SanityImageAssetReference;
+    media?: unknown;
+    hotspot?: SanityImageHotspot;
+    crop?: SanityImageCrop;
+    _type: "image";
+  };
+  teamStarLaurels?: {
+    asset?: SanityImageAssetReference;
+    media?: unknown;
+    hotspot?: SanityImageHotspot;
+    crop?: SanityImageCrop;
+    _type: "image";
+  };
+  teamMoon?: {
+    asset?: SanityImageAssetReference;
+    media?: unknown;
+    hotspot?: SanityImageHotspot;
+    crop?: SanityImageCrop;
+    _type: "image";
+  };
+  teamMoonLaurels?: {
+    asset?: SanityImageAssetReference;
+    media?: unknown;
+    hotspot?: SanityImageHotspot;
+    crop?: SanityImageCrop;
+    _type: "image";
+  };
+  teamDiamond?: {
+    asset?: SanityImageAssetReference;
+    media?: unknown;
+    hotspot?: SanityImageHotspot;
+    crop?: SanityImageCrop;
+    _type: "image";
+  };
+  teamDiamondLaurels?: {
+    asset?: SanityImageAssetReference;
+    media?: unknown;
+    hotspot?: SanityImageHotspot;
+    crop?: SanityImageCrop;
+    _type: "image";
+  };
+  tableMotif?: {
+    asset?: SanityImageAssetReference;
+    media?: unknown;
+    hotspot?: SanityImageHotspot;
+    crop?: SanityImageCrop;
+    _type: "image";
+  };
 };
 
 export type SanityFileAssetReference = {
@@ -810,11 +882,11 @@ export type AllSanitySchemaTypes =
   | Card
   | SanityImageCrop
   | SanityImageHotspot
-  | Game
-  | LocaleStringList
   | LocaleText
   | LocaleString
   | Texts
+  | LocaleStringList
+  | Game
   | SanityFileAssetReference
   | Audio
   | Interface
@@ -833,7 +905,7 @@ export type AllSanitySchemaTypes =
 
 // Source: ../../src/sanity/queries.ts
 // Variable: CATALOG_QUERY
-// Query: {  "game": *[_id == "game"][0]{ cardBack, teamStar, teamStarLaurels, teamMoon, teamMoonLaurels, teamDiamond, teamDiamondLaurels, tableMotif },  "cards": *[_type == "card"]{ key, image }}
+// Query: {  "game": *[_id == "game"][0]{ cardBack, teamStar, teamStarLaurels, teamMoon, teamMoonLaurels, teamDiamond, teamDiamondLaurels, tableMotif },  "texts": *[_type == "texts" && _id == "texts"][0]{ start, target, teamOf, teamStar, teamMoon, teamDiamond, round, lower, higher, show, ask, deal, play, playBefore, takeCard, choose, discardHere, winsBout, discarded, roundWon, thanksTo, victory, defeat, yourTurn, won, lineRounds, lineBouts, lineShed, momentShow, momentGive, momentAsk, momentExchange, momentWrath, momentBetrayal, momentDream, promptPlay, promptDreamAnswer, promptLaw, promptJealousy, promptWrath, promptBetrayal, promptBetrayalGive, promptSecret, promptSecretShow, promptAbsolute, promptExchange, promptLuck, logTeams, logRound, logPlay, logPlayBefore, logIdle, logLawLower, logLawHigher, logJealousy, logWrath, logBetrayal, logPlaced, logAskedShow, logAskedAsk, logShowed, logShowedCard, logExchange, logExchanged, logExchangedCards, logBout, logBoutOthers, logLuck, logWon, logOver },  "cards": *[_type == "card"]{ key, name, effect, image }}
 export type CATALOG_QUERY_RESULT = {
   game:
     | {
@@ -843,6 +915,16 @@ export type CATALOG_QUERY_RESULT = {
         teamMoon: null;
         teamMoonLaurels: null;
         teamDiamond: null;
+        teamDiamondLaurels: null;
+        tableMotif: null;
+      }
+    | {
+        cardBack: null;
+        teamStar: LocaleString | null;
+        teamStarLaurels: null;
+        teamMoon: LocaleString | null;
+        teamMoonLaurels: null;
+        teamDiamond: LocaleString | null;
         teamDiamondLaurels: null;
         tableMotif: null;
       }
@@ -905,6 +987,78 @@ export type CATALOG_QUERY_RESULT = {
         } | null;
       }
     | null;
+  texts: {
+    start: LocaleString | null;
+    target: LocaleString | null;
+    teamOf: LocaleString | null;
+    teamStar: LocaleString | null;
+    teamMoon: LocaleString | null;
+    teamDiamond: LocaleString | null;
+    round: LocaleString | null;
+    lower: LocaleString | null;
+    higher: LocaleString | null;
+    show: LocaleString | null;
+    ask: LocaleString | null;
+    deal: LocaleString | null;
+    play: LocaleString | null;
+    playBefore: LocaleString | null;
+    takeCard: LocaleString | null;
+    choose: LocaleString | null;
+    discardHere: LocaleString | null;
+    winsBout: LocaleString | null;
+    discarded: LocaleString | null;
+    roundWon: LocaleString | null;
+    thanksTo: LocaleString | null;
+    victory: LocaleString | null;
+    defeat: LocaleString | null;
+    yourTurn: LocaleString | null;
+    won: LocaleString | null;
+    lineRounds: LocaleString | null;
+    lineBouts: LocaleString | null;
+    lineShed: LocaleString | null;
+    momentShow: LocaleString | null;
+    momentGive: LocaleString | null;
+    momentAsk: LocaleString | null;
+    momentExchange: LocaleString | null;
+    momentWrath: LocaleString | null;
+    momentBetrayal: LocaleString | null;
+    momentDream: LocaleString | null;
+    promptPlay: LocaleString | null;
+    promptDreamAnswer: LocaleString | null;
+    promptLaw: LocaleString | null;
+    promptJealousy: LocaleString | null;
+    promptWrath: LocaleString | null;
+    promptBetrayal: LocaleString | null;
+    promptBetrayalGive: LocaleString | null;
+    promptSecret: LocaleString | null;
+    promptSecretShow: LocaleString | null;
+    promptAbsolute: LocaleString | null;
+    promptExchange: LocaleString | null;
+    promptLuck: LocaleString | null;
+    logTeams: LocaleString | null;
+    logRound: LocaleString | null;
+    logPlay: LocaleString | null;
+    logPlayBefore: LocaleString | null;
+    logIdle: LocaleString | null;
+    logLawLower: LocaleString | null;
+    logLawHigher: LocaleString | null;
+    logJealousy: LocaleString | null;
+    logWrath: LocaleString | null;
+    logBetrayal: LocaleString | null;
+    logPlaced: LocaleString | null;
+    logAskedShow: LocaleString | null;
+    logAskedAsk: LocaleString | null;
+    logShowed: LocaleString | null;
+    logShowedCard: LocaleString | null;
+    logExchange: LocaleString | null;
+    logExchanged: LocaleString | null;
+    logExchangedCards: LocaleString | null;
+    logBout: LocaleString | null;
+    logBoutOthers: LocaleString | null;
+    logLuck: LocaleString | null;
+    logWon: LocaleString | null;
+    logOver: LocaleString | null;
+  } | null;
   cards: Array<{
     key:
       | "absolute-30"
@@ -943,6 +1097,8 @@ export type CATALOG_QUERY_RESULT = {
       | "winter"
       | "wrath"
       | null;
+    name: LocaleString | null;
+    effect: LocaleText | null;
     image: {
       asset?: SanityImageAssetReference;
       media?: unknown;
@@ -956,7 +1112,7 @@ export type CATALOG_QUERY_RESULT = {
 // Query TypeMap
 declare global {
   interface SanityQueries {
-    '{\n  "game": *[_id == "game"][0]{ cardBack, teamStar, teamStarLaurels, teamMoon, teamMoonLaurels, teamDiamond, teamDiamondLaurels, tableMotif },\n  "cards": *[_type == "card"]{ key, image }\n}': CATALOG_QUERY_RESULT;
+    '{\n  "game": *[_id == "game"][0]{ cardBack, teamStar, teamStarLaurels, teamMoon, teamMoonLaurels, teamDiamond, teamDiamondLaurels, tableMotif },\n  "texts": *[_type == "texts" && _id == "texts"][0]{ start, target, teamOf, teamStar, teamMoon, teamDiamond, round, lower, higher, show, ask, deal, play, playBefore, takeCard, choose, discardHere, winsBout, discarded, roundWon, thanksTo, victory, defeat, yourTurn, won, lineRounds, lineBouts, lineShed, momentShow, momentGive, momentAsk, momentExchange, momentWrath, momentBetrayal, momentDream, promptPlay, promptDreamAnswer, promptLaw, promptJealousy, promptWrath, promptBetrayal, promptBetrayalGive, promptSecret, promptSecretShow, promptAbsolute, promptExchange, promptLuck, logTeams, logRound, logPlay, logPlayBefore, logIdle, logLawLower, logLawHigher, logJealousy, logWrath, logBetrayal, logPlaced, logAskedShow, logAskedAsk, logShowed, logShowedCard, logExchange, logExchanged, logExchangedCards, logBout, logBoutOthers, logLuck, logWon, logOver },\n  "cards": *[_type == "card"]{ key, name, effect, image }\n}': CATALOG_QUERY_RESULT;
   }
 }
 // Lets @sanity/client releases that predate the global registry read it too

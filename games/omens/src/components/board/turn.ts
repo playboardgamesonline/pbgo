@@ -1,5 +1,5 @@
 import type { CardKey, PlayerView, SecretWay, Side } from "@omens/engine"
-import { fill, type Words } from "../../lib/words"
+import { fill, type WordField, type Words } from "../../lib/words"
 
 /**
  * What the viewer can do now and what they have picked for it. A card of the hand is picked (it rises a little), then the place it goes to is pressed: in front of a player, the player who sees it or gets it, the
@@ -74,11 +74,24 @@ export function layCard(view: PlayerView, card: CardKey, goal: Goal): ClientActi
   return goal.kind === "front" && goal.id !== view.phase.front ? { type: "play", card: held.id, front: goal.id } : { type: "play", card: held.id }
 }
 
+const PROMPTS = {
+  law: "promptLaw",
+  jealousy: "promptJealousy",
+  wrath: "promptWrath",
+  betrayal: "promptBetrayal",
+  "betrayal-give": "promptBetrayalGive",
+  secret: "promptSecret",
+  "secret-show": "promptSecretShow",
+  absolute: "promptAbsolute",
+  exchange: "promptExchange",
+  luck: "promptLuck",
+} as const satisfies Record<string, WordField>
+
 /** What the viewer has to do now, for a visitor who does not see the screen: the ticker reads it out and never draws it */
 export function promptOf(view: PlayerView, step: Step, words: Words, nickname: (id: string) => string): string | null {
   if (step.kind === "none" || step.kind === "deal") return null
   const { phase, me } = view
   if (phase.kind === "between" || phase.kind === "over") return null
-  if (phase.kind === "play") return phase.front === me?.id ? words.prompt.play : fill(words.prompt.dreamAnswer, { name: nickname(phase.front) })
-  return words.prompt[phase.kind]
+  if (phase.kind === "play") return phase.front === me?.id ? words.promptPlay : fill(words.promptDreamAnswer, { name: nickname(phase.front) })
+  return words[PROMPTS[phase.kind]]
 }

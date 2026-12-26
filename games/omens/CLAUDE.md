@@ -6,7 +6,7 @@ Play it: `pnpm dev`, then `http://localhost:3100/omens/preview/play?players=4` (
 
 ## Structure
 - `packages/engine`: `@omens/engine`, the rules. 4 to 6 players in teams made by the Absolutes, first team with 2 rounds. `catalogue.ts` holds the 35 cards, `flow.ts` the moves, `round.ts` the deal, the lightnings and the end of a bout, `machine.ts` what is worked out from the state
-- `src/lib/words.ts`: the words of the board in English and French, our own wording of the effects. They become the texts of the Sanity project later
+- `src/lib/words.ts`: the names of the words of the board. The words are in Sanity (`texts`, and the name and effect of each `card`), in four languages, from `content/data`; the booklet is in French only, so the English, the Spanish and the German are ours
 - `src/components/board`: `scene.tsx` (the table), `layout.ts` (every measure), `turn.ts` (a card is selected, then its zone is pressed), `pacing.ts` (how long a bout stays to be read), `textures.ts` (the pictures of the catalog on the cards)
 - `src/components/game/game.tsx`: the HUD, the moments, the history and the end screen
 - `src/sanity`, `src/lib/catalog.ts`: what the board reads from Sanity. A picture that is not published shows as a stand-in with its key
@@ -29,7 +29,7 @@ The readings, to validate:
 - Mischief is of every colour, Pride works even when it is discarded, the card discarded with Luck has no effect
 
 ## Left before it can go live
-The agreement of the publisher, the validation of the readings, the publication of the Sanity drafts, the texts in four languages and the rules in Sanity, the sounds, and `check-board.config.mjs`.
+The agreement of the publisher, the validation of the readings, the publication of the Sanity drafts, a reading of our translations, the sounds, and `check-board.config.mjs`.
 
 ## Commits
 Gitmoji format: `<emoji>(omens): <description>`

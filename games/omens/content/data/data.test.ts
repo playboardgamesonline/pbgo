@@ -15,11 +15,11 @@ describe("the seed", () => {
     expect(DATASET).toBe("production")
   })
 
-  it("writes one document per card, the game and the settings, each with an id of its own", () => {
+  it("writes one document per card, the game, the settings and the texts, each with an id of its own", () => {
     const docs = buildSeedDocs()
     for (const doc of docs) assertSeedId(doc._id)
     expect(new Set(docs.map((doc) => doc._id)).size).toBe(docs.length)
-    expect(docs).toHaveLength(CARDS.length + 2)
+    expect(docs).toHaveLength(CARDS.length + 3)
   })
 
   it("places every picture in a document of the seed, one slot per name", () => {

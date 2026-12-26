@@ -7,6 +7,7 @@ export default defineCliConfig({
   },
   studioHost: "omens",
   deployment: {
+    appId: "hwfrqtq81ft2zekld8fx1jkf",
     autoUpdates: true,
   },
   typegen: {

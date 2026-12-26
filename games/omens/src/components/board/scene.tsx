@@ -3,7 +3,6 @@
 import { type CardKey, type PlayerView, valueOf } from "@omens/engine"
 import { useGame } from "@pbgo/core/components/game/context"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
-import { useWords } from "@pbgo/core/components/skin-provider"
 import {
   boxShape,
   CARD_BODY,
@@ -52,7 +51,7 @@ import { lightOf } from "@pbgo/table/table-lights"
 import { useDeferredValue, useMemo, useState } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
 import { symbolOf } from "../../lib/teams"
-import { cardWords, fill, type Words, wordsFor } from "../../lib/words"
+import { cardWords, fill } from "../../lib/words"
 import { cameraFor } from "./camera"
 import { dealtFrom, discardBox, discardPoses, frontInWorld, frontPose, HAND_SETTINGS, heldFrom, heldLayout, heldShadowOf, LAYOUT_FIELDS, LAYOUT_SETTINGS, lines, MIDDLE, plateSettingsOf, TEAM } from "./layout"
 import { PACE_FIELDS, PACE_SETTINGS, type Shown, type Timeline } from "./pacing"
@@ -96,7 +95,7 @@ function World({ catalog, view, shown, onAction, busy, step, onChoice, origins, 
   useSettings("Pace", PACE_SETTINGS, PACE_FIELDS, { order: 2 })
   useSettings("Hand", HAND_SETTINGS, SCREEN_HAND_FIELDS, { order: 3 })
   const { theme } = useSiteSettings()
-  const words: Words = wordsFor(useWords().locale)
+  const { words } = catalog
   const { nickname } = useGame<PlayerView>()
   const lettering = useLettering()
   const faces = useFaces(catalog)

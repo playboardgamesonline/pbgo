@@ -14,7 +14,7 @@ import { useInfoMoments } from "@pbgo/core/components/game/info-moment"
 import { StalledTurn } from "@pbgo/core/components/game/stalled-turn"
 import { useMoveClock, useToldLog } from "@pbgo/core/components/game/use-move-clock"
 import { useMoves } from "@pbgo/core/components/game/use-moves"
-import { useSkin, useWords } from "@pbgo/core/components/skin-provider"
+import { useSkin } from "@pbgo/core/components/skin-provider"
 import type { ClientDebugCommand } from "@pbgo/core/lib/api"
 import { useApi } from "@pbgo/core/lib/binding-context"
 import type { PublicGame } from "@pbgo/core/lib/game-types"
@@ -23,11 +23,14 @@ import { useMotion } from "@pbgo/core/lib/use-motion"
 import { type ClientCatalog, MISSING_CATALOG } from "../../lib/catalog"
 import { actorOf, sentenceOf } from "../../lib/history"
 import { symbolOf } from "../../lib/teams"
-import { fill, wordsFor } from "../../lib/words"
+import { fill, teamNames, type WordField } from "../../lib/words"
 import { givenTo, PACE_SETTINGS, shownOf, shownTo, type Timeline, timelineOf } from "../board/pacing"
 import { type Choice, type ClientAction, NO_CHOICE, promptOf, stepOf } from "../board/turn"
 
 const Scene = dynamic(() => import("../board/scene").then((m) => m.Scene), { ssr: false })
+
+/** The word of each line of the score (`detail` of the results) */
+const LINES: Record<string, WordField> = { rounds: "lineRounds", bouts: "lineBouts", shed: "lineShed" }
 
 const NO_ORIGINS: Timeline["origins"] = new Map()
 
@@ -70,7 +73,7 @@ function useBoutEnd({ v, bout }: Timeline, playing: boolean): 0 | 1 | 2 {
 function Board({ data, onUpdate, onLeave, held = false, deadlineAt = null, onLoaded }: Props) {
   const catalog = (data as ClientCatalog | undefined) ?? MISSING_CATALOG
   const api = useApi()
-  const words = wordsFor(useWords().locale)
+  const { words } = catalog
   const { playerColors } = useSkin()
   const { game, view, nickname } = useGame<PlayerView>()
   // What happened, as the platform keeps it for the table and sends it to this player: the state and the view hold no log
@@ -109,7 +112,7 @@ function Board({ data, onUpdate, onLeave, held = false, deadlineAt = null, onLoa
     return () => clearTimeout(timer)
   }, [reveal, timeline.v])
 
-  const teamName = (team: number) => words.teams[symbolOf(team, view.players.length)]!
+  const teamName = (team: number) => teamNames(words)[symbolOf(team, view.players.length)]!
   const everybody = (ids: readonly string[]) => seatsOf(game.players, ids, playerColors)
   const myTurn = !!meId && phase.kind === "play" && phase.player === meId
   const previous = useRef<{ phase: string; round: number; turn: string } | null>(null)
@@ -228,7 +231,7 @@ function Board({ data, onUpdate, onLeave, held = false, deadlineAt = null, onLoa
                 const names = [...of].flatMap((team) => (team === undefined ? [] : [fill(words.won, { team: teamName(team) })]))
                 return names.length > 0 ? names.join(", ") : undefined
               }}
-              renderDetail={(result) => <span className="opacity-70">{result.detail.map(({ key, points }) => `${points} ${words.lines[key]}`).join(" · ")}</span>}
+              renderDetail={(result) => <span className="opacity-70">{result.detail.map(({ key, points }) => `${points} ${words[LINES[key]!]}`).join(" · ")}</span>}
             />
           )}
           <DebugSlot />
