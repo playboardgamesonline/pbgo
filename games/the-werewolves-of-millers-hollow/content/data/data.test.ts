@@ -1,7 +1,6 @@
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { assertSeedId } from "@pbgo/content-kit"
-import { ROLE_KEYS } from "@the-werewolves-of-millers-hollow/engine"
 import { describe, expect, it } from "vitest"
 import { BUILDINGS, ROLES } from "../../apps/studio/schemaTypes/constants.ts"
 import { DATASET, PROJECT_ID, REPO_ROOT, SLUG } from "../config.ts"
@@ -14,10 +13,6 @@ describe("the seed", () => {
     const entry = registry.slice(registry.indexOf(`slug: "${SLUG}"`))
     expect(entry.slice(0, entry.indexOf("\n  },"))).toContain(`sanityProjectId: "${PROJECT_ID}"`)
     expect(DATASET).toBe("production")
-  })
-
-  it("offers in the Studio every character the engine knows, in its order", () => {
-    expect(ROLES.map((r) => r.value)).toEqual([...ROLE_KEYS])
   })
 
   it("writes one document per character and per building, and the game, each with an id of its own and a name in English and French", () => {

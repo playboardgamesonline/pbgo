@@ -32,6 +32,7 @@ function World({ view, catalog, pickable, picked, onPick, deadlineAt }: ScenePro
       key: `seat:${p.id}`,
       id: card?.id,
       front: card ? face(card.type) : back,
+      hint: card ? catalog.hints[card.type] : null,
       back,
       state: !p.alive ? "out" : picked.includes(p.id) ? "selected" : canPick ? "interactive" : "base",
       onPress: canPick ? () => onPick(p.id) : undefined,
@@ -66,7 +67,7 @@ function World({ view, catalog, pickable, picked, onPick, deadlineAt }: ScenePro
         <Zone
           layout={middle.map((_, i) => middlePose(i, middle.length))}
           size={CARD_SIZE}
-          cards={middle.map((c) => ({ key: `middle:${c.id}`, id: c.id, front: face(c.type), back }))}
+          cards={middle.map((c) => ({ key: `middle:${c.id}`, id: c.id, front: face(c.type), back, hint: catalog.hints[c.type] }))}
         />
       )}
       {view.timer && <Timer endsAt={deadlineAt} seconds={view.timer.seconds} at={CLOCK.at} size={CLOCK.size} />}

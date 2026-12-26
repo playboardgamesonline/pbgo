@@ -839,7 +839,7 @@ export type AllSanitySchemaTypes =
 
 // Source: ../../src/sanity/queries.ts
 // Variable: CATALOG_QUERY
-// Query: {  "game": *[_id == "game"][0]{ cardBack },  "roles": *[_type == "role"]{ key, image }}
+// Query: {  "game": *[_id == "game"][0]{ cardBack },  "roles": *[_type == "role"]{ key, name, effect, image }}
 export type CATALOG_QUERY_RESULT = {
   game:
     | {
@@ -889,6 +889,8 @@ export type CATALOG_QUERY_RESULT = {
       | "witch"
       | "wolfHound"
       | null;
+    name: LocaleString | null;
+    effect: LocaleText | null;
     image: {
       asset?: SanityImageAssetReference;
       media?: unknown;
@@ -902,7 +904,7 @@ export type CATALOG_QUERY_RESULT = {
 // Query TypeMap
 declare global {
   interface SanityQueries {
-    '{\n  "game": *[_id == "game"][0]{ cardBack },\n  "roles": *[_type == "role"]{ key, image }\n}': CATALOG_QUERY_RESULT;
+    '{\n  "game": *[_id == "game"][0]{ cardBack },\n  "roles": *[_type == "role"]{ key, name, effect, image }\n}': CATALOG_QUERY_RESULT;
   }
 }
 // Lets @sanity/client releases that predate the global registry read it too
