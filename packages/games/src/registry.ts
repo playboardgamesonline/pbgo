@@ -209,6 +209,7 @@ export const GAMES = [
     name: "The Werewolves of Miller's Hollow",
     tagline: "The Werewolves of Miller's Hollow, online with friends.",
     sanityProjectId: "zy93gjen",
+    aids: ["card-powers"],
     live: false,
     indexable: false,
   },
