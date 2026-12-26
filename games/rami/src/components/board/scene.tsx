@@ -11,6 +11,7 @@ import {
   chairsOf,
   effectiveState,
   gameCloth,
+  tableMotif,
   HELD_FAN_SETTINGS,
   HELD_HAND_FIELDS,
   HeldHand,
@@ -318,7 +319,7 @@ export function Scene(props: SceneProps) {
   // every table
   const { theme } = useSiteSettings()
   const motif = useMatPicture(props.catalog.motifUrl)
-  const surface = useMemo(() => gameCloth(theme.surface, motif && { kind: "picture" as const, picture: motif, opacity: 0.16 }), [motif, theme.surface])
+  const surface = useMemo(() => gameCloth(theme.surface, tableMotif(motif)), [motif, theme.surface])
   return (
     <Table round={props.view.round} camera={camera} ambience={TABLE_LIGHT} surface={surface} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded}>
       <CardLook body={CARD_BODY} motion={CARD_MOTION}>
