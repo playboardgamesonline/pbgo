@@ -208,7 +208,7 @@ export const GAMES = [
     slug: "the-werewolves-of-millers-hollow",
     name: "The Werewolves of Miller's Hollow",
     tagline: "The Werewolves of Miller's Hollow, online with friends.",
-    sanityProjectId: "__SANITY_PROJECT_ID__",
+    sanityProjectId: "zy93gjen",
     live: false,
     indexable: false,
   },
