@@ -23,4 +23,4 @@ export function seenQuads(players: number): { x: number; z: number }[][] {
  * The camera for a table of `players` in a window, from `fitCamera` of the kit, as the live games stand theirs: the middle of the ring is the middle of the room the window leaves, clear of the column of information at its right (`viewport.rail`), and the camera as
  * near as keeps every seat in it
  */
-export const cameraFor = (players: number, viewport: Viewport): CameraSettings => fitCamera(viewport, CAMERA, { seen: seenQuads(players), leastUnit: LEAST_UNIT, ...nearFit(viewport) }).camera
+export const cameraFor = (players: number, viewport: Viewport): CameraSettings => fitCamera(viewport, CAMERA, { seen: seenQuads(players), ...nearFit(viewport, players), leastUnit: LEAST_UNIT }).camera
