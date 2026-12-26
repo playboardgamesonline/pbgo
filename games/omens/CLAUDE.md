@@ -12,7 +12,7 @@ Play it: `pnpm dev`, then `http://localhost:3100/omens/preview/play?players=4` (
 - `apps/studio`: the Studio of the project `32lh42h9`, still the template's: its forms and its seed are to be made
 
 ## Art
-`art/cards.jpg` is one sheet of 7 by 5 faces in the order of `CARD_KEYS`, assembled from the picture files the owner supplied, none of them drawn or redrawn by us. `art/teams.png` is cropped from the team aids of the same set. Drawings by Ben Renaut, Spiral Éditions. The French words are printed on the cards. The pictures are in the code for now: they move to the Sanity project with the rest of the content.
+`art/cards.jpg` is one sheet of 7 by 5 faces in the order of `CARD_KEYS`, assembled from the picture files the owner supplied, none of them drawn or redrawn by us. `art/teams.png` is cropped from the team aids of the same set. `art/logo.png` is the publisher's logo, given by `SETTINGS_DEFAULTS.logo`. The motif of the table (sun, moons, star) is cut from `art/back.jpg` when the board is drawn (`skyOf` of `scene.tsx`), tone on tone, under the light of a garden at night (`LIGHT`). Drawings by Ben Renaut, Spiral Éditions. The French words are printed on the cards. The pictures are in the code for now: they move to the Sanity project with the rest of the content.
 
 ## Rules as coded
 - 4 to 6 players. Each gets one Absolute (30 to 35), which makes the teams: at 4 and 5 the highest and the lowest play together against the others, at 6 it is 30 with 35, 31 with 34 and 32 with 33. The highest starts

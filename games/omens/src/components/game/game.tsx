@@ -23,6 +23,7 @@ import { useMotion } from "@pbgo/core/lib/use-motion"
 import { actorOf, sentenceOf } from "../../lib/history"
 import { symbolOf } from "../../lib/teams"
 import { fill, wordsFor } from "../../lib/words"
+import back from "../board/art/back.jpg"
 import { givenTo, PACE_SETTINGS, shownOf, shownTo, type Timeline, timelineOf } from "../board/pacing"
 import { type Choice, type ClientAction, NO_CHOICE, promptOf, stepOf } from "../board/turn"
 
@@ -206,7 +207,7 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded }:
           activePlayerId={active}
           waitingFor={ended ? undefined : game.waitingFor}
           prompt={sending || busy ? null : promptOf(view, step, words, nickname)}
-          status={!ended && <TurnInfo text={words.round} values={{ round: view.round }} />}
+          status={!ended && <TurnInfo picture={back.src} text={words.round} values={{ round: view.round }} />}
           history={history}
           rest={phase.kind === "between" && !busy ? { round: view.round, endsAt: phase.clock ? deadlineAt : null } : null}
         />

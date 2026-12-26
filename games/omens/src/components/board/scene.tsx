@@ -39,6 +39,7 @@ import {
   useDropZones,
   useHandDrag,
   useLettering,
+  useMatPicture,
   useSettings,
   useUnplayable,
   useViewport,
@@ -46,9 +47,11 @@ import {
   type ZoneCard,
   ZoneGlow,
 } from "@pbgo/table"
+import { lightOf } from "@pbgo/table/table-lights"
 import { useDeferredValue, useMemo, useState } from "react"
 import { symbolOf } from "../../lib/teams"
 import { cardWords, fill, type Words, wordsFor } from "../../lib/words"
+import back from "./art/back.jpg"
 import { cameraFor } from "./camera"
 import { dealtFrom, discardBox, discardPoses, frontInWorld, frontPose, HAND_SETTINGS, heldFrom, heldLayout, heldShadowOf, LAYOUT_FIELDS, LAYOUT_SETTINGS, lines, MIDDLE, plateSettingsOf, TEAM } from "./layout"
 import { PACE_FIELDS, PACE_SETTINGS, type Shown, type Timeline } from "./pacing"
@@ -303,18 +306,50 @@ function World({ view, shown, onAction, busy, step, onChoice, origins, deal, rev
   )
 }
 
+/** The world of the game is the night sky of its cards: the moon through the leaves of a garden, large and out of focus, and a few golden fireflies */
+const LIGHT = lightOf({ place: "garden", strength: 0.28, shade: 0.42, size: 40, blur: 2, x: 3, z: 3, rays: 0.35, count: 14, moteSize: 1.2 })
+
+/** The colour of the motif: the table's own purple, lighter */
+const MOTIF = "#6a629f"
+
+/** What the back of the cards has in its sky, as crops of its picture (x, y, width and height, in pixels of 500 × 861): its sun, a moon on either side, its star */
+const SKY = [
+  [213, 77, 74, 74],
+  [146, 106, 52, 60],
+  [302, 106, 52, 60],
+  [101, 151, 30, 30],
+] as const
+
+/** The sky of the back strewn tone on tone, a sign to each place of a square of two by two, the star smaller than the others */
+const skyOf = (picture: HTMLImageElement, line: string) =>
+  SKY.map(([x, y, width, height], i) => ({
+    kind: "motif" as const,
+    picture,
+    line,
+    ink: "light" as const,
+    levels: [90, 150] as const,
+    crop: [x / 500, y / 861, width / 500, height / 861] as const,
+    across: 3,
+    rows: 4,
+    drop: 0.5,
+    offset: [(i % 2) / 2, Math.floor(i / 2) / 2] as const,
+    scale: i === 3 ? 0.11 : 0.19,
+    opacity: 0.3,
+  }))
+
 export function Scene(props: SceneProps) {
   const { theme } = useSiteSettings()
   const players = props.view.players.length
   const viewport = useDeferredValue(useViewport())
   const seated = props.view.me !== null
   const camera = useMemo(() => cameraFor(players, viewport, seated), [players, viewport, seated])
-  const surface = useMemo(() => gameCloth(theme.surface), [theme.surface])
+  const picture = useMatPicture(back.src)
+  const surface = useMemo(() => gameCloth(theme.surface, picture && skyOf(picture, MOTIF)), [theme.surface, picture])
   const sweep = useMemo(() => dealtFrom(), [])
   // What is picked is let go by a press on the empty table, as by a second press on it
   const letGo = !props.busy && (props.choice.card || props.choice.player) ? () => props.onChoice(NO_CHOICE) : undefined
   return (
-    <Table round={props.view.round} sweepTo={sweep} camera={camera} surface={surface} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
+    <Table round={props.view.round} sweepTo={sweep} camera={camera} ambience={LIGHT} surface={surface} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
       <CardLook body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>
