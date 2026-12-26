@@ -69,7 +69,7 @@ describe("the steps", () => {
       { kind: "art" },
       { kind: "stage", gate: { stage: "engine", tests: true } },
       { kind: "stage", gate: { stage: "board" } },
-      { kind: "stage", gate: { stage: "live" } },
+      { kind: "stage", gate: { stage: "live", online: true } },
     ])
   })
 

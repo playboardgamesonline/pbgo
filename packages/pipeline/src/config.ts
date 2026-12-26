@@ -1,16 +1,16 @@
 // Where things are. Everything is read from the environment, so that a test (or the owner) can move it: the folder of the games' working files and the folder of their rules specs.
-import { homedir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
+import { assetsDir } from "@pbgo/games/assets-dir"
 
 export type Env = Record<string, string | undefined>
 
 /** The checkout this code runs from (packages/pipeline/src, three levels up): the skills and the scripts it runs are this checkout's. */
 export const REPO_ROOT = fileURLToPath(new URL("../../..", import.meta.url)).replace(/\/$/, "")
 
-/** The folder outside the repo where a game's working files live (`<root>/<slug>/scout.json`, `pipeline.json`, `rules.pdf`, its art): `PBGO_ASSETS_DIR`, else `~/Companies/PBGO/assets`. */
+/** The folder outside the repo where a game's working files live (`<root>/<slug>/scout.json`, `pipeline.json`, `rules.pdf`, its art): `PBGO_ASSETS_DIR`, else the owner's `~/Companies/PBGO/assets`, else the project's folder of a cloud session. */
 export function assetsRoot(env: Env = process.env): string {
-  return env.PBGO_ASSETS_DIR ? env.PBGO_ASSETS_DIR : join(homedir(), "Companies", "PBGO", "assets")
+  return assetsDir(env)
 }
 
 /** The folder of the specs of the games, `docs/games` of the checkout: the one place of the repo that a step writes before the game has a folder (its `<slug>/rules.md` and `index.md`). A test's world moves it. */

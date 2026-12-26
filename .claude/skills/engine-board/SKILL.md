@@ -1,6 +1,6 @@
 ---
 name: engine-board
-description: "[ENGINE agent] Hand a game's engine to the app and draw its board on @pbgo/table. Wires `GAME` and the error codes into the binding, adds the three binding tests, composes the board from the blocks of the table, tunes it with the debug panel, and checks it in a browser with two seats and on a phone, until `pnpm check:game <slug> --stage board` passes. Use when a game's engine passes its gate and the game must become playable."
+description: "[ENGINE agent] Hand a game's engine to the app and draw its board on @pbgo/table. Wires `GAME` and the error codes into the binding, adds the three binding tests, composes the board from the blocks of the table, tunes it with the debug panel, and checks it in a browser with two seats and on a phone, until `pnpm check:game <slug> --stage board` passes and the board stands next to the live game it is modelled on. Use when a game's engine passes its gate and the game must become playable."
 ---
 
 # Mount a game's board
@@ -23,7 +23,7 @@ A new game joins a family: it looks and plays like the live games, not like the 
 2. **The real table.** The table study (`table.md` in the game's folder, step `game-table-study`) holds the photos, the zones and the elements the owner validated: take them from it, copy the links and the two tables into the game's `CLAUDE.md` under "The table", and show only the sketch. A game with no study does the step of [Before the board](../../../docs/engine/04-build-a-game/04-before-the-board.md): photos of the game on a real table, the list of its elements, a sketch, in one message, and no scene code before the owner's yes (no mat unless the box has one or they ask).
 3. **The plan of the board**, as a table (zone, block of the kit, what a player can press there), laid out like the model game's board and moved to this game's zones. Wait for the ok.
 
-Never make an image, an SVG, an animation or a sound: the owner hands every asset over, and until they do a stand-in names the missing picture. Words and the sentences of the history come from the game's Sanity (`texts`), by key, in English first.
+Never make an image, an SVG, an animation or a sound: the owner hands every asset over. A picture that is missing is asked for by its name (`pnpm check:assets <folder> --game <slug>` prints the list) and never drawn, composed or imitated, not even for a first look: until it comes the kit's bare card with the slot's name is what shows, and a board that is mostly such cards waits for its files instead of being built. Words and the sentences of the history come from the game's Sanity (`texts`), by key, in English first.
 
 ## 3. The binding
 
@@ -82,8 +82,33 @@ Every pull request is checked, and says how. `pnpm check:board <slug>` does what
 - **Pixels need frames.** The Browser pane of the app does not paint while the session is out of view; the tool drives a headless Chromium over the DevTools protocol instead, and so can anything that has to look at the 3D board.
 - **No screenshot in a pull request**: write what was checked and what was seen. The report and the sheets stay in the folder the tool wrote them to, outside the repo.
 
-## 7. Hand over
+## 7. Next to a live board
 
-- `pnpm check:game <slug> --stage board` exits 0, `pnpm check:board <slug>` has run with no problem (what it warned of is looked at, and the pull request says what was seen on the sheets), and the six gates of the repo pass from the root: `pnpm check:catalog`, `check:public`, `typecheck`, `lint`, `test`, `build`.
+A board that passes every check can still look like the template next to a game that players have. So before the gate it is put beside the model game of the brief, at the same moments and in the same windows:
+
+```bash
+pnpm check:board <slug> --beside <model> --checks beside --out <folder outside the repo>
+```
+
+Two sheets, a laptop and a phone held sideways, the live board at the left and the new one at the right: the first move, a game under way, the end screen. Open them, and the frames beside them (`frames/`, full size), and go down this list. For the movement, run `--checks scenarios` on both games and compare the frames of the same case.
+
+| Line | What the live board has |
+| --- | --- |
+| Light | The lamp and the shade of the table, warm and lit where the cards lie, never flat |
+| Cloth | A colour of the box, its motif and its fabric, the vignette at the edges |
+| Logo and column | The logo at the top left, the state of the game under it, the log, the players at the right |
+| Cards | Their real pictures, as large on the screen, the same thickness and corners |
+| Hand | The fan at its place, three quarters in view, the action beside it |
+| Plates | Round avatars, the score, what the player did, the crown of whose turn it is |
+| Moments | The start, whose turn it is, what just happened to a player, each told by the kit's notice |
+| A round ends | Its scores are shown and it waits before the next deal |
+| End of the game | The table plays its last move, then the podium, the scores and the history |
+| Type | The font of the box on the table, the platform's in its own boxes |
+
+Each line where the new board is behind is **fixed before the gate**; a line that differs because the game does (a game with no hand, no round) is said with its reason. What the kit has no piece for goes to the engine lane, never into the game. The report gives the list, line by line, and the paths of the two sheets: the owner sees them in the chat, before anything is said to be ready.
+
+## 8. Hand over
+
+- `pnpm check:game <slug> --stage board` exits 0 and none of its `look at` lines is left without an answer (fixed, or accepted by the owner), `pnpm check:board <slug>` has run with no problem (what it warned of is looked at, and the pull request says what was seen on the sheets), every line of section 7 is as good as the live board or has its reason, and the six gates of the repo pass from the root: `pnpm check:catalog`, `check:public`, `typecheck`, `lint`, `test`, `build`.
 - The plan in `CLAUDE.md` is true again: the board's zones, the keys it asks of Sanity, the friction with the table's blocks.
 - Say what is left: the texts and pictures in the game's Sanity (`game-sanity-create`, and the owner's assets), then `game-go-live`.

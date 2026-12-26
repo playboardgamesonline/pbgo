@@ -6,6 +6,7 @@
   "description": "Registry of the games served by apps/web: slug → metadata and on-demand loaders (server binding, client runtime). Adding a game = one @pbgo-game/<slug> package + one entry in each map.",
   "exports": {
     ".": "./src/index.ts",
+    "./assets-dir": "./src/assets-dir.ts",
     "./registry": "./src/registry.ts",
     "./rules-spec": "./src/rules-spec.ts",
     "./runtime": "./src/runtime.tsx",
@@ -52,6 +53,7 @@
     "@types/react": "catalog:",
     "next": "catalog:",
     "react": "catalog:",
+    "sharp": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

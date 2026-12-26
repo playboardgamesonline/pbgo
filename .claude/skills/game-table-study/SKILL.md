@@ -7,7 +7,7 @@ description: "[GAME agent] Study how a game looks while it is played, before its
 
 The rules say what is in the box; this step says what the game looks like in play. It comes before the Studio's forms and the art, so that the slots and the files are those of the board that will be drawn, and not found out once the board is being built. The job ends when the owner validates the study at the gate. It reads and looks; it writes one file, `table.md`, next to the scout file and outside the repo, since it holds links to other people's photos.
 
-The argument is the path of the game's scout file, or its slug (its file is `~/Companies/PBGO/assets/<slug>/scout.json`). The page is in English; the reply at the gate is in the owner's language. Its shape is `packages/games/src/table-study.ts`.
+The argument is the path of the game's scout file, or its slug (its file is `<assets>/<slug>/scout.json`: `<assets>` is `~/Companies/PBGO/assets` on the owner's Mac, `/mnt/project-files/pipeline-assets` in a cloud session, and the brief of `/add-game` gives the whole path). The page is in English; the reply at the gate is in the owner's language. Its shape is `packages/games/src/table-study.ts`.
 
 ## 1. Read before looking
 
@@ -36,11 +36,13 @@ One row for each **slot**: a picture the board needs, named like a file (`card-f
 
 | Source | What it is |
 | --- | --- |
-| `owner` | a file the owner has: look in `~/Companies/PBGO/_ASSETS/catalog/games/<slug>` and `~/Companies/PBGO/assets/<slug>` before saying that one is missing |
+| `owner` | a file the owner has: look in `~/Companies/PBGO/_ASSETS/catalog/games/<slug>` and `~/Companies/PBGO/assets/<slug>` before saying that one is missing (in a cloud session, through the link with their computer when there is one; when it cannot be reached, say that those folders were not looked at) |
 | `publisher` | the publisher's press kit or page, or files it sent |
 | `rulebook` | an image embedded in the rulebook (`pdfimages -list` says which, and their pixels) |
 | `kit` | no file: a shape and a colour of the kit draw it. Prefer it for cubes, pawns, tokens, tracks and lines |
-| `missing` | none of these has it: the board shows a stand-in |
+| `missing` | none of these has it: the owner is asked for it at the gate, by name |
+
+**Every file that is not there is asked for.** `pnpm check:assets <folder>` compares the assets with the files of the game's folder and prints what is missing, name by name, with what it is for and the pixels it needs; it adds the three things every live game has and no component list names: the logo, the rulebook in English and the font of the box. A missing picture is never drawn, composed or replaced by a stand-in, whatever the board looks like without it. So write `For` in words the owner can look for ("the back of the event cards"), and one row for each picture that has a name of its own.
 
 Read what the publisher says of the use of its art (its fan content or media policy), and write its address and what it says in the open points when it forbids or limits it: the owner decides before anything is uploaded.
 
@@ -105,7 +107,7 @@ None found.
 pnpm check:table <folder>/table.md --name "<name>" --rules docs/games/<slug>/rules.md
 ```
 
-It must exit 0. Then print this and stop:
+It must exit 0. Then `pnpm check:assets <folder>`, whose list is the last part of the report, whole: it exits 1 while files are missing, which does not stop this step. Print this and stop:
 
 ```
 Sample Game (sample-game): table study
@@ -113,11 +115,12 @@ Looked at   3 photos, 1 video (addresses in the page)
 Table       3 zones: Piles, Basket, Hand
 Assets      38 files: 36 publisher, 1 rulebook, 1 missing
 Gaps        none
+To hand over  card-crow: the Crow card, 744 × 1039 · logo: … · font: … (every line of check:assets)
 Open points The crow's face …
-Validate, or tell me what to change: a zone, an element, an asset, its source.
+Validate, or tell me what to change: a zone, an element, an asset, its source. For each file to hand over: the file, "later" or "without".
 ```
 
-The owner's ok validates the zones, the elements and the list of the files. It is no yes to a download or an upload: `game-assets` asks for those.
+The owner's ok validates the zones, the elements and the list of the files. The files they hand over, and the answers for the ones they do not, are the start of `game-assets`, which waits for all of them: asking now gives the owner the time to find them. It is no yes to a download or an upload: `game-assets` asks for those.
 
 ## Don'ts
 

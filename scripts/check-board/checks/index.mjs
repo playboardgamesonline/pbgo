@@ -1,5 +1,6 @@
 // The checks, in the order they run for a game, and what each one is for.
 import { absent } from "./absent.mjs"
+import { beside } from "./beside.mjs"
 import { opening } from "./opening.mjs"
 import { presses } from "./presses.mjs"
 import { reload } from "./reload.mjs"
@@ -13,4 +14,5 @@ export const CHECKS = {
   reload: { run: reload, what: "a reload in the middle of a game: nothing flies in again", seats: "every" },
   opening: { run: opening, what: "the normal start with the ready check, recorded", seats: "every" },
   absent: { run: absent, what: "players who are away: the board keeps working", seats: "fewest" },
+  beside: { run: beside, what: "the board next to a live one, at the same moments and in the same windows (only with `--beside <slug>`)", seats: "middle" },
 }

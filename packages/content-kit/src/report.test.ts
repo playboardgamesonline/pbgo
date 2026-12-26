@@ -264,13 +264,13 @@ describe("the art", () => {
     expect(out).toContain("  missing: a-back")
   })
 
-  it("cuts a long list of missing slots after six", async () => {
+  it("names every missing slot, however many: the owner is asked for each", async () => {
     const dir = await temp.create()
     const slots = Array.from({ length: 9 }, (_, i) => pic(`slot-${i}`))
     const out = formatReport(await run({ store: new MemoryStore(), docs: [thing("a")], slots, options: { ...dry, artDir: dir } }), context)
     expect(out).toContain("Art (")
     expect(out).toContain("9 slots in total, 0 file(s) matched, 9 still missing")
-    expect(out).toContain("  missing: slot-0, slot-1, slot-2, slot-3, slot-4, slot-5 (+3 more)")
+    expect(out).toContain("  missing: slot-0, slot-1, slot-2, slot-3, slot-4, slot-5, slot-6, slot-7, slot-8")
     expect(out).not.toContain("would upload")
   })
 })

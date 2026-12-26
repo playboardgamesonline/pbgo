@@ -51,7 +51,8 @@ function artLines(result: RunResult): string[] {
   }
   for (const image of images) for (const warning of image.warnings) lines.push(`  warning: ${warning}`)
   if (scan.unmatched.length) lines.push(`  files that match no slot (typo in the name?): ${listed(scan.unmatched)}`)
-  if (scan.missing.length) lines.push(`  missing: ${listed(scan.missing.map((slot) => slot.name), 6)}`)
+  // every name, however many: it is the list the owner is asked for (`pnpm check:assets` reads this line)
+  if (scan.missing.length) lines.push(`  missing: ${scan.missing.map((slot) => slot.name).join(", ")}`)
   return lines
 }
 
