@@ -6,6 +6,7 @@ The light of the place a game is played in, and what floats in its air: the pane
 
 - **On the cloth and on the cards.** The light multiplies the cloth, as a real light does, and a dark cloth sends a little of it back, so that the light is seen there too. It lies on the cards of the table too, as much as `cards` says: a card is a little darker out of the light and never brighter in it, so a white face never burns and the cards stay the brightest things on the table. The viewer's hand, held at the screen, stays as it is.
 - **Natural.** The light passes through what stands in the way of a real one: a window, a blind, a tree. Never through a drawing, a logo or a card of the game: the owner refused it (2026-12-23).
+- **Never water.** No reflection of water, no pool and no sea, whatever the game: the owner refused it for every table (2026-12-26). The kit has no such light.
 - **Discreet.** A light is felt before it is seen (the owner, 2026-12-23). It lies large, `size` well past the table, so that a pane or a branch crosses the board rather than a whole window or plant standing on it, and out of focus (`blur`), so that its detail cannot be read. A shadow always lets light through. It is the cloth's colour that is seen first: a light close to that colour keeps it saturated, one far from it turns it grey.
 - **The table is dark, the air is lit.** Out of the light the cloth is darker than its own colour (`shade`), which is what makes the light, its rays and its dust seen without a stronger light. The rays are beams told apart from one another, never a veil over the whole table.
 - **One light, behind the viewer.** The light of every table comes from over it, behind the viewer and to their right (`LIGHT_FROM`): the rays, the cards and the dust are all lit from there (the owner, 2026-12-23).
@@ -31,7 +32,6 @@ A table is never flat: with no `ambience` it has the lamp of the house (`HOUSE_L
 | `garden` | The moon through two layers of leaves that slide over each other | Fireflies |
 | `ship` | A lantern that swings, the bars of its cage across the table | Dust |
 | `hearth` | A fire at one side of the table, which trembles | Embers |
-| `water` | The net of light under moving water | Nothing |
 | `orchard` | The round spots of the sun under a tall tree | Dust |
 | `palms` | The sun through the fronds of a palm | Nothing |
 | `bamboo` | The moon through a bamboo grove | Fireflies |
@@ -46,7 +46,7 @@ A game takes a place as it is, or with settings of its own: `{ ...AMBIENCES.wind
 
 | Setting | What it is |
 | --- | --- |
-| `light` | What the light passes through: `none`, `window`, `leaves`, `lantern`, `water`, `hearth`, `canopy`, `palm`, `bamboo`, `cherry`, `nopal`, `roses`, `blinds` |
+| `light` | What the light passes through: `none`, `window`, `leaves`, `lantern`, `hearth`, `canopy`, `palm`, `bamboo`, `cherry`, `nopal`, `roses`, `blinds` |
 | `color`, `strength` | The colour of the light, and how much brighter the cloth is in it (at 1, twice as bright) |
 | `shade` | How much darker the cloth is than its own colour out of the light, 0 to 1. The cards are not darkened |
 | `cards` | How much the light lies on the cards too, 0 to 1 |

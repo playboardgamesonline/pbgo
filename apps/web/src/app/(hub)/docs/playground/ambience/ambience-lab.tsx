@@ -14,7 +14,7 @@ type LitGame = LabGame & { slug: keyof typeof TABLE_LOOKS }
 const isLit = (game: LabGame): game is LitGame => game.slug in TABLE_LOOKS
 const GAMES = LAB_GAMES.filter(isLit)
 
-const PLACES: Record<AmbienceName, string> = { window: "Window", garden: "Garden at night", ship: "Ship", hearth: "Hearth", water: "Water", orchard: "Under a tree", palms: "Palms", bamboo: "Bamboo", cherry: "Cherry tree", courtyard: "Courtyard", roses: "Roses", lamp: "Lamp", blinds: "Blind", snow: "Falling snow" }
+const PLACES: Record<AmbienceName, string> = { window: "Window", garden: "Garden at night", ship: "Ship", hearth: "Hearth", orchard: "Under a tree", palms: "Palms", bamboo: "Bamboo", cherry: "Cherry tree", courtyard: "Courtyard", roses: "Roses", lamp: "Lamp", blinds: "Blind", snow: "Falling snow" }
 
 export function AmbienceLab({ boards }: { boards: string }) {
   const [game, setGame] = useState<LitGame>(GAMES[0]!)

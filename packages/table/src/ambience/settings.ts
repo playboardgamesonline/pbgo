@@ -4,7 +4,7 @@ import type { Field } from "../debug/settings"
  * The ambience of a table: the light of the place the game is played in (a window, leaves over a garden, a ship's lantern, palms, the slats of a blind), which lies on the cloth and, as much as `cards` says, on the cards, the rays it draws through the air, and what
  * floats in it. Always slow and faint: a player who looks for it sees it, one who plays does not. Tuned on the ambience lab of the docs (`/docs/playground/ambience`).
  */
-export const AMBIENCE_LIGHTS = ["none", "window", "leaves", "lantern", "water", "hearth", "canopy", "palm", "bamboo", "cherry", "nopal", "roses", "blinds"] as const
+export const AMBIENCE_LIGHTS = ["none", "window", "leaves", "lantern", "hearth", "canopy", "palm", "bamboo", "cherry", "nopal", "roses", "blinds"] as const
 export type AmbienceLight = (typeof AMBIENCE_LIGHTS)[number]
 
 export const AMBIENCE_MOTES = ["none", "dust", "embers", "fireflies", "snow", "petals"] as const
@@ -56,8 +56,6 @@ export const AMBIENCES = {
   ship: { light: "lantern", color: "#ffb765", strength: 1, shade: 0, cards: 0.75, size: 27, blur: 0, x: 0, z: -2.2, angle: 12, sway: 1, speed: 1, rays: 0.25, motes: "dust", count: 70, glow: 0.7, moteSize: 1.2, moteColor: "#ffd9a0" },
   /** A long house in winter: the fire at one side of the table, its embers */
   hearth: { light: "hearth", color: "#ffab6b", strength: 1, shade: 0, cards: 0.75, size: 34, blur: 0, x: -10, z: -7, angle: 0, sway: 1, speed: 1, rays: 0, motes: "embers", count: 40, glow: 1, moteSize: 1.4, moteColor: "#ff9a4a" },
-  /** By the water: its reflections move over the table */
-  water: { light: "water", color: "#bfeaff", strength: 0.32, shade: 0, cards: 0.4, size: 9, blur: 0, x: 0, z: 0, angle: 0, sway: 1, speed: 1, rays: 0, motes: "none", count: 0, glow: 0.5, moteSize: 1, moteColor: "#ffffff" },
   /** Under a tall tree in the afternoon: the round spots of the sun that its leaves let through */
   orchard: { light: "canopy", color: "#ffdca0", strength: 0.75, shade: 0, cards: 0.75, size: 15, blur: 0, x: 0, z: 0, angle: 20, sway: 1, speed: 1, rays: 0.25, motes: "dust", count: 50, glow: 0.6, moteSize: 1.1, moteColor: "#fff0d6" },
   /** Somewhere warm: the sun through the fronds of a palm */
