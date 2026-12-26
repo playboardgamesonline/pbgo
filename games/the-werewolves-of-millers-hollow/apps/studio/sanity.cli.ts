@@ -7,6 +7,7 @@ export default defineCliConfig({
   },
   studioHost: process.env.SANITY_STUDIO_HOST ?? "the-werewolves-of-millers-hollow",
   deployment: {
+    appId: "jkc7n89jlhin9zv09mt3ywlr",
     autoUpdates: true,
   },
   typegen: {
