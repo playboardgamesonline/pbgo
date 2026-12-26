@@ -14,6 +14,8 @@ export function useLiveGame(code: string) {
   // When `game` arrived (`performance.now()`): the ready check's time left is a duration measured from then (`PublicGame.readyInMs`)
   const [receivedAt, setReceivedAt] = useState(0)
   const [error, setError] = useState<string | null>(null)
+  // When the table was first read as gone, on the same clock
+  const [goneAt, setGoneAt] = useState<number | null>(null)
   // The table shown, for what is worked out outside of a render: whether a ping or a poll brings anything (`table-sync`)
   const shown = useRef<PublicGame | null>(null)
 
@@ -28,8 +30,12 @@ export function useLiveGame(code: string) {
     try {
       apply(await api.read(code))
       setError(null)
+      setGoneAt(null)
     } catch (e) {
-      if (e instanceof ApiClientError && (e.code === "GAME_NOT_FOUND" || e.code === "INVALID_CODE")) setError(e.code)
+      if (e instanceof ApiClientError && (e.code === "GAME_NOT_FOUND" || e.code === "INVALID_CODE")) {
+        setError(e.code)
+        setGoneAt((at) => at ?? performance.now())
+      }
     }
   }, [api, code, apply])
 
@@ -60,5 +66,5 @@ export function useLiveGame(code: string) {
     }
   }, [slug, code, reload])
 
-  return { game, receivedAt, error, apply, reload }
+  return { game, receivedAt, error, goneAt, apply, reload }
 }

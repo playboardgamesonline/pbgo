@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { READY_WINDOW_MS, expirePatch, readyExpired, readyIds, readyLeft, readyPatch, readyWindowMs, startingPatch, withdrawPatch } from "./ready"
+import { READY_WINDOW_MS, cancelPatch, expirePatch, kickPatch, readyExpired, readyIds, readyLeft, readyPatch, readyWindowMs, startingPatch, withdrawPatch } from "./ready"
 
 const ann = { id: "p1", nickname: "Ann" }
 const bob = { id: "p2", nickname: "Bob" }
@@ -128,5 +128,29 @@ describe("withdrawPatch", () => {
   it("changes nothing for someone who is not at the table, or for a table that is not in a ready check", () => {
     expect(withdrawPatch(check(), "ghost")).toBeNull()
     expect(withdrawPatch({ ...check(), status: "lobby" }, "p1")).toBeNull()
+  })
+})
+
+describe("cancelPatch", () => {
+  it("leaves nobody at the table", () => {
+    expect(cancelPatch(check(["p1", "p2"]))).toMatchObject({ status: "lobby", players: [], state: null, ready_at: {}, ready_deadline: null })
+  })
+})
+
+describe("kickPatch", () => {
+  const setUp = (players: readonly { id: string }[]) => ({ status: "starting" as const, state: { seats: players.length } })
+
+  it("goes on without the player, on a game set up again for the seats that stay", () => {
+    expect(kickPatch(check(["p1"]), "p2", { least: 2, party: false, setUp })).toEqual({ status: "starting", state: { seats: 2 }, players: [ann, cy] })
+  })
+
+  it("is the end of the check when too few are left: the others are back in the lobby, or nobody is at the table of a group", () => {
+    expect(kickPatch(check(["p1"]), "p2", { least: 3, party: false, setUp })).toMatchObject({ status: "lobby", players: [ann, cy], host_id: "p1", state: null })
+    expect(kickPatch(check(["p1"]), "p2", { least: 3, party: true, setUp })).toMatchObject({ status: "lobby", players: [], state: null })
+  })
+
+  it("changes nothing for someone who is not at the table, or for a table that is not in a ready check", () => {
+    expect(kickPatch(check(), "ghost", { least: 2, party: false, setUp })).toBeNull()
+    expect(kickPatch({ ...check(), status: "playing" }, "p2", { least: 2, party: false, setUp })).toBeNull()
   })
 })

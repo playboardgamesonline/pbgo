@@ -7,6 +7,7 @@ const h = vi.hoisted(() => ({
   /** What the table is once what is due on it has been settled (its ready check that ran out of time, the deadline of its game), when something was */
   settled: null as { code: string; status: "lobby" | "starting" | "playing" | "over" } | null,
   failure: null as Error | null,
+  settings: {} as { ranked?: boolean },
   redirected: [] as string[],
 }))
 
@@ -28,6 +29,7 @@ vi.mock("../server/games", () => ({
     return h.row
   },
 }))
+vi.mock("../server/table-settings", () => ({ readTableSettingsOf: async () => h.settings }))
 vi.mock("../server/settle", () => ({
   settleTable: async (_game: unknown, row: unknown) => h.settled ?? row,
 }))
@@ -38,6 +40,7 @@ beforeEach(() => {
   h.row = null
   h.settled = null
   h.failure = null
+  h.settings = {}
   h.redirected = []
 })
 
@@ -52,9 +55,15 @@ describe("GamePage", () => {
     for (const status of ["starting", "playing", "over"] as const) {
       h.row = { code: "ABC234", status }
       const element = await GamePage({ game, code: "abc234" })
-      expect(element.props).toEqual({ code: "ABC234", data: { cards: [] } })
+      expect(element.props).toEqual({ code: "ABC234", data: { cards: [] }, ranked: false })
     }
     expect(h.redirected).toEqual([])
+  })
+
+  it("tells the start screen that a table is ranked: its host removes nobody", async () => {
+    h.settings = { ranked: true }
+    h.row = { code: "ABC234", status: "starting" }
+    expect((await GamePage({ game, code: "abc234" })).props.ranked).toBe(true)
   })
 
   it("sends a table whose ready check ran out of time, now back in the lobby, to its page on the hub", async () => {
