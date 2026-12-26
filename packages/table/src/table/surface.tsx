@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo } from "react"
 import { AdditiveBlending, CanvasTexture, type Material, type PerspectiveCamera, RepeatWrapping, SRGBColorSpace, Vector2 } from "three"
 import { FLOOR_OVERRIDE, MATCAP_OVERRIDE } from "../debug/overrides"
 import { useSettingsVersion } from "../debug/settings"
-import { bakeMat, MAT_SIZE, type MatLayer, matKey } from "./mat"
+import { bakeMat, MAT_SIZE, type MatLayer, type MatSource, matKey } from "./mat"
 import { lightBetween, poolPixels } from "./mat-field"
 import type { CameraSettings } from "./camera"
 import { TABLE_ITSELF, TablePhoto } from "./share-photo"
@@ -66,6 +66,12 @@ export function gameCloth(color: string, motif?: MatLayer | readonly (MatLayer |
   const { layers = [], matcap }: Fabric = TABLE_FABRICS[fabric]
   return { color, layers: [...layers, ...motifs], ...(matcap && { matcap }), resolution: 2048, tile: 10 }
 }
+
+/** How much of a motif shows on a table: it is found by a player who looks for it, and never seen before the cards (the owner, 2026-12-26) */
+export const MOTIF_OPACITY = 0.17
+
+/** The motif of a table that is laid out as one square that repeats with no seam (transparent, in one colour), at the opacity of the house. `share` makes one that is dense or fills large shapes fainter still, never stronger. Nothing until its picture is in */
+export const tableMotif = (picture: MatSource | null | undefined, share = 1): MatLayer | null => (picture ? { kind: "picture", picture, opacity: MOTIF_OPACITY * Math.min(1, share) } : null)
 
 /**
  * The fabric of every game's table: a fine, even weave of the cloth's own colour, seen from where the players sit (the owner, 2026-12-15: no fingerprints, scuffs, rings or hairs on a table, the felt and the wear made it look dirty). `gameCloth` lays it

@@ -44,6 +44,8 @@ A table is never flat: with no `ambience` it has the lamp of the house (`HOUSE_L
 
 A game takes a place as it is, or with settings of its own: `{ ...AMBIENCES.window, color: "#ffd0a0" }`. The lights of the live games are kept in one list, `TABLE_LOOKS` (`@pbgo/table/table-lights`), by its slug: its board lays it (`<Table ambience={tableLight("odin")}>`) and the lab starts from it. A game that is not live gives its own with `lightOf({ place: "hearth", strength: 0.3 })`, from the same file.
 
+**A plant is few leaves, large and faint.** The lights that pass through one (`leaves`, `canopy`, `palm`, `bamboo`, `cherry`, `nopal`, `roses`) are for a game whose world has that plant, not a default. `lightOf` keeps them at least 52 wide and 3 out of focus, and at most 0.26 strong (`PLANT_SHADE`), whatever the game asks: a small leaf repeated over the table reads as a pattern, a large soft one as shade.
+
 | Setting | What it is |
 | --- | --- |
 | `light` | What the light passes through: `none`, `window`, `leaves`, `lantern`, `hearth`, `canopy`, `palm`, `bamboo`, `cherry`, `nopal`, `roses`, `blinds` |
