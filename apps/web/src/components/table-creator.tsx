@@ -69,10 +69,10 @@ export function TableCreator({
 }) {
   const router = useRouter()
   const { ask, dialog: accountDialog } = useAccountAsk(slug, signedIn, providers)
-  const { sitDown, dialog } = useSitDown(slug, signedIn)
   const { guard, demand, fail, dialog: ageDialog } = useAgeGate()
   const [settings, setSettings] = useState<LobbySettingsValue | null>(null)
   const t = useGamePageTexts()
+  const { sitDown, dialog } = useSitDown(slug, signedIn, t.openTable)
   // Who may join and how many players, as the panel shows them: they go with the table when it is opened
   const [access, setAccess] = useState<AccessChoice>(OPEN_TO_ANYONE)
   const [seats, setSeats] = useState<number | null>(null)
