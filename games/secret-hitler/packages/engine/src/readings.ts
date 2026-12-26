@@ -10,6 +10,12 @@
  * - "A player who is away": `autoplay.ts`.
  * - "What is shown when the game ends": `REVEAL_ROLES_AT_END` below and `view.ts`.
  * - "The first Presidential Candidate": `setup.ts` (the seat drawn is the first candidate; the placard moves from the second round on).
+ * - "A vote is final": `actions.ts` (a second vote in the same election is refused with `ALREADY_VOTED`).
+ * - "The end of the Policy Peek": `endPeek` in `round.ts` (the President's acknowledgement ends the phase).
+ * - "The President sees the two Policies handed over": `handOf` in `view.ts`.
+ * - "The last ballots stay face up": `ballots` in `round.ts` (`resolveVote`) and `view.ts`, replaced at the next election.
+ * - "An executed player who was not Hitler": `notHitler` in `view.ts`.
+ * - "The deck runs low", the check before a draw: `drawPolicies` in `round.ts` (chaos reshuffles a low deck before it draws).
  */
 
 /** "Five players or fewer alive": the easing of the term limits counts the living players, so a game of 6 or more falls under it after executions (p. 4). */

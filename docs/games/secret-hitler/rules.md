@@ -143,9 +143,9 @@ A Policy enacted by the Election Tracker counts toward the five and the six (p. 
 
 - Roles: each player sees their own Secret Role card and Party Membership card (p. 3). At 5 and 6 players the Fascist and Hitler know each other; at 7 to 10 players the Fascists know each other and know Hitler, and Hitler knows no one (p. 3). A Liberal knows only their own role (p. 2).
 - Investigation: only the President who investigates sees the Party Membership of the player investigated, and it shows Fascist for Hitler (pp. 3, 5); everyone sees who was investigated.
-- Votes: every vote is public once all are revealed (p. 4); before that, no one sees another's vote.
-- Policies: the President sees the three drawn, the Chancellor the two handed over (p. 4); a Policy enacted is public, a discarded one is seen by no one else and never revealed (p. 4). The Policy Peek is seen by the President alone (p. 5). The order of the deck is hidden from all; the number of tiles in the deck and the discard is public.
-- Executions: everyone sees who is executed; whether they were Hitler is told at once, their team is not (p. 5).
+- Votes: every vote is public once all are revealed (p. 4); before that, no one sees another's vote, only who has voted; a vote is final once cast, and the last ballots stay face up until the next election (see the open points on a vote being final and on the last ballots).
+- Policies: the President sees the three drawn, the Chancellor the two handed over, which the President keeps seeing while the Chancellor chooses or a veto is asked (p. 4, see the open point on the two Policies handed over); a Policy enacted is public, a discarded one is seen by no one else and never revealed (p. 4). The Policy Peek is seen by the President alone, until they say they have looked (p. 5, see the open point on the end of the Policy Peek). The order of the deck is hidden from all; the number of tiles in the deck and the discard is public.
+- Executions: everyone sees who is executed; whether they were Hitler is told at once, an executed player who was not being marked "not Hitler", and their team is not told (p. 5, see the open point on an executed player who was not Hitler).
 - Hitler as Chancellor: once three Fascist Policies are enacted, everyone learns whether a newly elected Chancellor is Hitler (p. 4).
 - Public at all times: the two tracks, the Election Tracker, the placards, the term-limited players and the executed players.
 - End of the game: see the open point on what is shown when the game ends.
@@ -242,9 +242,9 @@ A Policy enacted by the Election Tracker counts toward the five and the six (p. 
 
 **Question.** The deck is reshuffled at the end of a Legislative Session or after the tracker enacted a Policy, when fewer than three are left (pp. 4–5): does a veto, or a session ended by a win, reshuffle too?
 
-**Reading.** The check runs after every Legislative Session, a vetoed one included, and after every Policy the tracker enacts, so that the deck always holds three or more at a draw; nothing is reshuffled once the game is over.
+**Reading.** The check runs after every Legislative Session, a vetoed one included, and after every Policy the tracker enacts, so that the deck always holds three or more at a draw; nothing is reshuffled once the game is over. The same check also runs before every draw, the one Policy that chaos draws included: should the deck ever hold fewer than three when the Election Tracker enacts its top Policy, it is reshuffled with the discard first, and chaos draws from the new deck.
 
-**Basis.** The usual rule of the game; the two moments named (pp. 4–5) leave the vetoed session unsaid.
+**Basis.** The usual rule of the game; the two moments named (pp. 4–5) leave the vetoed session unsaid. The check before a draw is a safety net that the rulebook does not name: with the checks after each session it never finds fewer than three.
 
 **Status.** to validate
 
@@ -295,6 +295,56 @@ A Policy enacted by the Election Tracker counts toward the five and the six (p. 
 **Reading.** No: the player chosen at random is the first Presidential Candidate, and the placard moves from the second round on.
 
 **Basis.** The setup hands the first candidate the placards (p. 3); passing them on at once would make the random choice pointless.
+
+**Status.** to validate
+
+### A vote is final
+
+**Question.** The votes are cast and then revealed together (p. 4): may a player take back or change a vote they have cast before every vote is in?
+
+**Reading.** No: a vote is final once cast; a second vote by the same player is refused, and the election is decided the moment the last living player votes.
+
+**Basis.** The rulebook has every player put a ballot face down and reveal them together (p. 4), with no word of taking one back; a ballot laid down stays down.
+
+**Status.** to validate
+
+### The end of the Policy Peek
+
+**Question.** The President looks at the top three Policies and puts them back (p. 5): when does the Policy Peek end and the next round begin?
+
+**Reading.** When the President says they have looked (a button), so that the three Policies stay on their screen as long as they need; the order of the deck does not change.
+
+**Basis.** The rulebook gives the Peek no time (p. 5); on the platform the cards must leave the President's screen at a moment the President chooses.
+
+**Status.** to validate
+
+### The President sees the two Policies handed over
+
+**Question.** The President hands two Policies to the Chancellor (p. 4): does the President still see those two while the Chancellor chooses, and while a veto is asked and answered?
+
+**Reading.** Yes: the President, who knows which two they handed over, keeps seeing them until the Chancellor enacts one or the veto is agreed.
+
+**Basis.** The President chose the two (p. 4), so showing them tells nothing new; the veto asks the President to agree with both in view (p. 6).
+
+**Status.** to validate
+
+### The last ballots stay face up
+
+**Question.** The votes are revealed to all (p. 4): how long do they stay on the table?
+
+**Reading.** The ballots of the last election stay face up for everyone until the next election is decided and its ballots replace them; a player who did not vote (executed) shows none.
+
+**Basis.** The ballots are public once revealed (p. 4); the rulebook does not say when they are picked up, and keeping them in view lets the players talk about the vote.
+
+**Status.** to validate
+
+### An executed player who was not Hitler
+
+**Question.** The table is not told the team of an executed player (p. 5), but the game ends at once when Hitler is executed (pp. 2, 5): is an executed player shown as not Hitler?
+
+**Reading.** Yes: when an execution does not end the game, the executed player is marked "not Hitler" for everyone, as a Chancellor elected after three Fascist Policies is; their team (Liberal or Fascist) stays hidden until the end.
+
+**Basis.** The game going on says it already (pp. 2, 5); the mark only writes down what every player knows, and the rulebook's secret is the team, not the role of Hitler.
 
 **Status.** to validate
 
