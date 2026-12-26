@@ -1,7 +1,7 @@
 import type { SettingsDefaults } from "@pbgo/core/lib/binding"
 
 /** The game for @pbgo/core, shared by the server and the client: engine, site constants, skin, in-game UI theme and sounds. The board is `Game` of `ui.tsx`, loaded on demand. */
-export { GAME } from "@secret-hitler/engine/template-demo"
+export { GAME } from "@secret-hitler/engine"
 export * from "./lib/site"
 export { DEFAULT_SKIN } from "./lib/skin"
 export { UI_THEME } from "./lib/ui-theme"

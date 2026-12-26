@@ -84,7 +84,8 @@ describe("who sees what (rules spec, Who sees what)", () => {
         }
       }
     }
-  })
+    // twelve whole games, each view of each viewer at each move searched for every secret: longer than the default five seconds on a busy machine
+  }, 60_000)
 
   it("gives every viewer the same public part", () => {
     let s = elect(withDeck(withPresident(newState(7, seedOf(8)), 0), ["liberal", "fascist", "fascist"]), "bob")

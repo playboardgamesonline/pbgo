@@ -20,6 +20,4 @@ export const ERROR_CODES = [
   "ALREADY_INVESTIGATED",
   "VETO_LOCKED",
   "VETO_REFUSED",
-  // the template's demo (`packages/engine/src/template-demo`), which the board still plays until the skill `engine-board` removes it with this line
-  "INVALID_BID",
 ]
