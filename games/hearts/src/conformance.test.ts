@@ -11,7 +11,8 @@ const secretsFor = (state: State, viewer: string | null) => {
 
 // The contract of an engine, played the way the server plays it: whole games at several table sizes and for each variant of the options, with the checks of every step. A game made from the template keeps
 // this test and keeps it green; the sentences it fails with say which rule of the contract the engine breaks.
+// Four games per table size instead of eight: a game to a target of points is long (several deals of every card), and eight of them at each size ran past the two minutes of a CI shard
 it("keeps the contract of an engine", () => {
-  const problems = conformanceProblems(GAME, { errorCodes: ERROR_CODES, secretsFor })
+  const problems = conformanceProblems(GAME, { errorCodes: ERROR_CODES, secretsFor, seeds: 4 })
   expect(problems).toEqual([])
 }, 120_000)
