@@ -28,6 +28,7 @@
     "@pbgo-game/flip-7": "workspace:*",
     "@pbgo-game/flip-7-vengeance": "workspace:*",
     "@pbgo-game/hanabi": "workspace:*",
+    "@pbgo-game/hearts": "workspace:*",
     "@pbgo-game/love-letter": "workspace:*",
     "@pbgo-game/odin": "workspace:*",
     "@pbgo-game/omens": "workspace:*",

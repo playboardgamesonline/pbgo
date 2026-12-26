@@ -204,6 +204,15 @@ export const GAMES = [
     beta: true,
     launchedAt: "2026-12-23",
   },
+  {
+    slug: "hearts",
+    name: "Hearts",
+    tagline: "Hearts, online with friends.",
+    sanityProjectId: "hb6z3ilj",
+    live: false,
+    indexable: false,
+    aids: ["unplayable-cards"],
+  },
 ] as const satisfies readonly GameEntry[]
 
 export type GameSlug = (typeof GAMES)[number]["slug"]
