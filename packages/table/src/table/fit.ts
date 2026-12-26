@@ -1,4 +1,5 @@
 import { INFO_MOMENT } from "@pbgo/core/lib/info-moment"
+import { playerRows } from "@pbgo/core/lib/player-columns"
 import { aspectScale, type CameraSettings } from "./camera"
 
 const RAD = Math.PI / 180
@@ -17,7 +18,7 @@ export type Quad = readonly Ground[]
 
 /**
  * What the platform draws over a board, in pixels from the edges of the window: at the top left the log of the turns (its box is 512 px wide but the text fills what the longest line needs, so 320 px is the room kept for it), and at the top right the menu
- * button and, under it, the list of the players: a title with its hairline (the `padding`) and a row for each (the `row`). Measured on the HUD of `@pbgo/core`, which a board does not own: when the HUD changes, these numbers change with it, for every game at once.
+ * button and, under it, the list of the players: a title with its hairline (the `padding`) and a row for each, or for each two or three of a large table (the `row`, `playerRows`). Measured on the HUD of `@pbgo/core`, which a board does not own: when the HUD changes, these numbers change with it, for every game at once.
  */
 export const PLATFORM_HUD = {
   ticker: { left: 24, top: 20, width: 320, height: 300 },
@@ -53,7 +54,7 @@ export function hudBoxes({ width, height, rail = 0 }: Viewport, players: number)
   const { ticker, column, chat, gap } = PLATFORM_HUD
   return [
     { left: 0, top: 0, right: ticker.left + ticker.width + gap, bottom: ticker.top + ticker.height + gap },
-    { left: width - column.right - column.width - gap, top: 0, right: width, bottom: column.top + column.row * players + column.padding + gap },
+    { left: width - column.right - column.width - gap, top: 0, right: width, bottom: column.top + column.row * playerRows(players, false) + column.padding + gap },
     { left: width - chat.right - chat.width - gap, top: height - chat.bottom - chat.height - gap, right: width, bottom: height },
   ]
 }
