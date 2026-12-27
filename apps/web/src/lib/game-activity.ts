@@ -5,7 +5,7 @@ import { expansionsOf, pickLocalized, pictureRatio, pictureUrl } from "@pbgo/cat
 import { getCatalog } from "@pbgo/catalog/server"
 import type { Locale } from "@pbgo/core/lib/i18n"
 import { getLocale } from "@pbgo/core/lib/locale-server"
-import type { TableSettings } from "@pbgo/core/lib/table-settings"
+import { searchOf, type TableSettings } from "@pbgo/core/lib/table-settings"
 import { ApiError } from "@pbgo/core/server/api"
 import { findPlayerGame, readGame, type GameRow } from "@pbgo/core/server/games"
 import { getPlayerId } from "@pbgo/core/server/player"
@@ -67,6 +67,8 @@ export type GameTable = {
   language?: PlatformLanguage | null
   /** The table counts for the rank (`games.settings`): a ranked search opened it, and nothing in it changes. Every other table is a normal one. */
   ranked?: boolean
+  /** The search of several games that opened it (`searchOf`): the tables that have the same one are one table with several games, as the lists that span games show them. None for any other table. */
+  search?: string
   /** `tables.host_player_id`: who opened it; null once they have deleted their account. */
   hostId: string | null
   /** `tables.seats_max`: how many seats it has, 1 to 10. */
@@ -241,6 +243,7 @@ function tableOfRow(row: Pick<GameRow, "code" | "host_id" | "status" | "players"
   const options = row.options ?? {}
   // The people at a table are those who did not leave it (PLT-120): a game in progress keeps the seat of a player who left, and the table does not show them
   const seated = seatedPlayers(row.players)
+  const search = searchOf(settings, row.host_id)
   return {
     id: row.code,
     code: row.code,
@@ -249,6 +252,7 @@ function tableOfRow(row: Pick<GameRow, "code" | "host_id" | "status" | "players"
     minRank: settings.minRank ?? null,
     language: settings.language ?? null,
     ranked: settings.ranked === true,
+    ...(search ? { search } : {}),
     hostId: row.host_id,
     // Never fewer seats than people: the game's own limit is enforced by its routes. A host may have set fewer than the game takes
     seatsMax: Math.max(settings.seats === undefined ? seatsMax : Math.min(settings.seats, seatsMax), seated.length),

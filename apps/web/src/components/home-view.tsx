@@ -1,7 +1,7 @@
 import Link from "next/link"
 import { indexEntry } from "@pbgo/catalog/filter"
 import { serializeJsonLd, siteJsonLd } from "@pbgo/catalog/seo"
-import { getArticles, getCatalog } from "@pbgo/catalog/server"
+import { getArticles } from "@pbgo/catalog/server"
 import { Button } from "@pbgo/ui/platform/button"
 import { Section, SectionAction } from "@pbgo/ui/platform/section"
 import { recentLaunches } from "@pbgo/games/registry"
@@ -21,6 +21,7 @@ import { getPageFigures } from "@/lib/hub-stats"
 import { ABOUT_TEXTS } from "@/lib/i18n/about"
 import { NEWS_TEXTS } from "@/lib/i18n/news"
 import { SITE_NAME, SITE_URL } from "@/site"
+import { getTrendingCatalog } from "@/lib/trending-catalog"
 
 // Plain <a> to the games (GameCard): `@pbgo/ui` is framework-free, and the hub never prefetches a game's code.
 // A card opens the game's page on the hub, `/game/<slug>`.
@@ -34,7 +35,7 @@ export async function HomeView({ locale }: { locale: SiteLocale }) {
   const t = HUB_TEXTS[locale]
   // The live games of the registry, then the games to come, already in their order (docs/catalog.md). While the platform's Sanity
   // project cannot be read the catalog is the live games alone, each from the registry.
-  const [{ entries }, figures, articles] = await Promise.all([getCatalog(), getPageFigures(), getArticles()])
+  const [{ entries }, figures, articles] = await Promise.all([getTrendingCatalog(), getPageFigures(), getArticles()])
   // Each card is the game's game in the Studio, a live game's included (its logo, or icon, and its background come from the image CDN
   // of the platform's project; a picture the game does not have leaves the frame plain): the hub reads no game's own Sanity project, only entering a game does.
   // The registry decides the card's variant alone. This page stays static.
