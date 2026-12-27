@@ -4,8 +4,13 @@ import type { GameEntry } from "../lib/binding"
 import type { GameStatus, PublicPlayer } from "../lib/game-types"
 import { parseTableSettings, type TableSettings } from "../lib/table-settings"
 import { isMissingColumn, isMissingFunction } from "./db-error"
+import type { OpenGame } from "../lib/open-games"
 import { TABLE_IDLE_MS } from "./games"
+import { DESERTED_MS, lastLife } from "./pause"
+import { getPlayerId } from "./player"
 import { supabaseAdmin } from "./supabase"
+import { isSeated, seatedPlayers } from "./table-rules"
+import { presentPlayers } from "./takeover"
 
 /**
  * What the platform knows of the tables a member sits at, across the games (PLT-120). A table is a row of `games` and its seats are the player ids of each game's cookie; the account that holds a seat is recorded apart (`games.member_ids`,
@@ -91,6 +96,79 @@ export async function readPlayerTables(game: string, playerId: string, now = Dat
       createdAt: row.created_at,
       updatedAt: row.updated_at,
     }))
+}
+
+type OpenGameRow = {
+  game: string
+  code: string
+  status: "playing" | "paused"
+  players: PublicPlayer[]
+  seen: Record<string, string> | null
+  ranked: boolean | null
+  paused_at: string | null
+  updated_at: string
+}
+
+/** A game that waits for the player at `seat`, as they are told of it. One that nobody is at any more is paused, whether or not a request has looked at its table since (`settleDeserted`). `here`: this browser holds the seat. */
+function openGameOf(row: OpenGameRow, seat: string, here: boolean, now: number): OpenGame {
+  const present = presentPlayers(row.players, row.seen, now)
+  const stopped = row.paused_at ? Date.parse(row.paused_at) : lastLife(row)
+  const paused = row.status === "paused" || (row.ranked !== true && now - stopped >= DESERTED_MS)
+  return {
+    game: row.game,
+    code: row.code,
+    status: paused ? "paused" : "playing",
+    ranked: row.ranked === true,
+    players: seatedPlayers(row.players)
+      .filter((player) => player.id !== seat)
+      .map((player) => ({ nickname: player.nickname, avatarUrl: player.avatarUrl ?? null, present: present.includes(player.id) })),
+    at: new Date(stopped).toISOString(),
+    here,
+  }
+}
+
+/**
+ * The games a member has not finished, in play or paused, the last one played first (`member_open_games`, migration 0043): they are told of them when they come back, and their career lists them. A seat is the secret of a browser's cookie, so each says
+ * whether this browser holds it: the game can only be taken up again where it was played. Never throws: none where the migration is not applied yet, or when the database cannot answer (a failure is logged).
+ */
+export async function readOpenGames(userId: string, now = Date.now()): Promise<OpenGame[]> {
+  try {
+    const { data, error } = await supabaseAdmin().rpc("member_open_games", { p_user: userId })
+    if (error) {
+      if (!isMissingFunction(error)) console.error("The open games of a member could not be read", error.code, error.message)
+      return []
+    }
+    const rows = (data ?? []) as Array<OpenGameRow & { seat: string }>
+    return await Promise.all(rows.map(async (row) => openGameOf(row, row.seat, (await getPlayerId(row.game)) === row.seat, now)))
+  } catch (error) {
+    console.error("The open games of a member could not be read", error instanceof Error ? error.message : error)
+    return []
+  }
+}
+
+/** The same for a guest, who is known by the cookie of one game alone: the games of `slug` that this browser has not finished. Never throws, like `readOpenGames`. */
+export async function readGuestOpenGames(slug: string, now = Date.now()): Promise<OpenGame[]> {
+  try {
+    const seat = await getPlayerId(slug)
+    if (!seat) return []
+    const { data, error } = await supabaseAdmin()
+      .from("games")
+      .select("game, code, status, players, seen, ranked, paused_at, updated_at")
+      .eq("game", slug)
+      .in("status", ["playing", "paused"])
+      // The JSON as a string, as in `findPlayerGame`
+      .contains("players", JSON.stringify([{ id: seat }]))
+      .order("updated_at", { ascending: false })
+      .limit(10)
+    if (error) {
+      if (!isMissingColumn(error)) console.error("The open games of a guest could not be read", { game: slug }, error.code, error.message)
+      return []
+    }
+    return ((data ?? []) as OpenGameRow[]).filter((row) => isSeated(row, seat)).map((row) => openGameOf(row, seat, true, now))
+  } catch (error) {
+    console.error("The open games of a guest could not be read", { game: slug }, error instanceof Error ? error.message : error)
+    return []
+  }
 }
 
 /** A table of a member that has begun: in its ready check, or being played. */

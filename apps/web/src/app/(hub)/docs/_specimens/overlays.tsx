@@ -143,7 +143,7 @@ toast.error("The table could not be saved")
 const id = toast.loading("Opening the table")
 toast.success("The table is open", { id })
 toast.success("Check your e-mail", { description: "We sent a link to confirm your new address." })
-toast.error("The date of birth is needed", { action: { label: "Sign in", onClick } })`}>
+toast.error("The date of birth is needed", { action: { label: "Login", onClick } })`}>
       <ToastKindsDemo />
     </Frame>
   )

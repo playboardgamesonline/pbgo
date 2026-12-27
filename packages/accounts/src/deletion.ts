@@ -53,7 +53,7 @@ export type DeletionAnswer = { ok: true }
 
 /** The sentence a member is told for each code the route refuses with: never the server's own words. */
 export const DELETION_MESSAGES: Record<string, string> = {
-  NOT_SIGNED_IN: "You are signed out. Sign in again to delete your account.",
+  NOT_SIGNED_IN: "You are signed out. Log in again to delete your account.",
   NO_MAILBOX: "Your account has no e-mail address, so we cannot send you the link that reopens it.",
   MAIL_UNAVAILABLE: "Deleting an account is not available right now. Try again later.",
   MAIL_FAILED: "We could not send the e-mail, so your account is still open. Try again in a few minutes.",

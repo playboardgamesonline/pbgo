@@ -4,11 +4,11 @@ import { AUTH_TEXTS } from "@/lib/i18n/auth"
 import { localizedPath } from "@/lib/i18n/locales"
 import { localeOfParams } from "@/lib/i18n/params"
 
-// The sign-in in another language (`/fr/login`…): the same page as `/login` (`LoginView`), per request and out of the search engines like it.
+// The login in another language (`/fr/login`…): the same page as `/login` (`LoginView`), per request and out of the search engines like it.
 
 export async function generateMetadata({ params }: PageProps<"/intl/[lang]/login">): Promise<Metadata> {
   const locale = await localeOfParams(params)
-  return { title: AUTH_TEXTS[locale].signIn.metaTitle, robots: { index: false, follow: false }, alternates: { canonical: localizedPath("/login", locale) } }
+  return { title: AUTH_TEXTS[locale].login.name, robots: { index: false, follow: false }, alternates: { canonical: localizedPath("/login", locale) } }
 }
 
 export default async function LocalizedLoginPage({ params, searchParams }: PageProps<"/intl/[lang]/login">) {

@@ -11,7 +11,7 @@ const payload = (action: string, extra: Partial<AuthHookPayload["email_data"]> =
 })
 
 describe("the e-mails of Supabase Auth's hook", () => {
-  it("send the sign-up's code and its link in the account's language, with the variables of the template", () => {
+  it("send the login's code and its link in the account's language, with the variables of the template", () => {
     const [mail, ...rest] = composeAuthMails(SITE, payload("signup"))
     expect(rest).toEqual([])
     expect(mail!.to).toBe("alex+1@example.com")
@@ -24,19 +24,16 @@ describe("the e-mails of Supabase Auth's hook", () => {
     expect(mail!.text).toContain("123456")
   })
 
-  it("send a magic link to an address not confirmed yet as the same e-mail, and read English without a language", () => {
+  it("send a member the same e-mail as a newcomer, and read English without a language", () => {
     const [mail] = composeAuthMails(SITE, payload("magiclink", {}, { user_metadata: null }))
     expect(mail!.template).toBe("confirm-signup")
-    expect(mail!.variables.title).toBe("Confirm your e-mail address")
-    expect(composeAuthMails(SITE, payload("signup", {}, { user_metadata: { pbgo_locale: 42 } }))[0]!.variables.title).toBe("Confirm your e-mail address")
+    expect(mail!.variables.title).toBe("Your login code")
+    expect(composeAuthMails(SITE, payload("signup", {}, { user_metadata: { pbgo_locale: 42 } }))[0]!.variables.title).toBe("Your login code")
   })
 
-  it("send a member the code that signs them in, in its own words and the same template", () => {
-    const [mail] = composeAuthMails(SITE, payload("magiclink", {}, { email_confirmed_at: "2026-12-01T10:00:00Z" }))
-    expect(mail!.template).toBe("confirm-signup")
-    expect(Object.keys(mail!.variables).sort()).toEqual(variablesOf("confirm-signup"))
-    expect(mail!.variables.title).toBe("Ton code de connexion")
-    expect(mail!.variables.subject).toBe("123456 est ton code Play Board Games Online")
+  it("say nothing of whether the address had an account", () => {
+    expect(composeAuthMails(SITE, payload("magiclink"))).toEqual(composeAuthMails(SITE, payload("signup")))
+    expect(composeAuthMails(SITE, payload("signup"))[0]!.variables.title).toBe("Ton code de connexion")
   })
 
   it("send the change of address to both addresses with secure change on, the current one with token_hash_new", () => {

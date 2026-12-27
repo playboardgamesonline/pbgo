@@ -2,138 +2,28 @@ import { LANGUAGE_KEY } from "@pbgo/accounts"
 import { fillAll, MAIL_COMMON, mailLanguageOf, type MailLanguage, type MailWords } from "./mail-language"
 import { mailButton, mailCode, mailLayout, mailParagraph, mailRule, type MailFrame, type MailMessage, type MailSite } from "./mail-layout"
 
-// The e-mails that Supabase Auth asks for (the sign-up's code, the change of address), in the frame of the site's own e-mails (`mail-layout.ts`). Supabase calls the site's Send Email hook (`/api/hub/auth-mail`, signed) instead of sending
+// The e-mails that Supabase Auth asks for (the login's code, the change of address), in the frame of the site's own e-mails (`mail-layout.ts`). Supabase calls the site's Send Email hook (`/api/hub/auth-mail`, signed) instead of sending
 // them itself, and the site sends them through Loops' API like its own (`server/mail.ts`): Loops' SMTP refused the JSON of Supabase's templates (2026-12-16), and the hook writes them in the member's language (`pbgo_locale` of the
 // account's metadata) without a template per language. The page is the template of Loops (`emails/loops/`), this frame with a variable in each line (`mail-templates.ts`): docs/accounts.md, "The e-mails".
 
 /** The site, as the templates name it: the production origin, since a template is the same for every deployment. */
 export type AuthTemplateSite = Pick<MailSite, "siteName" | "contact" | "origin">
 
-type SignupLine = "subject" | "preheader" | "title" | "lead" | "orClick" | "button" | "notYou"
+type LoginLine = "subject" | "preheader" | "title" | "lead" | "orClick" | "button" | "notYou"
 
-/** Confirm signup: the words in every language. `{code}` and `{site}` are filled in. */
-export const CONFIRM_SIGNUP_WORDS: MailWords<SignupLine> = {
+/** The code of the login (Confirm signup and Magic Link in Supabase): the words in every language, the same for a member and a newcomer, since there is one way in (2026-12-26) and nothing tells whether the address had an account. `{code}` and `{site}` are filled in. */
+export const LOGIN_CODE_WORDS: MailWords<LoginLine> = {
   en: {
     subject: "{code} is your {site} code",
-    preheader: "Type it on the page you signed up on.",
-    title: "Confirm your e-mail address",
-    lead: "Type this code on the page you signed up on to finish creating your {site} account.",
-    orClick: "Or confirm with a click:",
-    button: "Confirm my address",
-    notYou: "Did not create an account? Ignore this e-mail: nothing happens without the code.",
+    preheader: "Type it on the page you came from.",
+    title: "Your login code",
+    lead: "Type this code on the page you came from to log in to {site}.",
+    orClick: "Or log in with a click:",
+    button: "Login",
+    notYou: "Did not ask to log in? Ignore this e-mail: nothing happens without the code.",
   },
   fr: {
     subject: "{code} est ton code {site}",
-    preheader: "Tape-le sur la page où tu t'es inscrit.",
-    title: "Confirme ton adresse e-mail",
-    lead: "Tape ce code sur la page où tu t'es inscrit pour finir de créer ton compte {site}.",
-    orClick: "Ou confirme d'un clic :",
-    button: "Confirmer mon adresse",
-    notYou: "Tu n'as pas créé de compte ? Ignore cet e-mail : rien ne se passe sans le code.",
-  },
-  es: {
-    subject: "{code} es tu código de {site}",
-    preheader: "Escríbelo en la página donde te registraste.",
-    title: "Confirma tu dirección de correo",
-    lead: "Escribe este código en la página donde te registraste para terminar de crear tu cuenta de {site}.",
-    orClick: "O confirma con un clic:",
-    button: "Confirmar mi dirección",
-    notYou: "¿No has creado una cuenta? Ignora este correo: no pasa nada sin el código.",
-  },
-  de: {
-    subject: "{code} ist dein {site}-Code",
-    preheader: "Gib ihn auf der Seite ein, auf der du dich registriert hast.",
-    title: "Bestätige deine E-Mail-Adresse",
-    lead: "Gib diesen Code auf der Seite ein, auf der du dich registriert hast, um dein {site}-Konto fertig einzurichten.",
-    orClick: "Oder bestätige mit einem Klick:",
-    button: "Adresse bestätigen",
-    notYou: "Kein Konto erstellt? Ignoriere diese E-Mail: Ohne den Code passiert nichts.",
-  },
-  zh: {
-    subject: "{code} 是你的 {site} 验证码",
-    preheader: "请在注册页面输入。",
-    title: "确认你的邮箱地址",
-    lead: "在注册页面输入此验证码，即可完成 {site} 账户的创建。",
-    orClick: "或者点击确认：",
-    button: "确认我的邮箱",
-    notYou: "没有创建账户？请忽略这封邮件：没有验证码，什么都不会发生。",
-  },
-  ja: {
-    subject: "{site} の確認コードは {code} です",
-    preheader: "登録したページで入力してください。",
-    title: "メールアドレスの確認",
-    lead: "登録したページでこのコードを入力すると、{site} のアカウント作成が完了します。",
-    orClick: "またはクリックで確認：",
-    button: "メールアドレスを確認する",
-    notYou: "アカウントを作成していない場合は、このメールを無視してください。コードがなければ何も起こりません。",
-  },
-  ru: {
-    subject: "{code} — твой код {site}",
-    preheader: "Введи его на странице регистрации.",
-    title: "Подтверди адрес почты",
-    lead: "Введи этот код на странице, где ты регистрировался(ась), чтобы закончить создание аккаунта {site}.",
-    orClick: "Или подтверди одним нажатием:",
-    button: "Подтвердить адрес",
-    notYou: "Не создавал(а) аккаунт? Просто проигнорируй это письмо: без кода ничего не произойдёт.",
-  },
-  ar: {
-    subject: "{code} هو رمزك على {site}",
-    preheader: "اكتبه في الصفحة التي سجّلت منها.",
-    title: "أكّد عنوان بريدك الإلكتروني",
-    lead: "اكتب هذا الرمز في الصفحة التي سجّلت منها لإكمال إنشاء حسابك على {site}.",
-    orClick: "أو أكّد بنقرة واحدة:",
-    button: "تأكيد عنواني",
-    notYou: "لم تنشئ حسابًا؟ تجاهل هذه الرسالة: لا يحدث شيء من دون الرمز.",
-  },
-  bn: {
-    subject: "{code} তোমার {site} কোড",
-    preheader: "যে পাতায় সাইন আপ করেছ, সেখানে এটি লেখো।",
-    title: "তোমার ই-মেইল ঠিকানা নিশ্চিত করো",
-    lead: "তোমার {site} অ্যাকাউন্ট তৈরি শেষ করতে, যে পাতায় সাইন আপ করেছ সেখানে এই কোডটি লেখো।",
-    orClick: "অথবা এক ক্লিকে নিশ্চিত করো:",
-    button: "আমার ঠিকানা নিশ্চিত করো",
-    notYou: "অ্যাকাউন্ট তৈরি করোনি? এই ই-মেইলটি উপেক্ষা করো: কোড ছাড়া কিছুই হবে না।",
-  },
-  hi: {
-    subject: "{code} तुम्हारा {site} कोड है",
-    preheader: "इसे उस पेज पर डालो जहाँ तुमने साइन अप किया था।",
-    title: "अपना ई-मेल पता पक्का करो",
-    lead: "अपना {site} अकाउंट बनाना पूरा करने के लिए, यह कोड उस पेज पर डालो जहाँ तुमने साइन अप किया था।",
-    orClick: "या एक क्लिक में पक्का करो:",
-    button: "मेरा पता पक्का करो",
-    notYou: "तुमने अकाउंट नहीं बनाया? इस ई-मेल को अनदेखा करो: कोड के बिना कुछ नहीं होगा।",
-  },
-  pt: {
-    subject: "{code} é o seu código do {site}",
-    preheader: "Digite-o na página em que você se cadastrou.",
-    title: "Confirme seu endereço de e-mail",
-    lead: "Digite este código na página em que você se cadastrou para terminar de criar sua conta no {site}.",
-    orClick: "Ou confirme com um clique:",
-    button: "Confirmar meu endereço",
-    notYou: "Não criou uma conta? Ignore este e-mail: nada acontece sem o código.",
-  },
-  ko: {
-    subject: "{site} 인증 코드는 {code}예요",
-    preheader: "가입한 페이지에 입력해 주세요.",
-    title: "이메일 주소를 확인해 주세요",
-    lead: "가입한 페이지에 이 코드를 입력하면 {site} 계정 만들기가 끝나요.",
-    orClick: "또는 클릭 한 번으로 확인하세요:",
-    button: "주소 확인하기",
-    notYou: "계정을 만들지 않으셨나요? 이 이메일은 무시하셔도 돼요. 코드 없이는 아무 일도 일어나지 않아요.",
-  },
-}
-
-/** The code that signs a member in (`signInWithEmailCode`): what changes from Confirm signup, whose template of Loops and subject it keeps. */
-export const SIGN_IN_CODE_WORDS: MailWords<Exclude<SignupLine, "subject">> = {
-  en: {
-    preheader: "Type it on the page you came from.",
-    title: "Your sign-in code",
-    lead: "Type this code on the page you came from to sign in to {site}.",
-    orClick: "Or sign in with a click:",
-    button: "Sign in",
-    notYou: "Did not ask to sign in? Ignore this e-mail: nothing happens without the code.",
-  },
-  fr: {
     preheader: "Tape-le sur la page d'où tu viens.",
     title: "Ton code de connexion",
     lead: "Tape ce code sur la page d'où tu viens pour te connecter à {site}.",
@@ -142,6 +32,7 @@ export const SIGN_IN_CODE_WORDS: MailWords<Exclude<SignupLine, "subject">> = {
     notYou: "Tu n'as pas demandé à te connecter ? Ignore cet e-mail : rien ne se passe sans le code.",
   },
   es: {
+    subject: "{code} es tu código de {site}",
     preheader: "Escríbelo en la página de la que vienes.",
     title: "Tu código de acceso",
     lead: "Escribe este código en la página de la que vienes para iniciar sesión en {site}.",
@@ -150,6 +41,7 @@ export const SIGN_IN_CODE_WORDS: MailWords<Exclude<SignupLine, "subject">> = {
     notYou: "¿No has pedido iniciar sesión? Ignora este correo: no pasa nada sin el código.",
   },
   de: {
+    subject: "{code} ist dein {site}-Code",
     preheader: "Gib ihn auf der Seite ein, von der du kommst.",
     title: "Dein Anmeldecode",
     lead: "Gib diesen Code auf der Seite ein, von der du kommst, um dich bei {site} anzumelden.",
@@ -158,6 +50,7 @@ export const SIGN_IN_CODE_WORDS: MailWords<Exclude<SignupLine, "subject">> = {
     notYou: "Du wolltest dich nicht anmelden? Ignoriere diese E-Mail: Ohne den Code passiert nichts.",
   },
   zh: {
+    subject: "{code} 是你的 {site} 验证码",
     preheader: "请在刚才的页面输入。",
     title: "你的登录验证码",
     lead: "在刚才的页面输入此验证码，即可登录 {site}。",
@@ -166,6 +59,7 @@ export const SIGN_IN_CODE_WORDS: MailWords<Exclude<SignupLine, "subject">> = {
     notYou: "没有请求登录？请忽略这封邮件：没有验证码，什么都不会发生。",
   },
   ja: {
+    subject: "{site} の確認コードは {code} です",
     preheader: "元のページで入力してください。",
     title: "ログインコード",
     lead: "元のページでこのコードを入力すると、{site} にログインできます。",
@@ -174,6 +68,7 @@ export const SIGN_IN_CODE_WORDS: MailWords<Exclude<SignupLine, "subject">> = {
     notYou: "ログインを依頼していない場合は、このメールを無視してください。コードがなければ何も起こりません。",
   },
   ru: {
+    subject: "{code} — твой код {site}",
     preheader: "Введи его на странице, с которой ты пришёл(ла).",
     title: "Твой код для входа",
     lead: "Введи этот код на странице, с которой ты пришёл(ла), чтобы войти на {site}.",
@@ -182,6 +77,7 @@ export const SIGN_IN_CODE_WORDS: MailWords<Exclude<SignupLine, "subject">> = {
     notYou: "Не запрашивал(а) вход? Просто проигнорируй это письмо: без кода ничего не произойдёт.",
   },
   ar: {
+    subject: "{code} هو رمزك على {site}",
     preheader: "اكتبه في الصفحة التي أتيت منها.",
     title: "رمز تسجيل الدخول",
     lead: "اكتب هذا الرمز في الصفحة التي أتيت منها لتسجيل الدخول إلى {site}.",
@@ -190,22 +86,25 @@ export const SIGN_IN_CODE_WORDS: MailWords<Exclude<SignupLine, "subject">> = {
     notYou: "لم تطلب تسجيل الدخول؟ تجاهل هذه الرسالة: لا يحدث شيء من دون الرمز.",
   },
   bn: {
+    subject: "{code} তোমার {site} কোড",
     preheader: "যে পাতা থেকে এসেছ, সেখানে এটি লেখো।",
-    title: "তোমার সাইন ইন কোড",
-    lead: "{site}-এ সাইন ইন করতে, যে পাতা থেকে এসেছ সেখানে এই কোডটি লেখো।",
-    orClick: "অথবা এক ক্লিকে সাইন ইন করো:",
-    button: "সাইন ইন করো",
-    notYou: "সাইন ইন করতে চাওনি? এই ই-মেইলটি উপেক্ষা করো: কোড ছাড়া কিছুই হবে না।",
+    title: "তোমার লগ ইন কোড",
+    lead: "{site}-এ লগ ইন করতে, যে পাতা থেকে এসেছ সেখানে এই কোডটি লেখো।",
+    orClick: "অথবা এক ক্লিকে লগ ইন করো:",
+    button: "লগ ইন করো",
+    notYou: "লগ ইন করতে চাওনি? এই ই-মেইলটি উপেক্ষা করো: কোড ছাড়া কিছুই হবে না।",
   },
   hi: {
+    subject: "{code} तुम्हारा {site} कोड है",
     preheader: "इसे उस पेज पर डालो जहाँ से तुम आए हो।",
-    title: "तुम्हारा साइन इन कोड",
-    lead: "{site} में साइन इन करने के लिए, यह कोड उस पेज पर डालो जहाँ से तुम आए हो।",
-    orClick: "या एक क्लिक में साइन इन करो:",
-    button: "साइन इन करो",
-    notYou: "तुमने साइन इन करने को नहीं कहा? इस ई-मेल को अनदेखा करो: कोड के बिना कुछ नहीं होगा।",
+    title: "तुम्हारा लॉग इन कोड",
+    lead: "{site} में लॉग इन करने के लिए, यह कोड उस पेज पर डालो जहाँ से तुम आए हो।",
+    orClick: "या एक क्लिक में लॉग इन करो:",
+    button: "लॉग इन करो",
+    notYou: "तुमने लॉग इन करने को नहीं कहा? इस ई-मेल को अनदेखा करो: कोड के बिना कुछ नहीं होगा।",
   },
   pt: {
+    subject: "{code} é o seu código do {site}",
     preheader: "Digite-o na página de onde você veio.",
     title: "Seu código de acesso",
     lead: "Digite este código na página de onde você veio para entrar no {site}.",
@@ -214,6 +113,7 @@ export const SIGN_IN_CODE_WORDS: MailWords<Exclude<SignupLine, "subject">> = {
     notYou: "Não pediu para entrar? Ignore este e-mail: nada acontece sem o código.",
   },
   ko: {
+    subject: "{site} 인증 코드는 {code}예요",
     preheader: "보고 있던 페이지에 입력해 주세요.",
     title: "로그인 코드",
     lead: "보고 있던 페이지에 이 코드를 입력하면 {site}에 로그인돼요.",
@@ -331,7 +231,7 @@ export type ConfirmSignupVariables = Record<(typeof CONFIRM_SIGNUP_VARIABLES)[nu
 export const CHANGE_EMAIL_VARIABLES = ["subject", "preheader", "title", "lead", "button", "link", "notYou", "questions"] as const
 export type ChangeEmailVariables = Record<(typeof CHANGE_EMAIL_VARIABLES)[number], string>
 
-/** Confirm signup: the six digits that the sign-up page asks for, and a link that carries the token hash to `/auth/confirm` (never `{{ .ConfirmationURL }}`, docs/accounts.md, "Setting it up", 6). Built of the variables alone. */
+/** Confirm signup: the six digits that the login asks for, and a link that carries the token hash to `/auth/confirm` (never `{{ .ConfirmationURL }}`, docs/accounts.md, "Setting it up", 6). Built of the variables alone. */
 export const confirmSignupParts = (_site: AuthTemplateSite, vars: ConfirmSignupVariables): MailFrame => ({
   subject: vars.subject,
   preheader: vars.preheader,
@@ -351,11 +251,11 @@ export const changeEmailParts = (_site: AuthTemplateSite, vars: ChangeEmailVaria
 
 /** What Supabase Auth's Send Email hook sends (Authentication › Hooks): the account and what the e-mail must carry. Only what we read. */
 export type AuthHookPayload = {
-  user: { email?: string | null; email_confirmed_at?: string | null; new_email?: string | null; user_metadata?: Record<string, unknown> | null }
+  user: { email?: string | null; new_email?: string | null; user_metadata?: Record<string, unknown> | null }
   email_data: { token?: string; token_hash?: string; token_new?: string; token_hash_new?: string; redirect_to?: string; email_action_type?: string; site_url?: string }
 }
 
-/** The kinds of e-mail Supabase asks the site for: the sign-up's code, the code that signs a member in (`magiclink`, also sent to an address not confirmed yet, which reads the sign-up's words) and the change of address. Any other kind (reset, invite, reauthentication) is not used by the site. */
+/** The kinds of e-mail Supabase asks the site for: the login's code (`signup` for a new address, `magiclink` for a member: the same e-mail) and the change of address. Any other kind (reset, invite, reauthentication) is not used by the site. */
 export type AuthMailKind = "signup" | "email_change"
 export const authMailKindOf = (action: string | undefined): AuthMailKind | null =>
   action === "signup" || action === "magiclink" ? "signup" : action === "email_change" ? "email_change" : null
@@ -363,7 +263,7 @@ export const authMailKindOf = (action: string | undefined): AuthMailKind | null 
 const trimSlash = (url: string) => url.replace(/\/+$/, "")
 
 /**
- * The site a sign-up's link leads back to: the origin of the page the visitor came from (`redirect_to`, which Supabase has checked against the project's allowed redirect addresses: a preview deployment, local
+ * The site the login's link leads back to: the origin of the page the visitor came from (`redirect_to`, which Supabase has checked against the project's allowed redirect addresses: a preview deployment, local
  * development), else this site. Never the payload's `site_url`, which is the address of Supabase's Auth server and has no `/auth/confirm`.
  */
 export const linkOrigin = (redirectTo: string | undefined, fallback: string): string => {
@@ -375,7 +275,7 @@ export const linkOrigin = (redirectTo: string | undefined, fallback: string): st
   }
 }
 
-/** The link of the sign-up's e-mail: the token hash to the site's `/auth/confirm`, and the page the visitor came from as `next` (docs/accounts.md, "Setting it up", 6). */
+/** The link of the login's e-mail: the token hash to the site's `/auth/confirm`, and the page the visitor came from as `next` (docs/accounts.md, "Setting it up", 6). */
 export const signupLink = (siteUrl: string, tokenHash: string, redirectTo: string | undefined) =>
   `${trimSlash(siteUrl)}/auth/confirm?token_hash=${encodeURIComponent(tokenHash)}&type=email${redirectTo ? `&next=${encodeURIComponent(redirectTo)}` : ""}`
 
@@ -383,9 +283,9 @@ export const signupLink = (siteUrl: string, tokenHash: string, redirectTo: strin
 export const emailChangeLink = (supabaseUrl: string, tokenHash: string, redirectTo: string | undefined) =>
   `${trimSlash(supabaseUrl)}/auth/v1/verify?token=${encodeURIComponent(tokenHash)}&type=email_change${redirectTo ? `&redirect_to=${encodeURIComponent(redirectTo)}` : ""}`
 
-/** The values of Confirm signup in one language, or of the code that signs in somebody who is a member already. */
-export const confirmSignupVariables = (site: Pick<MailSite, "siteName">, language: MailLanguage, code: string, link: string, member = false): ConfirmSignupVariables => ({
-  ...fillAll({ ...CONFIRM_SIGNUP_WORDS[language], ...(member ? SIGN_IN_CODE_WORDS[language] : {}) }, { code, site: site.siteName }),
+/** The values of the login's code in one language. */
+export const confirmSignupVariables = (site: Pick<MailSite, "siteName">, language: MailLanguage, code: string, link: string): ConfirmSignupVariables => ({
+  ...fillAll(LOGIN_CODE_WORDS[language], { code, site: site.siteName }),
   code,
   link,
   questions: MAIL_COMMON[language].questions,
@@ -401,7 +301,7 @@ export const changeEmailVariables = (site: Pick<MailSite, "siteName">, language:
 const textOf = (site: Pick<MailSite, "contact">, lines: string[], questions: string) => [...lines.flatMap((line) => [line, ""]), `${questions} ${site.contact}`].join("\n")
 
 /**
- * The e-mails that one call of the hook asks for, in the account's language (`pbgo_locale` of its metadata, which the sign-up writes from the page's language; English when it has none): the sign-up's one e-mail, or the change of address's
+ * The e-mails that one call of the hook asks for, in the account's language (`pbgo_locale` of its metadata, which the login writes from the page's language when it makes the account; English when it has none): the login's one e-mail, or the change of address's
  * one or two (with secure change on, Supabase asks for both the current address and the new one, and its names are crossed: the current address takes `token_hash_new`, the new one `token_hash`). None for a kind the site does not use.
  */
 export function composeAuthMails(site: MailSite & { supabaseUrl: string }, payload: AuthHookPayload): MailMessage[] {
@@ -412,7 +312,7 @@ export function composeAuthMails(site: MailSite & { supabaseUrl: string }, paylo
   const email = user.email ?? ""
   if (kind === "signup") {
     if (!email || !data.token_hash) return []
-    const variables = confirmSignupVariables(site, language, data.token ?? "", signupLink(linkOrigin(data.redirect_to, site.origin), data.token_hash, data.redirect_to), data.email_action_type === "magiclink" && Boolean(user.email_confirmed_at))
+    const variables = confirmSignupVariables(site, language, data.token ?? "", signupLink(linkOrigin(data.redirect_to, site.origin), data.token_hash, data.redirect_to))
     const parts = confirmSignupParts(site, variables)
     const text = textOf(site, [variables.lead, variables.code, `${variables.orClick} ${variables.link}`, variables.notYou], variables.questions)
     return [{ to: email, template: "confirm-signup", variables, subject: parts.subject, text, html: mailLayout(site, parts, language) }]

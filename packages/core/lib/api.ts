@@ -38,6 +38,9 @@ export const CORE_ERROR_MESSAGES: Record<string, string> = {
   GAME_NOT_OVER: "This game isn't over yet.",
   GAME_FULL: "This game is full.",
   HOST_ONLY: "Only the host can do that.",
+  GAME_PAUSED: "This game is paused.",
+  PLAYERS_MISSING: "Some players still have to come back before the game can go on.",
+  PAUSE_UNAVAILABLE: "The game can't be paused right now.",
   NOT_ENOUGH_PLAYERS: "More players are needed to start the game.",
   PLAYER_BUSY: "Someone at this table is in a game right now. Start when they are done.",
   RANK_TOO_LOW: "Your rank in this game is too low for this table.",
@@ -45,7 +48,7 @@ export const CORE_ERROR_MESSAGES: Record<string, string> = {
   SETTINGS_UNAVAILABLE: "The table's settings can't be saved right now, try again later.",
   LEFT_GAME: "You left this game.",
   RANK_GAP: "Your rank is too far from the other players' ranks at this table.",
-  RANKED_MEMBERS_ONLY: "Sign in to play ranked games.",
+  RANKED_MEMBERS_ONLY: "Log in to play ranked games.",
   RANKED_TABLE_LOCKED: "A ranked table can't be changed.",
   RANKED_TABLE_NOT_FULL: "A ranked game starts by itself when the table is full.",
   CODE_UNAVAILABLE: "Couldn't open the table, try again.",
@@ -67,11 +70,11 @@ export const CORE_ERROR_MESSAGES: Record<string, string> = {
   RATE_LIMITED: "Too many requests: wait a few seconds before trying again.",
   FORBIDDEN: "Action refused.",
   // What the age check refuses with (PLT-125): a game or an expansion that asks for an age, and the date of birth a member declares
-  AGE_SIGN_IN_REQUIRED: "Sign in to play age-restricted games and expansions.",
+  AGE_SIGN_IN_REQUIRED: "Log in to play age-restricted games and expansions.",
   AGE_DATE_REQUIRED: "Add your date of birth to play age-restricted games and expansions.",
   AGE_TOO_YOUNG: "You are not old enough for this game or expansion.",
-  AGE_TABLE_NOT_ALLOWED: "Everybody at the table has to be signed in and old enough for this.",
-  NOT_SIGNED_IN: "Sign in first.",
+  AGE_TABLE_NOT_ALLOWED: "Everybody at the table has to be logged in and old enough for this.",
+  NOT_SIGNED_IN: "Log in first.",
   BIRTHDATE_INVALID: "This date of birth is not valid.",
   BIRTHDATE_UNDER_MINIMUM: "You must be at least 13 to use the site.",
   GAME_ALERT_INVALID: "This request could not be read. Reload the page and try again.",
@@ -194,6 +197,9 @@ function buildApi(slug: string) {
     start: (code: string) => post(`${games}/${code}/start`),
     /** "I'm ready", while the table is `starting` (PLT-107), sent by a player's board once it is loaded: the last player to say it begins the game */
     ready: (code: string) => post(`${games}/${code}/ready`),
+    /** A player pauses the game for the table, and takes it up again once enough of the others are back (`lib/pause.ts`) */
+    pause: (code: string) => post(`${games}/${code}/pause`),
+    resume: (code: string) => post(`${games}/${code}/resume`),
     /** The host removes a player from a table that is `starting`: the others start without them */
     kick: (code: string, playerId: string) => post(`${games}/${code}/kick`, { playerId }),
     /** `base`: the version of the table the move was made for, sent with the second try of a move whose answer was lost (`createMoveSender`): the server refuses it if the table has moved since */

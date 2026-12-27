@@ -17,7 +17,7 @@ const HELP = "signup-code-help"
 /**
  * The second step of the way in with an e-mail address (`useEmailWayIn`): the code it received. The visitor types its six digits (or the phone fills them in), and the sixth goes to Supabase Auth by itself; the button is for whoever prefers to press it. A code that works
  * signs the visitor in, a member and a newcomer alike, and what comes after it is the caller's (`onSignedIn`), told whether the account is new. A code that does not is cleared, and the field is ready again. The
- * card keeps the look of the sign-up, its picture included, so that the step changes what is asked and nothing around it; the title is the page's, or the window's when the sign-up is one (`inWindow`: the offer of an account at a table, `useAccountAsk`). The
+ * card keeps the look of the login, its picture included, so that the step changes what is asked and nothing around it; the title is the page's, or the window's when the login is one (`inWindow`: the offer of an account at a table, `useAccountAsk`). The
  * visitor can ask for another code once the minute is over (`waiting` counts it, and the card starts it each time an e-mail goes out), or go back and correct the address. The address is on the screen, so it is masked in recordings.
  */
 export function SignupCode({ email, next, waiting, inWindow = false, onSignedIn, onSent, onBack }: { email: string; next: string; waiting: number; inWindow?: boolean; onSignedIn: (newAccount: boolean) => Promise<void>; onSent: () => void; onBack: () => void }) {
@@ -46,7 +46,7 @@ export function SignupCode({ email, next, waiting, inWindow = false, onSignedIn,
     const outcome = await verifyEmailCode(email, value)
     if (outcome.status !== "signed-in") {
       setPending(null)
-      setError(outcome.status === "closed" ? words.signIn.closed : outcome.message)
+      setError(outcome.status === "closed" ? words.login.closed : outcome.message)
       setWrong(true)
       setCode("")
       return

@@ -8,3 +8,6 @@ export function cornerLogoHeight(src: string): number {
   if (!(ratio > 0)) return cornerLogoHeight("")
   return Math.round(Math.min(CORNER_LOGO.maxHeight, CORNER_LOGO.maxWidth / ratio, Math.sqrt(CORNER_LOGO.area / ratio)))
 }
+
+/** The address of a logo that comes with the code of a game that has no Sanity project yet (`SETTINGS_DEFAULTS.logo`), from what the import of the picture gives: its size is written in it, as Sanity writes it, so that it is drawn as large as any other */
+export const bundledLogo = (picture: string | { src: string; width: number; height: number }): string => (typeof picture === "string" ? picture : `${picture.src}?rect=0,0,${picture.width},${picture.height}`)

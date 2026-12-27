@@ -42,9 +42,9 @@ export function confirmNext(value: string | null, origin: string): string {
   return safeNext(value)
 }
 
-/** Where a link that did not work leads: the sign-up, which says so (`?error=confirm`) and offers a new code, with the way back kept. The token is not in it. */
+/** Where a link that did not work leads: the login, which says so (`?error=confirm`) and offers a new code, with the way back kept. The token is not in it. */
 export function confirmFailedPath(next: string): string {
-  return `/signup?error=confirm&next=${encodeURIComponent(next)}`
+  return `/login?error=confirm&next=${encodeURIComponent(next)}`
 }
 
 /** What the route needs of the Supabase client: the call that spends a token. */

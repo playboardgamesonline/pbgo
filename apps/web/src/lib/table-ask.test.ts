@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { OPEN_TO_ANYONE } from "@pbgo/core/lib/table-settings"
-import { DRAFT_TTL_MS, goOnAsGuest, keepDraft, takeDraft, wentOnAsGuest, type TableDraft } from "./table-ask"
+import { DRAFT_TTL_MS, dropDraft, goOnAsGuest, keepDraft, takeDraft, takeJoin, wentOnAsGuest, type TableDraft } from "./table-ask"
 
 const draft: TableDraft = { slug: "skyjo", access: { ...OPEN_TO_ANYONE, visibility: "private" }, seats: 4, settings: null }
 
@@ -33,6 +33,26 @@ describe("the table that waits for an account", () => {
     expect(wentOnAsGuest()).toBe(false)
     goOnAsGuest()
     expect(wentOnAsGuest()).toBe(true)
+    expect(takeDraft("skyjo", 1000)).toBeNull()
+  })
+
+  it("gives a table to join to the one that joins, once, and in time", () => {
+    keepDraft({ slug: "skyjo", join: "ABC234" }, 1000)
+    expect(takeDraft("skyjo", 2000)).toBeNull()
+    expect(takeJoin("trio", 2000)).toBeNull()
+    expect(takeJoin("skyjo", 2000)).toBe("ABC234")
+    expect(takeJoin("skyjo", 2000)).toBeNull()
+    keepDraft({ slug: "skyjo", join: "ABC234" }, 1000)
+    expect(takeJoin("skyjo", 1001 + DRAFT_TTL_MS)).toBeNull()
+  })
+
+  it("keeps one table at a time, the last one asked for, and none once the window is closed", () => {
+    keepDraft(draft, 1000)
+    keepDraft({ slug: "skyjo", join: "ABC234" }, 1000)
+    expect(takeDraft("skyjo", 1000)).toBeNull()
+    keepDraft(draft, 1000)
+    expect(takeJoin("skyjo", 1000)).toBeNull()
+    dropDraft()
     expect(takeDraft("skyjo", 1000)).toBeNull()
   })
 

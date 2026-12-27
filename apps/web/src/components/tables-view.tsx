@@ -4,6 +4,7 @@ import { getCatalog } from "@pbgo/catalog/server"
 import { LiveRefresh } from "@/components/live-refresh"
 import { PublicTables } from "@/components/public-tables"
 import { SiteFooter } from "@/components/site-footer"
+import { accountOffer } from "@/lib/account-offer"
 import { demoTableRows } from "@/lib/demo-data"
 import { gameThumb } from "@/lib/game-thumb"
 import type { SiteLocale } from "@/lib/i18n/locales"
@@ -25,7 +26,7 @@ export async function TablesView({ locale }: { locale: SiteLocale }) {
   return (
     <div className="flex min-h-svh flex-col">
       <main className="flex-1">
-        <PublicTables rows={rows} signedIn={account !== null} />
+        <PublicTables rows={rows} signedIn={account !== null} providers={await accountOffer(account)} />
       </main>
       <LiveRefresh />
       <SiteFooter locale={locale} />

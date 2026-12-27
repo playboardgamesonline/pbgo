@@ -17,7 +17,7 @@ import type { Rank } from "@pbgo/ui/ranks"
 import { cn } from "@pbgo/ui/utils"
 import { showLobby } from "@/lib/create-table"
 import { ageRefusalOf } from "@/lib/expansion-locks"
-import { CHROME_TEXTS } from "@/lib/i18n/chrome"
+import { AUTH_TEXTS } from "@/lib/i18n/auth"
 import { directionOf } from "@/lib/i18n/locales"
 import { useGamePageTexts, useHomeTexts, useSiteLocale } from "@/lib/i18n/site-locale"
 import { criteriaOf, USUAL_SEARCH, type SearchSettings } from "@/lib/search-criteria"
@@ -118,7 +118,7 @@ export function PlaySheet({ open, onClose, slug, name, signedIn, setup, onSearch
                 <p className="flex flex-1 items-center justify-center py-8 text-center text-balance">{t.rankedMembers}</p>
                 <Foot>
                   <Button size="2xl" className="w-full" onClick={() => window.location.assign(loginHref())}>
-                    {CHROME_TEXTS[locale].signIn}
+                    {AUTH_TEXTS[locale].login.name}
                   </Button>
                 </Foot>
               </>

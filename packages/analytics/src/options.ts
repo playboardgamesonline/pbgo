@@ -17,6 +17,12 @@ export function beforeSend(env: AppEnv, displayMode: () => DisplayMode = current
 }
 
 /**
+ * The share of the sessions whose replay is kept, among the visitors who accepted: one in four, picked at random by the SDK when the session starts and kept to its end, so a game is recorded whole or not at all. Each replay is sent through our
+ * own `/ingest` in many small requests. The events are not sampled: every session is still counted.
+ */
+export const REPLAY_SAMPLE_RATE = 0.25
+
+/**
  * The options of `posthog.init`. Before the visitor accepted, nothing is stored on the device (`persistence: "memory"`) and no
  * session is recorded; accepting switches both on later (`browser.ts`, `grant`), refusing never does.
  *
@@ -53,6 +59,7 @@ export function buildOptions(config: AnalyticsConfig, accepted: boolean): Partia
     // What the project's own settings say does not matter for these: a value set here wins over them.
     enable_recording_console_log: false,
     session_recording: {
+      sampleRate: REPLAY_SAMPLE_RATE,
       maskAllInputs: true,
       recordHeaders: false,
       recordBody: false,

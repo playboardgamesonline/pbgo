@@ -18,6 +18,7 @@ import { useSkin, useText } from "../skin-provider"
 import { useSoundEnabled, useSounds } from "../sound/sound"
 import { AidsWindow, useGameAids } from "./aids"
 import { useGame } from "./context"
+import { usePause } from "./pause-context"
 import { FeedbackWindow, LanguageWindow, SetupWindow, SoundWindow, TextWindow } from "./game-windows"
 import { HudBar, type HudMenu } from "./hud-dock"
 
@@ -30,7 +31,7 @@ function Value({ children }: { children: ReactNode }) {
 
 /**
  * What a player does about the game rather than in it, as the rows of the menu of their picture at the top right of the screen, in the platform's look, each one apart, in two groups by who is looking. `game` is for everyone: the
- * sound, the setup of the game, its aids (each one switched off for the player alone: `AidsWindow`), its rules, a word to the people who make it, and the way out (in red, last). `site` is what a member finds in their account, where it is kept for them (their language, the cookies, the legal notice) and
+ * sound, the setup of the game, its aids (each one switched off for the player alone: `AidsWindow`), its rules, a word to the people who make it, its pause (`usePause`: not in a ranked game), and the way out (in red, last). `site` is what a member finds in their account, where it is kept for them (their language, the cookies, the legal notice) and
  * a guest, who has no account, finds here: only the menu of a guest draws it (`GuestMenu`). The sound, the setup, the feedback, the language, the cookies and the legal notice open a window (`game-windows.tsx`), the rules open their PDF
  * in a new tab, and the cookies reopen the choice of the banner where analytics are active. The rows go in a `DropdownMenuContent` that the app draws (`HudMenu`), and the windows beside it.
  */
@@ -44,6 +45,7 @@ export function useGameMenu({ gameCode, options, onLeave }: { gameCode: string; 
   const soundOn = useSoundEnabled()
   const [shown, setShown] = useState<Shown | null>(null)
   const aids = useGameAids()
+  const pause = usePause()
   // On a phone that is not full screen yet, the way to it, which the pill at the top of the board only offers for a few seconds
   const fullscreen = useFullscreenOffer()
   const hasSounds = Object.keys(sounds.effects).length > 0 || !!sounds.music || !!sounds.ambience
@@ -75,6 +77,7 @@ export function useGameMenu({ gameCode, options, onLeave }: { gameCode: string; 
         </DropdownMenuItem>
       )}
       <DropdownMenuItem onSelect={() => setShown("feedback")}>{t("feedbackButton")}</DropdownMenuItem>
+      {pause && <DropdownMenuItem onSelect={pause}>{t("pauseGame")}</DropdownMenuItem>}
       <DropdownMenuItem variant="destructive" onSelect={onLeave}>
         {t("leave")}
       </DropdownMenuItem>

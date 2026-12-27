@@ -20,13 +20,12 @@ import { useGamePanel } from "@/lib/game-panel"
 
 /**
  * The social dock of a visitor who is not signed in, on the screen of a game: the same pill as a member's (`SiteSocial`), the friends at the left, a line, then their picture, which opens the menu of the game. A guest has no friends to see, so the
- * button is its icon alone and the panel it opens invites them to create an account (or to sign in to theirs), which comes back to this table: the seat is the browser's cookie and is still theirs. On a phone the dock is the picture alone, whose menu has a row that opens the panel.
+ * button is its icon alone and the panel it opens invites them to log in (the same step makes an account), which comes back to this table: the seat is the browser's cookie and is still theirs. On a phone the dock is the picture alone, whose menu has a row that opens the panel.
  */
 export function GuestSocial({ menu, name }: { menu: HudMenu; name: string }) {
   const locale = useSiteLocale()
   const t = SOCIAL_TEXTS[locale]
-  const auth = AUTH_TEXTS[locale].signUp
-  // Where the sign-up and the sign-in come back to: this table
+  // Where the login comes back to: this table
   const back = `?next=${encodeURIComponent(usePathname())}`
   const [open, setOpen] = useState(false)
   const { pictureOnly, openWidth, margin } = useGamePanel(true)
@@ -81,18 +80,10 @@ export function GuestSocial({ menu, name }: { menu: HudMenu; name: string }) {
           <p className="font-heading text-lg text-foreground">{t.guestTitle}</p>
           <p className="text-sm text-balance text-muted-foreground">{t.guestText}</p>
         </div>
-        <div className="flex flex-col items-center gap-4">
-          {/* Plain links: the sign-up and the sign-in are the hub's, another root layout */}
-          <Button asChild size="lg">
-            <a href={`${hrefIn("/signup", locale)}${back}`}>{auth.metaTitle}</a>
-          </Button>
-          <p className="text-sm text-muted-foreground">
-            {auth.already}{" "}
-            <a href={`${hrefIn("/login", locale)}${back}`} className="text-foreground underline-offset-4 hover:underline">
-              {auth.signIn}
-            </a>
-          </p>
-        </div>
+        {/* A plain link: the login is the hub's, another root layout */}
+        <Button asChild size="lg">
+          <a href={`${hrefIn("/login", locale)}${back}`}>{AUTH_TEXTS[locale].login.name}</a>
+        </Button>
       </div>
     </SocialDock>
   )

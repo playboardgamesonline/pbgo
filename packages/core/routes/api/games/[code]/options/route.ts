@@ -34,7 +34,7 @@ export const postOptions = (ageRules: AgeRulesSource) =>
     const seats = read && gate.raises(read.options, merged(read)) !== null ? await gate.seatsOf(read, id) : null
     const row = await updateGame(game, code, (row) => {
       if (row.host_id !== id) throw new ApiError("HOST_ONLY", 403)
-      if (row.status === "starting" || row.status === "playing") throw new ApiError("GAME_IN_PROGRESS", 409)
+      if (row.status === "starting" || row.status === "playing" || row.status === "paused") throw new ApiError("GAME_IN_PROGRESS", 409)
       const next = merged(row)
       // The age of a table only goes up through here: then the host must have it, and so must everybody seated (one who sat down since the table was read throws a conflict, and the host asks again)
       const asked = gate.raises(row.options, next)

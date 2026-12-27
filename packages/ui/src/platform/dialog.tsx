@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { stayForBanner } from "../outside"
 import { splitWindow } from "../scroll-classes"
 import { cn } from "../utils"
 import { Dialog as DialogPrimitive } from "radix-ui"
@@ -64,6 +65,7 @@ function DialogContent({
   className,
   children,
   showCloseButton = true,
+  onInteractOutside,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
@@ -76,6 +78,7 @@ function DialogContent({
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={scrolling ? cn(FRAME, "overflow-hidden", scrolling.box) : cn(WINDOW, className)}
+        onInteractOutside={stayForBanner(onInteractOutside)}
         {...props}
       >
         {scrolling ? (

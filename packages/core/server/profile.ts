@@ -1,31 +1,32 @@
 import "server-only"
+import { avatarUrlOf, isAvatar, type Account } from "@pbgo/accounts"
 import { isDemoAccount } from "@pbgo/accounts/demo"
 import { getAccount } from "@pbgo/accounts/server"
-import type { Account } from "@pbgo/accounts"
 import { ApiError } from "./api"
 import { ensureProfile, pictureUrl, type ProfileRecord } from "./profiles"
 
-export type ProfileInput = { nickname?: unknown }
+export type ProfileInput = { nickname?: unknown; avatar?: unknown }
 
-/** Who sits down at a table: the name the others see and, for an account, its picture and the tag that goes with its name (`Alex#0042`: the handle that leads to its profile, PLT-39). A guest has a nickname alone. */
+/** Who sits down at a table: the name the others see and, for an account, its picture and the tag that goes with its name (`Alex#0042`: the handle that leads to its profile, PLT-39). A guest has a nickname and, as their picture, the platform's character they drew, never a tag. */
 export type Profile = { nickname: string; avatarUrl?: string; tag?: number }
 
 /** The longest nickname, in characters as a person counts them (an emoji is one). */
 const NICKNAME_MAX = 20
 
 /**
- * A guest's nickname is what they typed, cut to 20 characters, with no `#`. Only a member has a tag, and a guest must not be able to write one to pass for a member.
+ * A guest's nickname is what they typed, cut to 20 characters, with no `#`. Only a member has a tag, and a guest must not be able to write one to pass for a member. Their picture is one of the platform's characters, named by its word (`avatar`): the address is made
+ * here, so a guest can never put a picture of their own on a table, and a word that is no character is left out (the seat has its first letters).
  */
-export function validateProfile(input: ProfileInput): { nickname: string } {
+export function validateProfile(input: ProfileInput): Profile {
   const nickname = typeof input.nickname === "string" ? input.nickname.replace(/#/g, "").trim().slice(0, NICKNAME_MAX) : ""
   if (nickname.length < 1) throw new ApiError("INVALID_NICKNAME")
-  return { nickname }
+  return { nickname, ...(isAvatar(input.avatar) ? { avatarUrl: avatarUrlOf(input.avatar) } : {}) }
 }
 
 /**
  * Who sits down, from what the request says and who is signed in. A signed-in visitor sits down as their account, taken here on the server and never from the request, so that nobody can sit under another name or with a picture of their choice:
  * as their profile when they have one (`member`: the nickname and the tag that are theirs and no other member's, and the picture their provider gives), else as the name and the picture their provider gives, with no tag (a project where the profiles are not
- * there yet). A guest sits down under the nickname they typed (`validateProfile`), with no tag.
+ * there yet). A guest sits down under the nickname they typed, with the character they drew (`validateProfile`) and no tag.
  */
 export function profileOf(account: Pick<Account, "nickname" | "avatarUrl"> | null, input: ProfileInput, member: Pick<ProfileRecord, "nickname" | "tag" | "avatarUrl"> | null = null): Profile {
   if (!account) return validateProfile(input)
