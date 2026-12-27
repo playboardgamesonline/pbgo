@@ -63,7 +63,7 @@ function NavbarStart({ className, ...props }: React.ComponentProps<"div">) {
 }
 
 /**
- * The right container, apart from the first: the avatar of the account, or the sign-in and sign-up buttons. The buttons are capsules here
+ * The right container, apart from the first: the avatar of the account, or the login button. A button is a capsule here
  * (`rounded-full`), like the tabs of the first island (elsewhere a button is `rounded-xl`), so the page does not have to remember it. Their ends are true half circles: the smoothed corners of the platform would square them.
  */
 function NavbarEnd({ className, ...props }: React.ComponentProps<"div">) {

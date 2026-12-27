@@ -27,7 +27,7 @@ The top of a page: two glass islands over a transparent bar, the brand and the t
 
 ## On the home, signed out
 
-On the home the logo is `current` and no tab is. `current` puts the bar's fill (`bg-muted`) behind the item, the same for the logo and for a tab; on any other page the logo is as quiet as a tab. Sign in is the ghost button and `Let's play` the primary one, both `lg`.
+On the home the logo is `current` and no tab is. `current` puts the bar's fill (`bg-muted`) behind the item, the same for the logo and for a tab; on any other page the logo is as quiet as a tab. Log in is one primary button, `lg`.
 
 ```specimen
 navbar-signed-out
@@ -35,7 +35,7 @@ navbar-signed-out
 
 ## On a tab's page, signed in
 
-On the page of a tab, here Games, the tab has the fill and the logo is quiet. The account is an [`Avatar`](../04-surfaces/03-avatar.md) in place of the two buttons; what it opens is the page's business.
+On the page of a tab, here Games, the tab has the fill and the logo is quiet. The account is an [`Avatar`](../04-surfaces/03-avatar.md) in place of the button; what it opens is the page's business.
 
 ```specimen
 navbar-signed-in

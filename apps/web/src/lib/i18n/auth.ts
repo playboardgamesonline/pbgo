@@ -1,7 +1,7 @@
 import type { SiteLocale } from "./locales"
 
 // The words of the login (`/login`, `/fr/login`…), in each language of the hub: the one card for a member and a newcomer, the step of the code that the address receives, the second step (an authenticator app's code) and the row of the
-// providers. There is one way in and it has one name, "Login", "Connexion" (the owner, 2026-12-26): no word here tells a sign-in from a sign-up. The frame of the page (the legal links and the fine print of its foot) is the footer's, `CHROME_TEXTS`. What the server answers
+// providers. There is one way in and its button has one name, "Log in", "Se connecter" (the owner, 2026-12-28): no word here tells a sign-in from a sign-up. The frame of the page (the legal links and the fine print of its foot) is the footer's, `CHROME_TEXTS`. What the server answers
 // when a login is refused (a wrong password, an address that is not valid) comes from `@pbgo/accounts`, in English for now, and so does the sentence of the newsletter's box, which is kept
 // with the consent as it was agreed to (`NEWSLETTER_CONSENTS`).
 
@@ -56,7 +56,7 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
   en: {
     accept: ["By continuing I accept the ", " and the "],
     login: {
-      name: "Login",
+      name: "Log in",
       title: "Your friends, your favorite games, one table",
       email: "E-mail",
       username: "Username or e-mail",
@@ -94,7 +94,7 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
   fr: {
     accept: ["En continuant, j'accepte les ", " et la "],
     login: {
-      name: "Connexion",
+      name: "Se connecter",
       title: "Tes amis, tes jeux préférés, une seule table",
       email: "E-mail",
       username: "Nom d'utilisateur ou e-mail",
