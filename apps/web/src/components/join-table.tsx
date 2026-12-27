@@ -6,6 +6,7 @@ import type { AnyProvider } from "@pbgo/accounts"
 import { trackClient } from "@pbgo/analytics/client"
 import { createApi } from "@pbgo/core/lib/api"
 import { seatedPath } from "@pbgo/core/lib/site-url"
+import { useGamePageTexts } from "@/lib/i18n/site-locale"
 import { dropQueue } from "@/lib/matchmaking"
 import { takeJoin } from "@/lib/table-ask"
 import { enterBoard } from "@/lib/table-door"
@@ -27,7 +28,7 @@ export function useJoinTable(slug: string, signedIn: boolean, { stay = false, pr
   const router = useRouter()
   const pathname = usePathname()
   const { ask, dialog: accountDialog } = useAccountAsk(slug, signedIn, providers)
-  const { sitDown, dialog } = useSitDown(slug, signedIn)
+  const { sitDown, dialog } = useSitDown(slug, signedIn, useGamePageTexts().joinTable)
   const { guard, fail, dialog: ageDialog } = useAgeGate()
   const [joining, setJoining] = useState(false)
   // Two presses before the first answer are one join

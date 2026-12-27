@@ -40,6 +40,7 @@ export type GamePageTexts = {
   sitDescription: string
   username: string
   continue: string
+  joinTable: string
   notifyLive: string
   willEmail: string
   thanks: string
@@ -109,6 +110,7 @@ const en: GamePageTexts = {
   sitDescription: "The other players see it at the table.",
   username: "Username",
   continue: "Continue",
+  joinTable: "Join the table",
   notifyLive: "Notify me when it's live",
   willEmail: "We'll e-mail you",
   thanks: "Thanks, noted",
@@ -178,6 +180,7 @@ const fr: GamePageTexts = {
   sitDescription: "Les autres joueurs le voient à la table.",
   username: "Pseudo",
   continue: "Continuer",
+  joinTable: "Rejoindre la table",
   notifyLive: "Alerte-moi quand c'est dispo",
   willEmail: "On t'enverra un e-mail",
   thanks: "Merci, c'est noté",
@@ -247,6 +250,7 @@ const es: GamePageTexts = {
   sitDescription: "Los demás jugadores lo ven en la mesa.",
   username: "Nombre de usuario",
   continue: "Continuar",
+  joinTable: "Unirse a la mesa",
   notifyLive: "Avísame cuando esté disponible",
   willEmail: "Te enviaremos un correo",
   thanks: "Gracias, anotado",
@@ -316,6 +320,7 @@ const de: GamePageTexts = {
   sitDescription: "Die anderen Spieler sehen ihn am Tisch.",
   username: "Name",
   continue: "Weiter",
+  joinTable: "Dem Tisch beitreten",
   notifyLive: "Sag mir Bescheid, wenn es da ist",
   willEmail: "Wir schreiben dir eine E-Mail",
   thanks: "Danke, notiert",
@@ -385,6 +390,7 @@ const zh: GamePageTexts = {
   sitDescription: "其他玩家会在牌桌上看到它。",
   username: "用户名",
   continue: "继续",
+  joinTable: "加入牌桌",
   notifyLive: "上线时提醒我",
   willEmail: "我们会发邮件给你",
   thanks: "谢谢，已记下",
@@ -454,6 +460,7 @@ const ja: GamePageTexts = {
   sitDescription: "テーブルで他のプレイヤーに表示されます。",
   username: "ユーザー名",
   continue: "続ける",
+  joinTable: "テーブルに参加",
   notifyLive: "遊べるようになったら知らせて",
   willEmail: "メールでお知らせします",
   thanks: "ありがとう、承りました",
@@ -523,6 +530,7 @@ const ru: GamePageTexts = {
   sitDescription: "Другие игроки увидят его за столом.",
   username: "Имя",
   continue: "Продолжить",
+  joinTable: "Сесть за стол",
   notifyLive: "Сообщи, когда будет доступно",
   willEmail: "Мы напишем тебе",
   thanks: "Спасибо, записали",
@@ -592,6 +600,7 @@ const ar: GamePageTexts = {
   sitDescription: "يراه اللاعبون الآخرون على الطاولة.",
   username: "اسم المستخدم",
   continue: "متابعة",
+  joinTable: "الانضمام إلى الطاولة",
   notifyLive: "نبّهني عند توفّرها",
   willEmail: "سنراسلك عبر البريد",
   thanks: "شكرًا، تم التسجيل",
@@ -661,6 +670,7 @@ const bn: GamePageTexts = {
   sitDescription: "অন্য খেলোয়াড়রা টেবিলে এটা দেখবে।",
   username: "ইউজারনেম",
   continue: "চালিয়ে যাও",
+  joinTable: "টেবিলে যোগ দাও",
   notifyLive: "উপলব্ধ হলে আমাকে জানাও",
   willEmail: "আমরা তোমাকে ই-মেইল করব",
   thanks: "ধন্যবাদ, মনে রাখলাম",
@@ -730,6 +740,7 @@ const hi: GamePageTexts = {
   sitDescription: "दूसरे खिलाड़ी इसे टेबल पर देखते हैं।",
   username: "यूज़रनेम",
   continue: "आगे बढ़ो",
+  joinTable: "टेबल से जुड़ो",
   notifyLive: "उपलब्ध होने पर मुझे बताना",
   willEmail: "हम तुम्हें ई-मेल करेंगे",
   thanks: "धन्यवाद, नोट कर लिया",
@@ -799,6 +810,7 @@ const pt: GamePageTexts = {
   sitDescription: "Os outros jogadores o veem na mesa.",
   username: "Nome de usuário",
   continue: "Continuar",
+  joinTable: "Entrar na mesa",
   notifyLive: "Me avise quando estiver disponível",
   willEmail: "Vamos te mandar um e-mail",
   thanks: "Obrigado, anotado",
@@ -868,6 +880,7 @@ const ko: GamePageTexts = {
   sitDescription: "다른 플레이어가 테이블에서 보게 돼요.",
   username: "사용자 이름",
   continue: "계속",
+  joinTable: "테이블 참가",
   notifyLive: "출시되면 알려 주세요",
   willEmail: "이메일로 알려 드릴게요",
   thanks: "고마워요, 기억할게요",

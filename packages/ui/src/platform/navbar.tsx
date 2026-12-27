@@ -32,7 +32,7 @@ function Navbar({ className, children, ...props }: React.ComponentProps<"header"
     <MotionPreference>
       <LayoutGroup id={group}>
         <header data-slot="navbar" className={cn("pointer-events-none h-navbar", className)} {...props}>
-          <div className="flex w-full items-center justify-between gap-4 p-6 md:px-8 md:has-data-[slot=navbar-search]:grid md:has-data-[slot=navbar-search]:grid-cols-[1fr_minmax(3rem,max(9.75rem,21vw))_auto] md:has-data-[slot=navbar-search]:gap-2">{children}</div>
+          <div className="flex w-full items-center justify-between gap-2 p-6 max-sm:px-4 md:gap-4 md:px-8 md:has-data-[slot=navbar-search]:grid md:has-data-[slot=navbar-search]:grid-cols-[1fr_minmax(3rem,clamp(9.75rem,15vw,14.5rem))_auto] md:has-data-[slot=navbar-search]:gap-2">{children}</div>
         </header>
       </LayoutGroup>
     </MotionPreference>
@@ -64,10 +64,10 @@ function NavbarStart({ className, ...props }: React.ComponentProps<"div">) {
 
 /**
  * The right container, apart from the first: the avatar of the account, or the sign-in and sign-up buttons. The buttons are capsules here
- * (`rounded-full`), like the tabs of the first island (elsewhere a button is `rounded-xl`), so the page does not have to remember it.
+ * (`rounded-full`), like the tabs of the first island (elsewhere a button is `rounded-xl`), so the page does not have to remember it. Their ends are true half circles: the smoothed corners of the platform would square them.
  */
 function NavbarEnd({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="navbar-end" className={cn(islandClassName, "shrink-0 [&_[data-slot=button]]:rounded-full", className)} {...props} />
+  return <div data-slot="navbar-end" className={cn(islandClassName, "shrink-0 [&_[data-slot=button]]:rounded-full [&_[data-slot=button]]:[corner-shape:round] max-sm:[&_[data-slot=button]]:px-3", className)} {...props} />
 }
 
 /** A glass island: the container of the way back. The hub's right container, once a visitor is signed in, is not one: it is the dock (`SocialDock`), which grows from a bar into a side panel. */
@@ -117,7 +117,7 @@ function NavbarBack({ className, asChild = false, children, ...props }: React.Co
 }
 
 /**
- * The way into the search, at the right of the bar, just before the account: a grey field with a magnifier, what it searches (`children`) and, at its end, the keys that open it in a small frame (`hint`, "⌘ K"). It is a button that opens the window of the search
+ * The way into the search, at the right of the bar, just before the account: a grey field with a magnifier, what it searches (`children`) and, at its end, the keys that open it in a small frame (`hint`, "⌘K"). It is a button that opens the window of the search
  * (`SearchWindow`), where the field is. The bar gives it a column of its own (`Navbar`): against the last island, whatever the width of that one, and it gives up its width before the islands do, down to its magnifier alone.
  */
 function NavbarSearch({ className, hint, children, ...props }: React.ComponentProps<"button"> & { hint?: string }) {
@@ -131,7 +131,7 @@ function NavbarSearch({ className, hint, children, ...props }: React.ComponentPr
         <HugeiconsIcon icon={Search01Icon} strokeWidth={2} className="size-5 shrink-0" aria-hidden="true" />
         <span className="hidden min-w-0 flex-1 truncate text-start @min-[7.5rem]:block">{children}</span>
         {hint && (
-          <Kbd aria-hidden="true" className="-me-1 hidden @min-[13rem]:inline-flex">
+          <Kbd aria-hidden="true" className="-me-1 hidden @min-[11.5rem]:inline-flex">
             {hint}
           </Kbd>
         )}
