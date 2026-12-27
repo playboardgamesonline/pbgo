@@ -188,11 +188,11 @@ export const PRIVACY_EN: LegalDoc = {
               ["Completing a sign-in with Steam or the check of an e-mail address", "10 minutes"],
               ["Remembering your answer to the cookie banner", "13 months"],
               ["Keeping your search for a table", "Until you close the tab"],
-              ["Keeping the table you are opening while you sign in, or your choice to go on as a guest", "Until you close the tab"],
+              ["Keeping the table you are opening or joining while you sign in, or your choice to go on as a guest", "Until you close the tab"],
             ]}
           />
           <Sub>Your choices on this device</Sub>
-          <P>These remember your preferences (your language, your display settings, your sound, the notices you closed) for a year, or until you clear your browser.</P>
+          <P>These remember your preferences (your language, your name and picture as a guest, your display settings, your sound, the notices you closed) for a year, or until you clear your browser.</P>
           <Sub>Statistics</Sub>
           {ANALYTICS_ENABLED ? (
             <P>

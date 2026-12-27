@@ -41,10 +41,10 @@ export type PlayState = { tables: PlayTable[] }
 export type PlayCriteria = QueueCriteria
 
 /**
- * What the browser sends to look for a table: the games (slugs), how the table counts, what it asks of the tables of each game (`criteria`, by slug, only for a game that asks for something) and, for a guest, the nickname they sit down under. A search asks again every few seconds
+ * What the browser sends to look for a table: the games (slugs), how the table counts, what it asks of the tables of each game (`criteria`, by slug, only for a game that asks for something) and, for a guest, the nickname they sit down under and the character they drew as their picture. A search asks again every few seconds
  * while it lasts: `poll` says that this is one of those, not the press that began it, and `waited` is how many seconds the visitor has waited, which only the events say.
  */
-export type PlayRequest = { games: string[]; mode: PlayMode; criteria?: Record<string, PlayCriteria>; nickname?: unknown; poll?: boolean; waited?: number }
+export type PlayRequest = { games: string[]; mode: PlayMode; criteria?: Record<string, PlayCriteria>; nickname?: unknown; avatar?: unknown; poll?: boolean; waited?: number }
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value)
 const isSlug = (value: unknown): value is string => typeof value === "string" && /^[a-z0-9][a-z0-9-]{0,63}$/.test(value)
@@ -68,7 +68,7 @@ export function parsePlayRequest(raw: unknown): PlayRequest | null {
   }
   const criteria = parseCriteriaOf(raw.criteria, games)
   if (!criteria) return null
-  return { games, mode: raw.mode as PlayMode, ...(Object.keys(criteria).length > 0 ? { criteria } : {}), nickname: raw.nickname, poll: raw.poll === true, waited: seconds(raw.waited) }
+  return { games, mode: raw.mode as PlayMode, ...(Object.keys(criteria).length > 0 ? { criteria } : {}), nickname: raw.nickname, avatar: raw.avatar, poll: raw.poll === true, waited: seconds(raw.waited) }
 }
 
 /** The tables a visitor stops looking at: a game and a code each, as the search told them, and for the events how they were looking and for how long. */

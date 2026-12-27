@@ -73,7 +73,7 @@ game-over
 - Continue is the main button: round, 3.5rem, solid in the accent, with a big arrow and no word.
 - Rematch is the second: wide (at least 14rem, 3.5rem tall, round ends), its word centred, in the card's own surface with a thin line of its ink.
 - The share is the picture to share itself, small and tilted, in the top left corner of the card, with the share arrow over it: a press opens its page. The table on it is the whole table as the game left it, seen from the visitor's side by the board's photo camera (`photo` of `Table`, never the live camera with its zoom), taken a little after the end (`SHOT_DELAY`) so that what lands at the end is in it; the screen hand, the HUD and the card are not in it.
-- A guest (a visitor with no account) is invited to sign in over the foot (`SignInInvite`): one line, "Sign in to save your progress", and a "Sign in" link to `/login` (which leads to the sign-up too), which brings them back to the page of the game. A member never sees it.
+- A guest (a visitor with no account) is invited to sign in over the foot (`SignInInvite`): one line, "Log in to save your progress", and a "Login" link to `/login`, which brings them back to the page of the game. A member never sees it.
 - A vote that was sent shows the sheen of a button that waits for the others.
 - Continue leaves the finished table and goes on to the platform: a member's home, a guest's public home. Where it leads is decided in one place (`continuePath`), and it is never worded as a way back.
 - Rematch is a vote. It counts the players still at the table who agreed, and is off once the visitor has agreed, while the vote is sent, and when too few players are left.

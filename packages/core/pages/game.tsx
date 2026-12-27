@@ -25,7 +25,7 @@ export async function GamePage({ game, code }: { game: PlayableGame; code: strin
   // A ready check that ran out of time ends here if nobody looked before: the table is back in the lobby. So does the deadline of a game that has passed
   const row = read && (await settleTable(game, read))
   if (row?.status === "lobby") redirect(tablePath(game.slug, row.code))
-  // The host of a ranked table removes nobody from it: it is asked only while there is somebody to remove
-  const [data, kept] = await Promise.all([loadGameData(game, await getLocale()), row?.status === "starting" ? readTableSettingsOf(game.slug, row.code) : null])
+  // Nobody is removed from a ranked table and its game is not paused: it is asked only where there is one or the other to do
+  const [data, kept] = await Promise.all([loadGameData(game, await getLocale()), row && row.status !== "over" ? readTableSettingsOf(game.slug, row.code) : null])
   return <GameClient code={code.toUpperCase()} data={data} ranked={kept?.ranked === true} />
 }

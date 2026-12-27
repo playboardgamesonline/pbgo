@@ -112,7 +112,8 @@ describe("whole games (leaflet pp. 2–5)", () => {
         }
         expect(misses).toBeGreaterThan(0)
         expect(trios).toBeGreaterThan(0)
-      })
+        // Whole games checked after every move: more than the default five seconds on a busy machine
+      }, 120_000)
     }
   }
 

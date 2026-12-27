@@ -17,7 +17,7 @@ const h = vi.hoisted(() => ({
   /** The paths of the objects in the `feedback` bucket */
   objects: new Set<string>(),
   log: [] as string[],
-  fail: { games: null as string | null, presence: null as string | null, friendRequests: null as { message: string; code?: string } | null, removal: null as string | null, removalCall: 1, feedbackDelete: null as string | null, silentDelete: false, rpc: {} as Record<string, string>, rpcCode: {} as Record<string, string>, erase: {} as Record<string, string>, eraseGone: [] as string[] },
+  fail: { pause: false, games: null as string | null, presence: null as string | null, friendRequests: null as { message: string; code?: string } | null, removal: null as string | null, removalCall: 1, feedbackDelete: null as string | null, silentDelete: false, rpc: {} as Record<string, string>, rpcCode: {} as Record<string, string>, erase: {} as Record<string, string>, eraseGone: [] as string[] },
   /** What each clean-up function of the database answers, one answer for each call: how many rows it deleted */
   rpcAnswers: {} as Record<string, number[]>,
   removals: 0,
@@ -30,7 +30,8 @@ const h = vi.hoisted(() => ({
 vi.mock("server-only", () => ({}))
 vi.mock("./supabase", () => {
   class Query {
-    private action: "select" | "delete" = "select"
+    private action: "select" | "delete" | "update" = "select"
+    private patch: Row = {}
     private options: { count?: string; head?: boolean } = {}
     private matches: Array<(row: Row) => boolean> = []
     private sort: string | null = null
@@ -43,6 +44,12 @@ vi.mock("./supabase", () => {
     }
     delete(options: { count?: string } = {}) {
       this.action = "delete"
+      this.options = options
+      return this
+    }
+    update(patch: Row, options: { count?: string } = {}) {
+      this.action = "update"
+      this.patch = patch
       this.options = options
       return this
     }
@@ -102,6 +109,12 @@ vi.mock("./supabase", () => {
       }
       const found = (h.tables[this.table] ?? []).filter((row) => this.matches.every((match) => match(row)))
       if (this.table === "friend_requests" && h.fail.friendRequests) return { data: null, error: { ...h.fail.friendRequests }, count: null }
+      if (this.action === "update") {
+        if (h.fail.pause) return { data: null, error: { code: "PGRST204", message: "no column paused_at" }, count: null }
+        h.log.push(`update ${this.table} ${found.map((row) => String(row.code)).join(",")}`)
+        for (const row of found) Object.assign(row, this.patch)
+        return { data: null, error: null, count: found.length }
+      }
       if (this.action === "delete") {
         h.log.push(`delete ${this.table} ${found.map((row) => String(row.id ?? row.code ?? row.user_id ?? row.sender)).join(",")}`)
         const failure = this.table === "games" ? h.fail.games : this.table === "member_presence" ? h.fail.presence : this.table === "feedback" ? h.fail.feedbackDelete : null
@@ -314,6 +327,41 @@ describe("abandoned tables", () => {
     expect(closed).toEqual(["timebomb/AAAA/12", "timebomb/BBBB/12"])
     expect(codes()).toEqual(["DDDD"])
     expect(report).toMatchObject({ abandoned: 3, errors: [] })
+  })
+
+  it("pauses a game that was played and is not ranked instead of deleting it, from the last time somebody was there, and keeps the day it was last played", async () => {
+    const played = (code: string, extra: Row = {}): Row => ({ ...unfinished(code, "playing", 9, { p1: hoursAgo(8) }), players: [{ id: "p1", nickname: "Ann" }], actions: { p1: 3 }, ...extra })
+    h.tables.games = [played("AAAA"), played("BBBB", { ranked: true }), played("CCCC", { actions: {} })]
+    const report = await purgeExpired({ now: NOW })
+    expect(codes()).toEqual(["AAAA"])
+    expect(h.tables.games[0]).toMatchObject({ status: "paused", paused_at: hoursAgo(8), updated_at: hoursAgo(9), version: 13 })
+    expect(report).toMatchObject({ paused: 1, abandoned: 2, errors: [] })
+  })
+
+  it("writes such a game down and deletes its table where it cannot be paused (migration 0043 is not applied)", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {})
+    h.fail.pause = true
+    h.tables.games = [{ ...unfinished("AAAA", "playing", 9), players: [], actions: { p1: 3 } }]
+    const report = await purgeExpired({ now: NOW })
+    h.fail.pause = false
+    expect(codes()).toEqual([])
+    expect(report).toMatchObject({ paused: 0, abandoned: 1 })
+  })
+
+  it("writes a paused game down once its table is due to go, before the tables of that age are deleted, and leaves the younger ones", async () => {
+    h.tables.games = [unfinished("AAAA", "paused", 31 * 24), unfinished("BBBB", "paused", 29 * 24)]
+    const closed: string[] = []
+    const report = await purgeExpired({
+      now: NOW,
+      closeAbandoned: async (row) => {
+        closed.push(row.code)
+        h.tables.games = h.tables.games!.filter((one) => one.code !== row.code)
+        return true
+      },
+    })
+    expect(closed).toEqual(["AAAA"])
+    expect(codes()).toEqual(["BBBB"])
+    expect(report).toMatchObject({ expired: 1, tables: 0, abandoned: 0, errors: [] })
   })
 
   it("counts what it would delete and deletes nothing in a dry run", async () => {

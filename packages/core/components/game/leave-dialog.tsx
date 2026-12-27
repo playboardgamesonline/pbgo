@@ -8,11 +8,12 @@ import { Spinner } from "@pbgo/ui/platform/spinner"
 import type { UiTextKey } from "@pbgo/studio-kit/constants"
 import { useText } from "../skin-provider"
 
-/** What the window asks about. What the player leaves: a game in progress, or a table in its ready check (the only two places a table that has begun can be left from; a lobby is left from the platform's page, and a game that is over has nothing to leave), or the removal of another player from a table in its ready check, by its host. */
-export type LeavePhase = "starting" | "playing" | "removing"
+/** What the window asks about. What the player leaves: a game in progress, or a table in its ready check (a table that has begun can be left from nowhere else; a lobby is left from the platform's page, and a game that is over has nothing to leave), a game that is paused, or the removal of another player from a table in its ready check, by its host. */
+export type LeavePhase = "starting" | "playing" | "paused" | "removing"
 
 const WORDS = {
   playing: { title: "leaveGameTitle", description: "leaveGameText", confirm: "leaveGameConfirm" },
+  paused: { title: "giveUpTitle", description: "giveUpText", confirm: "giveUpConfirm" },
   starting: { title: "leaveTableTitle", description: "leaveTableText", confirm: "leaveTableConfirm" },
   removing: { title: "kickTitle", description: "kickText", confirm: "kickConfirm" },
 } as const satisfies Record<LeavePhase, Record<"title" | "description" | "confirm", UiTextKey>>

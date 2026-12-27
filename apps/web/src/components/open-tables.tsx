@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react"
+import type { AnyProvider } from "@pbgo/accounts"
 import { trackClient } from "@pbgo/analytics/client"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@pbgo/ui/platform/empty"
 import { Badge } from "@pbgo/ui/platform/badge"
@@ -8,6 +9,7 @@ import { Button } from "@pbgo/ui/platform/button"
 import { DesertScene } from "@pbgo/ui/platform/desert-scene"
 import { LobbyDetail, LobbyMainButton, type LobbyDetailProps } from "@pbgo/ui/platform/lobby-panel"
 import { TableEntries, TableEntry, type TableEntryProps } from "@pbgo/ui/platform/table-entry"
+import { useUiWords } from "@pbgo/ui/platform/ui-words"
 import { prefersReducedMotion } from "@pbgo/ui/reduced-motion"
 import { ArrowRight01Icon, PlusSignIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
@@ -41,6 +43,7 @@ export type OpenTableRow = { id: string; code?: string; own?: boolean; joinable?
 export function OpenTables({
   slug,
   signedIn,
+  providers = null,
   rows,
   lobby,
   creates = false,
@@ -54,6 +57,8 @@ export function OpenTables({
   slug: string
   /** Whether the visitor has an account: the server sits them down as it, and no nickname is asked. */
   signedIn: boolean
+  /** What the sign-in offers, for the window that offers an account to a guest who joins a table (`useAccountAsk`). None: nobody is asked. */
+  providers?: readonly AnyProvider[] | null
   rows: readonly OpenTableRow[]
   /** What the panel shows when no row is picked: it is rendered by the server (the visitor's own table, or the space to open one), and draws no surface of its own (`flat`). */
   lobby: ReactNode
@@ -73,11 +78,12 @@ export function OpenTables({
   const panelId = lobbyId ?? generatedPanelId
   const panel = useRef<HTMLDivElement>(null)
   // Sits the visitor down at a table that waits (PLT-106) and takes them to it: the Join button of a row, the plus of a free seat and the main button of the details all do it
-  const { join: sit, joining, dialogs } = useJoinTable(slug, signedIn)
+  const { join: sit, joining, dialogs } = useJoinTable(slug, signedIn, { providers, resume: true })
   // "Invite a friend" in the menu of a free seat of the visitor's own table opens the picker (PLT-109)
   const picker = useInviteFriend()
   const [pickedId, setPickedId] = useState<string | null>(defaultPickedId ?? null)
   const t = useGamePageTexts()
+  const words = useUiWords()
   const ownId = rows.find((row) => row.own)?.id ?? null
   // The visitor's own table is what the panel shows when nothing is picked, so it is never "picked" itself
   const picked = pickedId === null || pickedId === ownId ? null : (rows.find((row) => row.id === pickedId) ?? null)
@@ -161,7 +167,7 @@ export function OpenTables({
                     join: { onJoin: () => void sit(picked.code!) },
                     start: (
                       <LobbyMainButton type="button" disabled={joining} onClick={() => void sit(picked.code!)}>
-                        Join
+                        {words.lobby.join}
                         <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={2} data-icon="inline-end" aria-hidden="true" />
                       </LobbyMainButton>
                     ),

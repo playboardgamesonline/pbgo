@@ -31,12 +31,13 @@ export function StartScreen({
   caption,
   seconds = null,
   rows,
+  rowWords,
   onKick,
   children,
   backdrop = true,
 }: {
   title: string
-  subtitle?: string
+  subtitle?: ReactNode
   /** A spinner for what has no share yet (the table is being read) */
   busy?: boolean
   /** The collective bar, 0 to 1; null for no bar */
@@ -47,6 +48,8 @@ export function StartScreen({
   seconds?: number | null
   /** Seat by seat, how far each board is */
   rows?: readonly LoadingRow[]
+  /** What the rows say of a player instead of how far their board is loaded: one who is `ready`, and one who is not */
+  rowWords?: { ready: string; waiting: string }
   /** A cross on the row of each other player, which removes them: for the host of a table in its ready check */
   onKick?: (id: string) => void
   /** What goes under the title and its line: a button */
@@ -101,9 +104,9 @@ export function StartScreen({
                   </ItemContent>
                   <ItemActions>
                     {row.ready ? (
-                      <Badge variant="success">{t("seatDone")}</Badge>
+                      <Badge variant="success">{rowWords?.ready ?? t("seatDone")}</Badge>
                     ) : (
-                      <span className="text-sm text-muted-foreground tabular-nums">{Math.round(row.progress * 100)}%</span>
+                      <span className="text-sm text-muted-foreground tabular-nums">{rowWords?.waiting ?? `${Math.round(row.progress * 100)}%`}</span>
                     )}
                     {onKick &&
                       (row.me ? (

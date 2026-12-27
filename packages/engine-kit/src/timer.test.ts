@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { extendTimer, restartTimer, startTimer, timeLeft, timerDone, timerFraction } from "./timer"
+import { extendTimer, restartTimer, shiftTimers, startTimer, timeLeft, timerDone, timerFraction } from "./timer"
 
 describe("a timer", () => {
   it("ends the length it was set for after the time it starts at", () => {
@@ -65,5 +65,16 @@ describe("a timer", () => {
     const longer = extendTimer(startTimer(0, 10), 10)
     expect(timerFraction(longer, 10_000)).toBeCloseTo(0.5, 10)
     expect(timerFraction(longer, 0)).toBeLessThanOrEqual(1)
+  })
+
+  it("moves every timer of a state by the length of a pause, wherever the state keeps them, and nothing else", () => {
+    const state = { turn: 2, clock: startTimer(0, 10), rounds: [{ look: startTimer(5_000, 3), hands: { a: [1, 2] } }], rest: { a: [1] }, none: null }
+    const moved = shiftTimers(state, 60_000)
+    expect(moved).toEqual({ ...state, clock: { endsAt: 70_000, seconds: 10 }, rounds: [{ look: { endsAt: 68_000, seconds: 3 }, hands: { a: [1, 2] } }] })
+    expect(state.clock).toEqual({ endsAt: 10_000, seconds: 10 })
+    expect(moved.rest).toBe(state.rest)
+    expect(shiftTimers(state.rest, 60_000)).toBe(state.rest)
+    expect(shiftTimers(null, 60_000)).toBeNull()
+    expect(() => shiftTimers(state, Number.NaN)).toThrow(RangeError)
   })
 })

@@ -55,6 +55,7 @@ type Search = {
   actor: Actor
   account: Awaited<ReturnType<typeof getAccount>>
   nickname: unknown
+  avatar: unknown
   mine: MemberTable[]
   now: number
 }
@@ -64,7 +65,7 @@ type Found = { table: PlayTable; seat: string; hostId: string }
 
 /** The visitor's seat at a game and the name they sit down under. A guest who gave no nickname cannot sit down (400 `INVALID_NICKNAME`). */
 async function sitterFor(search: Search, game: PlayableGame): Promise<Sitter> {
-  return { id: await getOrCreatePlayerId(game.slug), profile: profileOf(search.account, { nickname: search.nickname }), memberId: search.actor.memberId }
+  return { id: await getOrCreatePlayerId(game.slug), profile: profileOf(search.account, { nickname: search.nickname, avatar: search.avatar }), memberId: search.actor.memberId }
 }
 
 /** The tables the visitor sits at: a member's, in every game (`member_tables`); a guest's, in the games they look for (they are known by the cookie of the game alone). A member's seat is the same cookie, so the games' own tables are the fallback when the database cannot say. */
@@ -279,7 +280,7 @@ export async function playSearch(deps: PlayDeps, request: Request, input: PlayRe
   const games = (await Promise.all(input.games.map((slug) => deps.loadGame(slug)))).filter((game): game is PlayableGame => game !== null)
   if (games.length === 0) throw new ApiError("GAME_NOT_FOUND", 404)
   const mine = await tablesOf(actor, games.map((game) => game.slug))
-  const search: Search = { deps, request, mode: input.mode, criteria: input.criteria ?? {}, actor, account, nickname: input.nickname, mine, now: Date.now() }
+  const search: Search = { deps, request, mode: input.mode, criteria: input.criteria ?? {}, actor, account, nickname: input.nickname, avatar: input.avatar, mine, now: Date.now() }
 
   // A visitor who plays, or whose table is in its ready check, is taken there, whatever they look for
   const playing = mine.find((table) => table.status === "starting" || table.status === "playing")

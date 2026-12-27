@@ -28,7 +28,7 @@ export type CurtainState = "confirm" | "loading" | "waiting" | "lifted"
  */
 export function curtainState({ status, confirmed, marked, loaded }: { status: GameStatus; confirmed: boolean; marked: boolean; loaded: boolean }): CurtainState {
   if (status === "over") return "lifted"
-  if (status === "playing") return loaded ? "lifted" : "loading"
+  if (status === "playing" || status === "paused") return loaded ? "lifted" : "loading"
   if (marked) return "waiting"
   if (!confirmed) return "confirm"
   return loaded ? "waiting" : "loading"

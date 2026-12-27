@@ -48,7 +48,7 @@ export type InstallPlatform = "mac" | "windows" | "mobile" | "other"
 export type InstallWayKey = "prompt" | "ios" | "android" | "mac-safari" | "other"
 
 /** The game routes that can refuse a request: the table's own, the feedback, and the routes a game adds (`other`). */
-export type GameRoute = "create" | "read" | "join" | "leave" | "action" | "chat" | "options" | "ready" | "replay" | "settings" | "start" | "takeover" | "feedback" | "other"
+export type GameRoute = "create" | "read" | "join" | "leave" | "action" | "chat" | "options" | "pause" | "ready" | "replay" | "resume" | "settings" | "start" | "takeover" | "feedback" | "other"
 
 /**
  * Events sent by the server, from the API routes, after the write they describe. snake_case, one property `game` = the slug
@@ -76,8 +76,12 @@ export type ServerEvents = {
     ended_by: "natural"
     approximate: true
   }
-  /** A player left a table that had begun, from its ready check, from a game in progress (PLT-120) or from a finished game (the "Continue" of the end screen, which is no longer a vote for a rematch); a lobby that is left is no event. */
-  game_left: { game: string; phase: "starting" | "playing" | "over" }
+  /** A player left a table that had begun, from its ready check, from a game in progress (PLT-120), from one that is paused or from a finished game (the "Continue" of the end screen, which is no longer a vote for a rematch); a lobby that is left is no event. */
+  game_left: { game: string; phase: "starting" | "playing" | "paused" | "over" }
+  /** A game stopped until its players take it up again: a player paused it, or everybody had gone (`deserted`, sent with an identifier that is used once) */
+  game_paused: { game: string; players: number; by: "player" | "deserted" }
+  /** A player took up a paused game again: how many hours it had stopped for, and how many of its players were not back yet */
+  game_resumed: { game: string; players: number; absent: number; paused_hours: number }
   /**
    * A table that nobody sits at any more went at once (PLT-21), and `reason` says how it came to be empty: the last player left the lobby, its ready check or the game, or a ready check ran out of time with nobody ready.
    * No person is behind it: it is sent with an identifier that is used once.
@@ -153,10 +157,10 @@ export type ClientEvents = {
   /** The sign-in or the sign-up was started: the form was sent, or the visitor left for a provider. */
   auth_started: { flow: "signin" | "signup"; method: "password" | "email_code" | AuthProvider }
   /**
-   * A guest who opens a table is offered an account first, and may go on without one. Each step is an event: the window was `shown`, then one way out of it: they went on with an account, new or theirs (`signup`, `method` says how: with an e-mail address, once the code is sent), went on
-   * as a `guest` or `closed` it with no table; and `returned`, back signed in, their table opening. `shown` less the ways out is who left the page.
+   * A guest who opens (`create`) or joins a table is offered an account first, and may go on without one. Each step is an event: the window was `shown`, then one way out of it: they went on with an account, new or theirs (`signup`, `method` says how: with an e-mail address, once the code is sent), went on
+   * as a `guest` or `closed` it with no table; and `returned`, back signed in, their table opening or joined. `shown` less the ways out is who left the page.
    */
-  table_account_asked: { game: string; step: "shown" | "signup" | "guest" | "closed" | "returned"; method?: AuthProvider | "email" }
+  table_account_asked: { game: string; action: "create" | "join"; step: "shown" | "signup" | "guest" | "closed" | "returned"; method?: AuthProvider | "email" }
   /** The sign-up form was accepted and the card turned to the code of the e-mail (`resent`: a new code was asked for). An address that already has an account goes through the same step. */
   signup_code_sent: { resent: boolean }
   /** Somebody signed in with an e-mail address and a password, or with the code of an e-mail (the server reports the others: `ServerEvents`). */

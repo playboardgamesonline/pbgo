@@ -154,7 +154,7 @@ describe("mfaProblem and mfaMessage", () => {
   it("tells a session that is gone, which signing in again puts right: the Auth server says it knows none, the browser holds none, or its token is no good any more", () => {
     expect(mfaProblem(new AuthSessionMissingError())).toBe("session-ended")
     for (const code of ["session_not_found", "session_expired", "bad_jwt", "refresh_token_not_found", "refresh_token_already_used"]) expect(mfaProblem(api(code, 403))).toBe("session-ended")
-    expect(mfaMessage(new AuthSessionMissingError())).toBe("Your sign-in has ended. Sign in again.")
+    expect(mfaMessage(new AuthSessionMissingError())).toBe("Your login has ended. Log in again.")
   })
 
   it("tells the limits: the one of Supabase Auth, and the one a hook of the project sets", () => {

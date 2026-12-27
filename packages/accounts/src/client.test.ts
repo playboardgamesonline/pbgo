@@ -388,7 +388,7 @@ describe("the changes of an account (PLT-111)", () => {
 
   it("tells that the last way in cannot be taken away", async () => {
     stubClient({ identities: [{ provider: "google", id: "i-2" }], unlinkError: new AuthApiError("Single identity cannot be deleted", 400, "single_identity_not_deletable") })
-    expect(await (await client()).unlinkProvider("google")).toEqual({ status: "failed", message: "You need at least one way to sign in. Add another one first." })
+    expect(await (await client()).unlinkProvider("google")).toEqual({ status: "failed", message: "You need at least one way to log in. Add another one first." })
   })
 
   it("signs the other devices out, and keeps this one", async () => {

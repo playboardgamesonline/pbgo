@@ -53,7 +53,7 @@ export function ReopenCard({ state, link, demo }: { state: LinkState; link: { us
           {state.status === "invalid" ? "Your account was already reopened or deleted, or the time to reopen it is over." : "Nothing changed. Try again in a few minutes."}
         </p>
         <Button asChild size="lg" className="mt-6 w-full">
-          <Link href="/login">Sign in</Link>
+          <Link href="/login">Login</Link>
         </Button>
       </section>
     )
@@ -65,9 +65,9 @@ export function ReopenCard({ state, link, demo }: { state: LinkState; link: { us
         <h1 id="reopen-title" className="font-heading text-3xl">
           Your account is open again
         </h1>
-        <p className="mt-2 text-muted-foreground">You can sign in as before.</p>
+        <p className="mt-2 text-muted-foreground">You can log in as before.</p>
         <Button asChild size="lg" className="mt-6 w-full">
-          <Link href="/login">Sign in</Link>
+          <Link href="/login">Login</Link>
         </Button>
       </section>
     )

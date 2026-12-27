@@ -88,10 +88,10 @@ export const PRIVACY_ES = privacyDoc(
         ["Completar un inicio de sesión con Steam o la verificación de una dirección de correo", "10 minutos"],
         ["Recordar su respuesta al aviso de cookies", "13 meses"],
         ["Conservar su búsqueda de mesa", "Hasta que cierre la pestaña"],
-        ["Conservar la mesa que abre mientras inicia sesión, o su elección de continuar como invitado", "Hasta que cierre la pestaña"],
+        ["Conservar la mesa que abre o a la que se une mientras inicia sesión, o su elección de continuar como invitado", "Hasta que cierre la pestaña"],
       ],
       choicesSub: "Sus preferencias en este dispositivo",
-      choicesText: "Recuerdan sus preferencias (su idioma, sus ajustes de visualización, su sonido, los avisos que ha cerrado) durante un año, o hasta que borre los datos de su navegador.",
+      choicesText: "Recuerdan sus preferencias (su idioma, su nombre y su avatar de invitado, sus ajustes de visualización, su sonido, los avisos que ha cerrado) durante un año, o hasta que borre los datos de su navegador.",
       statsSub: "Estadísticas",
       statsOn:
         "Elija lo que elija, contamos las visitas y lo que ocurre en las mesas, sin nada en su dispositivo que le siga. Solo si usted lo acepta guardamos un identificador en su dispositivo y grabamos algunas visitas, con lo que escribe oculto. Si lo rechaza, no se guarda nada. Si lo ha aceptado y ha iniciado sesión, ese identificador se vincula a su cuenta, para poder activarle una novedad antes que a los demás.",
