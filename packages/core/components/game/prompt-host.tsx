@@ -190,7 +190,7 @@ function NumberView({ field, name, value, wrong, first, onChange }: { field: Num
 }
 
 function ChoiceView({ field, name, picked, onChange, onInstant }: { field: ChoiceField; name: string; picked: number[]; onChange: (picked: number[]) => void; onInstant?: (picked: number[]) => void }) {
-  // Options that are only a few words sit side by side; options with a line under them, a picture or a player are rows; cards, which have a picture, are tiles in a grid
+  // Options that are only a few words sit side by side (a longer one wraps on two lines rather than running into the next); options with a line under them, a picture or a player are rows; cards, which have a picture, are tiles in a grid
   const cards = field.display === "cards"
   const compact = !cards && field.options.every((option) => !option.description && !option.image && !option.player)
   const most = field.many?.max
@@ -200,7 +200,7 @@ function ChoiceView({ field, name, picked, onChange, onInstant }: { field: Choic
       value={String(index)}
       disabled={option.disabled}
       aria-label={option.label}
-      className={cn(cards && option.image ? "h-auto min-w-0 flex-col gap-1 p-1 whitespace-normal" : compact ? "h-10" : "h-auto min-h-10 w-full justify-start gap-3 py-2 text-left whitespace-normal")}
+      className={cn(cards && option.image ? "h-auto min-w-0 flex-col gap-1 p-1 whitespace-normal" : compact ? "h-auto min-h-10 min-w-0 py-1 leading-tight whitespace-normal" : "h-auto min-h-10 w-full justify-start gap-3 py-2 text-left whitespace-normal")}
     >
       {cards && option.image ? (
         <>

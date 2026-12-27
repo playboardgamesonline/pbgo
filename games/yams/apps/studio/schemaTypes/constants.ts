@@ -1,0 +1,42 @@
+// Plain data, no Sanity import: read by the schema, by the seed (games/yams/content) and by its tests.
+
+/**
+ * The words of the board, the fields of the Board tab of `texts`, with what the Studio calls each one: the title names the `{placeholders}` the board fills in. The names are `WORD_FIELDS` of `src/lib/words.ts`,
+ * the sentences are the seed's (`content/data/texts.ts`); `data.test.ts` keeps the three in step.
+ */
+export const BOARD_WORD_TITLES: [name: string, title: string][] = [
+  ["start", "Announcement · the game starts"],
+  ["roundNumber", "Ticker · a round ({number})"],
+  ["lastRound", "Announcement · the last round starts"],
+  ["rollDice", "Ticker, spoken · roll the dice"],
+  ["rollAgain", "Ticker, spoken · keep dice and roll again, or write in a box"],
+  ["chooseBox", "Ticker, spoken · no roll left: write in a box"],
+  ["rollsLeft", "Ticker · the rolls left ({count})"],
+  ["rollHere", "Spoken · roll the dice here"],
+  ["keepDie", "Spoken · keep a die ({value})"],
+  ["releaseDie", "Spoken · roll a kept die again ({value})"],
+  ["writeBox", "Spoken · write the dice in a box ({points}, {box})"],
+  ["ones", "Sheet · the box of the 1s"],
+  ["twos", "Sheet · the box of the 2s"],
+  ["threes", "Sheet · the box of the 3s"],
+  ["fours", "Sheet · the box of the 4s"],
+  ["fives", "Sheet · the box of the 5s"],
+  ["sixes", "Sheet · the box of the 6s"],
+  ["threeKind", "Sheet · three of a kind"],
+  ["fourKind", "Sheet · four of a kind"],
+  ["fullHouse", "Sheet · full house"],
+  ["smallStraight", "Sheet · small straight"],
+  ["largeStraight", "Sheet · large straight"],
+  ["yams", "Sheet · five of a kind"],
+  ["chance", "Sheet · chance"],
+  ["upperTotal", "Sheet · the total of the upper part"],
+  ["upperBonus", "Sheet · the bonus of the upper part"],
+  ["grandTotal", "Sheet · the total"],
+  ["yamsRolled", "Announcement · five of a kind is rolled"],
+  ["bonusReached", "Announcement · the upper part reaches 63"],
+  ["eventRound", "History · a round starts ({number})"],
+  ["eventRoll", "History · the dice are rolled ({dice})"],
+  ["eventScore", "History · a box is written ({points}, {box})"],
+  ["eventBonus", "History · the bonus of the upper part ({points})"],
+  ["eventExtra", "History · a bonus five of a kind ({points})"],
+]
