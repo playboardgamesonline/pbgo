@@ -64,10 +64,10 @@ function NavbarStart({ className, ...props }: React.ComponentProps<"div">) {
 
 /**
  * The right container, apart from the first: the avatar of the account, or the sign-in and sign-up buttons. The buttons are capsules here
- * (`rounded-full`), like the tabs of the first island (elsewhere a button is `rounded-xl`), so the page does not have to remember it.
+ * (`rounded-full`), like the tabs of the first island (elsewhere a button is `rounded-xl`), so the page does not have to remember it. Their ends are true half circles: the smoothed corners of the platform would square them.
  */
 function NavbarEnd({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="navbar-end" className={cn(islandClassName, "shrink-0 [&_[data-slot=button]]:rounded-full", className)} {...props} />
+  return <div data-slot="navbar-end" className={cn(islandClassName, "shrink-0 [&_[data-slot=button]]:rounded-full [&_[data-slot=button]]:[corner-shape:round]", className)} {...props} />
 }
 
 /** A glass island: the container of the way back. The hub's right container, once a visitor is signed in, is not one: it is the dock (`SocialDock`), which grows from a bar into a side panel. */
@@ -117,7 +117,7 @@ function NavbarBack({ className, asChild = false, children, ...props }: React.Co
 }
 
 /**
- * The way into the search, at the right of the bar, just before the account: a grey field with a magnifier, what it searches (`children`) and, at its end, the keys that open it in a small frame (`hint`, "⌘ K"). It is a button that opens the window of the search
+ * The way into the search, at the right of the bar, just before the account: a grey field with a magnifier, what it searches (`children`) and, at its end, the keys that open it in a small frame (`hint`, "⌘K"). It is a button that opens the window of the search
  * (`SearchWindow`), where the field is. The bar gives it a column of its own (`Navbar`): against the last island, whatever the width of that one, and it gives up its width before the islands do, down to its magnifier alone.
  */
 function NavbarSearch({ className, hint, children, ...props }: React.ComponentProps<"button"> & { hint?: string }) {

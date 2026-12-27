@@ -33,7 +33,7 @@ export function SearchSpecimen() {
       <AnimatePresence>{open && <SearchWindow
         key="search"
         onClose={close}
-        from="[data-slot=specimen-search]"
+       
         label="Search"
         field={
           <>

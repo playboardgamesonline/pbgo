@@ -34,7 +34,7 @@ const NAMES_FROM = 2
 const SHELF_ICONS = { party: PartyPopperIcon, coop: HandshakeIcon, bluff: MaskIcon, expert: ChessKnightIcon, duo: UserMultipleIcon } satisfies Record<ShelfId, unknown>
 
 /**
- * The search of the hub, in a window over any of its pages: the navbar mounts it once, and its button, ⌘ K (Ctrl K) or the field of a phone opens it. It finds the games of the whole catalog by their name, the people credited on them and their publishers, and its filters
+ * The search of the hub, in a window over any of its pages: the navbar mounts it once, and its button, ⌘K (Ctrl K) or the field of a phone opens it. It finds the games of the whole catalog by their name, the people credited on them and their publishers, and its filters
  * are behind the round button at the end of its field.
  */
 export function SiteSearch() {
@@ -167,7 +167,6 @@ function OpenSearch() {
   return (
     <SearchWindow
       onClose={closeSiteSearch}
-      from="[data-slot=navbar-search]"
       label={t.search.label}
       dir={directionOf(locale)}
       field={
