@@ -1,7 +1,7 @@
 import type { CaptureResult } from "posthog-js"
 import { describe, expect, it } from "vitest"
 import { resolveConfig } from "./config"
-import { beforeSend, buildOptions } from "./options"
+import { beforeSend, buildOptions, REPLAY_SAMPLE_RATE } from "./options"
 
 const config = resolveConfig({ key: "phc_abc123", host: "https://eu.i.posthog.com", appEnv: "preview" })!
 
@@ -20,6 +20,12 @@ describe("buildOptions", () => {
     const options = buildOptions(config, true)
     expect(options.persistence).toBe("localStorage+cookie")
     expect(options.disable_session_recording).toBe(false)
+  })
+
+  it("records a share of the sessions, not all of them", () => {
+    expect(REPLAY_SAMPLE_RATE).toBeGreaterThan(0)
+    expect(REPLAY_SAMPLE_RATE).toBeLessThan(1)
+    expect(buildOptions(config, true).session_recording?.sampleRate).toBe(REPLAY_SAMPLE_RATE)
   })
 
   it("talks to the proxy of the site, not to PostHog", () => {
