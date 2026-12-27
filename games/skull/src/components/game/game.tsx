@@ -87,7 +87,7 @@ function sentenceOf(event: GameEvent, words: Vocabulary, nickname: (id: string) 
 
 const actorOf = (event: GameEvent): string | null => ("playerId" in event ? event.playerId : event.type === "over" ? event.winner : null)
 
-/** What the viewer has to do now: read out for screen readers and never drawn, the light of what can be pressed says it */
+/** What the viewer has to do now: read out for screen readers, and drawn only when they give a disc up (the owner's) */
 function promptOf({ moves, stage }: PlayerView, words: Vocabulary): string | null {
   if (!moves) return null
   if (stage === "place") return words.promptPlace
@@ -210,6 +210,7 @@ function Board({ data, onUpdate, onLeave, held = false, deadlineAt = null, onLoa
           activePlayerId={view.activeId}
           waitingFor={ended ? undefined : game.waitingFor}
           prompt={sending ? null : promptOf(view, words)}
+          showPrompt={!!moves?.discard && !busy}
           status={
             !ended && (
               <>

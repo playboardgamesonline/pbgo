@@ -118,14 +118,14 @@ export const heldShadowOf = () => heldShadow(heldSettings())
 /** Where a disc laid from an opponent's hand flies from */
 export const heldFrom = (seat: SeatSpot, count: number): Pose => heldLeftPose(seat, (n) => heldLayout(n, seat), count)
 
-/** The viewer's hand, held on the screen: four discs at the most, so they are big */
-export const HAND_SETTINGS = { ...SCREEN_HAND_SETTINGS, anchor: 0, size: 0.34, y: 0.4, step: 0.94, room: 0.5, packed: 0.7, fan: 0.03, curve: 0.01, raise: 0.05, rotation: { x: -0.08, y: 0, z: 0 } }
+/** The viewer's hand, held on the screen: four discs at the most, each one whole, clear of the bottom edge and of the one beside it */
+export const HAND_SETTINGS = { ...SCREEN_HAND_SETTINGS, anchor: 0, size: 0.34, y: 0.7, step: 1.07, room: 0.5, packed: 0.7, fan: 0.03, curve: 0.01, raise: 0.05, rotation: { x: -0.08, y: 0, z: 0 } }
 
-/** The button beside the hand: a word that is read at a glance, since passing is half of the game */
-export const PASS_SETTINGS = { ...HAND_ACTION_SETTINGS, width: 0.72, depth: 0.34, label: 0.17 }
+/** The cross beside the hand that passes: a share of a disc, which is small on the screen, so it is bigger than beside a hand of cards */
+export const PASS_SETTINGS = { ...HAND_ACTION_SETTINGS, depth: 0.42, gap: 0.16 }
 
 /** The band the viewer's hand takes at the foot of the window, which the foot of their line leaves free */
-const VIEWER_HAND: TableBox = { minX: -1, maxX: 1, minZ: 0, maxZ: 0.9 }
+const VIEWER_HAND: TableBox = { minX: -1, maxX: 1, minZ: 0, maxZ: 1.3 }
 
 /** Everything of one player on the table, in the frame of their seat (x to the right of who sits there, the least z toward the middle) */
 export type Line = { seat: SeatSpot; viewer: boolean; hand: TableBox; mat: TableBox; plate: Plate; plateBox: TableBox }
@@ -171,9 +171,10 @@ export function discPose(line: Line, at: number, count: number, up: number): Pos
   return onTable(x + (order + 1) * S.spread, z + 0.12 * (order + 1), { y: MAT_TOP + 0.03 + (count + order) * S.stackY, face: "up" })
 }
 
-/** The middle of the table: the number of the bidding, or the flower and the skull a challenger chooses between */
-export const MIDDLE = { z: -0.1, number: 1.5, box: { minX: -1.5, maxX: 1.5, minZ: -0.9, maxZ: 0.7 } satisfies TableBox, choice: 0.95 }
-export const choicePose = (i: number): Pose => onTable((i - 0.5) * 2 * MIDDLE.choice, MIDDLE.z, { y: 0.4 })
+/** The middle of the table: the number of the bidding, or the round place where a challenger discards the disc they lose, a little wider than the disc */
+export const MIDDLE = { z: -0.1, number: 1.5, box: { minX: -1.5, maxX: 1.5, minZ: -0.9, maxZ: 0.7 } satisfies TableBox, discard: 1.9, disc: 0.86 }
+/** The disc lost, face down in the middle */
+export const discardPose = (): Pose => onTable(0, MIDDLE.z, { y: 0.05, face: "down", scale: MIDDLE.disc })
 
 /** What the camera centres the window on (`fitCamera`): the plate, the mat and the hand of every seat, and the mirror image of all of it */
 export function seenQuads(n: number, seated = true): Place[][] {

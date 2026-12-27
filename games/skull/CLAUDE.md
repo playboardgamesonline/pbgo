@@ -13,7 +13,9 @@ Skull by Hervé Marly, illustrated by Tom Vuarchex (Space Cowboys, 2nd edition, 
 ## Board (`src/components/board`)
 - A player is one line from the middle outward: plate, mat, discs held (`layout.ts`, with its test). A disc is a `Card` of the kit as round as it is wide (`DISC`), so it is held, laid and turned over as a card is; the kit draws a true circle for one (`packages/table/src/card/geometry.ts`).
 - The discs turned over spread on the right of their stack. The number in the middle is the bid, then the discs turned over of the ones to find.
-- Laying a disc: pick it in the hand, press the mat, or drag it there. The bid is the kit's `BetMoment`.
+- Laying a disc: pick it in the hand, press the mat, or drag it there. The bid is the kit's `BetMoment`. Passing is the kit's cross beside the hand.
+- A first challenge won: the last disc is looked at, the winner takes their discs back, then their bare mat turns over (`won` of `timelineOf`), before the announcement.
+- One's own skull: the challenger holds all their discs again and gives one up to the round discard in the middle (pick then press, or drag). The sentence of the ticker is drawn for that choice alone, the owner's exception. The disc lies there face down until the next round.
 - Pictures (`textures.ts`): the five of each player's set, from the catalog (`src/lib/catalog.ts`). They are the publisher's own, cut from the rulebook, nothing redrawn. The discs are 236 px wide, the largest full set found; four of the eighteen exist at 440 px on the publisher's page, left out so that every disc has the same colours and framing.
 - Words: `WORD_FIELDS` of `src/lib/words.ts`, written in the four languages in `content/data/board-words.ts`.
 
