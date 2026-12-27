@@ -14,16 +14,25 @@ export const DESCRIPTIONS: Localized = {
 /** The designer, as the box signs it (the artwork is by Tom Vuarchex) */
 export const AUTHORS = "Hervé Marly"
 
-/** The part of `settings` the seed fills; the title, the colours, the fonts and the rulebooks (`pnpm game-rules`) are set in the Studio and left alone */
+/** The publisher's own rulebooks, the links that the platform's catalog has too: there is none in Spanish or German */
+export const RULES = {
+  en: "https://cdn.svc.asmodee.net/production-spacecowboys/uploads/2025/11/SKULL_RULES_EN.pdf",
+  fr: "https://cdn.svc.asmodee.net/production-spacecowboys/uploads/2025/12/SKULL_RULES_FR.pdf",
+} as const
+
+/** The part of `settings` the seed fills; the colours and the fonts are set in the Studio and left alone */
 export function buildSettings(): SeedDoc {
   return {
     _id: SETTINGS_ID,
     _type: "settings",
+    title: "Skull",
     descriptionI18n: localeText(DESCRIPTIONS),
     // The footer reads `creditsAuthorsI18n` first and falls back to `creditsAuthors` in French only, so both are filled
     creditsAuthors: AUTHORS,
     creditsAuthorsI18n: localeString({ fr: AUTHORS, en: AUTHORS, es: AUTHORS, de: AUTHORS }),
     publisher: "Space Cowboys",
     publisherUrl: "https://www.spacecowboys-games.com/",
+    rulesPdfEn: RULES.en,
+    rulesPdfFr: RULES.fr,
   }
 }

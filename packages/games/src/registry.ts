@@ -210,7 +210,7 @@ export const GAMES = [
     tagline: "The bluffing game of flowers and skulls, online.",
     players: { min: 3, max: 6 },
     duration: { min: 45, max: 45 },
-    sanityProjectId: "__SANITY_PROJECT_ID__",
+    sanityProjectId: "ducsuh8t",
     live: false,
     indexable: false,
     aids: [],

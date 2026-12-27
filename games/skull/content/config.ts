@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url"
  * The dataset is fixed on purpose: an exported `NEXT_PUBLIC_SANITY_DATASET` must not redirect the writes.
  */
 export const SLUG = "skull"
-export const PROJECT_ID = "__SANITY_PROJECT_ID__"
+export const PROJECT_ID = "ducsuh8t"
 export const DATASET = "production"
 
 export const CONTENT_DIR = dirname(fileURLToPath(import.meta.url))
