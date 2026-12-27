@@ -100,12 +100,12 @@ function DiscardZone({ prompt, lit, press }: { prompt: string; lit: CardState | 
   const { color } = blooms.interactive
   const state = press ? effectiveState("interactive", touch) : lit
   const side = MIDDLE.discard
-  const words = prompt.split(" ")
-  const half = Math.ceil(words.length / 2)
+  const parts = prompt.split(" ")
+  const half = Math.ceil(parts.length / 2)
   return (
     <>
       <Aura size={{ width: side, depth: side }} frame={{ x: 0, z: MIDDLE.z }} strength={state ? choiceGlow(state) : 0.6} color={color} look={{ ...CLEAN_ZONE, radius: side / 2 }} />
-      {[words.slice(0, half), words.slice(half)].map((line, i) => (
+      {[parts.slice(0, half), parts.slice(half)].map((line, i) => (
         <TableText key={i} text={line.join(" ")} style={{ color: "#ffffff", weight: lettering.weight }} height={0.25} maxWidth={side * 0.82} position={[0, 0.03, MIDDLE.z + (i - 0.5) * 0.33]} font={lettering.display} />
       ))}
       {press && <Hotspot at={{ x: 0, z: MIDDLE.z }} width={side} depth={side} ariaLabel={press.label} onPress={press.onPress} onTouch={setTouch} />}
