@@ -68,9 +68,9 @@ function NavbarEnd({ className, ...props }: React.ComponentProps<"div">) {
   return <div data-slot="navbar-end" className={cn(islandClassName, "shrink-0", className)} {...props} />
 }
 
-/** The login, at the right of the bar in place of the account: one white button as tall as the islands, a capsule like them, with no container around it. */
+/** The login, at the right of the bar in place of the account: one white button as tall as the field of the search and with its text, a capsule with no container around it. */
 function NavbarLogin({ className, ...props }: React.ComponentProps<typeof Button>) {
-  return <Button size="xl" className={cn("pointer-events-auto h-14 shrink-0 rounded-full border-0 px-7 max-sm:px-6", className)} {...props} />
+  return <Button size="xl" className={cn("pointer-events-auto shrink-0 rounded-full border-0 px-5 text-sm", className)} {...props} />
 }
 
 /** A glass island: the container of the way back. The hub's right container, once a visitor is signed in, is not one: it is the dock (`SocialDock`), which grows from a bar into a side panel. */

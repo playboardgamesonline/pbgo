@@ -11,7 +11,7 @@ The top of a page: two glass islands over a transparent bar, the brand and the t
 | `Navbar` | The bar: transparent |
 | `NavbarStart` | The left island: the brand, then the tabs |
 | `NavbarEnd` | The right island: the account |
-| `NavbarLogin` | The login in its place: one white button as tall as the islands, a capsule with no container |
+| `NavbarLogin` | The login in its place: one white button as tall as the field of the search, a capsule with no container |
 | `NavbarSearch` | The [search](04-search-field-and-filters.md), a grey field at the right of the bar, just before the account, which opens its window |
 | `NavbarBack` | The way back, in an island of its own at the left of the first one |
 | `NavbarIsland`, `NavbarAction` | An island of its own and a round icon button in it: on a phone, the way back at the left of a game's page, the favourite and the menu at its right |
