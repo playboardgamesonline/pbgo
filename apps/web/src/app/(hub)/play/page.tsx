@@ -3,7 +3,7 @@ import { redirect } from "next/navigation"
 import { isDemoAccount } from "@pbgo/accounts/demo"
 import { getSessionState } from "@pbgo/accounts/server"
 import { inLanguage, summaryOfArticle } from "@pbgo/catalog/articles"
-import { getArticles, getCatalog } from "@pbgo/catalog/server"
+import { getArticles } from "@pbgo/catalog/server"
 import { NO_AGE_STATES } from "@pbgo/core/lib/age-rules"
 import { playerRange } from "@pbgo/ui/tables"
 import { HomeAside } from "@/components/home-aside"
@@ -23,6 +23,7 @@ import { SharePhoneNews } from "@/components/phone-row-buttons"
 import { HOME_TEXTS } from "@/lib/i18n/home"
 import { hrefIn } from "@/lib/i18n/locales"
 import { MemberLocale, memberLocale } from "@/lib/i18n/member-locale"
+import { getTrendingCatalog } from "@/lib/trending-catalog"
 
 // The home of a signed-in member. The proxy sends a visitor who has a session from `/` to it, instead of leaving them on the public home (`apps/web/src/proxy.ts`), and a visitor
 // who is not signed in who asks for `/play` is sent to `/`, and one who has signed in but not passed the second step of their account (PLT-129) to the sign-in, which asks for the code and brings them back here: the proxy
@@ -42,7 +43,7 @@ export const dynamic = "force-dynamic"
 export default async function MemberHome() {
   const { account, secondStep } = await getSessionState()
   if (!account) redirect(secondStep ? `/login?next=${encodeURIComponent("/play")}` : "/")
-  const [catalog, figures] = await Promise.all([getCatalog(), getHubFigures()])
+  const [catalog, figures] = await Promise.all([getTrendingCatalog(), getHubFigures()])
 
   // The games the hub has, the ones that can be played now being those a search looks for and a table can be opened on
   const live = catalog.entries.filter((entry) => entry.live)
