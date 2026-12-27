@@ -10,6 +10,8 @@ import { POST as debug } from "../routes/api/games/[code]/debug/route"
 import { postJoin } from "../routes/api/games/[code]/join/route"
 import { POST as kick } from "../routes/api/games/[code]/kick/route"
 import { POST as leave } from "../routes/api/games/[code]/leave/route"
+import { POST as pauseGame } from "../routes/api/games/[code]/pause/route"
+import { POST as resumeGame } from "../routes/api/games/[code]/resume/route"
 import { postOptions } from "../routes/api/games/[code]/options/route"
 import { POST as ready } from "../routes/api/games/[code]/ready/route"
 import { POST as replay } from "../routes/api/games/[code]/replay/route"
@@ -41,7 +43,11 @@ type StoredRow = {
   game: string
   code: string
   host_id: string
-  status: "lobby" | "starting" | "playing" | "over"
+  status: "lobby" | "starting" | "playing" | "paused" | "over"
+  paused_at?: string | null
+  paused_by?: string | null
+  ranked?: boolean
+  actions?: Record<string, number>
   players: Array<{ id: string; nickname: string; avatarUrl?: string; left?: boolean }>
   options: Record<string, number | string | boolean>
   state: unknown
@@ -2292,5 +2298,108 @@ describe("the rematch of a table", () => {
     h.busy = []
     expect((await call(replay)).status).toBe(200)
     expect(stored().status).toBe("playing")
+  })
+})
+
+describe("a game that is paused and taken up again", () => {
+  const ago = (ms: number) => new Date(Date.now() - ms).toISOString()
+  const HOUR = 60 * 60_000
+  /** A table whose game has been paused for an hour, `back` of its players being at it now. */
+  const paused = (ids: string[], back: string[], partial: Partial<StoredRow> = {}) =>
+    playing(ids, 0, 10, { status: "paused", paused_at: ago(HOUR), paused_by: "p1", updated_at: ago(HOUR), seen: Object.fromEntries(ids.map((id) => [id, ago(back.includes(id) ? 1_000 : HOUR)])), ...partial })
+
+  it("is paused for everybody by any of its players, and takes no move while it is", async () => {
+    playing(["p1", "p2"], 0)
+    h.playerId = "p2"
+    const answer = await (await call(pauseGame)).json()
+    expect(answer).toMatchObject({ status: "paused", pause: { by: "p2" }, waitingFor: [], takeovers: [], deadlineInMs: null })
+    expect(await tracked()).toEqual([{ event: "game_paused", distinctId: "p2", properties: { game: SLUG, players: 2, by: "player" } }])
+    h.playerId = "p1"
+    const move = await call(action, { type: "move" })
+    expect([move.status, await move.json()]).toEqual([409, { error: "GAME_PAUSED" }])
+    // Pausing it again changes nothing
+    const version = stored().version
+    await call(pauseGame)
+    expect(stored()).toMatchObject({ version, paused_by: "p2" })
+  })
+
+  it("is not paused by somebody who does not sit at it, in a ranked game, or when it has not started", async () => {
+    playing(["p1", "p2"], 0)
+    h.playerId = "p9"
+    expect((await call(pauseGame)).status).toBe(403)
+    playing(["p1", "p2"], 0, 10, { settings: { ranked: true } })
+    h.playerId = "p1"
+    expect(await (await call(pauseGame)).json()).toEqual({ error: "RANKED_TABLE_LOCKED" })
+    seed()
+    expect(await (await call(pauseGame)).json()).toEqual({ error: "GAME_NOT_STARTED" })
+  })
+
+  it("goes on when everybody is back, and in a game of two not before", async () => {
+    paused(["p1", "p2"], [])
+    h.playerId = "p1"
+    expect(await (await call(resumeGame)).json()).toEqual({ error: "PLAYERS_MISSING" })
+    paused(["p1", "p2"], ["p2"])
+    expect(await (await call(resumeGame)).json()).toMatchObject({ status: "playing", waitingFor: ["p1"] })
+    expect(await tracked()).toEqual([{ event: "game_resumed", distinctId: "p1", properties: { game: SLUG, players: 2, absent: 0, paused_hours: 1 } }])
+    // Somebody else pressed at the same moment
+    const version = stored().version
+    expect((await call(resumeGame)).status).toBe(200)
+    expect(stored().version).toBe(version)
+  })
+
+  it("goes on without the player who is missing when more than half are back, but not while one of those is in another game", async () => {
+    paused(["p1", "p2", "p3"], ["p2"])
+    h.playerId = "p1"
+    h.busy = ["p2"]
+    expect(await (await call(resumeGame)).json()).toEqual({ error: "PLAYER_BUSY" })
+    h.busy = ["p3"]
+    expect((await call(resumeGame)).status).toBe(200)
+    expect(stored().status).toBe("playing")
+    h.busy = []
+  })
+
+  it("gives its clocks the time they had left", async () => {
+    const clock = { endsAt: Date.now() - HOUR + 5_000, seconds: 10 }
+    paused(["p1", "p2"], ["p2"], { state: { players: ["p1", "p2"], turn: 0, length: 10, clock } })
+    h.playerId = "p1"
+    await call(resumeGame)
+    const left = (stored().state as { clock: { endsAt: number } }).clock.endsAt - Date.now()
+    expect(left).toBeGreaterThan(4_000)
+    expect(left).toBeLessThanOrEqual(5_100)
+  })
+
+  it("stays paused when a player gives it up, plays their seat once the others go on, and is written down when the last one does", async () => {
+    paused(["p1", "p2", "p3"], ["p2", "p3"])
+    h.playerId = "p1"
+    await call(leave)
+    expect(stored()).toMatchObject({ status: "paused", players: [{ id: "p1", left: true }, { id: "p2" }, { id: "p3" }], state: { turn: 0 } })
+    h.playerId = "p2"
+    await call(resumeGame)
+    expect(stored()).toMatchObject({ status: "playing", state: { turn: 1 } })
+
+    paused(["p1", "p2"], [], { players: [{ id: "p1", nickname: "P1", left: true }, { id: "p2", nickname: "P2" }] })
+    h.abandon.mockClear()
+    await call(leave)
+    expect(h.abandon).toHaveBeenCalledTimes(1)
+    expect(h.rows.size).toBe(0)
+  })
+
+  it("is paused by whoever looks at it first once everybody has been gone for ten minutes, from the last time somebody was there", async () => {
+    const last = ago(20 * 60_000)
+    const updated = ago(30 * 60_000)
+    playing(["p1", "p2"], 0, 10, { actions: { p1: 2 }, updated_at: updated, seen: { p1: last, p2: updated } })
+    h.playerId = "p1"
+    const answer = await (await call(read)).json()
+    expect(answer).toMatchObject({ status: "paused", pause: { at: last, by: null } })
+    expect(stored().updated_at).toBe(updated)
+  })
+
+  it("is left as it is while one of its players is there, when it is ranked, and when nobody has played", async () => {
+    const gone = { actions: { p1: 2 }, updated_at: ago(HOUR), seen: { p1: ago(HOUR) } }
+    h.playerId = "p1"
+    for (const partial of [{ ...gone, seen: { p2: ago(60_000) } }, { ...gone, ranked: true }, { ...gone, actions: {} }]) {
+      playing(["p1", "p2"], 0, 10, partial)
+      expect(await (await call(read)).json()).toMatchObject({ status: "playing" })
+    }
   })
 })

@@ -38,6 +38,9 @@ export const CORE_ERROR_MESSAGES: Record<string, string> = {
   GAME_NOT_OVER: "This game isn't over yet.",
   GAME_FULL: "This game is full.",
   HOST_ONLY: "Only the host can do that.",
+  GAME_PAUSED: "This game is paused.",
+  PLAYERS_MISSING: "Some players still have to come back before the game can go on.",
+  PAUSE_UNAVAILABLE: "The game can't be paused right now.",
   NOT_ENOUGH_PLAYERS: "More players are needed to start the game.",
   PLAYER_BUSY: "Someone at this table is in a game right now. Start when they are done.",
   RANK_TOO_LOW: "Your rank in this game is too low for this table.",
@@ -194,6 +197,9 @@ function buildApi(slug: string) {
     start: (code: string) => post(`${games}/${code}/start`),
     /** "I'm ready", while the table is `starting` (PLT-107), sent by a player's board once it is loaded: the last player to say it begins the game */
     ready: (code: string) => post(`${games}/${code}/ready`),
+    /** A player pauses the game for the table, and takes it up again once enough of the others are back (`lib/pause.ts`) */
+    pause: (code: string) => post(`${games}/${code}/pause`),
+    resume: (code: string) => post(`${games}/${code}/resume`),
     /** The host removes a player from a table that is `starting`: the others start without them */
     kick: (code: string, playerId: string) => post(`${games}/${code}/kick`, { playerId }),
     /** `base`: the version of the table the move was made for, sent with the second try of a move whose answer was lost (`createMoveSender`): the server refuses it if the table has moved since */

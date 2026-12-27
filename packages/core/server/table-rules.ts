@@ -29,14 +29,14 @@ export const sameSeats = (a: readonly Pick<PublicPlayer, "id">[], b: readonly Pi
 
 type Leaving = Pick<GameRow, "status" | "players" | "host_id" | "ready_at" | "ready_deadline">
 
-/** Where a player was when they left: a table that was starting, being played or over (a lobby is left with no word to say). */
-export type Departure = "starting" | "playing" | "over"
+/** Where a player was when they left: a table that was starting, being played, paused or over (a lobby is left with no word to say). */
+export type Departure = "starting" | "playing" | "paused" | "over"
 
 /**
  * What a player's leaving writes, null when it changes nothing: they do not sit at the table, or already left it.
  *   - in the lobby they are unseated, and the table has another host if they were it; the table that its host opened for their group (`party`) has none, it is emptied when they leave it, and the route deletes it (`deleteEmptyTable`);
  *   - in its ready check they are unseated and the check is over, since the game was set up for the seats it had (`withdrawPatch`, PLT-107); the table of a group is cancelled for everybody (`cancelPatch`), whoever leaves it;
- *   - in a game in progress their seat is marked `left`, and stays;
+ *   - in a game in progress, paused or not, their seat is marked `left`, and stays;
  *   - at a table that is over their seat is marked `left` too: nothing is played, the others only stop waiting for them to vote for a rematch.
  */
 export function leavePatch(row: Leaving, playerId: string, party = false): Partial<GameRow> | null {
@@ -51,6 +51,7 @@ export function leavePatch(row: Leaving, playerId: string, party = false): Parti
     case "starting":
       return party ? cancelPatch(row) : withdrawPatch(row, playerId)
     case "playing":
+    case "paused":
     case "over":
       return { players: row.players.map((player) => (player.id === playerId ? { ...player, left: true } : player)) }
     default:
@@ -90,4 +91,4 @@ export function settleLeavers<State>(GAME: AnyGameDefinition, state: State, play
 }
 
 /** Where a player left a table from, for the event that says so; null for a lobby. */
-export const departureOf = (status: GameRow["status"]): Departure | null => (status === "starting" || status === "playing" || status === "over" ? status : null)
+export const departureOf = (status: GameRow["status"]): Departure | null => (status === "lobby" ? null : status)

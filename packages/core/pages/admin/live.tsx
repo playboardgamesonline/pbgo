@@ -27,6 +27,7 @@ const NUM = new Intl.NumberFormat("en-GB")
 const STATUS: Record<LiveTable["status"], { label: string; variant: "default" | "secondary" | "outline" }> = {
   playing: { label: "Playing", variant: "default" },
   starting: { label: "Starting", variant: "secondary" },
+  paused: { label: "Paused", variant: "outline" },
   lobby: { label: "Lobby", variant: "outline" },
   over: { label: "Finished", variant: "outline" },
 }

@@ -17,6 +17,7 @@ import { readTableSettingsOf } from "../../../../../server/table-settings"
  *   - in a game in progress the seat stays, marked `left`, and the server plays it from then on (`GAME.autoPlayFor`, as for an absent player), so that the others can finish. The seat counts for no rating, whoever's move it was, and
  *     the player may open another game at once: a table that holds a player who left holds nobody. If the steps the game now waits for are all theirs, it goes on until it waits for somebody who is there, and if that is the end
  *     of the game the game is written down with the others'. Nothing is played when everybody left: the table is abandoned, not played out alone;
+ *   - in a game that is paused the seat is marked `left` the same way and nothing is played before the others take the game up again; the last player who leaves it gives the game up, as below;
  *   - at a table that is over (the "Continue" of the end screen) the seat is marked `left` the same way and nothing is played: the others' rematch is played by those who stayed, and the game was written down when it ended.
  * Leaving twice, or leaving a table one does not sit at, changes nothing and answers with the table as it is.
  * The last player who leaves a table (a lobby, a ready check, or a game in progress that everybody left) leaves a table that holds nobody and that nobody can come back to: it is deleted at once, and not by the nightly clean-up (PLT-21,
@@ -41,8 +42,9 @@ export const POST = handle(async (request: Request, { game, params }: GameRouteC
     if (!patch) return null
     outcome.changed = true
     outcome.from = departureOf(row.status)
-    outcome.left = row.status === "playing"
-    if (!outcome.left || !row.state || !patch.players) return patch
+    outcome.left = row.status === "playing" || row.status === "paused"
+    // A game that is paused moves for nobody: what the player owes is played when the others take it up again (the resume route)
+    if (row.status !== "playing" || !row.state || !patch.players) return patch
     // The seat is the server's from now on: the steps that the game waits for from players who left are played at once
     const settled = settleLeavers(GAME, row.state, patch.players, Date.now())
     outcome.played = settled.played
@@ -55,7 +57,7 @@ export const POST = handle(async (request: Request, { game, params }: GameRouteC
   // Only a leave that wrote something can have emptied the table: a request that changed nothing never deletes one
   const givenUp = outcome.left && !outcome.ended && seatedPlayers(row.players).length === 0
   if (outcome.changed && ((givenUp && (await abandonGame(game, row))) || (await deleteEmptyTable(game, row)))) {
-    trackAnonymously("table_deleted", { game: game.slug, reason: outcome.from === "playing" ? "game_left" : outcome.from === "starting" ? "ready_check_left" : "lobby_left" })
+    trackAnonymously("table_deleted", { game: game.slug, reason: outcome.from === "playing" || outcome.from === "paused" ? "game_left" : outcome.from === "starting" ? "ready_check_left" : "lobby_left" })
   }
   if (outcome.from) trackAfter("game_left", id, { game: game.slug, phase: outcome.from })
   if (outcome.left && id) {

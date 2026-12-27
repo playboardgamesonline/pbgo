@@ -4,6 +4,7 @@ import type { PlayableGame } from "../lib/binding"
 import { trackGameFinished } from "./analytics"
 import { deadlineDue, deadlinePatch } from "./deadlines"
 import { type GameRow, settleReadyCheck, updateGame } from "./games"
+import { settleDeserted } from "./pause"
 import { markTakenOver, recordGameResult } from "./results"
 
 /**
@@ -38,7 +39,7 @@ export async function settleClock(game: PlayableGame, row: GameRow, now = Date.n
   return next
 }
 
-/** What every request that looks at a table passes it through: the ready check that ran out of time is ended, then the deadline of the game that has passed is played */
+/** What every request that looks at a table passes it through: the ready check that ran out of time is ended, a game that everybody left is paused, then the deadline of the game that has passed is played */
 export async function settleTable(game: PlayableGame, row: GameRow, now = Date.now()): Promise<GameRow> {
-  return settleClock(game, await settleReadyCheck(game, row, now), now)
+  return settleClock(game, await settleDeserted(game, await settleReadyCheck(game, row, now), now), now)
 }
