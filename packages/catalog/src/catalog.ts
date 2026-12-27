@@ -389,6 +389,18 @@ export function compareGames(a: Pick<CatalogGame, "order" | "name">, b: Pick<Cat
   return compareOrder(a, b) || NAMES.compare(a.name, b.name)
 }
 
+/**
+ * The entries with the live games in the order of a trend: the ones that have a score first, the highest first, then the others as they were, and the games to come after them, untouched. Their `order` becomes their place, since it is what everything that sorts by Trending reads
+ * (`sortGames`, the shelves). `scores` is how much each game is played now, by slug (`loadTrends` of `@pbgo/core/server/trends`); none leaves the entries as they are.
+ */
+export function withTrends(entries: readonly CatalogEntry[], scores: Readonly<Record<string, number>>): CatalogEntry[] {
+  const score = (entry: CatalogEntry) => scores[entry.slug] ?? 0
+  const live = entries.filter((entry) => entry.live)
+  if (!live.some((entry) => score(entry) > 0)) return [...entries]
+  const ranked = live.sort((a, b) => score(b) - score(a)).map((entry, index) => ({ ...entry, game: { ...entry.game, order: index + 1 } }))
+  return [...ranked, ...entries.filter((entry) => !entry.live)]
+}
+
 /** The expansions of a game, the ones whose base game it is, by name, case and accents aside, numbers in their order: an expansion has no `order` in the Studio (`docs/platform-sanity.md`). */
 export function expansionsOf(expansions: readonly CatalogExpansion[], slug: string): CatalogExpansion[] {
   return expansions.filter((expansion) => expansion.base === slug).sort((a, b) => NAMES.compare(a.name, b.name))
