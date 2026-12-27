@@ -8,9 +8,8 @@ import { useFeatureFlag } from "@pbgo/analytics/client"
 import { WELCOME_PATH } from "@pbgo/accounts"
 import { useAccount } from "@pbgo/accounts/client"
 import { findGame } from "@pbgo/games/registry"
-import { Button } from "@pbgo/ui/platform/button"
 import { Logo } from "@pbgo/ui/platform/logo"
-import { Navbar, NavbarBack, NavbarBrand, NavbarEnd, NavbarIconTab, NavbarMenu, NavbarMenuItem, NavbarMenuSeparator, NavbarSeparator, NavbarStart, NavbarTab, NavbarTabBar, NavbarTabBarItem, NavbarTabs } from "@pbgo/ui/platform/navbar"
+import { Navbar, NavbarBack, NavbarBrand, NavbarIconTab, NavbarLogin, NavbarMenu, NavbarMenuItem, NavbarMenuSeparator, NavbarSeparator, NavbarStart, NavbarTab, NavbarTabBar, NavbarTabBarItem, NavbarTabs } from "@pbgo/ui/platform/navbar"
 import { cn } from "@pbgo/ui/utils"
 import { HoverLink } from "@/components/hover-link"
 import { AUTH_TEXTS } from "@/lib/i18n/auth"
@@ -249,11 +248,9 @@ export function SiteHeader() {
               <SiteSocial account={account.account} phone={appMode} phoneRow={!isGamePage(pathname)} searchField={pathname === "/games"} />
             </SiteLocaleProvider>
           ) : (
-            <NavbarEnd>
-              <Button size="lg" className={hidden} asChild>
-                <HoverLink href={`${hrefIn("/login", locale)}?next=${encodeURIComponent(localizedPath(pathname, locale))}`}>{AUTH_TEXTS[locale].login.name}</HoverLink>
-              </Button>
-            </NavbarEnd>
+            <NavbarLogin className={hidden} asChild>
+              <HoverLink href={`${hrefIn("/login", locale)}?next=${encodeURIComponent(localizedPath(pathname, locale))}`}>{AUTH_TEXTS[locale].login.name}</HoverLink>
+            </NavbarLogin>
           )}
         </div>
       </Navbar>

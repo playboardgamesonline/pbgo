@@ -2,9 +2,8 @@
 
 import type { Specimens } from "@pbgo/docs/markdown"
 import { Avatar, AvatarFallback } from "@pbgo/ui/platform/avatar"
-import { Button } from "@pbgo/ui/platform/button"
 import { Logo } from "@pbgo/ui/platform/logo"
-import { Navbar, NavbarBrand, NavbarEnd, NavbarSeparator, NavbarStart, NavbarTab, NavbarTabs } from "@pbgo/ui/platform/navbar"
+import { Navbar, NavbarBrand, NavbarEnd, NavbarLogin, NavbarSeparator, NavbarStart, NavbarTab, NavbarTabs } from "@pbgo/ui/platform/navbar"
 import { NavbarPlayground } from "./navbar-playground"
 import { SearchSpecimen } from "./search-specimen"
 import { Frame } from "./text"
@@ -64,17 +63,13 @@ function NavbarSignedOut() {
       <NavbarTab href="/about">About</NavbarTab>
     </NavbarTabs>
   </NavbarStart>
-  <NavbarEnd>
-    <Button size="lg">Log in</Button>
-  </NavbarEnd>
+  <NavbarLogin>Log in</NavbarLogin>
 </Navbar>
 
 <Navbar className="fixed inset-x-0 top-0 z-40">…</Navbar>`}>
       <Navbar>
         <Start home />
-        <NavbarEnd>
-          <Button size="lg">Log in</Button>
-        </NavbarEnd>
+        <NavbarLogin>Log in</NavbarLogin>
       </Navbar>
     </Frame>
   )

@@ -48,7 +48,7 @@ type CookiePreferences = {
 
 const NOTHING: CookiePreferences = { analytics: false, marketing: false }
 
-/** The corners of the navbar's Log in: its group sets its buttons to `rounded-lg` (12px), where the Button's `lg` says `rounded-xl`. */
+/** The corners of the banner's buttons: `rounded-lg` (12px), where the Button's `lg` says `rounded-xl`. */
 const ROUND = "rounded-lg"
 
 type CookieBannerProps = {
@@ -79,7 +79,7 @@ type CookieBannerProps = {
  * The consent banner: a wide card that floats over the bottom of the screen, centred, with a title and a sentence that ends with a
  * link to the policy on its side, and three buttons on the other, the way Claude's has them: Customize (secondary, the grey one) over
  * Reject optional (secondary) and Accept all (the plain one). They are the same size and the same shape, so refusing is as easy to hit as
- * accepting, and that size is the one of the navbar's Log in: the `lg` of the Button with these corners (2.5rem high, `rounded-lg`, `text-sm`). From `lg` the card is a bar (the words, then the buttons, centred on its height, the block as wide as its longest label);
+ * accepting, and that size is the `lg` of the Button with corners of its own (2.5rem high, `rounded-lg`, `text-sm`). From `lg` the card is a bar (the words, then the buttons, centred on its height, the block as wide as its longest label);
  * under it the words are over the buttons, which take the width of the card.
  *
  * Customize swaps the card's content for the choices one by one, in a list of switches: what the site needs (always on), the analytics

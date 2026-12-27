@@ -11,6 +11,7 @@ The top of a page: two glass islands over a transparent bar, the brand and the t
 | `Navbar` | The bar: transparent |
 | `NavbarStart` | The left island: the brand, then the tabs |
 | `NavbarEnd` | The right island: the account |
+| `NavbarLogin` | The login in its place: one white button as tall as the islands, a capsule with no container |
 | `NavbarSearch` | The [search](04-search-field-and-filters.md), a grey field at the right of the bar, just before the account, which opens its window |
 | `NavbarBack` | The way back, in an island of its own at the left of the first one |
 | `NavbarIsland`, `NavbarAction` | An island of its own and a round icon button in it: on a phone, the way back at the left of a game's page, the favourite and the menu at its right |
@@ -27,7 +28,7 @@ The top of a page: two glass islands over a transparent bar, the brand and the t
 
 ## On the home, signed out
 
-On the home the logo is `current` and no tab is. `current` puts the bar's fill (`bg-muted`) behind the item, the same for the logo and for a tab; on any other page the logo is as quiet as a tab. Log in is one primary button, `lg`.
+On the home the logo is `current` and no tab is. `current` puts the bar's fill (`bg-muted`) behind the item, the same for the logo and for a tab; on any other page the logo is as quiet as a tab. Log in is one white button, with no island around it (`NavbarLogin`).
 
 ```specimen
 navbar-signed-out
@@ -52,7 +53,7 @@ navbar-moving
 ## The islands
 
 - Each container is a glass island (`border glass shadow-surface`), a capsule (`rounded-full`: a true arc, which the superellipse corners of the platform leave alone). It takes the pointer back from the bar.
-- What an island holds is a capsule too (its tabs, the fill behind the current one, the buttons of `NavbarEnd`), so the ends stay concentric and the page does not have to remember it.
+- What an island holds is a capsule too (its tabs, the fill behind the current one), so the ends stay concentric and the page does not have to remember it.
 - The bar spans the window, not `max-w-page`, so the islands sit on its edges: 24px from them, 32px from `md`, the side margin of the signed-in home, whose card and column the islands line up with.
 
 ## Placing the bar
