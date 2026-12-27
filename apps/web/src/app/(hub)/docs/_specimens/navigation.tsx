@@ -66,7 +66,7 @@ function NavbarSignedOut() {
   </NavbarStart>
   <NavbarEnd>
     <Button variant="ghost" size="lg">Sign in</Button>
-    <Button size="lg">{"Let's play"}</Button>
+    <Button size="lg">{"Let's play!"}</Button>
   </NavbarEnd>
 </Navbar>
 
@@ -75,7 +75,7 @@ function NavbarSignedOut() {
         <Start home />
         <NavbarEnd>
           <Button variant="ghost" size="lg">Sign in</Button>
-          <Button size="lg">{"Let's play"}</Button>
+          <Button size="lg">{"Let's play!"}</Button>
         </NavbarEnd>
       </Navbar>
     </Frame>

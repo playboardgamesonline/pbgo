@@ -67,7 +67,7 @@ function NavbarStart({ className, ...props }: React.ComponentProps<"div">) {
  * (`rounded-full`), like the tabs of the first island (elsewhere a button is `rounded-xl`), so the page does not have to remember it. Their ends are true half circles: the smoothed corners of the platform would square them.
  */
 function NavbarEnd({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="navbar-end" className={cn(islandClassName, "shrink-0 [&_[data-slot=button]]:rounded-full [&_[data-slot=button]]:[corner-shape:round]", className)} {...props} />
+  return <div data-slot="navbar-end" className={cn(islandClassName, "shrink-0 [&_[data-slot=button]]:rounded-full [&_[data-slot=button]]:[corner-shape:round] max-sm:[&_[data-slot=button]]:px-3", className)} {...props} />
 }
 
 /** A glass island: the container of the way back. The hub's right container, once a visitor is signed in, is not one: it is the dock (`SocialDock`), which grows from a bar into a side panel. */
