@@ -41,6 +41,9 @@ export type GameRow = {
    * applied yet is not broken): `readTableSettingsOf` reads it, and the route that sets it writes it through `updateGame`.
    */
   settings?: TableSettings
+  /** When a game that is `paused` stopped and the seat that paused it, null when the server did (migration 0043). Not read with the table, like the settings: `readPause` reads them */
+  paused_at?: string | null
+  paused_by?: string | null
   version: number
   updated_at?: string
   created_at?: string
@@ -61,6 +64,14 @@ export async function readGame(game: GameRef, rawCode: string): Promise<GameRow>
   if (error) throw error
   if (!data) throw new ApiError("GAME_NOT_FOUND", 404)
   return data as GameRow
+}
+
+/** When the game of a table that is `paused` stopped, and who paused it. Never throws: null when it cannot be read, a failure being logged. */
+export async function readPause(slug: string, code: string): Promise<{ paused_at: string; paused_by: string | null } | null> {
+  const { data, error } = await supabaseAdmin().from("games").select("paused_at, paused_by").eq("game", slug).eq("code", code).maybeSingle()
+  if (error) console.error("The pause of a table could not be read", { game: slug }, error.code, error.message)
+  const pause = data as { paused_at: string | null; paused_by: string | null } | null
+  return pause?.paused_at ? { paused_at: pause.paused_at, paused_by: pause.paused_by } : null
 }
 
 /** A table nobody has written to for this long is no longer the one a player "sits at": a lobby walked away from, a game dropped. Presence does not count (`touch_game_player` leaves `updated_at` alone), a move or a join does. */
@@ -279,6 +290,7 @@ export function publicGame(game: PlayableGame, row: GameRow, playerId: string | 
     present,
     takeovers,
     takeBack: playing ? publicTakeBack(lastMove, row.version, member ? playerId : null, now) : null,
+    ...(row.status === "paused" && row.paused_at ? { pause: { at: row.paused_at, by: row.paused_by ?? null } } : {}),
     version: row.version,
     progress: row.state ? progressOf(GAME, row.state) : null,
     updatedAt: row.updated_at ?? null,
@@ -294,6 +306,10 @@ export function publicGame(game: PlayableGame, row: GameRow, playerId: string | 
  */
 export async function servedGame(game: PlayableGame, row: GameRow, playerId: string | null, now = Date.now()): Promise<PublicGame> {
   const { GAME } = game.binding
-  const [steps, lastMove] = await Promise.all([GAME.step && row.state ? readLog(game.slug, row.code) : [], GAME.takeBack ? readTakeBack(game.slug, row, now) : null])
-  return publicGame(game, row, playerId, now, steps, lastMove)
+  const [steps, lastMove, pause] = await Promise.all([
+    GAME.step && row.state ? readLog(game.slug, row.code) : [],
+    GAME.takeBack ? readTakeBack(game.slug, row, now) : null,
+    row.status === "paused" && !row.paused_at ? readPause(game.slug, row.code) : null,
+  ])
+  return publicGame(game, pause ? { ...row, ...pause } : row, playerId, now, steps, lastMove)
 }

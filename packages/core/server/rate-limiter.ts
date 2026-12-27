@@ -37,6 +37,8 @@ export const RATE_LIMITS = {
   ready: { limit: 20, windowMs: 10_000 },
   /** The host removes a player from the ready check: one request per player removed */
   kick: { limit: 20, windowMs: 60_000 },
+  /** A player pauses the game, or takes it up again (core `pause` and `resume`) */
+  pause: { limit: 20, windowMs: 60_000 },
   /** Game moves (including Courtisans `readMissions` and its retries): per player, never per table */
   action: { limit: 20, windowMs: 10_000 },
   /** The countdown of a table's deadline came to 0 (`POST …/tick`): each board sends one, and a few more when the server's clock is a hair behind the board's */

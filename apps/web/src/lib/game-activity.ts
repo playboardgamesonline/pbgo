@@ -88,7 +88,7 @@ export type GameTable = {
 }
 
 /** The table the visitor sits at: a table of the page, and whether they opened it, since only the one who did sets it. */
-export type ViewerTable = GameTable & { viewerIsHost: boolean }
+export type ViewerTable = GameTable & { viewerIsHost: boolean; /** Its players confirm that they are there: nobody misses it */ starting: boolean }
 
 /**
  * An expansion of a game that a table may be played with: what it is called and its pictures, its cover (the card's picture) and the front of its box (the card's when it has no cover), each with its shape, its width over its height, as its source has it (`pictureRatio`), so that the card
@@ -289,7 +289,7 @@ export async function getViewerTable(slug: string, seatsMax: number, code: strin
     const invited = code ? await readGame({ slug }, code).catch(() => null) : null
     const row = invited?.players.some((player) => player.id === playerId) ? invited : await findPlayerGame({ slug }, playerId)
     const table = row ? tableOfRow(row, seatsMax, await readTableSettingsOf(slug, row.code)) : null
-    return row && table ? { ...table, viewerIsHost: row.host_id === playerId } : null
+    return row && table ? { ...table, viewerIsHost: row.host_id === playerId, starting: row.status === "starting" } : null
   } catch (error) {
     console.error(`The table of a visitor of ${slug} could not be read`, error)
     return null

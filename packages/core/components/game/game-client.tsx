@@ -2,16 +2,20 @@
 
 import { useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
+import { toast } from "sonner"
 import { useIdentifyPlayer } from "@pbgo/analytics/client"
 import { Button } from "@pbgo/ui/platform/button"
 import { PrimaryButton, Screen, Paragraph } from "../home/screen"
 import { useApi, useBinding } from "../../lib/binding-context"
+import { putOff } from "../../lib/open-games"
 import { checkEnd, checkEndWords, endedEarly } from "../../lib/ready-curtain"
 import { continuePath, gamePath, tablePath } from "../../lib/site-url"
 import { useLiveGame } from "../../lib/use-live-game"
 import { useText, useWords } from "../skin-provider"
 import { ContinueProvider } from "./continue-context"
 import { LeaveDialog } from "./leave-dialog"
+import { PauseProvider } from "./pause-context"
+import { PausedScreen } from "./paused-screen"
 import { BoardEntry } from "./ready-screen"
 import { StartScreen } from "./start-screen"
 
@@ -24,7 +28,9 @@ const FAILED_MS = 3500
  * was in its ready check (the players who were not ready are unseated, the others are back at the table, and a table where nobody was ready is gone: the player goes to the game's page). What is left is the board, a spinner while it loads, and the two screens
  * of a table that has no board for the visitor: one that does not exist, and one that started without them.
  *
- * While the boards load everybody may cancel, which leaves the table and ends the check for the others, and the host may remove a player, who the others then start without (`ranked`: not at a ranked table); the page of whoever it happens to says which it was (`checkEnd`).
+ * While the boards load everybody may cancel, which leaves the table and ends the check for the others, and the host may remove a player, who the others then start without (`ranked`: not at a ranked table, which is not paused either); the page of whoever it happens to says which it was (`checkEnd`).
+ *
+ * A game that is paused has a screen of its own in place of the board (`PausedScreen`), for whoever pauses it from the menu (`PauseProvider`) and whoever comes back to it, and its board loads again once it goes on.
  *
  * "Leave" in the menu of the game really leaves (PLT-120): a table in its ready check or a game in progress asks first (`LeaveDialog`), then tells the server (the leave route: the seat is played from then on, and the player may open another
  * game at once), then takes the player to the platform's page of the game. A game that is over is left without asking, by that menu row and by the "Continue" of the end screen (`ContinueProvider`): the same call marks the seat, so that the
@@ -51,7 +57,7 @@ export function GameClient({ code, data, ranked = false }: { code: string; data?
   const [began, setBegan] = useState(false)
   const [endsAt, setEndsAt] = useState<number | null>(null)
   if (!sawCheck && seated && game.status === "starting") setSawCheck(true)
-  if (!began && seated && (game.status === "playing" || game.status === "over")) setBegan(true)
+  if (!began && seated && game.status !== "lobby" && game.status !== "starting") setBegan(true)
   if (seated && game.status === "starting" && game.readyInMs !== null && endsAt !== receivedAt + game.readyInMs) setEndsAt(receivedAt + game.readyInMs)
   const ended = checkEnd({ sawCheck, began, status: game?.status ?? null, players: game?.players.length ?? 0, seated, unknown: error !== null, early: endedEarly(endsAt, goneAt ?? receivedAt) })
   // The player's own cancel is on its way: the table may be read without them before the answer is there, which is nothing to tell them
@@ -91,38 +97,69 @@ export function GameClient({ code, data, ranked = false }: { code: string; data?
       </StartScreen>
     )
 
+  const leaveDialog = (phase: "starting" | "playing" | "paused") => (
+    <LeaveDialog
+      open={asking}
+      phase={phase}
+      onOpenChange={setAsking}
+      onConfirm={async () => {
+        setLeaving(true)
+        try {
+          await api.leave(code)
+        } catch (failure) {
+          setLeaving(false)
+          throw failure
+        }
+        setLeft(true)
+        router.push(gamePath(SLUG))
+      }}
+    />
+  )
+
+  if (game?.status === "paused" && game.meId)
+    return (
+      <>
+        <PausedScreen
+          game={game}
+          onResume={async () => apply(await api.resume(code))}
+          onLater={() => {
+            // They have just been told of this game: the hub does not tell them again at once, unless somebody comes back to it
+            putOff({ game: SLUG, code: game.code, players: game.players.filter((player) => player.id !== game.meId).map((player) => ({ nickname: player.nickname, avatarUrl: null, present: game.present.includes(player.id) })) })
+            router.push(continuePath(member))
+          }}
+          onGiveUp={() => setAsking(true)}
+        />
+        {leaveDialog("paused")}
+      </>
+    )
+
+  async function pause() {
+    try {
+      apply(await api.pause(code))
+    } catch (failure) {
+      toast.error(failure instanceof Error && failure.message ? failure.message : t("somethingWrong"))
+    }
+  }
+
   if (Game && game && game.meId && game.status !== "lobby" && game.view) {
     const phase = game.status === "starting" ? "starting" : "playing"
     return (
       <>
-        <ContinueProvider value={() => void goOn()}>
-          <BoardEntry
-            game={game}
-            receivedAt={receivedAt}
-            reload={reload}
-            data={data}
-            onUpdate={apply}
-            onLeave={() => (game.status === "over" ? void goOn() : setAsking(true))}
-            onCancel={() => setAsking(true)}
-            onKick={game.hostId === game.meId && !ranked ? setRemoving : undefined}
-          />
-        </ContinueProvider>
-        <LeaveDialog
-          open={asking}
-          phase={phase}
-          onOpenChange={setAsking}
-          onConfirm={async () => {
-            setLeaving(true)
-            try {
-              await api.leave(code)
-            } catch (failure) {
-              setLeaving(false)
-              throw failure
-            }
-            setLeft(true)
-            router.push(gamePath(SLUG))
-          }}
-        />
+        <PauseProvider value={game.status === "playing" && !ranked ? () => void pause() : null}>
+          <ContinueProvider value={() => void goOn()}>
+            <BoardEntry
+              game={game}
+              receivedAt={receivedAt}
+              reload={reload}
+              data={data}
+              onUpdate={apply}
+              onLeave={() => (game.status === "over" ? void goOn() : setAsking(true))}
+              onCancel={() => setAsking(true)}
+              onKick={game.hostId === game.meId && !ranked ? setRemoving : undefined}
+            />
+          </ContinueProvider>
+        </PauseProvider>
+        {leaveDialog(phase)}
         {removing && game.status === "starting" && (
           <LeaveDialog
             open

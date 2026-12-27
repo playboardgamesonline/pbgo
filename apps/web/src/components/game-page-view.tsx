@@ -3,6 +3,7 @@ import { getAccount } from "@pbgo/accounts/server"
 import { gameJsonLd, playLine, serializeJsonLd, type PageLocale } from "@pbgo/catalog/seo"
 import { tierOf, type Viewer } from "@pbgo/core/lib/table-settings"
 import { normalizeCode } from "@pbgo/core/server/code"
+import { readGuestOpenGames } from "@pbgo/core/server/tables"
 import { visitorLanguage } from "@pbgo/core/server/table-settings"
 import { getPlayableGame } from "@pbgo/games"
 import { GameCard } from "@pbgo/ui/platform/game-card"
@@ -15,6 +16,7 @@ import { GamePlay } from "@/components/game-play"
 import { GamePlayerBar } from "@/components/game-player-bar"
 import { GameTournaments } from "@/components/game-tournaments"
 import { LiveRefresh } from "@/components/live-refresh"
+import { ResumePrompt } from "@/components/resume-prompt"
 import { SiteFooter } from "@/components/site-footer"
 import { accountOffer } from "@/lib/account-offer"
 import { ageStatesOfGame, lockedExpansions } from "@/lib/age-state"
@@ -56,7 +58,7 @@ export async function GamePageView({ slug, code = null, locale = "en" }: { slug:
   const seatsMax = playerRange(game.minPlayers, game.maxPlayers).max
   // A table can be opened where the game can be played: a live game, and, outside production, any game that has an engine (the template, a game under construction), as for its API
   const live = game.live || (process.env.VERCEL_ENV !== "production" && (await getPlayableGame(game.slug)) !== null)
-  const [tables, viewerTable, standings, stats, history, tournaments, offered, ages, played, providers] = await Promise.all([
+  const [tables, seatedTable, standings, stats, history, tournaments, offered, ages, played, providers, openGames] = await Promise.all([
     getTables(game.slug, seatsMax),
     // Only a game that can be played has tables: the others have none, whoever asks
     live ? getViewerTable(game.slug, seatsMax, table) : null,
@@ -71,9 +73,12 @@ export async function GamePageView({ slug, code = null, locale = "en" }: { slug:
     engineOptionKeys(game.slug),
     // What a guest who opens a table is offered to make an account with
     accountOffer(account),
+    // A guest is known by the cookie of this game alone, so its page is where they are told of a game they have not finished; a member is told on every page (`PresenceBeat`)
+    live && !account ? readGuestOpenGames(game.slug) : [],
   ])
-  // A visitor who is playing this game is taken to its board (PLT-120): a member from any page of the hub, by the beat of their presence (`PresenceBeat`); a guest is known by the game's cookie alone, so from the page of the game they play
-  if (viewerTable?.status === "playing") redirect(boardHref(game.slug, viewerTable.code))
+  // A visitor whose table is in its ready check, or who follows the link of the game they play, is taken to its board. One who opens the page of the game while a game of theirs is not finished is told of it and chooses (`ResumePrompt`)
+  if (seatedTable?.status === "playing" && (seatedTable.starting || seatedTable.code === table)) redirect(boardHref(game.slug, seatedTable.code))
+  const viewerTable = seatedTable?.status === "playing" ? null : seatedTable
   // An expansion for adults that the visitor cannot choose carries a lock, and so does one that the engine does not play ("Coming soon"): its card says why
   const expansions = lockUnplayed(lockedExpansions(offered, ages), played)
   // What the public tables may ask of the visitor (PLT-21): their tier in this game (the lowest for a guest and for a player who never played it ranked) and the language they use. A table they do not meet is not one they can join
@@ -108,6 +113,7 @@ export async function GamePageView({ slug, code = null, locale = "en" }: { slug:
       {/* The blacks and the greys of the platform take the hue of the game's background while its page is there (`--tint` of the theme): on the root, so that the bar, the menus and the windows over the page have it too. The root paints its black inline, before any stylesheet (`PlatformDocument`), so its background is said again over it. Two numbers of ours, nothing written by anybody */}
       {game.tint && <style>{`:root{--tint:${game.tint.strength};--tint-hue:${game.tint.hue};background-color:var(--background)!important}`}</style>}
 
+      {openGames.length > 0 && <ResumePrompt games={openGames} />}
       <GamePhoneBar {...menu} />
       <GameFootBar {...menu} setup={setup} />
       <GameHead

@@ -2,8 +2,8 @@ import type { OptionValues, PlayerInfo } from "@pbgo/engine-kit"
 import type { CoreView } from "./binding"
 import type { PublicTakeBack } from "./take-back"
 
-/** `starting`: the host has started the table and the boards have not all loaded yet (PLT-107); the game is set up, and each board is drawn behind the start screen */
-export type GameStatus = "lobby" | "starting" | "playing" | "over"
+/** `starting`: the host has started the table and the boards have not all loaded yet (PLT-107); the game is set up, and each board is drawn behind the start screen. `paused`: a game in play that stopped until its players take it up again (`server/pause.ts`): no move is taken, no clock runs, and its players are free to play elsewhere */
+export type GameStatus = "lobby" | "starting" | "playing" | "paused" | "over"
 
 /** Where the takeover of one waiting player stands (see `server/takeover.ts`). Public: every viewer of the table gets it. */
 export type TakeoverStatus = {
@@ -68,6 +68,8 @@ export type PublicGame<View = CoreView, Event = unknown> = {
   takeovers: TakeoverStatus[]
   /** The viewer's last move while they can take it back, or, for everybody, that a player has just taken theirs back (`lib/take-back.ts`). Null the rest of the time */
   takeBack: PublicTakeBack | null
+  /** Of a game that is `paused`: when it stopped, and the player who paused it (null: the server did, because everybody had gone). Absent for any other table */
+  pause?: { at: string; by: string | null }
   version: number
   /** How far the game has come, from 0 to 100 (`GAME.progress`, read through `progressOf`): the bar of the HUD. Null for a game that does not say, and for a table that has no game in it any more */
   progress: number | null

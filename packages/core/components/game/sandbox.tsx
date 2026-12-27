@@ -100,6 +100,8 @@ export function SandboxClient({ initial, setup: initialSetup, data, bare }: { in
       join: current,
       leave: current,
       kick: current,
+      pause: current,
+      resume: current,
       options: current,
       settings: current,
       start: current,

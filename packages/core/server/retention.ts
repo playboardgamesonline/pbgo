@@ -4,6 +4,7 @@ import { dueAccounts, eraseAccount } from "./account-deletion"
 import { isMissingFunction, isMissingTable } from "./db-error"
 import { FEEDBACK_BATCH_SIZE, removeFeedbackRows, type FeedbackRow } from "./feedback-removal"
 import type { GameRow } from "./games"
+import { isWorthKeeping, lastLife } from "./pause"
 import { purgeSharePictures } from "./share-pictures"
 import { supabaseAdmin } from "./supabase"
 
@@ -36,6 +37,10 @@ export type PurgeReport = {
   tables: number
   /** The tables whose game never ended and that nobody wrote to or was seen at for `ABANDONED_TABLE_HOURS` */
   abandoned: number
+  /** The games among them that were kept, paused, for their players to come back to (`server/pause.ts`) */
+  paused: number
+  /** The paused games that nobody took up again before their table was due to go, written down as games that were not finished */
+  expired: number
   feedback: number
   /** The members' rows of `member_presence` (the last time each was seen on the site) */
   presence: number
@@ -85,14 +90,20 @@ export async function purgeExpired({ now = new Date(), dryRun = false, closeAban
     messages: messageCutoff(now).toISOString(),
     shares: sharePictureCutoff(now).toISOString(),
   }
-  const report: PurgeReport = { dryRun, cutoffs, tables: 0, abandoned: 0, feedback: 0, presence: 0, friendRequests: 0, invitations: 0, groups: 0, messages: 0, shares: 0, states: 0, seats: 0, screenshots: 0, accounts: 0, accountFeedback: 0, errors: [] }
+  const report: PurgeReport = { dryRun, cutoffs, tables: 0, abandoned: 0, paused: 0, expired: 0, feedback: 0, presence: 0, friendRequests: 0, invitations: 0, groups: 0, messages: 0, shares: 0, states: 0, seats: 0, screenshots: 0, accounts: 0, accountFeedback: 0, errors: [] }
+  // Before the tables of that age go: a paused game is written down as its table does
+  try {
+    report.expired = await closeExpired(cutoffs.tables, dryRun, closeAbandoned)
+  } catch (error) {
+    report.errors.push(`expired: ${messageOf(error)}`)
+  }
   try {
     report.tables = await purgeTables(cutoffs.tables, dryRun)
   } catch (error) {
     report.errors.push(`tables: ${messageOf(error)}`)
   }
   try {
-    report.abandoned = await purgeAbandoned(cutoffs.abandoned, dryRun, closeAbandoned)
+    Object.assign(report, await purgeAbandoned(cutoffs.abandoned, dryRun, closeAbandoned))
   } catch (error) {
     report.errors.push(`abandoned: ${messageOf(error)}`)
   }
@@ -200,18 +211,31 @@ async function purgeTables(cutoff: string, dryRun: boolean): Promise<number> {
 
 /**
  * The tables whose game never ended (`lobby`, `starting`, `playing`), last written before `cutoff` and where nobody was seen since (`games.seen`): everybody walked away and nothing will end them. They are few, so they are read and
- * then deleted one by one, each guarded by the version it was read at, so that a move or a join made in between keeps its table. A game in play is written down as it goes, unfinished, for the history of its players (`closeAbandoned`);
+ * then deleted one by one, each guarded by the version it was read at, so that a move or a join made in between keeps its table. A game that was played, and not for the rank, is not deleted but paused: its players find it when they come back. Any other game in play is written down as it goes, unfinished, for the history of its players (`closeAbandoned`);
  * when it cannot be, its table goes all the same.
  */
-async function purgeAbandoned(cutoff: string, dryRun: boolean, closeAbandoned?: CloseAbandoned): Promise<number> {
+async function purgeAbandoned(cutoff: string, dryRun: boolean, closeAbandoned?: CloseAbandoned): Promise<{ abandoned: number; paused: number }> {
   const db = supabaseAdmin()
-  const { data, error } = await db.from("games").select("game, code, version, status, seen").in("status", UNFINISHED).lt("updated_at", cutoff)
+  const { data, error } = await db.from("games").select("game, code, version, status, seen, players, ranked, actions, updated_at").in("status", UNFINISHED).lt("updated_at", cutoff)
   if (error) throw error
-  const rows = (data ?? []) as Array<{ game: string; code: string; version: number; status: string; seen: Record<string, string> | null }>
+  const rows = (data ?? []) as Array<{ game: string; code: string; version: number; status: string; seen: Record<string, string> | null; players: GameRow["players"] | null; ranked: boolean | null; actions: Record<string, number> | null; updated_at: string }>
   const abandoned = rows.filter((row) => Object.values(row.seen ?? {}).every((at) => !(Date.parse(at) >= Date.parse(cutoff))))
-  if (dryRun) return abandoned.length
+  const kept = abandoned.filter((row) => row.status === "playing" && isWorthKeeping(row))
+  if (dryRun) return { abandoned: abandoned.length - kept.length, paused: kept.length }
+  let paused = 0
   let deleted = 0
   for (const row of abandoned) {
+    if (kept.includes(row)) {
+      const pausedAt = new Date(lastLife({ players: row.players ?? [], seen: row.seen ?? {}, updated_at: row.updated_at })).toISOString()
+      // `updated_at` stays the day the table was last played: its time to go is counted from it
+      const { count, error: failure } = await db.from("games").update({ status: "paused", paused_at: pausedAt, takeover_votes: [], version: row.version + 1 }, { count: "exact" }).eq("game", row.game).eq("code", row.code).eq("version", row.version)
+      if (!failure) {
+        paused += count ?? 0
+        continue
+      }
+      // A project where migration 0043 is not applied yet: the game is written down and its table goes, as before
+      console.error("A game that everybody left could not be paused", { game: row.game }, failure.code, failure.message)
+    }
     if (closeAbandoned && row.status === "playing" && (await closeAbandonedGame(row, closeAbandoned))) {
       deleted += 1
       continue
@@ -220,7 +244,18 @@ async function purgeAbandoned(cutoff: string, dryRun: boolean, closeAbandoned?: 
     if (failure) throw failure
     deleted += count ?? 0
   }
-  return deleted
+  return { abandoned: deleted, paused }
+}
+
+/** The paused games whose table was last written before `cutoff`: nobody came back to them in time, so each is written down as a game that was not finished and its table goes. One that cannot be written down goes with the tables of its age (`purgeTables`). */
+async function closeExpired(cutoff: string, dryRun: boolean, closeAbandoned?: CloseAbandoned): Promise<number> {
+  const { data, error } = await supabaseAdmin().from("games").select("game, code, version").in("status", ["paused"]).lt("updated_at", cutoff)
+  if (error) throw error
+  const rows = (data ?? []) as Array<{ game: string; code: string; version: number }>
+  if (dryRun || !closeAbandoned) return dryRun ? rows.length : 0
+  let closed = 0
+  for (const row of rows) if (await closeAbandonedGame(row, closeAbandoned)) closed += 1
+  return closed
 }
 
 /** Reads the game of a table that everybody walked away from, at the version it was found at, and has it written down and its table deleted. False when it was not: the caller deletes the table. */

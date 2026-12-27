@@ -95,7 +95,7 @@ export const RECENT_MS = 24 * 60 * 60 * 1000
 /** How many of them it lists at most */
 export const RECENT_LIMIT = 30
 
-const ORDER: Record<LiveTable["status"], number> = { playing: 0, starting: 1, lobby: 2, over: 3 }
+const ORDER: Record<LiveTable["status"], number> = { playing: 0, starting: 1, lobby: 2, paused: 3, over: 4 }
 
 /** Midnight in Paris today, as an ISO time: the day of the gamemaster is the owner's. */
 export function parisMidnight(now: Date): string {
