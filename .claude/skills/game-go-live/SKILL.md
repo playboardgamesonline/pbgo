@@ -27,7 +27,7 @@ Every pull request has a preview. On it, with two browsers (two private windows 
 
 ## 4. Flip the switches
 
-One small pull request, named after the issue: in `GAMES`, `live: true`, `indexable: true` and `launchedAt: "<YYYY-MM-DD>"` (the day of the merge, which tells the game as new on the pages of the hub for two weeks: `recentLaunches`, `NewGameNotice`) for the game, and nothing else ([`live` and `indexable`](../../../docs/engine/04-build-a-game/06-wiring-it-in.md#live-and-indexable)). Only a live game can be indexable, and a live game needs a real Sanity project id: `registry.test.ts` keeps both. A test that fails once the switches are on held one to a value (a seed test that says `live: false`): that test is what is wrong, so remove it in this same pull request, never the switch. The owner reads it and merges it; nobody merges their own.
+One small pull request, named after the issue: in `GAMES`, `live: true`, `indexable: true` and `launchedAt: "<YYYY-MM-DD>"` (the day of the merge, which tells the game as new on the front page of the hub for two weeks: `recentLaunches`, `HomeGameNotice`) for the game, and nothing else ([`live` and `indexable`](../../../docs/engine/04-build-a-game/06-wiring-it-in.md#live-and-indexable)). Only a live game can be indexable, and a live game needs a real Sanity project id: `registry.test.ts` keeps both. A test that fails once the switches are on held one to a value (a seed test that says `live: false`): that test is what is wrong, so remove it in this same pull request, never the switch. The owner reads it and merges it; nobody merges their own.
 
 ## 5. Check production
 
