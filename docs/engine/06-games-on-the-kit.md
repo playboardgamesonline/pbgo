@@ -16,6 +16,7 @@ Which blocks of the kit each game reads. A block that a game does not read yet i
 | Skull King | yes | yes | yes | yes | yes, and on the clock | yes | yes | yes |
 | Pili Pili | yes | yes | yes | yes | its own, and on the clock | yes | yes | yes |
 | Flip 7: With a Vengeance | yes | yes | yes | n/a | yes, and on the clock | yes | n/a | yes |
+| Skull | no | yes | yes | n/a | no | yes | yes | yes |
 
 The blocks of the feel of a game, from the same table:
 
@@ -33,6 +34,7 @@ The blocks of the feel of a game, from the same table:
 | Skull King | yes | yes | yes | `card-powers`, `unplayable-cards` | yes | no | yes | yes |
 | Pili Pili | yes | yes | yes | `card-powers`, `unplayable-cards` | its own (the engine sorts it) | no | yes | yes |
 | Flip 7: With a Vengeance | yes | yes | yes | `card-powers`, `discard-view` | n/a | yes | yes | yes |
+| Skull | yes | yes | n/a | none | n/a | yes | no | yes |
 
 ## The columns
 
