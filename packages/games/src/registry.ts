@@ -208,7 +208,7 @@ export const GAMES = [
     slug: "schadenfreude",
     name: "Schadenfreude",
     tagline: "Schadenfreude, online with friends.",
-    sanityProjectId: "__SANITY_PROJECT_ID__",
+    sanityProjectId: "cd3ps8i8",
     live: false,
     indexable: false,
     aids: ["unplayable-cards"],

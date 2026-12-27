@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url"
 
 /** The game this folder seeds. The project id is also `sanityProjectId` of the registry: `pnpm go-live` makes the project and writes it there, then it is copied here. `seed.test.ts` checks that both agree */
 export const SLUG = "schadenfreude"
-export const PROJECT_ID = "__SANITY_PROJECT_ID__"
+export const PROJECT_ID = "cd3ps8i8"
 export const DATASET = "production"
 
 export const CONTENT_DIR = dirname(fileURLToPath(import.meta.url))

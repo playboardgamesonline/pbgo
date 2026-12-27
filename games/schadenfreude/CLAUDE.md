@@ -6,8 +6,8 @@ Schadenfreude, served by `apps/web` at `/schadenfreude` outside production until
 - Rules spec: `docs/games/schadenfreude/rules.md`, from the publisher's booklet (8 pages, English), found on 2026-12-26; one open point
 - Table study: in the project's files, not in the repo
 - Engine: done, tested (`packages/engine`), three to five players
-- Board: playable, on the kit: the 50 faces and the back, the score track and the five markers in 3D, read from the game's Sanity project. With no project every card is the kit's mark of a missing picture, and can still be played
-- Sanity: ready and not run yet, no project. The Studio's forms (50 `card`, `game` with the motif, the back, the track and the markers, `texts`), the seed (`content/`) and the reader (`src/sanity/catalog.ts`)
+- Board: playable, on the kit: the 50 faces and the back, the score track and the five markers in 3D, read from the game's Sanity project. Where one is missing the card is the kit's mark of a missing picture, and can still be played
+- Sanity: project `cd3ps8i8`, Studio https://schadenfreude.sanity.studio, published on 2026-12-27 on the owner's yes: 50 `card`, `game` (motif, back, track, markers), `texts`, `settings`. The seed is `content/`, the reader `src/sanity/catalog.ts`. The faces come from the sheet the owner gave: to replace in the Studio by the publisher's files when there are some
 - Rights: the 2026 edition is by Office Dog, a studio of Asmodee North America; the design is by Studio Turbine (ctr) and the art by Weberson Santiago. No agreement is known
 
 ## Engine plan
@@ -38,7 +38,7 @@ Schadenfreude, served by `apps/web` at `/schadenfreude` outside production until
 ## Not done
 - No sounds, no favicon
 - Sharper pictures: a face is 210 px wide, the track 361
-- `pnpm go-live schadenfreude`, its id in `content/config.ts`, the seed with the art folder, the drafts published, the entry in the platform's catalog, then `live`: on the owner's yes, who has to say first which pictures are published
+- The entry of the platform's catalog (a draft), then `live`, `indexable` and `launchedAt`; `pnpm setup-env` by the owner for the write token on Vercel
 
 ## Glossary (FR → EN)
 manche → `round` · pli → `trick` · couleur → `suit` · couleur demandée → `led` · bouffon → `jester` · main → `hand` · cartes gardées → `pile` · s'annuler → `cancel` · dague, potion, hache, heaume → `dagger`, `potion`, `axe`, `helm`
