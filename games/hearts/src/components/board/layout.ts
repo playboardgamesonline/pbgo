@@ -36,8 +36,8 @@ import {
 /** A seat at the table: where the line of a player starts and the yaw that turns what lies in it to face the middle, as the player who sits there sees it: the viewer's seat is at yaw 0 */
 export type SeatSpot = Required<Spot>
 
-/** The width and height of a card of the game, in world units: the proportions of the deck's pictures (500 by 727) */
-export const CARD = { width: 1, height: 1.454 }
+/** The width and height of a card of the game, in world units: the proportions of the deck's pictures (653 by 995) */
+export const CARD = { width: 1, height: 1.524 }
 
 /** The tilt of the camera from the vertical, in degrees (`CAMERA` of `camera.ts` stands at it): a hand that stands is seen `height × tan(tilt)` farther than it lies */
 export const VIEW_TILT = 46
