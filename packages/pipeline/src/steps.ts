@@ -31,11 +31,11 @@ export type Check =
   | { kind: "published" }
   /** the spec exists and passes `pnpm check:rules <slug> --name <name>` */
   | { kind: "rules" }
-  /** the study of the table exists and passes `pnpm check:table <file> --name <name> --rules <rules spec>` */
+  /** the study of the table exists and passes `pnpm check:table <file> --name <name> --rules <rules spec>`; the files the board lacks are listed with it, for the owner to be asked (`pnpm check:assets <folder>`) */
   | { kind: "table" }
-  /** the platform's public API shows the entry as published, with the pictures it has (`pnpm catalog:pictures <slug>`) */
+  /** the entry is published and each of its five pictures is there, or the owner said what to do without it (`pnpm check:assets <folder> --catalog <slug>`) */
   | { kind: "pictures" }
-  /** the game's own seed can run on the art folder (`pnpm -C games/<slug> content:seed --dry-run --art-dir <folder>`) */
+  /** the game's own seed can run on the art folder, and every file is there or the owner said what to do without it (`pnpm check:assets <folder> --game <slug>`) */
   | { kind: "art" }
   /** `pnpm check:game <slug> --stage <stage>` (every check up to a stage), or `--only <stage>` (that stage alone) */
   | { kind: "stage"; gate: StageGate }
@@ -67,6 +67,10 @@ export type StepDefinition = {
   check: Check
   onValidate?: OnValidate
 }
+
+/** What a sub-agent does of a file that is missing: the same words for every step that meets one. */
+const ASK_FOR_FILES =
+  "A picture or a file that is missing is asked of the owner, never drawn, composed or replaced by a stand-in: look first where the skill says, then `STATUS: questions` with the list `pnpm check:assets` prints, whole (every name, what it is for, the size it needs). The orchestrator records the answers."
 
 export const SCOUT: StepDefinition = {
   id: "scout",
@@ -133,6 +137,7 @@ export const TABLE_STUDY_STEP: StepDefinition = {
   args: (game) => game.scoutFile,
   notes: (game) => [
     `Write only \`${game.tableStudy}\`. The elements are the components of \`docs/games/${game.slug}/rules.md\`, by the same names.`,
+    ASK_FOR_FILES,
     "Open every photo you cite and look at it. A copy to look at goes in your temp folder and is no asset; nothing is taken from a digital version of the game.",
   ],
   needsScout: true,
@@ -149,6 +154,7 @@ export const PLATFORM_ASSETS: StepDefinition = {
   args: (game) => game.scoutFile,
   notes: (game) => [
     `The pictures are brought into \`${game.picturesDir}\`, with their sources written down. Every download, every upload and the publication need the owner's yes: stop with \`STATUS: questions\` before each, saying what, from where, how many files and where it goes.`,
+    ASK_FOR_FILES,
   ],
   needsScout: true,
   check: { kind: "pictures" },
@@ -200,6 +206,7 @@ export const GAME_ASSETS: StepDefinition = {
   args: (game) => game.slug,
   notes: (game) => [
     `The art folder is \`${game.dir}\`: each file is named after a slot of the game's seed, and the table study (\`${game.tableStudy}\`) says which are needed and where each comes from. A sheet the owner handed over is cut with \`pnpm cut:sheet\`; nothing is made, redrawn or upscaled, and the upload happens only after the owner's yes.`,
+    ASK_FOR_FILES,
   ],
   needsFolder: true,
   check: { kind: "art" },
@@ -228,7 +235,7 @@ export const ENGINE_BOARD: StepDefinition = {
   skillFile: ".claude/skills/engine-board/SKILL.md",
   gates: ["validate"],
   args: (game) => game.slug,
-  notes: (game) => [`The zones and the elements were validated in the table study (\`${game.tableStudy}\`), when there is one: start from it.`, "Each slice is a pull request that waits for the owner's go: stop with `STATUS: questions`. The look of the board is the owner's to approve from what you describe, never from a screenshot in a pull request."],
+  notes: (game) => [`The zones and the elements were validated in the table study (\`${game.tableStudy}\`), when there is one: start from it.`, "Each slice is a pull request that waits for the owner's go: stop with `STATUS: questions`. The look of the board is the owner's to approve from the pictures of `pnpm check:board` (the side by side with the model first), which the orchestrator shows in the chat: give their paths under FILES, and never put a screenshot in a pull request.", "Your report has the line-by-line comparison with the model game, and every line `look at` of the check with what you did of it: none is left for the owner to find."],
   needsFolder: true,
   check: { kind: "stage", gate: { stage: "board" } },
 }
@@ -244,7 +251,7 @@ export const GAME_GO_LIVE: StepDefinition = {
   notes: () => ["Turning the switches (`live`, `indexable`) is a pull request that waits for the owner's explicit go, and nothing is merged by you."],
   needsFolder: true,
   // every stage, the flags of the registry included: they are on in the checkout once the pull request that turns them on is merged and the branch is updated
-  check: { kind: "stage", gate: { stage: "live" } },
+  check: { kind: "stage", gate: { stage: "live", online: true } },
 }
 
 export const STEPS: readonly StepDefinition[] = [SCOUT, CATALOG_ENTRY, RULES_SPEC, TABLE_STUDY_STEP, PLATFORM_ASSETS, GAME_NEW, GAME_SANITY_CREATE, GAME_ASSETS, ENGINE_RULES, ENGINE_BOARD, GAME_GO_LIVE]

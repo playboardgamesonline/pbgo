@@ -26,7 +26,8 @@ export const MIN_VIEWS = 3
 export const ASSET_SOURCES = ["owner", "publisher", "rulebook", "kit", "missing"] as const
 export type AssetSource = (typeof ASSET_SOURCES)[number]
 
-export type StudyAsset = { slot: string; files: number; source: AssetSource }
+/** `what` is the component the files are for, `shape` and `pixels` what the board needs of them: what the owner is told when a file is asked for. */
+export type StudyAsset = { slot: string; what: string; files: number; shape: string; pixels: string; source: AssetSource }
 export type TableStudy = { name: string; views: number; zones: string[]; elements: string[]; assets: StudyAsset[] }
 
 const MAX_PROBLEMS = 12
@@ -117,7 +118,7 @@ export function readTableStudy(markdown: string, components: readonly string[] =
 
   const slots = new Set<string>()
   const assets = rowsOf("Assets").flatMap(({ cells, line }): StudyAsset[] => {
-    const [slotCell = "", , files = "", , pixels = "", source = ""] = cells
+    const [slotCell = "", what = "", files = "", shape = "", pixels = "", source = ""] = cells
     const slot = plain(slotCell)
     if (!/^[a-z0-9]+(?:-(?:[a-z0-9]+|<[a-z]+>))*$/.test(slot)) add(`Line ${line}: the slot "${slot}" is written like a file name, card-fox-<key>`)
     if (slots.has(slot)) add(`Line ${line}: the slot "${slot}" is there twice`)
@@ -130,7 +131,7 @@ export function readTableStudy(markdown: string, components: readonly string[] =
     const drawn = source === "kit"
     if (drawn ? files !== "0" : !/^[1-9]\d*$/.test(files)) add(`Line ${line}: the files of "${slot}" are ${drawn ? "0, since the kit draws it" : "a number"}, not "${files}"`)
     if (!drawn && !/^\d+ × \d+$/.test(pixels)) add(`Line ${line}: the pixels of "${slot}" are the size its board needs, "744 × 1039", not "${pixels}"`)
-    return [{ slot, files: Number(files), source: source as AssetSource }]
+    return [{ slot, what: plain(what), files: Number(files), shape: plain(shape), pixels, source: source as AssetSource }]
   })
 
   if (problems.length > 0 || name === null) return { study: null, problems }

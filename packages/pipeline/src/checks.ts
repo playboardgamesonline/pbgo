@@ -36,16 +36,8 @@ function verdict(result: ExecResult): CheckResult {
   return { ok: result.code === 0, lines: lines.length > 0 ? lines : [result.code === 0 ? "ok" : "failed"] }
 }
 
-/** What the game's own seed says of its art folder in a dry run: the "Art" part (which slots have a file, which have none, which files match no slot). A seed that cannot run is the one thing that fails. */
-function artVerdict(result: ExecResult): CheckResult {
-  const all = `${result.stdout}\n${result.stderr}`.split("\n").map((line) => line.trimEnd()).filter((line) => !line.startsWith("$ ") && !line.startsWith("> "))
-  const start = all.findIndex((line) => line.startsWith("Art ("))
-  const block = start < 0 ? [] : all.slice(start)
-  const end = block.findIndex((line) => line.trim() === "")
-  const art = end === -1 ? block : block.slice(0, end)
-  const lines = art.length > 0 ? art : all.filter((line) => line.trim() !== "").slice(-8)
-  return { ok: result.code === 0, lines: lines.length > 0 ? lines : [result.code === 0 ? "ok" : "failed"] }
-}
+/** What a game still lacks of its files, as the owner is asked for it (`pnpm check:assets`): its exit code is 1 while a file is neither there nor answered for. */
+const assetsCheck = async (deps: CheckDeps, args: string[]): Promise<CheckResult> => verdict(await deps.exec("pnpm", ["check:assets", ...args], { cwd: deps.repoRoot, timeoutMs: 200_000 }))
 
 /** The check of a step, as its definition says. */
 export async function runCheck(step: StepDefinition, ctx: { deps: CheckDeps; game: Game; state: PipelineState }): Promise<CheckResult> {
@@ -67,15 +59,21 @@ export async function runCheck(step: StepDefinition, ctx: { deps: CheckDeps; gam
       if (!existsSync(game.tableStudy)) return { ok: false, lines: [`no table study was written (${tilde(game.tableStudy)}): the skill stopped before it, say what it asks`] }
       // a game taken on without a rules spec is judged on the page alone
       const { rules } = specPathsOf(deps.gamesDocs, state.slug)
-      return verdict(await deps.exec("pnpm", ["check:table", game.tableStudy, "--name", state.name, ...(existsSync(rules) ? ["--rules", rules] : [])], { cwd: deps.repoRoot, timeoutMs: 60_000 }))
+      const study = verdict(await deps.exec("pnpm", ["check:table", game.tableStudy, "--name", state.name, ...(existsSync(rules) ? ["--rules", rules] : [])], { cwd: deps.repoRoot, timeoutMs: 60_000 }))
+      // the files the board needs are asked for from here on, while there is time to find them; the step of the art is the one that waits for the answers
+      return study.ok ? { ok: true, lines: [...study.lines, ...(await assetsCheck(deps, [game.dir])).lines] } : study
     }
     case "pictures":
-      return verdict(await deps.exec("pnpm", ["catalog:pictures", state.slug], { cwd: deps.repoRoot, timeoutMs: 60_000 }))
+      return assetsCheck(deps, [game.dir, "--catalog", state.slug])
     case "art":
-      return artVerdict(await deps.exec("pnpm", ["-C", `games/${state.slug}`, "content:seed", "--dry-run", "--art-dir", game.dir], { cwd: deps.repoRoot, timeoutMs: 180_000 }))
+      return assetsCheck(deps, [game.dir, "--game", state.slug])
     case "stage": {
       const result = await deps.exec(process.execPath, [join(deps.repoRoot, "scripts", "check-game.mjs"), state.slug, ...gateArgs(check.gate)], { cwd: deps.repoRoot, timeoutMs: check.gate.tests ? 300_000 : 60_000 })
-      return { ok: result.code === 0, lines: stageLines(`${result.stdout}\n${result.stderr}`) }
+      const stage = { ok: result.code === 0, lines: stageLines(`${result.stdout}\n${result.stderr}`) }
+      if (check.gate.stage !== "live") return stage
+      // a file the owner said would come later is due now
+      const files = await assetsCheck(deps, [game.dir, "--live"])
+      return { ok: stage.ok && files.ok, lines: [...stage.lines, ...files.lines] }
     }
     case "published": {
       // the report the owner validated names the documents; the platform's public API is asked, and the skill's word that it published is not taken as done. A document that was in the catalog already
