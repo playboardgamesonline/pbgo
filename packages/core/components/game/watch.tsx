@@ -78,6 +78,8 @@ export function WatchClient({ initial, data }: { initial: PublicGame; data?: unk
       join: same,
       leave: same,
       kick: same,
+      pause: same,
+      resume: same,
       options: same,
       settings: same,
       start: same,

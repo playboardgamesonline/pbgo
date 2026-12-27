@@ -30,7 +30,8 @@ Every property is a boolean, a count or a word of a closed list; `game` is a slu
 | `player_joined` | server, player id | game, seat, players, visibility | How full do tables get, public or private? |
 | `game_started` | server, player id | game, players, options, visibility, group | How many tables begin, public or private? How many groups play, and which come back? |
 | `game_finished` | server, player id | game, group, duration_s, players, moves_count | How long do games last, how many end, how many games does a group play? |
-| `game_left`, `rematch_started`, `chat_message_sent` | server, player id | game, phase (starting, playing, over) or kind | Where do players leave (the ready check, a game in progress, the end screen's Continue), do they play again, is the chat used? |
+| `game_left`, `rematch_started`, `chat_message_sent` | server, player id | game, phase (starting, playing, paused, over) or kind | Where do players leave (the ready check, a game in progress, the end screen's Continue), do they play again, is the chat used? |
+| `game_paused`, `game_resumed` | server, player id (none for a game that everybody walked away from) | game, players, by (player, deserted); absent, paused_hours | Are games paused, by a player or because everybody left, and how many are taken up again, after how long? |
 | `takeover_vote_started`, `takeover_completed`, `turn_auto_played` | server, player id | game | How often is somebody played for? |
 | `table_deleted` | server, no id | game, reason | How do tables end up empty (lobby left, ready check left, game left, nobody ready)? |
 | `feedback_sent` | server, no id | game, type, with_screenshot, with_email | How much feedback, of which kind? |

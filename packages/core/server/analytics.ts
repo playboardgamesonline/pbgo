@@ -82,7 +82,7 @@ export function identifyAfter(slug: string, sitter: { id: string; profile: { nic
 }
 
 /** The routes a request is told apart by, apart from creating a table, reading one and the feedback; the others are the ones a game adds. */
-const NAMED_ROUTES: readonly GameRoute[] = ["join", "leave", "action", "chat", "options", "ready", "replay", "settings", "start", "takeover"]
+const NAMED_ROUTES: readonly GameRoute[] = ["join", "leave", "action", "chat", "options", "pause", "ready", "replay", "resume", "settings", "start", "takeover"]
 
 /**
  * Which game route a request is for, from its address: `/api/<game>/games` (`create`), `/api/<game>/games/<code>` (`read`), `/api/<game>/games/<code>/<route>` and `/api/<game>/feedback`. Null for any other address. Only the name of the route is taken, never the code of the table.

@@ -4,7 +4,7 @@
  * drift apart. Pure and without any import, so that the page and the server both take it.
  */
 
-/** A table (`games`) goes this many days after it was last written: a move, a join, a change of options. Presence does not count (`touch_game_player` leaves `updated_at` alone). */
+/** A table (`games`) goes this many days after it was last written: a move, a join, a change of options, a pause. A game that is paused is kept as long, for its players to take up again, and is then written down as one that was not finished. Presence does not count (`touch_game_player` leaves `updated_at` alone). */
 export const TABLE_RETENTION_DAYS = 30
 
 /** A feedback (`feedback`) goes this many calendar months after it was received, with its screenshot. */
@@ -47,7 +47,7 @@ export const SHARE_PICTURE_RETENTION_DAYS = 30
 export const FINISHED_STATE_RETENTION_HOURS = 24
 
 /**
- * A table whose game never ended (`lobby`, `starting`, `playing`) goes this many hours after the last move, join or change of options, once nobody has been seen at it for as long either (`games.seen`): everybody walked away, as six players
+ * A table whose game never ended (`lobby`, `starting`, `playing`), but for a game that was played and is not ranked, which is paused instead (`server/pause.ts`), goes this many hours after the last move, join or change of options, once nobody has been seen at it for as long either (`games.seen`): everybody walked away, as six players
  * did from a Time Bomb that nobody cut a wire of. Such a table is no player's any more after the same time (`TABLE_IDLE_MS` of `server/games.ts`, which this equals), so it only stays in the counts of the games in progress and in the database.
  */
 export const ABANDONED_TABLE_HOURS = 6

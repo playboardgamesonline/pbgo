@@ -64,7 +64,7 @@ const onPage = (pathname: string, pages: readonly string[]) => pages.some((page)
 
 /**
  * Whether a member whose table is at `status` is taken to its board from this page of the hub (PLT-120). A table in its ready check takes them from every page but the legal ones, so that nobody misses the confirmation they owe the others; a game that is being played also
- * leaves them on a player's profile and on their own pages.
+ * leaves them on a player's profile and on their own pages: there they are not told of it (`ResumePrompt` of the hub, which offers to go on with a game that is being played or paused instead of taking them to it).
  */
 export const takenToGame = (pathname: string, status: BeatStatus): boolean => !onPage(withoutLanguage(pathname), STAYS_ON) && !(status === "playing" && onPage(pathname, STAYS_ON_WHILE_PLAYING))
 
