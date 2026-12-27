@@ -63,6 +63,7 @@ export function GamesOpenTables() {
           >
             <CoverTile className="h-8 w-11 rounded-full" picture={table.game.picture} logo={table.game.logo} />
             <span className="max-w-32 truncate">{table.game.name}</span>
+            {table.games.length > 1 && <span className="-ms-1.5 text-muted-foreground tabular-nums">{`+${table.games.length - 1}`}</span>}
             {table.mode === "ranked" && (
               <Badge variant="ranked" className="h-4.5 py-0 leading-none">
                 {words.modes.ranked}

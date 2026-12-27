@@ -8,16 +8,17 @@ import type { TimeFormat } from "@pbgo/accounts"
 import { Avatar, AvatarFallback, AvatarImage } from "@pbgo/ui/platform/avatar"
 import { Badge } from "@pbgo/ui/platform/badge"
 import { Button } from "@pbgo/ui/platform/button"
-import { CoverTile } from "@pbgo/ui/platform/cover-tile"
 import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@pbgo/ui/platform/item"
 import { Pager } from "@pbgo/ui/platform/pager"
 import { useUiWords } from "@pbgo/ui/platform/ui-words"
 import { cn } from "@pbgo/ui/utils"
 import type { HomeTable, HomeTournament } from "@/lib/home-aside"
+import { tableName } from "@/lib/table-games"
 import { useHomeTexts, useHrefIn, useSiteLocale } from "@/lib/i18n/site-locale"
 import { EmptyBlock } from "./empty-block"
-import { useJoinTable } from "./join-table"
+import { JoinTableButton } from "./join-table-button"
 import { PaceFact, paceLabel } from "./played-game-bits"
+import { TableCover } from "./table-cover"
 import { TournamentRow } from "./tournament-row"
 
 // The block under what's new in the right column of the signed-in home: the open tables on its first page and the open tournaments on its second, two pages that scroll sideways with a dot under them for each (`Pager`), under one heading that names the page in view and leads to
@@ -38,20 +39,19 @@ export function SeatedPictures({ seated }: { seated: HomeTable["seated"] }) {
   )
 }
 
-/** An open table as a row, as tall as a tournament's: its game's picture, the game's name (a link to the table's page) with how it counts in a badge, its speed and the expansions it is played with, then, on a line of its own under them, the pictures of who sits at it, how many seats are taken and the Join button that sits the member down and takes them there (`useJoinTable`) while it has a seat for them. */
+/** An open table as a row, as tall as a tournament's: its game's picture, the game's name (a link to the table's page) with how it counts in a badge, its speed and the expansions it is played with, then, on a line of its own under them, the pictures of who sits at it, how many seats are taken and the Join button that sits the member down and takes them there (`JoinTableButton`) while it has a seat for them. */
 export function TableRow({ table }: { table: HomeTable }) {
   const words = useUiWords()
   const locale = useSiteLocale()
-  const { join, joining, dialogs } = useJoinTable(table.game.slug, true)
   return (
     <Item size="sm" className="gap-y-4">
       <ItemMedia>
-        <CoverTile className="aspect-4/3 h-12 w-auto" picture={table.game.picture} logo={table.game.logo} />
+        <TableCover className="h-12" games={table.games} />
       </ItemMedia>
       <ItemContent className="min-w-0">
         <ItemTitle>
           <Link href={`/game/${table.game.slug}/${table.code}`} className="truncate outline-none hover:underline focus-visible:underline">
-            {table.game.name}
+            {tableName(table.games)}
           </Link>
           <Badge variant={table.mode === "ranked" ? "ranked" : "secondary"} className="h-4.5 py-0 leading-none">
             {words.modes[table.mode]}
@@ -66,13 +66,8 @@ export function TableRow({ table }: { table: HomeTable }) {
       <div className="flex h-7 basis-full items-center gap-2 text-sm text-muted-foreground">
         <SeatedPictures seated={table.seated} />
         <span className="tabular-nums">{`${table.seated.length}/${table.seats}`}</span>
-        {table.joinable && (
-          <Button size="sm" className="ml-auto" disabled={joining} onClick={() => void join(table.code)}>
-            {words.lobby.join}
-          </Button>
-        )}
+        {table.joinable && <JoinTableButton games={table.games} signedIn className="ml-auto" />}
       </div>
-      {dialogs}
     </Item>
   )
 }
