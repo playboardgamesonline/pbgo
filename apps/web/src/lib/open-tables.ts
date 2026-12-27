@@ -13,6 +13,7 @@ export async function openTables(limit: number, games?: readonly AsideGame[]): P
     id: row.id,
     code: row.code,
     game: known.find((game) => game.slug === row.game) ?? { slug: row.game, name: row.gameName },
+    games: row.games,
     host: row.host,
     mode: row.entry.mode ?? "normal",
     seated: row.entry.seats.flatMap((seat) => (seat ? [{ name: seat.name, avatarUrl: seat.avatarUrl }] : [])),

@@ -6,7 +6,7 @@ import { cancelPatch, withdrawPatch } from "./ready"
 /**
  * The rules of the tables that PLT-120 adds, pure and tested; the routes write what they say.
  *
- * - A player can sit at several lobbies, but a table does not start while one of its players is in a game somewhere else (`busy_seats`, migration 0013, read by `server/tables.ts`).
+ * - A player has one table at a time: opening or joining one leaves the other lobbies where they sit (`leaveOwnLobbies` of `table-seat.ts`), but for a search of several games, which has a lobby in each. A table does not start while one of its players is in a game somewhere else (`busy_seats`, migration 0013, read by `server/tables.ts`).
  * - A player who leaves a game in progress keeps their seat at the table, marked `left`: the state of the game has a seat for them, so it cannot go. The server plays it from then on (`settleLeavers`), so that the others can finish. A
  *   player who has left takes no part in the table any more: they are not a member of it for the routes, not present, and the table is no longer theirs (`isSeated`).
  * - A table in its ready check or in the lobby has nobody who left: a player who leaves one of those is unseated (`leavePatch`).

@@ -6,6 +6,7 @@ import type { GameRouteContext, PlayableGame } from "../lib/binding"
 import { parseCancelRequest, parsePlayRequest, type PlayRequest, type PlayState } from "../lib/quick-play"
 import { RANK_GAP_STEP_MS } from "../lib/table-settings"
 import { POST as ready } from "../routes/api/games/[code]/ready/route"
+import { postGame } from "../routes/api/games/route"
 import { postJoin } from "../routes/api/games/[code]/join/route"
 import { postOptions } from "../routes/api/games/[code]/options/route"
 import { POST as settingsRoute } from "../routes/api/games/[code]/settings/route"
@@ -58,6 +59,7 @@ const h = vi.hoisted(() => ({
   opened: {} as Record<string, number>,
   /** The rate limiter refuses to open a table */
   noCreate: false,
+  inserted: 0,
   scheduled: [] as Array<() => unknown>,
   events: [] as Array<{ event: string; id: string; properties: Record<string, unknown> }>,
   seen: [] as Array<{ game: string; code: string; seat: string }>,
@@ -68,7 +70,7 @@ vi.mock("next/server", () => ({ after: (callback: () => unknown) => void h.sched
 vi.mock("next/headers", () => ({
   cookies: async () => {
     const jar = h.als?.getStore()?.jar ?? h.jar
-    return { get: (name: string) => (jar.has(name) ? { name, value: jar.get(name)! } : undefined), set: (name: string, value: string) => void jar.set(name, value) }
+    return { get: (name: string) => (jar.has(name) ? { name, value: jar.get(name)! } : undefined), set: (name: string, value: string) => void jar.set(name, value), getAll: () => [...jar].map(([name, value]) => ({ name, value })) }
   },
   headers: async () => ({ get: (name: string) => h.headers[name.toLowerCase()] ?? null }),
 }))
@@ -146,7 +148,9 @@ vi.mock("./supabase", () => {
       return this
     }
     matches() {
-      return [...h.rows.values()].filter((row) => this.filters.every(([column, value]) => (row as Record<string, unknown>)[column] === value) && this.lists.every(([column, values]) => values.includes((row as Record<string, unknown>)[column]))) as StoredRow[]
+      // A path into a JSON column, as PostgREST reads it ("settings->search->>id")
+      const read = (row: unknown, column: string) => column.split(/->>?/).reduce<unknown>((value, key) => (value as Record<string, unknown> | undefined)?.[key], row)
+      return [...h.rows.values()].filter((row) => this.filters.every(([column, value]) => read(row, column) === value) && this.lists.every(([column, values]) => values.includes((row as Record<string, unknown>)[column]))) as StoredRow[]
     }
   }
   class Select extends Query {
@@ -184,7 +188,8 @@ vi.mock("./supabase", () => {
       insert: async (row: Record<string, unknown>) => {
         const key = `${row.game}:${row.code}`
         if (h.rows.has(key)) return { error: { code: "23505" } }
-        const now = new Date().toISOString()
+        // Each row a little later than the one before, as the microseconds of the database are
+        const now = new Date(Date.now() + ++h.inserted).toISOString()
         h.rows.set(key, { ...structuredClone(row), created_at: now, updated_at: now })
         return { error: null }
       },
@@ -311,6 +316,7 @@ async function call(person: Person, handler: Handler, slug: string, code: string
 const noAges = async () => NO_AGE_RULES
 const join = postJoin(noAges)
 const start = postStart(noAges)
+const create = postGame(noAges)
 const options = postOptions(noAges)
 
 beforeEach(() => {
@@ -593,6 +599,92 @@ describe("a search of several games", () => {
     const { tables } = await search(member("Ann"), ["alpha", "beta"])
     expect(tables.map((one) => one.game)).toEqual(["alpha"])
     await expect(search(member("Bob"), ["gamma"])).rejects.toMatchObject({ code: "RATE_LIMITED", status: 429 })
+  })
+})
+
+describe("a player has one table at a time", () => {
+  const known = (state: PlayState) => state.tables.map(({ game, code }) => ({ game, code }))
+  const at = (person: Person) => all().filter((row) => row.players.some((player) => player.id === person.id(row.game))).map((row) => `${row.game}:${row.code}`)
+
+  for (const [who, make] of [["member", member], ["guest", guest]] as const) {
+    it(`${who}: opening a table leaves the lobby they had, of the same game or of another`, async () => {
+      const ann = make("Ann")
+      table("alpha", "OLDONE", [ann], { settings: PUBLIC })
+      const second = await call(ann, create, "alpha", "", { nickname: "Ann" })
+      expect(second.status).toBe(200)
+      expect(at(ann)).toEqual([`alpha:${second.body.code as string}`])
+      const third = await call(ann, create, "beta", "", { nickname: "Ann" })
+      expect(at(ann)).toEqual([`beta:${third.body.code as string}`])
+      expect(all()).toHaveLength(1)
+    })
+
+    it(`${who}: sitting down at a table leaves the others, which go on with the people who stay`, async () => {
+      const ann = make("Ann")
+      const bob = make("Bob")
+      table("alpha", "SHARED", [ann, bob], { settings: PUBLIC })
+      table("beta", "ALONE1", [ann], { settings: PUBLIC })
+      table("delta", "GOHERE", [make("Cid")], { settings: PUBLIC })
+      expect((await call(ann, join, "delta", "GOHERE", { nickname: "Ann" })).status).toBe(200)
+      expect(at(ann)).toEqual(["delta:GOHERE"])
+      expect(stored("alpha", "SHARED")).toMatchObject({ host_id: bob.id("alpha"), players: [{ id: bob.id("alpha") }] })
+      expect(stored("beta", "ALONE1")).toBeUndefined()
+    })
+
+    it(`${who}: a search leaves the table they had opened, and a table opened since ends the search`, async () => {
+      const ann = make("Ann")
+      table("gamma", "BYHAND", [ann], { settings: { visibility: "private" } })
+      const found = await search(ann, ["alpha", "delta"])
+      expect(at(ann).sort()).toEqual(known(found).map(({ game, code }) => `${game}:${code}`).sort())
+      const opened = await call(ann, create, "gamma", "", { nickname: "Ann" })
+      expect(at(ann)).toEqual([`gamma:${opened.body.code as string}`])
+      expect(await search(ann, ["alpha", "delta"], "normal", { poll: true, tables: known(found) })).toEqual({ tables: [] })
+      expect(at(ann)).toEqual([`gamma:${opened.body.code as string}`])
+    })
+  }
+
+  it("does not touch a game in progress", async () => {
+    const ann = member("Ann")
+    table("alpha", "INPLAY", [ann, member("Bob")], { status: "playing" })
+    await call(ann, create, "beta", "", {})
+    expect(at(ann)).toContain("alpha:INPLAY")
+  })
+
+  it("ends the search of a tab when another tab searches for something else, and keeps the last one", async () => {
+    const ann = guest("Ann")
+    const first = await search(ann, ["alpha"])
+    const second = await search(ann, ["beta"])
+    expect(await search(ann, ["alpha"], "normal", { poll: true, tables: known(first) })).toEqual({ tables: [] })
+    expect(await search(ann, ["beta"], "normal", { poll: true, tables: known(second) })).toMatchObject({ tables: known(second) })
+    expect(at(ann)).toEqual([`beta:${second.tables[0]!.code}`])
+  })
+
+  it("opens the table of a game again when it went while the search lasts", async () => {
+    const ann = guest("Ann")
+    const first = await search(ann, ["alpha", "beta"])
+    h.rows.delete(`beta:${first.tables.find(({ game }) => game === "beta")!.code}`)
+    const again = await search(ann, ["alpha", "beta"], "normal", { poll: true, tables: known(first) })
+    expect(again.tables.map(({ game }) => game)).toEqual(["alpha", "beta"])
+    // And it is still one table with its games
+    expect(new Set(all().map((row) => (row.settings!.search as { id: string }).id)).size).toBe(1)
+  })
+
+  it("marks the lobbies of a search of several games as one table, and not that of one game", async () => {
+    const ann = guest("Ann")
+    await search(ann, ["alpha", "beta"])
+    const marks = all().map((row) => row.settings!.search as { id: string; host: string })
+    expect(marks[0]!.id).toBe(marks[1]!.id)
+    expect(marks.map(({ host }) => host)).toEqual(all().map((row) => row.host_id))
+    h.rows.clear()
+    await search(ann, ["alpha"])
+    expect(all()[0]!.settings).not.toHaveProperty("search")
+  })
+
+  it("takes a guest out of the other lobbies of their search when one of its games begins", async () => {
+    const ann = guest("Ann")
+    await search(ann, ["alpha", "beta"])
+    const row = tablesOf("beta")[0]!
+    await leaveOtherLobbies({ slug: "beta" }, row as Parameters<typeof leaveOtherLobbies>[1])
+    expect(at(ann)).toEqual([`beta:${row.code}`])
   })
 })
 
