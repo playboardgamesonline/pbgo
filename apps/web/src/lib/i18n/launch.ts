@@ -1,6 +1,6 @@
 import type { SiteLocale } from "./locales"
 
-// The words of the notice of a game that went live (`NewGameNotice`), in each language of the hub: the language of the page it is drawn over, as the navbar's. The name of the game stays as it is.
+// The words of the notice of a game that went live (`HomeGameNotice`), in each language of the hub: the language of the front page it is drawn on. The name of the game stays as it is.
 
 export type LaunchTexts = {
   /** What a screen reader hears of the notice. */

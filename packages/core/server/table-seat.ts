@@ -4,18 +4,20 @@ import type { OptionValues } from "@pbgo/engine-kit"
 import type { AgeRulesSource } from "../lib/age-rules"
 import type { PlayableGame } from "../lib/binding"
 import { getLocale } from "../lib/locale-server"
+import { isOlder } from "../lib/quick-play"
 import { loadSettings } from "../lib/settings-server"
-import { effectiveSettings, unmetCriteria, UNMET_CODES, visibilityOf, type TableSettings, type Viewer } from "../lib/table-settings"
+import { effectiveSettings, parseTableSettings, searchOf, unmetCriteria, UNMET_CODES, visibilityOf, type TableSettings, type Viewer } from "../lib/table-settings"
 import { ageGateFor, type AgeGate } from "./age-gate"
 import { identifyAfter, trackAfter } from "./analytics"
 import { ApiError } from "./api"
 import { createGame, deleteEmptyTable, loadSetupData, newGame, readGame, settleReadyCheck, updateGame, type GameRow } from "./games"
 import { seatMember } from "./presence"
 import type { Actor, Profile } from "./profile"
+import { getPlayerSeats } from "./player"
 import { startingPatch } from "./ready"
 import { leavePatch, sameSeats, seatedPlayers } from "./table-rules"
 import { readTableSettingsOf } from "./table-settings"
-import { busySeats, readMemberTables, readPlayerTables } from "./tables"
+import { busySeats, readMemberTables, readPlayerTables, type MemberTable } from "./tables"
 import { supabaseAdmin } from "./supabase"
 
 // What is done to a table of the platform, in one place: somebody sits down at it, one is opened, it begins, somebody leaves a lobby. The routes of a game (create, join, start, ready) and the search of a visitor who presses Play (`server/quick-play.ts`)
@@ -155,15 +157,65 @@ export async function leaveLobby(game: GameRef, code: string, seat: string): Pro
 }
 
 /**
+ * The tables the visitor of this request sits at, in every game: a member's by their account (`member_tables`), a guest's by the cookies of their browser, one for each game it has sat at. The cookies are the fallback for a member when the database cannot say. A game that cannot be read has none.
+ */
+export async function readOwnTables(memberId: string | null): Promise<MemberTable[]> {
+  if (memberId) {
+    try {
+      return await readMemberTables(memberId)
+    } catch (error) {
+      console.error("The tables of a member could not be read", error instanceof Error ? error.message : error)
+    }
+  }
+  return (await Promise.all((await getPlayerSeats()).map(({ game, id }) => readPlayerTables(game, id).catch(() => [])))).flat()
+}
+
+/** Leaves these lobbies, each with the seat the player holds there. Never throws: one that could not be left is logged, and stops being listed once nobody at it is seen. */
+export async function leaveLobbies(tables: readonly Pick<MemberTable, "game" | "code" | "seat">[]): Promise<void> {
+  await Promise.all(
+    tables.map(async (table) => {
+      try {
+        await leaveLobby({ slug: table.game }, table.code, table.seat)
+      } catch (error) {
+        console.error("A lobby could not be left", { game: table.game }, error instanceof Error ? error.message : error)
+      }
+    }),
+  )
+}
+
+/**
+ * A player has one table at a time: the visitor who has just opened a table, or sat down at one (`stay`), leaves the other lobbies where they sit, whatever their game. A lobby where others sit goes on with another host, and one where nobody is left is deleted. A game that is starting,
+ * played or paused is not touched. `older` leaves only the lobbies opened before `stay`: two tables opened at the same instant would each give up the other, and the last one opened stays. Never throws: the visitor has their table.
+ */
+export async function leaveOwnLobbies(memberId: string | null, stay: { game: string; code: string }, which: "all" | "older" = "all"): Promise<void> {
+  try {
+    const own = await readOwnTables(memberId)
+    const here = own.find((table) => table.game === stay.game && table.code === stay.code)
+    await leaveLobbies(own.filter((table) => table.status === "lobby" && table !== here && !(which === "older" && here && isOlder(here, table))))
+  } catch (error) {
+    console.error("The other lobbies of a player could not be left", { game: stay.game }, error instanceof Error ? error.message : error)
+  }
+}
+
+/** The lobbies that the search of several games of a table's host opened beside it: a guest has another seat in each game, so the search is all that tells they are theirs. */
+async function lobbiesOfSearch(id: string): Promise<Array<{ game: string; code: string; seat: string }>> {
+  const { data, error } = await supabaseAdmin().from("games").select("game, code, host_id, settings").eq("status", "lobby").eq("settings->search->>id", id)
+  if (error) throw error
+  return ((data ?? []) as Array<{ game: string; code: string; host_id: string; settings?: unknown }>).flatMap((row) => (searchOf(parseTableSettings(row.settings), row.host_id) === id ? [{ game: row.game, code: row.code, seat: row.host_id }] : []))
+}
+
+/**
  * When a game begins, the people who play it leave every other lobby where they sit: a player in a game cannot begin another, so a lobby that holds them could not start while they play, and staying in it would only block the others there. A member
- * leaves their lobbies of every game (the account of each seat is `games.member_ids`), a guest the ones of this game (they are known by the cookie of the game alone). A game in progress is never left this way, nor is a table whose ready check is on:
+ * leaves their lobbies of every game (the account of each seat is `games.member_ids`), a guest the ones of this game (they are known by the cookie of the game alone) and, when they opened the table with a search of several games, the others that it opened. A game in progress is never left this way, nor is a table whose ready check is on:
  * it is what the player may be in. Never throws: a lobby that could not be left is logged, and stays until its player leaves it or the nightly clean-up takes it.
  */
 export async function leaveOtherLobbies(game: GameRef, row: Pick<GameRow, "code" | "players">): Promise<void> {
   try {
-    const { data, error } = await supabaseAdmin().from("games").select("member_ids").eq("game", game.slug).eq("code", row.code).maybeSingle()
+    const { data, error } = await supabaseAdmin().from("games").select("member_ids, host_id, settings").eq("game", game.slug).eq("code", row.code).maybeSingle()
     if (error) throw error
-    const accounts = ((data as { member_ids?: Record<string, unknown> } | null)?.member_ids ?? {}) as Record<string, unknown>
+    const kept = data as { member_ids?: Record<string, unknown>; host_id: string; settings?: unknown } | null
+    const accounts = kept?.member_ids ?? {}
+    const search = kept ? searchOf(parseTableSettings(kept.settings), kept.host_id) : null
     const here = (table: { game: string; code: string }) => table.game === game.slug && table.code === row.code
     const members = new Set<string>()
     const guests: string[] = []
@@ -178,7 +230,9 @@ export async function leaveOtherLobbies(game: GameRef, row: Pick<GameRow, "code"
         ...guests.map((seat) => readPlayerTables(game.slug, seat).catch(() => [])),
       ])
     ).flat()
-    await Promise.all(lobbies.filter((table) => table.status === "lobby" && !here(table)).map((table) => leaveLobby({ slug: table.game }, table.code, table.seat)))
+    const beside = search ? await lobbiesOfSearch(search) : []
+    const leaving = new Map([...lobbies.filter((table) => table.status === "lobby"), ...beside].filter((table) => !here(table)).map((table) => [`${table.game}:${table.code}:${table.seat}`, table]))
+    await leaveLobbies([...leaving.values()])
   } catch (error) {
     console.error("The other lobbies of the players could not be left", { game: game.slug }, error instanceof Error ? error.message : error)
   }

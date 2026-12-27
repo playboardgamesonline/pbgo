@@ -58,6 +58,7 @@ vi.mock("next/headers", () => ({
   cookies: async () => ({
     get: (name: string) => (h.jar.has(name) ? { name, value: h.jar.get(name)! } : undefined),
     set: (name: string, value: string) => void h.jar.set(name, value),
+    getAll: () => [...h.jar].map(([name, value]) => ({ name, value })),
   }),
   headers: async () => ({ get: (name: string) => h.headers[name.toLowerCase()] ?? null }),
 }))
