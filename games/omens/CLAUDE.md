@@ -1,6 +1,6 @@
 # Présages · Play Board Games Online
 
-Présages (Omens), at `/omens`. Playable from the preview; `live` stays false in the registry until its content is published and the readings below are validated.
+Présages (Omens), at `/omens`. Opened as a public beta for 2026-12-28, the owner's choice of 2026-12-27 (`live`, `indexable` and `beta` in the registry). Its content was published in Sanity on 2026-12-26.
 
 Play it: `pnpm dev`, then `http://localhost:3100/omens/preview/play?players=4` (no database, no account; the pictures come from Sanity, published documents only). `&scenario=` opens a situation of `packages/engine/src/debug.ts` (`turn`, `bout`, `round`, `over`, `dream`, `law`, `secret`, `absolute`, `jealousy`, `wrath`, `betrayal`), `&seat=` another seat.
 
@@ -28,8 +28,8 @@ The readings, to validate:
 - Betrayal gives another card than the one taken, and Wrath asks for a different card
 - Mischief is of every colour, Pride works even when it is discarded, the card discarded with Luck has no effect
 
-## Left before it can go live
-The agreement of the publisher, the validation of the readings, the publication of the Sanity drafts, a reading of our translations, the sounds, and `check-board.config.mjs`.
+## Left
+The agreement of the publisher (none is known), the owner's word on the readings above, a reading of our English, Spanish and German by a speaker, the English rulebook (the booklet is in French only), and, in the platform's catalog, the icon and the front of the box. `pnpm check:board omens` plays the board (`check-board.config.mjs`).
 
 ## Commits
 Gitmoji format: `<emoji>(omens): <description>`
