@@ -1,0 +1,21 @@
+# Skull
+
+Skull by Hervé Marly, illustrated by Tom Vuarchex (Space Cowboys, 2nd edition, 2023): 3 to 6 players bluff with 4 discs each, 3 flowers and a skull. No picture of the game is in the repository: they live in its Sanity project.
+
+`pnpm dev`, then `/skull/preview/play?players=4` (no account, no database). `scenario=` takes a command of `packages/engine/src/debug.ts`: `placed`, `bidding`, `challenge`, `ownSkull`, `matchPoint`, `over`.
+
+## Engine (`packages/engine`)
+- One round: everybody lays a disc (`place`), then in turn a player adds a disc or bids (`turn`), the others raise or pass (`bid`), the highest bidder turns discs over, their own first (`challenge`), and the table reads how it ended (`between`, a timer of the engine). Two challenges won, or being the last one in, wins.
+- `round.ts` ends a challenge and a round, `machine.ts` says what each player may do (`movesOf`), `view.ts` hides the discs: a covered disc has no type, and the disc a challenger loses is told to them alone.
+- Readings where the booklet leaves a choice: the first disc is laid by everybody at once; a bid of every disc on the table begins the challenge at once; the first player of the game is drawn; a player out by another's skull leaves the next round to the owner of that skull.
+- Not coded: the "Last Chance" disc.
+
+## Board (`src/components/board`)
+- A player is one line from the middle outward: plate, mat, discs held (`layout.ts`, with its test). A disc is a `Card` of the kit as round as it is wide (`DISC`), so it is held, laid and turned over as a card is; the kit draws a true circle for one (`packages/table/src/card/geometry.ts`).
+- The discs turned over spread on the right of their stack. The number in the middle is the bid, then the discs turned over of the ones to find.
+- Laying a disc: pick it in the hand, press the mat, or drag it there. The bid is the kit's `BetMoment`.
+- Pictures (`textures.ts`): the five of each player's set, from the catalog (`src/lib/catalog.ts`). They are the publisher's own, cut from the rulebook, nothing redrawn. The discs are 236 px wide, the largest full set found; four of the eighteen exist at 440 px on the publisher's page, left out so that every disc has the same colours and framing.
+- Words: `WORD_FIELDS` of `src/lib/words.ts`, written in the four languages in `content/data/board-words.ts`.
+
+## Content (`content/`, `apps/studio`, `src/sanity`)
+The seed writes six `discSet` documents, `game` (the pattern of the cloth, the small disc), `settings` and `texts`; the pictures are placed with `pnpm --filter @pbgo-game/skull content:seed --apply --art-dir <folder of the 33 files>`, a file named after its slot (`content/data/art-manifest.ts`). A picture or a word that is not published shows as a stand-in or `[missing: <key>]`.

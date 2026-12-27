@@ -204,6 +204,17 @@ export const GAMES = [
     beta: true,
     launchedAt: "2026-12-23",
   },
+  {
+    slug: "skull",
+    name: "Skull",
+    tagline: "The bluffing game of flowers and skulls, online.",
+    players: { min: 3, max: 6 },
+    duration: { min: 45, max: 45 },
+    sanityProjectId: "__SANITY_PROJECT_ID__",
+    live: false,
+    indexable: false,
+    aids: [],
+  },
 ] as const satisfies readonly GameEntry[]
 
 export type GameSlug = (typeof GAMES)[number]["slug"]
