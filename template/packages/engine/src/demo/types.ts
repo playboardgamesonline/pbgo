@@ -1,4 +1,4 @@
-import type { Results, RngPosition, Standing, Step, Submissions, Timer } from "@pbgo/engine-kit"
+import type { NextRoundAction, Results, RngPosition, Standing, Step, Submissions, Timer } from "@pbgo/engine-kit"
 
 export const CARD_COLORS = ["sun", "moon", "star", "comet"] as const
 export type CardColor = (typeof CARD_COLORS)[number]
@@ -38,13 +38,18 @@ export type State = {
   activePlayer: number
   trick: PlayedCard[]
   lastTrick: { cards: PlayedCard[]; winnerId: string } | null
-  /** `bidding`: the simultaneous step at the start of a round (option `bids`), then `playing`, one player at a time */
-  phase: "bidding" | "playing" | "over"
+  /** `bidding`: the simultaneous step at the start of a round (option `bids`), then `playing`, one player at a time; `between` two rounds, while the table reads what the round gave */
+  phase: "bidding" | "playing" | "between" | "over"
   /** Number of tricks each player announced for the round, `null` until they did. Secret while the phase is `bidding`; empty without the `bids` option */
   bids: Submissions<number>
   /** The clock of the step the game is on, for the option `turnSeconds`: when it ends and how long it was set for. `null` without the option, between two moves that nobody told the time of, and once the game is over */
   timer: Timer | null
+  /** The clock of the break between two rounds, set by the flow of the kit */
+  break?: Timer
 }
+
+/** How long the board takes to show what a round gave before the break is counted, in seconds: the last trick is read, then gathered */
+export const COUNT_SECONDS = 2
 
 /** The actions a player sends: anything else is refused before the rules see it */
 export const CLIENT_ACTIONS = ["bid", "playCard"] as const
@@ -56,14 +61,11 @@ export const TIMEOUT = "timeout"
 type Stamped = { at?: number }
 
 /**
- * `timeout` is the clock's, a system action: the turn or the step that runs out is played for the players it was waiting for. It is not in `CLIENT_ACTIONS`, and only `SYSTEM_PLAYER` may carry it.
+ * `nextRound` is the clock of the break's (the flow of the kit plays it). `timeout` is the clock's too, a system action: the turn or the step that runs out is played for the players it was waiting for. It is not in `CLIENT_ACTIONS`, and only `SYSTEM_PLAYER` may carry it.
  */
-export type Action = (
-  | { type: "playCard"; playerId: string; cardId: string }
-  | { type: "bid"; playerId: string; amount: number }
-  | { type: typeof TIMEOUT; playerId: string }
-) &
-  Stamped
+export type Action =
+  | NextRoundAction
+  | (({ type: "playCard"; playerId: string; cardId: string } | { type: "bid"; playerId: string; amount: number } | { type: typeof TIMEOUT; playerId: string }) & Stamped)
 
 export type PlayerView = {
   phase: State["phase"]

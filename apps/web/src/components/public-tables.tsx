@@ -2,6 +2,7 @@
 
 import type { MouseEvent } from "react"
 import Link from "next/link"
+import type { AnyProvider } from "@pbgo/accounts"
 import { isGameSlug } from "@pbgo/analytics"
 import { trackClient } from "@pbgo/analytics/client"
 import { Button } from "@pbgo/ui/platform/button"
@@ -23,7 +24,7 @@ function countRowClick(event: MouseEvent<HTMLUListElement>) {
   if (isGameSlug(game)) trackClient("public_table_clicked", { game, from: "tables_tab" }, { instant: true })
 }
 
-export function PublicTables({ rows, signedIn }: { rows: readonly PublicTableRow[]; signedIn: boolean }) {
+export function PublicTables({ rows, signedIn, providers = null }: { rows: readonly PublicTableRow[]; signedIn: boolean; providers?: readonly AnyProvider[] | null }) {
   const title = useChromeTexts().tabs.tables
   const empty = useHubTexts().empty.tables
   const t = useListTexts().tables
@@ -35,7 +36,7 @@ export function PublicTables({ rows, signedIn }: { rows: readonly PublicTableRow
         {rows.length > 0 ? (
           <ul aria-label={title} className="grid w-full grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3" onClick={countRowClick}>
             {rows.map((row) => (
-              <TableTile key={row.id} row={row} signedIn={signedIn} />
+              <TableTile key={row.id} row={row} signedIn={signedIn} providers={providers} />
             ))}
           </ul>
         ) : (

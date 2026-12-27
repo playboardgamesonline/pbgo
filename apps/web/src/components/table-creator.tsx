@@ -78,8 +78,8 @@ export function TableCreator({
   const [seats, setSeats] = useState<number | null>(null)
   const [opening, setOpening] = useState(false)
 
-  async function open({ access, seats, settings }: TableDraft) {
-    const who = await sitDown()
+  async function open({ access, seats, settings }: TableDraft, introduce = false) {
+    const who = await sitDown(introduce)
     if (!who) return
     setOpening(true)
     try {
@@ -98,7 +98,8 @@ export function TableCreator({
 
   async function press() {
     const draft = { slug, access, seats, settings }
-    if (await ask(draft)) await open(draft)
+    const answer = await ask(draft)
+    if (answer) await open(draft, answer === "guest")
   }
 
   // The visitor left to make their account or to sign in, and is back: the table they were opening opens as they had set it
@@ -106,7 +107,7 @@ export function TableCreator({
     if (!signedIn || !live) return
     const draft = takeDraft(slug)
     if (!draft) return
-    trackClient("table_account_asked", { game: slug, step: "returned" })
+    trackClient("table_account_asked", { game: slug, action: "create", step: "returned" })
     // The page is drawn from its top: the space where the lobby comes is brought into view. In a sheet, the sheet leads there
     if (!sheet) showLobby()
     // Once the page is drawn, and once: what `open` reads is the draft

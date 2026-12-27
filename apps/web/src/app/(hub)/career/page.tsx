@@ -1,14 +1,17 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import type { PlayedGame } from "@pbgo/accounts"
+import { isDemoAccount } from "@pbgo/accounts/demo"
 import { requireAccount } from "@pbgo/accounts/server"
 import { Button } from "@pbgo/ui/platform/button"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@pbgo/ui/platform/empty"
+import { readOpenGames } from "@pbgo/core/server/tables"
 import { cn } from "@pbgo/ui/utils"
 import { AccountShell } from "@/components/account-shell"
 import { CareerNav } from "@/components/career-nav"
 import { CareerOverview, CareerSection } from "@/components/career-parts"
 import { GameRecord } from "@/components/game-record"
+import { OpenGames } from "@/components/open-games"
 import { dayLabel } from "@/lib/account-data"
 import { ownProfileHead } from "@/lib/profile-data"
 import { gameLogos, memberCareer, memberGames } from "@/lib/member-games"
@@ -35,17 +38,19 @@ function byDay(games: readonly PlayedGame[]): { day: string; games: PlayedGame[]
 /**
  * The member's career, a tab of the bar, which says its name (`AccountShell`'s `title`, drawn for a screen reader alone from `md`), in a page wider than the other pages of an account. Its games are its navigation (`CareerNav`): from `md` a column at the left that stays in view, on a phone a line at the top that scrolls sideways; a press on one
  * narrows the page to it, `?game=<slug>`. Beside it, or under it on a phone, the overview (`CareerOverview`: the level, or the rank in the game picked, the share of games won, four figures), then the history of the games they finished, by day (`#history`, where the "See history" button of a game's page leads). With one game played there is nothing to
- * narrow to: no navigation, and the figures are that game's. The calendar of what they played and the people they play with are on their profile. The games are the recorded ones (PLT-13: `memberGames`, `memberCareer`): a game that is being played is a table, which the home lists, and is not part of a career yet.
+ * narrow to: no navigation, and the figures are that game's. The calendar of what they played and the people they play with are on their profile. The games are the recorded ones (PLT-13: `memberGames`, `memberCareer`): a game that is not finished is a table, listed above the history (`OpenGames`) and counted in no figure.
  */
 export default async function CareerPage({ searchParams }: { searchParams: Promise<{ game?: string | string[] }> }) {
   const account = await requireAccount("/career")
   const { game } = await searchParams
   const asked = typeof game === "string" && game !== "" ? game : undefined
   let [member, career] = await Promise.all([memberGames(account, HISTORY_GAMES, asked), memberCareer(account, asked)])
+  const unfinished = isDemoAccount(account) ? [] : await readOpenGames(account.id)
   const head = await ownProfileHead(account)
   // A game they have not finished one of (a link written by hand) narrows nothing: the career is the whole one
   const filter = asked !== undefined && member.perGame.some((row) => row.slug === asked) ? asked : null
   if (asked !== undefined && filter === null) [member, career] = await Promise.all([memberGames(account, HISTORY_GAMES), memberCareer(account)])
+  const open = filter === null ? unfinished : unfinished.filter((one) => one.game === filter)
   const { games, perGame, ranks } = member
   const selected = filter ?? (perGame.length === 1 ? (perGame[0]?.slug ?? null) : null)
   const logos = await gameLogos(perGame.map((row) => row.slug))
@@ -60,6 +65,7 @@ export default async function CareerPage({ searchParams }: { searchParams: Promi
             {perGame.length > 1 && <CareerNav games={perGame} logos={logos} selected={filter} locale={locale} />}
             <div className="flex min-w-0 flex-col gap-6 md:gap-8">
               <CareerOverview selected={selected} ranks={ranks} perGame={perGame} level={head.level} career={career} locale={locale} />
+              <OpenGames games={open} timeFormat={account.preferences.timeFormat} locale={locale} />
               <CareerSection id="history" title={t.history} className="scroll-mt-28">
                 <div className="flex flex-col gap-6">
                   {byDay(games).map(({ day, games: played }) => (
@@ -79,6 +85,8 @@ export default async function CareerPage({ searchParams }: { searchParams: Promi
               </CareerSection>
             </div>
           </div>
+        ) : open.length > 0 ? (
+          <OpenGames games={open} timeFormat={account.preferences.timeFormat} locale={locale} />
         ) : (
           <Empty className="border">
             <EmptyHeader>

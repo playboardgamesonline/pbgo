@@ -1,8 +1,7 @@
 "use client"
 
 import { useState, type FormEvent } from "react"
-import Link from "next/link"
-import { AFTER_SIGN_IN, safeNext, signInProviderOf, type AnyProvider } from "@pbgo/accounts"
+import { safeNext, signInProviderOf, type AnyProvider } from "@pbgo/accounts"
 import { secondStepNeeded, signInWith, signInWithPassword } from "@pbgo/accounts/client"
 import { trackClient } from "@pbgo/analytics/client"
 import { Alert, AlertDescription } from "@pbgo/ui/platform/alert"
@@ -10,43 +9,48 @@ import { Button } from "@pbgo/ui/platform/button"
 import { Input } from "@pbgo/ui/platform/input"
 import { Label } from "@pbgo/ui/platform/label"
 import { Spinner } from "@pbgo/ui/platform/spinner"
+import { Perks } from "@pbgo/ui/platform/stats"
 import { AcceptTerms } from "@/components/accept-terms"
 import { AuthCard } from "@/components/auth-card"
 import { useEmailWayIn } from "@/components/email-way-in"
 import { ProviderRow } from "@/components/provider-row"
+import { SignupPieces } from "@/components/signup-pieces"
 import { useAuthTexts, useHrefIn } from "@/lib/i18n/site-locale"
 
+/** What the page tells a visitor who comes back to it: a provider that did not work, an account that its member closed, a link of the e-mail that did not work. */
+export type LoginProblem = "signin" | "closed" | "confirm"
+
 /**
- * The sign-in, the card in the middle of the page of the sign-in and the sign-up (`AuthShell`: no navbar, the covers of the games behind it): a centred title, a username and a password, then, under "or continue with", one button per provider that the project has switched on
- * (`providers`), side by side with nothing on them but the provider's small mark. A press on a provider leaves for it, and it sends the visitor back to `/auth/callback` and on to `next`; the
- * password signs in on the spot and a whole page load takes the visitor on to `next` (the cookies hold the session, so the proxy and the server see it), or, for a member whose account asks for a second step, to this page again, which asks for the code. Without a
- * member with no password, or who does not remember it, goes on with their address alone (`useEmailWayIn`: a code by e-mail, which makes the account of an address that has none). Without a
- * Supabase project (`enabled` is false) everything is off and says so, and `problem` is the page's way to tell a visitor that a sign-in just did not work (`signin`), which is
- * all it ever says: why belongs to the logs, not to a stranger. The one exception is `closed`: the visitor signed in with a provider to an account that they deleted (PLT-36), and they are told where the link that reopens it is.
+ * The login, the one way in for a member and a newcomer alike (the owner, 2026-12-26: no sign-in and sign-up side by side), a card in the middle of its page (`AuthShell`) under a picture of the pieces of a game on a table, with what is free under its title (`perks`): an e-mail address alone (`useEmailWayIn`: its code signs a member in and makes the account of a newcomer), then, under "or continue with", one button per
+ * provider that the project has switched on (`providers`, side by side with nothing on them but the provider's small mark: a provider makes an account too) and, at the foot, the line about the Terms and the minimum age. It asks nobody whether they have an account. The username and the rest come after, on the first page of an account (`/me/welcome`).
+ * A member who set a password opens its form with the quiet button under the providers, in place of the address. The password signs in on the spot and a whole page load takes the visitor on to `next` (the cookies hold the session, so the proxy and the server see it), or, for a member whose account asks for a second step, to this page again, which asks for the code.
+ * Without a Supabase project (`enabled` is false) everything is off and says so. `problem` is what went wrong before the visitor came back here: a login that did not work says no more than that, since why belongs to the logs and not to a stranger; for a closed account (PLT-36) it says where the link that reopens it is.
  */
 export function LoginCard({
   next,
+  perks,
   enabled,
   providers,
   problem,
   className,
 }: {
   next: string
+  perks: readonly string[]
   enabled: boolean
   providers: AnyProvider[]
-  problem: "signin" | "closed" | null
+  problem: LoginProblem | null
   className?: string
 }) {
   const words = useAuthTexts()
-  const t = words.signIn
+  const t = words.login
   const hrefIn = useHrefIn()
   // What is on its way: the password, or a provider. While it is, nothing else can be pressed
   const [pending, setPending] = useState<AnyProvider | "password" | null>(null)
   const [error, setError] = useState<string | null>(
-    problem === "closed" ? t.closed : problem === "signin" ? t.failed : null,
+    problem === "closed" ? t.closed : problem === "confirm" ? t.linkFailed : problem === "signin" ? t.failed : null,
   )
-  // The form of the address alone, in place of the username and the password
-  const [byEmail, setByEmail] = useState(false)
+  // The username and the password, in place of the address alone
+  const [byPassword, setByPassword] = useState(false)
   const email = useEmailWayIn({ next, flow: "signin", disabled: !enabled || pending !== null })
   const off = !enabled || pending !== null || email.pending
 
@@ -85,11 +89,12 @@ export function LoginCard({
   if (email.after !== null) return <AuthCard className={className}>{email.after}</AuthCard>
   return (
     <AuthCard aria-labelledby="login-title" className={className}>
-      <div className="flex flex-col gap-2 text-center">
-        <h1 id="login-title" className="font-heading text-3xl sm:text-4xl">
+      <div className="text-center">
+        <SignupPieces />
+        <h1 id="login-title" className="font-heading text-2xl text-balance sm:text-3xl">
           {t.title}
         </h1>
-        <p className="text-balance text-muted-foreground">{words.tagline}</p>
+        <Perks items={perks} className="mt-4 gap-x-4" />
       </div>
 
       {error && (
@@ -98,7 +103,7 @@ export function LoginCard({
         </Alert>
       )}
 
-      {byEmail ? (
+      {!byPassword ? (
         <div className="mt-8">{email.form}</div>
       ) : (
         <form onSubmit={submit} className="mt-8 flex flex-col gap-5">
@@ -112,35 +117,28 @@ export function LoginCard({
           </div>
           <Button type="submit" size="xl" className="w-full" disabled={off}>
             {pending === "password" && <Spinner data-icon="inline-start" />}
-            {t.submit}
+            {t.name}
           </Button>
         </form>
       )}
-      <Button
-        type="button"
-        variant="ghost"
-        size="lg"
-        className="mt-3 w-full"
-        disabled={off}
-        onClick={() => {
-          setError(null)
-          setByEmail(!byEmail)
-        }}
-      >
-        {byEmail ? words.byEmail.password : words.byEmail.submit}
-      </Button>
 
       <ProviderRow providers={providers} pending={pending} disabled={off} onSelect={start} />
       {!enabled && <p className="mt-4 text-center text-sm text-muted-foreground">{t.unavailable}</p>}
 
-      <p className="mt-8 text-center text-sm text-muted-foreground">
-        {t.newHere}{" "}
-        <Link href={next === AFTER_SIGN_IN ? hrefIn("/signup") : `${hrefIn("/signup")}?next=${encodeURIComponent(next)}`} className="text-foreground underline underline-offset-4">
-          {t.create}
-        </Link>
-      </p>
+      <Button
+        type="button"
+        variant="ghost"
+        className="mx-auto mt-6 flex text-muted-foreground"
+        disabled={off}
+        onClick={() => {
+          setError(null)
+          setByPassword(!byPassword)
+        }}
+      >
+        {byPassword ? words.byEmail.submit : words.byEmail.password}
+      </Button>
 
-      <p className="mt-4 text-center text-xs text-muted-foreground">
+      <p className="mt-6 text-center text-xs text-balance text-muted-foreground">
         <AcceptTerms />
       </p>
     </AuthCard>

@@ -6,8 +6,8 @@ const NOW = Date.parse("2026-01-01T12:00:00.000Z")
 const ago = (ms: number) => new Date(NOW - ms).toISOString()
 
 describe("parsePlayRequest", () => {
-  it("reads the games, the mode and the nickname", () => {
-    expect(parsePlayRequest({ games: ["courtisans", "flip-7"], mode: "normal", nickname: "Ann" })).toEqual({ games: ["courtisans", "flip-7"], mode: "normal", nickname: "Ann", poll: false, waited: undefined })
+  it("reads the games, the mode, the nickname and the picture", () => {
+    expect(parsePlayRequest({ games: ["courtisans", "flip-7"], mode: "normal", nickname: "Ann", avatar: "fox" })).toEqual({ games: ["courtisans", "flip-7"], mode: "normal", nickname: "Ann", avatar: "fox", poll: false, waited: undefined })
   })
 
   it("lists a game once", () => {

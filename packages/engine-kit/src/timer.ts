@@ -46,3 +46,28 @@ export function timerDone(timer: Timer, now: number): boolean {
 export function timerFraction(timer: Timer, now: number): number {
   return Math.min(1, timeLeft(timer, now) / (timer.seconds * 1000))
 }
+
+const isTimer = (value: object): value is Timer => {
+  const { endsAt, seconds } = value as Partial<Timer>
+  return typeof endsAt === "number" && typeof seconds === "number"
+}
+
+/**
+ * The same state with every timer in it ending `ms` later, wherever it keeps them, so that a game that was paused has as much time left as when it stopped. The length a timer was set for does not change. What holds no timer comes back as the
+ * same object. The platform calls it when a game is taken up again: a state that keeps the time of a deadline must keep it as a `Timer`.
+ */
+export function shiftTimers<State>(state: State, ms: number): State {
+  if (!Number.isFinite(ms)) throw new RangeError(`Timers are moved by a finite number of milliseconds, got ${String(ms)}`)
+  const walk = (value: unknown): unknown => {
+    if (typeof value !== "object" || value === null) return value
+    if (Array.isArray(value)) {
+      const items = value.map(walk)
+      return items.some((item, index) => item !== value[index]) ? items : value
+    }
+    if (isTimer(value)) return { ...value, endsAt: value.endsAt + ms }
+    const entries = Object.entries(value)
+    const moved = entries.map(([key, item]) => [key, walk(item)] as const)
+    return moved.some(([, item], index) => item !== entries[index]![1]) ? Object.fromEntries(moved) : value
+  }
+  return ms === 0 ? state : (walk(state) as State)
+}

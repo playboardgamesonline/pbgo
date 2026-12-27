@@ -94,10 +94,10 @@ export async function signInWith(provider: AnyProvider, next: string): Promise<s
     return null
   }
   const supabase = browserClient()
-  if (!supabase) return "Sign-in is not available here."
+  if (!supabase) return "Login is not available here."
   const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeNext(next))}`
   const { error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo } })
-  return error ? "Sign-in did not start. Try again." : null
+  return error ? "Login did not start. Try again." : null
 }
 
 /**
@@ -107,7 +107,7 @@ export async function signInWith(provider: AnyProvider, next: string): Promise<s
  */
 export async function signInWithPassword(identifier: string, password: string): Promise<string | null> {
   const supabase = browserClient()
-  if (!supabase) return "Sign-in is not available here."
+  if (!supabase) return "Login is not available here."
   const email = emailOf(identifier)
   if (email === null) return "Use your e-mail address for now: usernames are coming."
   const { data, error } = await supabase.auth.signInWithPassword({ email, password })
@@ -122,7 +122,7 @@ export async function signInWithPassword(identifier: string, password: string): 
   if (error.code === "invalid_credentials" || error.code === "user_banned") return "That e-mail and that password do not go together."
   // Told only to someone who typed the right password, so it gives nothing away: an account that was made with a password, as the sign-up did before 2026-12-25, and never confirmed
   if (error.code === "email_not_confirmed") return "Your e-mail address is not confirmed yet. Continue with your e-mail alone to get a new code."
-  return "Sign-in did not work. Try again."
+  return "Login did not work. Try again."
 }
 
 /** The language an account starts with: the page's when it is not English (`/fr/signup`), else the device's (its cookie), else none (English, until the visitor picks one). */
@@ -137,7 +137,7 @@ function signupLanguage(page: PlatformLanguage | undefined): PlatformLanguage | 
  */
 export async function sendEmailCode(email: string, next: string, page?: PlatformLanguage): Promise<ResendOutcome> {
   const supabase = browserClient()
-  if (!supabase) return { status: "failed", message: "Sign-in is not available here." }
+  if (!supabase) return { status: "failed", message: "Login is not available here." }
   try {
     const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: true, data: newAccountData(signupLanguage(page)), emailRedirectTo: `${window.location.origin}${safeNext(next)}` } })
     return resendOutcome(error)
@@ -152,7 +152,7 @@ export type EmailCodeOutcome = { status: "failed"; message: string } | { status:
 /** Spends the code of `sendEmailCode`: the visitor is signed in, and this device takes the language of their account. */
 export async function verifyEmailCode(email: string, code: string): Promise<EmailCodeOutcome> {
   const supabase = browserClient()
-  if (!supabase) return { status: "failed", message: "Sign-in is not available here." }
+  if (!supabase) return { status: "failed", message: "Login is not available here." }
   try {
     const { data, error } = await supabase.auth.verifyOtp({ email, token: code, type: "email" })
     if (error) return error.code === "user_banned" ? { status: "closed" } : { status: "failed", message: codeMessage(error) }
@@ -320,7 +320,7 @@ export type VerifyOutcome = { status: "done" } | { status: "failed"; message: st
  */
 export async function verifySecondStep(code: string): Promise<VerifyOutcome> {
   const supabase = browserClient()
-  if (!supabase) return { status: "failed", message: "Sign-in is not available here." }
+  if (!supabase) return { status: "failed", message: "Login is not available here." }
   if (!isTotpCode(code)) return { status: "failed", message: MFA_MESSAGES["wrong-code"] }
   const told = (error: unknown): VerifyOutcome => ({ status: mfaProblem(error) === "session-ended" ? "session-ended" : "failed", message: mfaMessage(error) })
   try {

@@ -85,7 +85,7 @@ export function toSettings(game: GameModule, doc: SettingsDoc, locale: Locale = 
     description: descriptions[locale] || descriptions[DEFAULT_LOCALE],
     descriptions,
     creditsAuthors: authors,
-    logo: hasImage(doc.logo) ? urlFor(game, doc.logo).width(1200).url() : null,
+    logo: hasImage(doc.logo) ? urlFor(game, doc.logo).width(1200).url() : defaults.logo,
     favicon: hasImage(doc.favicon) ? (doc.favicon.mime === "image/svg+xml" ? fixedUrlFor(game, doc.favicon).url() : fixedUrlFor(game, doc.favicon).width(512).height(512).fit("fill").format("png").url()) : null,
     shareImage: hasImage(doc.shareImage) ? fixedUrlFor(game, doc.shareImage).width(1200).height(630).fit("crop").format("jpg").quality(88).url() : null,
     turnTimeout: doc.turnTimeout == null ? defaults.turnTimeout : clampTimeout(doc.turnTimeout),

@@ -78,7 +78,7 @@ const en: SocialTexts = {
   online: "Online",
   accountOf: (name, waiting) => `Account of ${name}${waiting > 0 ? `, ${waiting} waiting` : ""}`,
   guestTitle: "Play with your friends",
-  guestText: "Create an account to see your friends and who is online, write to them and play as a group.",
+  guestText: "Log in to see your friends and who is online, write to them and play as a group.",
 }
 
 const fr: SocialTexts = {
@@ -116,7 +116,7 @@ const fr: SocialTexts = {
   online: "En ligne",
   accountOf: (name, waiting) => `Compte de ${name}${waiting > 0 ? `, ${waiting} en attente` : ""}`,
   guestTitle: "Joue avec tes amis",
-  guestText: "Crée un compte pour afficher tes amis, voir qui est en ligne, leur écrire et jouer en groupe.",
+  guestText: "Connecte-toi pour afficher tes amis, voir qui est en ligne, leur écrire et jouer en groupe.",
 }
 
 const es: SocialTexts = {
@@ -154,7 +154,7 @@ const es: SocialTexts = {
   online: "En línea",
   accountOf: (name, waiting) => `Cuenta de ${name}${waiting > 0 ? `, ${waiting} pendientes` : ""}`,
   guestTitle: "Juega con tus amigos",
-  guestText: "Crea una cuenta para ver a tus amigos y quién está en línea, escribirles y jugar en grupo.",
+  guestText: "Inicia sesión para ver a tus amigos y quién está en línea, escribirles y jugar en grupo.",
 }
 
 const de: SocialTexts = {
@@ -192,7 +192,7 @@ const de: SocialTexts = {
   online: "Online",
   accountOf: (name, waiting) => `Konto von ${name}${waiting > 0 ? `, ${waiting} wartend` : ""}`,
   guestTitle: "Spiel mit deinen Freunden",
-  guestText: "Erstelle ein Konto, um deine Freunde zu sehen und wer online ist, ihnen zu schreiben und als Gruppe zu spielen.",
+  guestText: "Melde dich an, um deine Freunde zu sehen und wer online ist, ihnen zu schreiben und als Gruppe zu spielen.",
 }
 
 const zh: SocialTexts = {
@@ -230,7 +230,7 @@ const zh: SocialTexts = {
   online: "在线",
   accountOf: (name, waiting) => `${name} 的账户${waiting > 0 ? `，${waiting} 项待处理` : ""}`,
   guestTitle: "和好友一起玩",
-  guestText: "创建账户后可以查看好友和谁在线、给他们发消息并组队游戏。",
+  guestText: "登录后可以查看好友和谁在线、给他们发消息并组队游戏。",
 }
 
 const ja: SocialTexts = {
@@ -268,7 +268,7 @@ const ja: SocialTexts = {
   online: "オンライン",
   accountOf: (name, waiting) => `${name} のアカウント${waiting > 0 ? `、未対応 ${waiting} 件` : ""}`,
   guestTitle: "フレンドと遊ぼう",
-  guestText: "アカウントを作成すると、フレンドやオンラインの人を確認したり、メッセージを送ったり、グループで遊んだりできます。",
+  guestText: "ログインすると、フレンドやオンラインの人を確認したり、メッセージを送ったり、グループで遊んだりできます。",
 }
 
 const ru: SocialTexts = {
@@ -306,7 +306,7 @@ const ru: SocialTexts = {
   online: "В сети",
   accountOf: (name, waiting) => `Аккаунт ${name}${waiting > 0 ? `, ждут ответа: ${waiting}` : ""}`,
   guestTitle: "Играй с друзьями",
-  guestText: "Создай аккаунт, чтобы видеть друзей и кто в сети, писать им и играть группой.",
+  guestText: "Войди, чтобы видеть друзей и кто в сети, писать им и играть группой.",
 }
 
 const ar: SocialTexts = {
@@ -344,7 +344,7 @@ const ar: SocialTexts = {
   online: "متصل",
   accountOf: (name, waiting) => `حساب ${name}${waiting > 0 ? `، ${waiting} بانتظار الرد` : ""}`,
   guestTitle: "العب مع أصدقائك",
-  guestText: "أنشئ حسابًا لترى أصدقاءك ومن المتصل منهم، وتراسلهم، وتلعب ضمن مجموعة.",
+  guestText: "سجّل الدخول لترى أصدقاءك ومن المتصل منهم، وتراسلهم، وتلعب ضمن مجموعة.",
 }
 
 const bn: SocialTexts = {
@@ -382,7 +382,7 @@ const bn: SocialTexts = {
   online: "অনলাইন",
   accountOf: (name, waiting) => `${name}-এর অ্যাকাউন্ট${waiting > 0 ? `, ${waiting}টি অপেক্ষায়` : ""}`,
   guestTitle: "বন্ধুদের সঙ্গে খেলো",
-  guestText: "বন্ধুদের আর কে অনলাইনে আছে দেখতে, তাদের লিখতে আর দল বেঁধে খেলতে অ্যাকাউন্ট তৈরি করো।",
+  guestText: "বন্ধুদের আর কে অনলাইনে আছে দেখতে, তাদের লিখতে আর দল বেঁধে খেলতে লগ ইন করো।",
 }
 
 const hi: SocialTexts = {
@@ -420,7 +420,7 @@ const hi: SocialTexts = {
   online: "ऑनलाइन",
   accountOf: (name, waiting) => `${name} का अकाउंट${waiting > 0 ? `, ${waiting} इंतज़ार में` : ""}`,
   guestTitle: "दोस्तों के साथ खेलो",
-  guestText: "अपने दोस्त और कौन ऑनलाइन है देखने, उन्हें लिखने और ग्रुप में खेलने के लिए अकाउंट बनाओ।",
+  guestText: "अपने दोस्त और कौन ऑनलाइन है देखने, उन्हें लिखने और ग्रुप में खेलने के लिए लॉग इन करो।",
 }
 
 const pt: SocialTexts = {
@@ -458,7 +458,7 @@ const pt: SocialTexts = {
   online: "Online",
   accountOf: (name, waiting) => `Conta de ${name}${waiting > 0 ? `, ${waiting} pendentes` : ""}`,
   guestTitle: "Jogue com seus amigos",
-  guestText: "Crie uma conta para ver seus amigos e quem está online, escrever para eles e jogar em grupo.",
+  guestText: "Entre para ver seus amigos e quem está online, escrever para eles e jogar em grupo.",
 }
 
 const ko: SocialTexts = {
@@ -496,7 +496,7 @@ const ko: SocialTexts = {
   online: "온라인",
   accountOf: (name, waiting) => `${name}의 계정${waiting > 0 ? `, 대기 ${waiting}개` : ""}`,
   guestTitle: "친구들과 함께 플레이해요",
-  guestText: "계정을 만들면 친구와 누가 온라인인지 보고, 친구에게 메시지를 보내고, 그룹으로 플레이할 수 있어요.",
+  guestText: "로그인하면 친구와 누가 온라인인지 보고, 친구에게 메시지를 보내고, 그룹으로 플레이할 수 있어요.",
 }
 
 export const SOCIAL_TEXTS: Record<SiteLocale, SocialTexts> = { en, fr, es, de, zh, ja, ru, ar, bn, hi, pt, ko }

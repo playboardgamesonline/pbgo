@@ -1,3 +1,4 @@
+import type { AvatarId } from "@pbgo/accounts"
 import { useSyncExternalStore } from "react"
 import { ApiClientError, gameRequest } from "@pbgo/core/lib/api"
 import { PLAY_CANCEL_PATH, PLAY_PATH, SEARCH_MAX_GAMES, type PlayState } from "@pbgo/core/lib/quick-play"
@@ -14,8 +15,10 @@ const KEY = "pbgo:queue"
 /** What the module holds: `undefined` until the browser has been read. */
 let queue: Queue | null | undefined
 const listeners = new Set<() => void>()
-/** The nickname a guest sits down under, kept in this module only: it is on the device already, under the key of the game (`useProfileOf`). */
-let nickname: string | undefined
+/** What a guest says of themselves: their nickname and the platform's character they wear. Nothing for a member, whom the server knows. */
+export type GuestSeat = { nickname?: string; avatar?: AvatarId }
+/** The nickname a guest sits down under and the character they drew, kept in this module only: they are on the device already, under the key of the game (`useProfileOf`). */
+let guest: GuestSeat = {}
 /** Whether the press that began the search, or a call that keeps it alive, is on its way: another is not sent meanwhile, so that the server never has two at once for one visitor. */
 let calling = false
 /** Whether a press is on its way: a second press (a double click) is not heard, since it would stop the search the first one is making. */
@@ -56,8 +59,8 @@ const post = <T>(path: string, body: unknown) => gameRequest<T>(path, { method: 
 
 const tablesOf = (state: PlayState): QueueTable[] => state.tables.map(({ game, code, status, players, seats, wait }) => ({ game, code, status, players, seats, ...(wait !== undefined ? { wait } : {}) }))
 
-/** What every call of the search says: the games, the kind of table, what it asks of the tables of each game (the speed, the expansions) and, for a guest, the nickname they sit down under. */
-const bodyOf = (current: Queue, extra: Record<string, unknown>) => ({ games: current.games.map((game) => game.slug), mode: current.mode, ...(current.criteria ? { criteria: current.criteria } : {}), ...(nickname ? { nickname } : {}), ...extra })
+/** What every call of the search says: the games, the kind of table, what it asks of the tables of each game (the speed, the expansions) and, for a guest, the nickname they sit down under and their picture. */
+const bodyOf = (current: Queue, extra: Record<string, unknown>) => ({ games: current.games.map((game) => game.slug), mode: current.mode, ...(current.criteria ? { criteria: current.criteria } : {}), ...guest, ...extra })
 
 const leftListeners = new Set<() => void>()
 
@@ -80,18 +83,18 @@ function leaveTables(tables: readonly { game: string; code: string }[], current:
 
 /**
  * The visitor presses Play: from now, and in place of the search they had (which is stopped), they look for a table of these games (one at least), ranked or normal. The server sits them down at one table for each game and the answer is kept; a refusal (a guest who
- * asks for a ranked table, a game for adults, too many requests) stops the search and is thrown for the caller to tell. `who.nickname` is the name a guest sits down under: a member sits down as their account.
+ * asks for a ranked table, a game for adults, too many requests) stops the search and is thrown for the caller to tell. `who` is the name and the picture a guest sits down under: a member sits down as their account.
  * A search looks for `SEARCH_MAX_GAMES` games at the most, since it sits the visitor at a table of each: when more are given, the first ones are looked for. `criteria` is what it asks of the tables of each game (by slug: the speed and the expansions, the settings of
  * the game's tile on the home); a game that asks for nothing has no entry, and a search of a game's page asks nothing of any.
  */
-export async function startSearch(all: readonly QueueGame[], mode: QueueMode, who: { nickname?: string } = {}, criteria: Readonly<Record<string, QueueCriteria>> = {}): Promise<void> {
+export async function startSearch(all: readonly QueueGame[], mode: QueueMode, who: GuestSeat = {}, criteria: Readonly<Record<string, QueueCriteria>> = {}): Promise<void> {
   const games = all.slice(0, SEARCH_MAX_GAMES)
   if (games.length === 0 || pressing) return
   pressing = true
   try {
     // The tables of the search they had are left first: the new one may sit them at the same ones, and must not meet the leave
     await leaveQueue()
-    nickname = who.nickname
+    guest = { nickname: who.nickname, avatar: who.avatar }
     const asked = Object.fromEntries(Object.entries(criteria).filter(([slug]) => games.some((game) => game.slug === slug)))
     const next: Queue = { games: games.map(({ slug, name }) => ({ slug, name })), mode, since: Date.now(), ...(Object.keys(asked).length > 0 ? { criteria: asked } : {}) }
     keep(next)

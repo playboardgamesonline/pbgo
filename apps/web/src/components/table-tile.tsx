@@ -1,5 +1,6 @@
 "use client"
 
+import type { AnyProvider } from "@pbgo/accounts"
 import { Button } from "@pbgo/ui/platform/button"
 import { Badge } from "@pbgo/ui/platform/badge"
 import { CoverTile } from "@pbgo/ui/platform/cover-tile"
@@ -17,10 +18,10 @@ const MOST_PICTURES = 4
  * An open table in the list of `/tables`, which spans every game: the game leads, by its cover and its name, with how the table counts in a badge, then who opened it and what it asks and is played with (its facts), and at the foot the pictures of who sits at it, how many seats are taken, how old it is (where the tile has the room) and the Join
  * button, always there, which sits the visitor down at it and takes them there (`useJoinTable`). The whole tile leads to the table's page (the link is stretched over it, `OverLink` raises what is above it). A table with no seat for the visitor has no button and says it is full.
  */
-export function TableTile({ row, signedIn }: { row: PublicTableRow; signedIn: boolean }) {
+export function TableTile({ row, signedIn, providers = null }: { row: PublicTableRow; signedIn: boolean; /** What the offer of an account to a guest who joins has (`accountOffer`) */ providers?: readonly AnyProvider[] | null }) {
   const words = useUiWords()
   const { entry } = row
-  const { join, joining, dialogs } = useJoinTable(row.game, signedIn)
+  const { join, joining, dialogs } = useJoinTable(row.game, signedIn, { providers })
   const seated = entry.seats.filter((seat) => seat !== null)
   const host = row.host || words.entry.leftPlayer
   // The first fact is the name of the game, which the tile says already

@@ -45,8 +45,7 @@ describe("the movement of the light", () => {
         expect(bright).toBeGreaterThan(0.7)
         expect(bright).toBeLessThan(1.3)
         expect(Math.abs(turn)).toBeLessThan(0.1)
-        // water runs on and on over a plate that repeats
-        if (light !== "water") expect(Math.hypot(x, z)).toBeLessThan(1.5)
+        expect(Math.hypot(x, z)).toBeLessThan(1.5)
       }
   })
 
