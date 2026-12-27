@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react"
 import { prefersReducedMotion } from "@pbgo/ui/reduced-motion"
 import { CREATE_ANCHOR, createTablePath } from "./create-anchor"
+import { hrefIn, type SiteLocale } from "./i18n/locales"
 import { useSiteLocale } from "./i18n/site-locale"
 
 // Where the panel to play stands beside the open tables (Tailwind's `lg`)
@@ -22,4 +23,9 @@ export function useCreateHref(slug: string): string {
   const locale = useSiteLocale()
   const wide = useSyncExternalStore(subscribe, () => window.matchMedia(WIDE).matches, () => true)
   return wide ? `#${CREATE_ANCHOR}` : createTablePath(slug, locale)
+}
+
+/** Where a table of a game is created, from another page than the game's, read when the visitor goes there: the space beside the open tables of the game's page, or the sheet over that page on a narrower screen. */
+export function createHref(slug: string, locale: SiteLocale): string {
+  return window.matchMedia(WIDE).matches ? `${hrefIn(`/game/${slug}`, locale)}#${CREATE_ANCHOR}` : createTablePath(slug, locale)
 }

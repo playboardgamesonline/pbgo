@@ -15,6 +15,14 @@ export async function getPlayerId(slug: string): Promise<string | null> {
   return secret && isPlayerSecret(secret) ? playerIdOf(slug, secret) : null
 }
 
+/** The seats this browser may hold: its player id in every game it has a secret of, by slug. It is how a guest is known across the games, since each game has a cookie of its own. A slug has only letters, digits and hyphens, so the name of the cookie says it. */
+export async function getPlayerSeats(): Promise<Array<{ game: string; id: string }>> {
+  return (await cookies()).getAll().flatMap(({ name, value }) => {
+    const slug = /^([a-z0-9]+(?:_[a-z0-9]+)*)_player$/.exec(name)?.[1]?.replaceAll("_", "-")
+    return slug && isPlayerSecret(value) ? [{ game: slug, id: playerIdOf(slug, value) }] : []
+  })
+}
+
 /** `getPlayerId`, and a browser with no secret yet is given one: only a route handler can write a cookie, so create and join are the ones to call this. */
 export async function getOrCreatePlayerId(slug: string): Promise<string> {
   const store = await cookies()

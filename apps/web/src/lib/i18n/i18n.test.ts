@@ -8,7 +8,7 @@ import { ABOUT_TEXTS } from "./about"
 import { CHANGELOG_PAGE } from "./changelog"
 import { CHROME_TEXTS } from "./chrome"
 import { playLine, playTitle } from "@pbgo/catalog/seo"
-import { AUTH_TEXTS, LIST_TEXTS } from "./auth"
+import { AUTH_TEXTS } from "./auth"
 import { GAME_PAGE_TEXTS } from "./game-page"
 import { categoryName, HUB_TEXTS } from "./hub"
 import { uiWordsOf } from "./ui-words"
@@ -148,7 +148,6 @@ describe("the tabs and the login in every language", () => {
       expect(auth.login.name, locale).not.toBe("")
       expect(auth.accept, locale).toHaveLength(2)
       expect(auth.code.sent(6).join(""), locale).toMatch(/6/)
-      expect(LIST_TEXTS[locale].tables.pickGame, locale).not.toBe("")
       expect(WELCOME_TEXTS[locale].title, locale).not.toBe("")
       expect(auth.login.age, locale).toMatch(/13|১৩/)
       if (locale !== "en") expect(auth.byEmail.submit, locale).not.toBe(AUTH_TEXTS.en.byEmail.submit)

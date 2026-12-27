@@ -161,7 +161,10 @@ export function demoTables(games: readonly AsideGame[]): HomeTable[] {
     const game = games[index % games.length]!
     const code = `DEMO${index + 1}`
     const seated = plan.seated.map((person) => ({ name: person.nickname, avatarUrl: person.avatarUrl }))
-    return { id: `${game.slug}:${code}`, code, game, host: plan.host.nickname, mode: plan.mode, seated, seats: plan.seats, pace: plan.pace, expansions: plan.expansions, joinable: seated.length < plan.seats }
+    const joinable = seated.length < plan.seats
+    // The third one is a search of three games: one table, with its games
+    const picked = index === 2 ? [...new Set([game, ...games])].slice(0, 3) : [game]
+    return { id: `${game.slug}:${code}`, code, game, games: picked.map(({ slug, name, picture, logo }) => ({ game: slug, code, name, picture, logo, joinable })), host: plan.host.nickname, mode: plan.mode, seated, seats: plan.seats, pace: plan.pace, expansions: plan.expansions, joinable }
   })
 }
 
@@ -174,6 +177,7 @@ export function demoTableRows(games: readonly AsideGame[], words: UiWords): Publ
     gameName: table.game.name,
     picture: table.game.picture,
     logo: table.game.logo,
+    games: table.games,
     host: table.host,
     pace: table.pace,
     expansions: table.expansions,

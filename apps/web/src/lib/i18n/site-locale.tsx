@@ -3,7 +3,7 @@
 import { createContext, useContext, useSyncExternalStore } from "react"
 import { LANGUAGE_COOKIE } from "@pbgo/accounts/language"
 import { UiWordsProvider } from "@pbgo/ui/platform/ui-words"
-import { AUTH_TEXTS, LIST_TEXTS, type AuthTexts, type ListTexts } from "./auth"
+import { AUTH_TEXTS, type AuthTexts } from "./auth"
 import { CHROME_TEXTS, type ChromeTexts } from "./chrome"
 import { GAME_PAGE_TEXTS, type GamePageTexts } from "./game-page"
 import { HOME_TEXTS, type HomeTexts } from "./home"
@@ -41,9 +41,6 @@ export const useGamePageTexts = (): GamePageTexts => GAME_PAGE_TEXTS[useSiteLoca
 
 /** The words of the sign-in and the sign-up in the page's language (`AUTH_TEXTS`). */
 export const useAuthTexts = (): AuthTexts => AUTH_TEXTS[useSiteLocale()]
-
-/** The words of the Tables and Tournaments tabs in the page's language (`LIST_TEXTS`). */
-export const useListTexts = (): ListTexts => LIST_TEXTS[useSiteLocale()]
 
 /** The words of the frame (the navbar's tabs, the footer) in the page's language (`CHROME_TEXTS`). */
 export const useChromeTexts = (): ChromeTexts => CHROME_TEXTS[useSiteLocale()]

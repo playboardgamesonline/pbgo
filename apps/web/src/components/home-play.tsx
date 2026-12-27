@@ -34,7 +34,7 @@ import type { HubFigures } from "@pbgo/core/lib/hub-figures"
 import { OnlineCount } from "@/components/live-stats"
 import { ageRefusalOf } from "@/lib/expansion-locks"
 import { criteriaOf, USUAL_SEARCH, type SearchSettings } from "@/lib/search-criteria"
-import { leaveQueue, startSearch, useQueue, useQueueSeconds } from "@/lib/matchmaking"
+import { dropQueue, leaveQueue, startSearch, useQueue, useQueueSeconds } from "@/lib/matchmaking"
 import { searchHelp } from "@/lib/search-help"
 import { cancelParty, readParty, setParty, startParty, usePartyTable } from "@/lib/party"
 import { enterBoard } from "@/lib/table-door"
@@ -317,6 +317,8 @@ export function HomePlay({
       // A game for adults asks for the member's date of birth when it is missing (PLT-125): they give it, and the call goes on
       const table = await guard(() => api.create({}, settings))
       code = table.code
+      // One table at a time: the search they had, if any, is over
+      dropQueue()
       const options = engineOptionsOf({ expansions: config.expansions, helpers: [] }, { expansions: customGame.expansions.map(({ id }) => id), helpers: [] }, Object.keys(table.options))
       if (Object.keys(options).length > 0) await guard(() => api.options(table.code, options)).catch(fail)
       if (together) {

@@ -32,7 +32,9 @@ export const POST = handle(async (request: Request, { game, params }: GameRouteC
       const checked = checkTableSettings(input, { min: minPlayers, max: maxPlayers, seated: seatedPlayers(row.players).length })
       if (!checked.ok) throw new ApiError(checked.code)
       // The table that the host opened for their group stays theirs and private, whatever the panel says (PLT-141): its members sit at it by themselves
-      return { settings: isParty(kept) ? { ...checked.settings, visibility: "private" as const, party: true } : checked.settings }
+      if (isParty(kept)) return { settings: { ...checked.settings, visibility: "private" as const, party: true } }
+      // A table of a search of several games stays one of them
+      return { settings: { ...checked.settings, ...(kept.search ? { search: kept.search } : {}) } }
     })
     return servedGame(game, row, id)
   } catch (error) {

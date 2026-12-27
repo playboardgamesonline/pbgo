@@ -127,9 +127,11 @@ export async function pollSearch(): Promise<void> {
   if (!current || calling) return
   calling = true
   try {
-    const state = await post<PlayState>(PLAY_PATH, bodyOf(current, { poll: true, waited: queueSeconds(current, Date.now()) }))
+    const state = await post<PlayState>(PLAY_PATH, bodyOf(current, { poll: true, waited: queueSeconds(current, Date.now()), tables: (current.tables ?? []).map(({ game, code }) => ({ game, code })) }))
     const now = snapshot()
     if (now?.since !== current.since) await leaveTables(state.tables, current)
+    // The visitor has taken another table since, in another tab: a player has one at a time, and the search is over
+    else if (state.tables.length === 0) keep(null)
     else if (JSON.stringify(now.tables ?? []) !== JSON.stringify(tablesOf(state))) keep({ ...now, tables: tablesOf(state) })
   } catch (error) {
     // A network that fails, or a server that is busy: the search goes on and asks again
@@ -149,7 +151,7 @@ export function leaveQueue(): Promise<void> {
   return leaveTables(current.tables ?? [], current)
 }
 
-/** The search is over because a table of it has begun: nothing is kept, and nothing is left, since the server unseats the players of a game that begins from the other tables where they sit. */
+/** The search is over because a table of it has begun, or because the visitor has opened a table or sat down at one: nothing is kept, and nothing is left from here, since the server has unseated them from the other lobbies where they sat. */
 export function dropQueue() {
   if (snapshot()) keep(null)
 }
