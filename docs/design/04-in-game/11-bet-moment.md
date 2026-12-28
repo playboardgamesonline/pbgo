@@ -35,3 +35,11 @@ bet-moment
 ```
 
 `label` is the game's word for a bet: it names the row and each of its buttons for a screen reader ("Bet 2").
+
+## The sentence alone
+
+`PromptMoment` (same file) is the sentence with no numbers, at the same place, for a choice that is made on the table and that a player would not see coming (Skull: the disc to lose). Words are never laid flat on the table for this: the camera flattens them.
+
+```tsx
+<PromptMoment open={!!moves?.discard} prompt={words.promptDiscard} />
+```

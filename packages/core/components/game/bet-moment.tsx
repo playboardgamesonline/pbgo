@@ -31,6 +31,23 @@ export type BetMomentProps = {
   className?: string
 }
 
+/** The sentence of a moment that asks the viewer something, over what they answer with. The ticker reads it to a screen reader (`Ticker prompt`), so it is only drawn */
+const MomentSentence = ({ children }: { children: string }) => (
+  <p aria-hidden className="text-center font-display text-xl leading-tight font-semibold text-balance text-foreground table-ink short:text-sm">
+    {children}
+  </p>
+)
+
+/** Where a moment that asks something stands: the top middle of the board, whatever the column at its side */
+const TOP = "pointer-events-none absolute right-(--rail,0px) left-(--rail-mirror,0px) top-0 z-20 flex justify-center px-4 pt-[max(1.25rem,env(safe-area-inset-top))] short:pt-[max(0.5rem,env(safe-area-inset-top))]"
+
+/** How it comes and goes, for every one of them */
+const slide = (mode: Motion) => ({
+  initial: { opacity: 0, y: -travel(mode, BET_MOMENT.rise) },
+  animate: { opacity: 1, y: 0, transition: { duration: fade(mode, BET_MOMENT.enter), ease: BET_MOMENT.curve } },
+  exit: { opacity: 0, y: -travel(mode, BET_MOMENT.rise), transition: { duration: fade(mode, BET_MOMENT.leave), ease: BET_MOMENT.curve } },
+})
+
 /**
  * A bet, drawn: the sentence that says what is asked, then the row of its numbers, one round button with no border per number, in the game's display font, on a soft disc of the table's ink that lights in the game's accent under the pointer and when pressed. A number the rules forbid stays in its place, off, so
  * that the row reads the same at every turn. Pure: no position and no clock, so that the docs draw the same thing.
@@ -39,36 +56,32 @@ export function BetMomentView({ values, allowed, onPick, disabled = false, promp
   const open = allowed ? new Set(allowed) : null
   return (
     <motion.div
-      initial={{ opacity: 0, y: -travel(mode, BET_MOMENT.rise) }}
-      animate={{ opacity: 1, y: 0, transition: { duration: fade(mode, BET_MOMENT.enter), ease: BET_MOMENT.curve } }}
-      exit={{ opacity: 0, y: -travel(mode, BET_MOMENT.rise), transition: { duration: fade(mode, BET_MOMENT.leave), ease: BET_MOMENT.curve } }}
+      {...slide(mode)}
       className={cn("flex flex-col items-center gap-3 short:gap-1.5", className)}
     >
-      <p aria-hidden className="text-center font-display text-xl leading-tight font-semibold text-balance text-foreground table-ink short:text-sm">
-        {prompt}
-      </p>
+      <MomentSentence>{prompt}</MomentSentence>
       <div role="group" aria-label={label} className="pointer-events-auto flex flex-wrap items-center justify-center gap-2.5 short:gap-1.5">
-      {values.map((value) => {
-        const off = disabled || (open !== null && !open.has(value))
-        return (
-          <button
-            key={value}
-            type="button"
-            disabled={off}
-            aria-label={`${label} ${value}`}
-            onClick={() => onPick(value)}
-            className={cn(
-              "grid size-14 shrink-0 place-items-center rounded-full bg-foreground/12 font-display text-2xl leading-none font-semibold text-foreground tabular-nums backdrop-blur-sm outline-none short:size-11 short:text-xl",
-              "transition-[background-color,color,scale,opacity] duration-150 ease-standard motion-reduce:transition-none",
-              "enabled:hover:bg-primary enabled:hover:text-primary-foreground enabled:active:scale-90 focus-visible:ring-2 focus-visible:ring-ring",
-              off && "cursor-default opacity-30",
-            )}
-          >
-            {value}
-          </button>
-        )
-      })}
-      {context !== undefined && context !== null && <span className="ml-2 font-display text-lg font-semibold text-foreground/70 tabular-nums table-ink short:text-base">{context}</span>}
+        {values.map((value) => {
+          const off = disabled || (open !== null && !open.has(value))
+          return (
+            <button
+              key={value}
+              type="button"
+              disabled={off}
+              aria-label={`${label} ${value}`}
+              onClick={() => onPick(value)}
+              className={cn(
+                "grid size-14 shrink-0 place-items-center rounded-full bg-foreground/12 font-display text-2xl leading-none font-semibold text-foreground tabular-nums backdrop-blur-sm outline-none short:size-11 short:text-xl",
+                "transition-[background-color,color,scale,opacity] duration-150 ease-standard motion-reduce:transition-none",
+                "enabled:hover:bg-primary enabled:hover:text-primary-foreground enabled:active:scale-90 focus-visible:ring-2 focus-visible:ring-ring",
+                off && "cursor-default opacity-30",
+              )}
+            >
+              {value}
+            </button>
+          )
+        })}
+        {context !== undefined && context !== null && <span className="ml-2 font-display text-lg font-semibold text-foreground/70 tabular-nums table-ink short:text-base">{context}</span>}
       </div>
     </motion.div>
   )
@@ -86,8 +99,31 @@ export function BetMoment({ open, className, ...row }: BetMomentProps & { open: 
   const mode = useMotion()
   const held = usePlayHeld()
   return (
-    <div className={cn("pointer-events-none absolute right-(--rail,0px) left-(--rail-mirror,0px) top-0 z-20 flex justify-center px-4 pt-[max(1.25rem,env(safe-area-inset-top))] short:pt-[max(0.5rem,env(safe-area-inset-top))]", className)}>
+    <div className={cn(TOP, className)}>
       <AnimatePresence>{open && !held && <BetMomentView key="bet" {...row} motion={mode} />}</AnimatePresence>
+    </div>
+  )
+}
+
+/**
+ * The sentence alone, where a bet has it, for a choice that is made on the table: a disc to give up, a card to pick. The table writes nothing itself: words that lie on it are flattened by the camera. For a choice that a player who knows the rules would not
+ * see coming; what can be played on a usual turn lights up on the table, with no sentence.
+ *
+ * ```tsx
+ * <PromptMoment open={!!moves?.discard} prompt={words.promptDiscard} />
+ * ```
+ */
+export function PromptMoment({ open, prompt }: { open: boolean; prompt: string }) {
+  const mode = useMotion()
+  return (
+    <div className={TOP}>
+      <AnimatePresence>
+        {open && (
+          <motion.div key="prompt" {...slide(mode)}>
+            <MomentSentence>{prompt}</MomentSentence>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   )
 }

@@ -182,8 +182,8 @@ export function discPose(line: Line, at: number, count: number, up: number): Pos
   return lie(placeX(places - up + order), 0, 0.03 + (count + order) * S.stackY, "up")
 }
 
-/** The middle of the table: the number of the bidding, or the round place where a challenger discards the disc they lose, a little wider than the disc */
-export const MIDDLE = { z: -0.1, number: 1.5, box: { minX: -1.5, maxX: 1.5, minZ: -0.9, maxZ: 0.7 } satisfies TableBox, discard: 1.9, disc: 0.86 }
+/** The middle of the table: the number of the bidding, or the round place where a challenger discards the disc they lose, a little wider than the disc, whose back shows faintly in it (`ghost`) */
+export const MIDDLE = { z: -0.2, number: 1.5, box: { minX: -1.5, maxX: 1.5, minZ: -0.9, maxZ: 0.7 } satisfies TableBox, discard: 1.72, disc: 0.8, ghost: 0.3 }
 /** The disc lost, face down in the middle */
 export const discardPose = (): Pose => onTable(0, MIDDLE.z, { y: 0.05, face: "down", scale: MIDDLE.disc })
 

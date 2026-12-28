@@ -34,7 +34,6 @@ import {
   Table,
   TABLE_ICONS,
   TABLE_VIGNETTE,
-  TableText,
   tableMotif,
   type Touch,
   useCardBlooms,
@@ -50,6 +49,7 @@ import {
   ZoneGlow,
 } from "@pbgo/table"
 import { type Disc, type DiscType, type PlayerView } from "@skull/engine"
+import type { Texture } from "three"
 import { useDeferredValue, useEffect, useMemo, useState } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
 import { discName } from "../../lib/disc-name"
@@ -57,7 +57,7 @@ import { fill, type Vocabulary } from "../../lib/words"
 import { cameraFor } from "./camera"
 import { DISC, discardPose, discPose, HAND_SETTINGS, heldFrom, heldLayout, heldShadowOf, LAYOUT_FIELDS, LAYOUT_SETTINGS, type Line, lines, MAT, matSpot, MIDDLE, PASS_SETTINGS, plateSettingsOf } from "./layout"
 import { PACE_FIELDS, PACE_SETTINGS, type Timeline } from "./pacing"
-import { MAT_MODEL, usePictures } from "./textures"
+import { MAT_MODEL, SLOT_MODEL, usePictures } from "./textures"
 
 export type BoardAction = { type: "place"; disc: number } | { type: "pass" } | { type: "flip"; owner: string } | { type: "discard"; disc: DiscType } | { type: "starter"; starter: string }
 
@@ -92,22 +92,17 @@ function OpenMat({ line, label, onPress }: { line: Line } & Target) {
   )
 }
 
-/** The round place in the middle where a challenger discards the disc they lose, and what it is for, written in it. It is pressed once a disc is picked */
-function DiscardZone({ prompt, lit, press }: { prompt: string; lit: CardState | undefined; press: Target | null }) {
+/** The round place in the middle where a challenger discards the disc they lose, with the back of one of their discs faint in it, which says what goes there. It is pressed once a disc is picked */
+function DiscardZone({ back, lit, press }: { back: Texture; lit: CardState | undefined; press: Target | null }) {
   const [touch, setTouch] = useState<Touch>(NO_TOUCH)
-  const lettering = useLettering()
   const blooms = useCardBlooms()
   const { color } = blooms.interactive
   const state = press ? effectiveState("interactive", touch) : lit
   const side = MIDDLE.discard
-  const parts = prompt.split(" ")
-  const half = Math.ceil(parts.length / 2)
   return (
     <>
       <Aura size={{ width: side, depth: side }} frame={{ x: 0, z: MIDDLE.z }} strength={state ? choiceGlow(state) : 0.6} color={color} look={{ ...CLEAN_ZONE, radius: side / 2 }} />
-      {[parts.slice(0, half), parts.slice(half)].map((line, i) => (
-        <TableText key={i} text={line.join(" ")} style={{ color: "#ffffff", weight: lettering.weight }} height={0.25} maxWidth={side * 0.82} position={[0, 0.03, MIDDLE.z + (i - 0.5) * 0.33]} font={lettering.display} />
-      ))}
+      <Piece id="discard-slot" model={SLOT_MODEL} size={DISC.width * MIDDLE.disc} at={{ x: 0, z: MIDDLE.z }} faces={{ top: back }} opacity={MIDDLE.ghost} />
       {press && <Hotspot at={{ x: 0, z: MIDDLE.z }} width={side} depth={side} ariaLabel={press.label} onPress={press.onPress} onTouch={setTouch} />}
     </>
   )
@@ -273,7 +268,7 @@ function World({ view, catalog, onAction, sending, timeline, playing, busy, held
       )}
 
       {/* The challenger turned their own skull over: the disc they pick goes to the middle, face down */}
-      {discarding && <DiscardZone prompt={words.promptDiscard} lit={dropLit(dragState, DISCARD_DROP, undefined)} press={chosen ? { label: fill(words.loseDisc, { disc: discName(words, chosen.type) }), onPress: () => discard(chosen.type) } : null} />}
+      {discarding && <DiscardZone back={pictures.disc(mySeat, "back")} lit={dropLit(dragState, DISCARD_DROP, undefined)} press={chosen ? { label: fill(words.loseDisc, { disc: discName(words, chosen.type) }), onPress: () => discard(chosen.type) } : null} />}
       {losing && view.stage === "between" && (
         <Zone
           layout={[discardPose()]}

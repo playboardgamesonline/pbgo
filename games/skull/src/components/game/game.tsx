@@ -1,6 +1,6 @@
 "use client"
 
-import { BetMoment, betValues } from "@pbgo/core/components/game/bet-moment"
+import { BetMoment, betValues, PromptMoment } from "@pbgo/core/components/game/bet-moment"
 import { useAnnouncementSettings } from "@pbgo/core/components/game/announcement"
 import { GameProvider, useGame, useGameLog } from "@pbgo/core/components/game/context"
 import { DebugSlot } from "@pbgo/core/components/game/debug-controls"
@@ -87,7 +87,7 @@ function sentenceOf(event: GameEvent, words: Vocabulary, nickname: (id: string) 
 
 const actorOf = (event: GameEvent): string | null => ("playerId" in event ? event.playerId : event.type === "over" ? event.winner : null)
 
-/** What the viewer has to do now: read out for screen readers, and drawn by the ticker only when they give a disc up (the owner's); the bid has its own sentence, over the numbers */
+/** What the viewer has to do now: read out for screen readers by the ticker; the bid and the disc to give up have their sentence drawn at the top of the screen */
 function promptOf({ moves, stage }: PlayerView, words: Vocabulary): string | null {
   if (!moves) return null
   if (stage === "place") return words.promptPlace
@@ -210,7 +210,6 @@ function Board({ data, onUpdate, onLeave, held = false, deadlineAt = null, onLoa
           activePlayerId={view.activeId}
           waitingFor={ended ? undefined : game.waitingFor}
           prompt={sending ? null : promptOf(view, words)}
-          showPrompt={!!moves?.discard && !busy}
           status={
             !ended && (
               <>
@@ -228,6 +227,8 @@ function Board({ data, onUpdate, onLeave, held = false, deadlineAt = null, onLoa
           {announcement}
           {/* The numbers the viewer may name slide in at the top of the screen, under what they may do; a press bids at once */}
           <BetMoment open={!!moves?.bid && !held && !busy} values={moves?.bid ? betValues(moves.bid.min, moves.bid.max) : []} disabled={sending} prompt={moves?.pass ? words.promptBid : words.promptTurn} label={words.bid} className={manyBids ? SMALL_BIDS : undefined} onPick={(amount) => void send({ type: "bid", amount })} />
+          {/* The disc to give up is chosen on the table: the sentence says it, at the place of the bid's */}
+          <PromptMoment open={!!moves?.discard && !held && !busy} prompt={words.promptDiscard} />
           {moments}
           <StalledTurn onUpdate={onUpdate} />
           {ended && !current && !busy && <GameOver onUpdate={onUpdate} history={history} />}
