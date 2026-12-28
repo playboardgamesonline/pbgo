@@ -2,16 +2,22 @@
 
 import { useEffect, useId, useState, type KeyboardEvent, type MouseEvent } from "react"
 import { useRouter } from "next/navigation"
+import { ChessKnightIcon, HandshakeIcon, MaskIcon, PartyPopperIcon, UserMultipleIcon } from "@hugeicons/core-free-icons"
+import { AnimatePresence } from "motion/react"
 
 import { suggestCredits } from "@pbgo/catalog/credits"
-import { categoriesOf, countFilters, filterGames, MAX_QUERY_LENGTH, NO_FILTER, searchAsCategory, suggestGames, type GameFilter } from "@pbgo/catalog/filter"
+import { categoriesOf, countFilters, filterGames, MAX_QUERY_LENGTH, NO_FILTER, normalize, searchAsCategory, suggestGames, type GameFilter } from "@pbgo/catalog/filter"
+import { shelvesWithPages, type ShelfId } from "@pbgo/catalog/shelves"
 import { Button } from "@pbgo/ui/platform/button"
 import { FilterButton, FilterCount } from "@pbgo/ui/platform/filters"
-import { SearchField, SearchSuggestion, SearchSuggestionColumns, SearchSuggestions, SearchSuggestionsAll } from "@pbgo/ui/platform/search-field"
-import { SearchWindow } from "@pbgo/ui/platform/search-window"
+import { Kbd } from "@pbgo/ui/platform/kbd"
+import { SearchCoverSuggestion, SearchField, SearchKindSuggestion, SearchSuggestion, SearchSuggestionColumns, SearchSuggestionGroup, SearchSuggestions, SearchSuggestionsAll } from "@pbgo/ui/platform/search-field"
+import { SearchWindow, SearchWindowFoot, SearchWindowKeys } from "@pbgo/ui/platform/search-window"
+import { Skeleton } from "@pbgo/ui/platform/skeleton"
 import { GameFilters } from "@/components/game-filters"
 import { searchedPage, searchParamsOf, shelfOfSearch } from "@/components/game-search"
 import { nameSearch, SearchCredits } from "@/components/search-credits"
+import { CHROME_TEXTS } from "@/lib/i18n/chrome"
 import { directionOf } from "@/lib/i18n/locales"
 import { useHrefIn, useHubTexts, useSiteLocale } from "@/lib/i18n/site-locale"
 import { useSearchIndex, type SuggestedGame } from "@/lib/search-index"
@@ -22,8 +28,13 @@ const NO_GAMES: readonly SuggestedGame[] = []
 /** How many games the window shows before anything is typed: the first of the catalog, the ones most looked for. */
 const FIRST_GAMES = 6
 
+/** From how many letters a text suggests names beside the games: a single one starts too many. */
+const NAMES_FROM = 2
+
+const SHELF_ICONS = { party: PartyPopperIcon, coop: HandshakeIcon, bluff: MaskIcon, expert: ChessKnightIcon, duo: UserMultipleIcon } satisfies Record<ShelfId, unknown>
+
 /**
- * The search of the hub, in a window over any of its pages: the navbar mounts it once, and its button, ⌘ K (Ctrl K) or the field of a phone opens it. It finds the games of the whole catalog by their name, the people credited on them and their publishers, and its filters
+ * The search of the hub, in a window over any of its pages: the navbar mounts it once, and its button, ⌘K (Ctrl K) or the field of a phone opens it. It finds the games of the whole catalog by their name, the people credited on them and their publishers, and its filters
  * are behind the round button at the end of its field.
  */
 export function SiteSearch() {
@@ -42,13 +53,13 @@ export function SiteSearch() {
       window.removeEventListener("popstate", siteSearchLeft)
     }
   }, [])
-  return open ? <OpenSearch /> : null
+  return <AnimatePresence>{open && <OpenSearch key="search" />}</AnimatePresence>
 }
 
 /**
- * The window while it is open. It holds a search and changes nothing on the page: Enter, the button at its foot or the first row launches it, and its results are `/games` (the page the visitor is on, or the one they are taken to), or the page of a shelf when the text alone names one
- * (`shelfOfSearch`). On `/games` it opens on the search the page shows. While the visitor types it suggests the games the text finds, and beside them the designers and artists, then the publishers (`suggestCredits`): a press on a game, or Enter on the row the arrow keys are on, opens its
- * page, and a name launches the search of that name alone. Before anything is typed it shows the first games of the catalog.
+ * The window while it is open. It holds a search and changes nothing on the page until the visitor sends it: its results are `/games` (the page the visitor is on, or the one they are taken to), or the page of a shelf when the text alone names one
+ * (`shelfOfSearch`). On `/games` it opens on the search the page shows. Before anything is typed it shows the first games of the catalog as covers, and the kinds of games that have a page. While the visitor types it suggests the games the text finds, and beside them
+ * the designers and artists, then the publishers (`suggestCredits`). Enter follows the active row: the first game as soon as the text starts its name, or the one the arrow keys or the pointer are on; with none, it sends the search, as the button beside the heading of the games does.
  */
 function OpenSearch() {
   const router = useRouter()
@@ -59,18 +70,24 @@ function OpenSearch() {
   const games = index ?? NO_GAMES
   const [filter, setFilter] = useState<GameFilter>(() => searchedPage()?.filter ?? NO_FILTER)
   const [filtering, setFiltering] = useState(false)
-  const [active, setActive] = useState(-1)
+  // The row the visitor is on, once they moved: until then the text decides
+  const [moved, setMoved] = useState<number | null>(null)
   const listId = useId()
   const filtersId = useId()
 
-  const typed = filter.query.trim() !== ""
+  const text = filter.query.trim()
+  const typed = text !== ""
   const picks = countFilters({ ...filter, query: "" })
+  const browsing = !typed && picks === 0
   const matching = filterGames(games, filter)
   const found = typed ? suggestGames(games, filter.query) : matching.slice(0, FIRST_GAMES)
-  const credits = typed ? suggestCredits(games, filter.query) : { people: [], publishers: [] }
-  // The arrow keys go down the games, then the people, then the publishers
+  const shelves = browsing ? shelvesWithPages(games) : []
+  const credits = [...text].length >= NAMES_FROM ? suggestCredits(games, filter.query) : { people: [], publishers: [] }
+  // The arrow keys go down the games, then the kinds of games, or the people, then the publishers
   const names = [...credits.people, ...credits.publishers]
-  const count = found.length + names.length
+  const count = found.length + shelves.length + names.length
+  const startsName = [...text].length >= NAMES_FROM && found.length > 0 && !shelfOfSearch(filter) && normalize(found[0].name).startsWith(normalize(text))
+  const active = moved ?? (startsName ? 0 : -1)
   const optionId = (option: number) => `${listId}-${option}`
   const showLabel = t.filters.show(t.list.games(matching.length))
 
@@ -85,54 +102,71 @@ function OpenSearch() {
     router[inPlace ? "replace" : "push"](hrefIn(shelf ?? (params === "" ? "/games" : `/games?${params}`)))
   }
 
+  const goTo = (path: string) => router[leaveSiteSearch() ? "replace" : "push"](hrefIn(path))
+
   function follow(option: number) {
-    const game = found[option]
-    if (!game) return send(nameSearch(names[option - found.length].name))
-    router[leaveSiteSearch() ? "replace" : "push"](hrefIn(`/game/${game.slug}`))
+    const shelf = shelves[option - found.length]
+    if (option < found.length) goTo(`/game/${found[option].slug}`)
+    else if (shelf) goTo(`/games/${shelf.slug}`)
+    else send(nameSearch(names[option - found.length].name))
   }
 
   function onKeyDown(event: KeyboardEvent) {
     if (filtering || count === 0) return
-    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    const down = event.key === "ArrowDown"
+    const sideways = browsing && (event.key === "ArrowRight" || event.key === "ArrowLeft")
+    if (down || event.key === "ArrowUp" || sideways) {
       event.preventDefault()
-      const next = active + (event.key === "ArrowDown" ? 1 : -1)
-      // From the field down to the first, up from the first back to the field
-      const to = next < -1 ? count - 1 : next >= count ? -1 : next
-      setActive(to)
-      if (to >= 0) document.getElementById(optionId(to))?.scrollIntoView({ block: "nearest" })
+      // The covers and the kinds are grids: sideways goes to the next one, up and down to the row under or over, as they are drawn
+      const forward = down || (sideways && (event.key === "ArrowRight") === (directionOf(locale) === "ltr"))
+      const to = browsing && !sideways ? rowFrom(active, down) : active + (forward ? 1 : -1)
+      const next = to < -1 ? count - 1 : to >= count ? -1 : to
+      setMoved(next)
+      if (next >= 0) document.getElementById(optionId(next))?.scrollIntoView({ block: "nearest" })
     } else if (event.key === "Enter" && active >= 0) {
       event.preventDefault()
       follow(active)
     }
   }
 
-  const rows = found.map((game, option) => (
-    <SearchSuggestion
-      key={game.slug}
-      id={optionId(option)}
-      href={hrefIn(`/game/${game.slug}`)}
-      data-game={game.live ? game.slug : undefined}
-      picture={game.picture}
-      pictureFit={game.pictureFills ? "cover" : "contain"}
-      title={game.name}
-      detail={game.detail}
-      badge={game.badge}
-      active={option === active}
-      tabIndex={-1}
-      onMouseDown={(event) => event.preventDefault()}
-      onMouseMove={() => setActive(option)}
-      onClick={(event: MouseEvent) => {
-        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-        event.preventDefault()
-        follow(option)
-      }}
-    />
-  ))
+  /** The option of the row under (or over) the one of `option` that is the closest to it across, -1 for the field. */
+  function rowFrom(option: number, down: boolean): number {
+    const boxes = Array.from({ length: count }, (_, each) => document.getElementById(optionId(each))!.getBoundingClientRect())
+    if (option < 0) return down ? 0 : count - 1
+    const here = boxes[option]
+    const beyond = boxes.map((box, each) => ({ box, each })).filter(({ box }) => (down ? box.top >= here.bottom - 1 : box.bottom <= here.top + 1))
+    if (beyond.length === 0) return -1
+    const row = down ? Math.min(...beyond.map(({ box }) => box.top)) : Math.max(...beyond.map(({ box }) => box.top))
+    const across = ({ box }: { box: DOMRect }) => Math.abs(box.left + box.width / 2 - here.left - here.width / 2)
+    return beyond.filter(({ box }) => Math.abs(box.top - row) < 1).sort((a, b) => across(a) - across(b))[0].each
+  }
+
+  /** What every row has as an option of the field's list. The field keeps the focus, for the arrow keys to go on. */
+  const optionProps = (option: number) => ({
+    id: optionId(option),
+    active: option === active,
+    tabIndex: -1,
+    onMouseDown: (event: MouseEvent) => event.preventDefault(),
+    onMouseMove: () => option !== active && setMoved(option),
+    onClick: (event: MouseEvent) => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+      event.preventDefault()
+      follow(option)
+    },
+  })
+  const gameProps = (game: SuggestedGame) =>
+    ({ href: hrefIn(`/game/${game.slug}`), "data-game": game.live ? game.slug : undefined, picture: game.picture, pictureFit: game.pictureFills ? "cover" : "contain", title: game.name }) as const
+
+  const rows = found.map((game, option) => <SearchSuggestion key={game.slug} {...gameProps(game)} {...optionProps(option)} typed={filter.query} detail={game.detail} badge={game.badge} />)
+  const all = (
+    <SearchSuggestionsAll onMouseDown={(event) => event.preventDefault()} onClick={() => send()}>
+      {showLabel}
+    </SearchSuggestionsAll>
+  )
 
   return (
     <SearchWindow
-      open
-      onOpenChange={(next) => !next && closeSiteSearch()}
+      onClose={closeSiteSearch}
       label={t.search.label}
       dir={directionOf(locale)}
       field={
@@ -146,7 +180,7 @@ function OpenSearch() {
             onValueChange={(query) => {
               setFilter({ ...filter, query })
               setFiltering(false)
-              setActive(-1)
+              setMoved(null)
             }}
             clearLabel={t.search.clear}
             maxLength={MAX_QUERY_LENGTH}
@@ -166,19 +200,38 @@ function OpenSearch() {
         </>
       }
       foot={
-        filtering && (
-          <>
+        filtering ? (
+          <SearchWindowFoot>
             <Button type="button" variant="ghost" size="lg" disabled={picks === 0} onClick={() => setFilter({ ...NO_FILTER, query: filter.query })}>
               {t.filters.clear}
             </Button>
             <Button type="button" size="lg" className="ms-auto tabular-nums" onClick={() => send()}>
               {showLabel}
             </Button>
-          </>
+          </SearchWindowFoot>
+        ) : (
+          count > 0 && (
+            <SearchWindowKeys>
+              <span>
+                <Kbd>{browsing ? "← ↑ ↓ →" : "↑ ↓"}</Kbd>
+                {t.search.move}
+              </span>
+              <span className="tabular-nums">
+                <Kbd>↵</Kbd>
+                {active >= 0 ? t.search.open : showLabel}
+              </span>
+            </SearchWindowKeys>
+          )
         )
       }
     >
-      {index === null ? null : filtering ? (
+      {index === null ? (
+        <div aria-hidden="true" className="grid grid-cols-3 gap-4 p-2 pt-12 md:grid-cols-6">
+          {Array.from({ length: FIRST_GAMES }, (_, each) => (
+            <Skeleton key={each} className="aspect-4/3 rounded-tile" />
+          ))}
+        </div>
+      ) : filtering ? (
         <div id={filtersId} className="p-3">
           <GameFilters categories={categoriesOf(games)} filter={filter} onChange={setFilter} />
         </div>
@@ -187,29 +240,33 @@ function OpenSearch() {
           <p className="text-base text-foreground">{t.list.noMatch}</p>
           <p className="text-sm text-muted-foreground">{t.list.noMatchHint}</p>
         </div>
+      ) : browsing ? (
+        <SearchSuggestions id={listId} aria-label={t.search.suggested} className="gap-2">
+          <SearchSuggestionGroup heading={t.sort.trending}>
+            <div role="presentation" className="grid grid-cols-3 md:grid-cols-6">
+              {found.map((game, option) => (
+                <SearchCoverSuggestion key={game.slug} {...gameProps(game)} {...optionProps(option)} />
+              ))}
+            </div>
+          </SearchSuggestionGroup>
+          {shelves.length > 0 && (
+            <SearchSuggestionGroup heading={t.filters.categories}>
+              <div role="presentation" className="grid md:grid-cols-3">
+                {shelves.map(({ id, slug }, shelf) => (
+                  <SearchKindSuggestion key={id} href={hrefIn(`/games/${slug}`)} icon={SHELF_ICONS[id]} title={t.shelves[id].heading} {...optionProps(found.length + shelf)} />
+                ))}
+              </div>
+            </SearchSuggestionGroup>
+          )}
+        </SearchSuggestions>
       ) : (
         <SearchSuggestions id={listId} aria-label={t.search.suggested}>
-          {(typed || picks > 0) && (
-            <SearchSuggestionsAll onMouseDown={(event) => event.preventDefault()} onMouseMove={() => setActive(-1)} onClick={() => send()}>
-              {showLabel}
-            </SearchSuggestionsAll>
-          )}
-          {names.length === 0 ? (
-            <div role="presentation" className="grid gap-0.5 md:grid-cols-2">
+          <SearchSuggestionColumns single={names.length === 0}>
+            <SearchSuggestionGroup heading={CHROME_TEXTS[locale].tabs.games} end={all}>
               {rows}
-            </div>
-          ) : (
-            <SearchSuggestionColumns>
-              <div role="presentation" className="flex flex-col gap-0.5">
-                {rows}
-              </div>
-              <SearchCredits
-                {...credits}
-                option={(name) => ({ id: optionId(found.length + name), active: active === found.length + name, onMouseMove: () => setActive(found.length + name) })}
-                onPick={(name) => send(nameSearch(name))}
-              />
-            </SearchSuggestionColumns>
-          )}
+            </SearchSuggestionGroup>
+            {names.length > 0 && <SearchCredits {...credits} option={(name) => optionProps(found.length + name)} />}
+          </SearchSuggestionColumns>
         </SearchSuggestions>
       )}
     </SearchWindow>

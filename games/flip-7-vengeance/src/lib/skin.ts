@@ -4,11 +4,11 @@ import type { GameSkinDefaults } from "@pbgo/core/lib/skin"
 
 /**
  * The colours of the game until they are set in /gamemaster/flip-7-vengeance (Visual), each from the publisher's files (the owner's `_ASSETS/catalog/games/flip-7/_EXPANSIONS/flip-7-vengeance`), measured on their pixels:
- * - the table is the blue grain of the box's panel (`backgrounds/BACKGROUND_FLIP_7_VENGEANCE.png`), cyan in its middle (#5dbaca) and royal blue at its edges (#2d378c), each darkened as Flip 7's teal is, its hue and its saturation kept:
- *   `surface` the middle of the pool of light, `surfaceDark` its edge and beyond, `background` the screen behind the HUD;
+ * - the grounds are the teal of the table (`TABLE_SURFACE` of the board), so that nothing laid over it is of another colour: the cyan in the middle of the blue grain of the box's panel (`backgrounds/BACKGROUND_FLIP_7_VENGEANCE.png`, #5dbaca), darkened as Flip 7's
+ *   teal is, its hue kept: `surface` for the panels, `surfaceDark` darker for the chat, the fields and the veil, `background` darker still for the screen behind the HUD and the halo of the words laid on the table;
  * - the ink is the cream of the logo's banner (`brand/LOGO_FLIP_7_VENGEANCE_EN.png`, #fef5d8) and the accent its yellow (#fcdb51), which the blooms of the cards that can be chosen and the word over the draw pile wear.
  */
-const THEME: ThemeColors = { background: "#090b1b", foreground: "#fef5d8", accent: "#fcdb51", surface: "#19454d", surfaceDark: "#0f122e" }
+const THEME: ThemeColors = { background: "#08242a", foreground: "#fef5d8", accent: "#fcdb51", surface: "#19454d", surfaceDark: "#0b2d33" }
 
 /** Default settings (when the Sanity document "settings" is empty), replaced field by field by what is saved in the gamemaster (Visual). The board, the button beside the hand, the announcements and the game over all read them. */
 export const SETTINGS_DEFAULTS: SettingsDefaults = {

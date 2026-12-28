@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { CREATOR_ROLES } from "@pbgo/studio-kit/constants"
-import { ART_SLOTS, BGG_SITE, RELATED_MAX, UNLISTED_SLUGS, ageRulesFor, bggIconUrl, bggUrl, buildCatalog, cardPicture, cardPictureUrl, compareGames, creditLines, expansionsOf, iconVersion, pickLocalized, pictureRatio, pictureUrl, publisherIconUrl, registryRow, releaseYear, sharePicture, sizedPictureUrl } from "./catalog"
+import { ART_SLOTS, BGG_SITE, RELATED_MAX, UNLISTED_SLUGS, ageRulesFor, bggIconUrl, bggUrl, buildCatalog, cardPicture, cardPictureUrl, compareGames, creditLines, expansionsOf, iconVersion, pickLocalized, pictureRatio, pictureUrl, publisherIconUrl, registryRow, releaseYear, sharePicture, sizedPictureUrl, withTrends } from "./catalog"
+import { indexEntry, sortGames } from "./filter"
 import { catalogEntry, catalogGame, cdn, registryGame } from "./testing"
 
 const slugs = (entries: { slug: string }[]) => entries.map((entry) => entry.slug)
@@ -727,5 +728,22 @@ describe("creditLines", () => {
   it("makes no link of a person: a name", () => {
     const [designers] = creditLines(catalogGame("hanabi", { creators: [person("Antoine Bauza", "designer")] }))
     expect(designers?.values).toEqual([{ text: "Antoine Bauza" }])
+  })
+})
+
+describe("withTrends", () => {
+  const entries = buildCatalog(
+    [registryGame("hanabi", { live: true }), registryGame("skyjo", { live: true }), registryGame("trio", { live: true })],
+    [catalogGame("hanabi", { order: 1 }), catalogGame("skyjo", { order: 2 }), catalogGame("trio", { order: 3 }), catalogGame("azul", { order: 0 })],
+  )
+
+  it("puts the live games that are played the most first, then the other live ones, then the games to come", () => {
+    const trending = withTrends(entries, { trio: 9, skyjo: 4, azul: 50 })
+    expect(slugs(trending)).toEqual(["trio", "skyjo", "hanabi", "azul"])
+    expect(slugs(sortGames(trending.map(indexEntry), "trending"))).toEqual(["trio", "skyjo", "hanabi", "azul"])
+  })
+
+  it("keeps the order of the Studio while nothing was played", () => {
+    expect(withTrends(entries, {})).toEqual(entries)
   })
 })

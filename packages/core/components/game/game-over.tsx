@@ -191,6 +191,8 @@ export function GameOver({
   useRematchToasts(game, rematch.mine, vote, (id) => seatAvatar({ nickname: nickname(id), color: color(id), imageUrl: avatarUrl(id) }))
 
   if (!results || waiting) return null
+  // The card and the question in the corner share one ground: the dark of the table under them
+  const look = dark ? { ...theme, surface: dark } : theme
   const entry = (result: PlayerResult): GameOverEntry => ({ result, nickname: nickname(result.playerId), color: color(result.playerId), imageUrl: avatarUrl(result.playerId) })
   // Players who share a rank share a place on the podium (a tie, the members of a team, named by the game when it gives `labelOf`); a table that plays together has one place
   const places = labelledPlacesOf(results, labelOf).map((place) => ({ rank: place.rank, entries: place.results.map(entry), ...(place.label ? { label: place.label } : {}) }))
@@ -203,13 +205,13 @@ export function GameOver({
   return (
     <>
       {/* Now and then, in the corner: how much the player enjoyed the game */}
-      <SessionRating game={SLUG} code={game.code} players={game.players.length} ranked={!!rank?.ranked} member={!!me?.tag} theme={theme} motion={mode} enabled={!!me} tucked={open} />
+      <SessionRating game={SLUG} code={game.code} players={game.players.length} ranked={!!rank?.ranked} member={!!me?.tag} theme={look} motion={mode} enabled={!!me} tucked={open} />
       <AnimatePresence>
         {open && (
           <div key="result" className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center p-8 short:p-3">
             <GameOverVeil motion={mode} onClose={() => setOpen(false)} />
             <GameOverCard
-              theme={dark ? { ...theme, surface: dark } : theme}
+              theme={look}
               seat={seat}
               pattern={decor.pattern}
               table={table}

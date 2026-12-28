@@ -3,7 +3,6 @@ import { notFound } from "next/navigation"
 
 import { indexEntry } from "@pbgo/catalog/filter"
 import { serializeJsonLd, shelfJsonLd } from "@pbgo/catalog/seo"
-import { getCatalog } from "@pbgo/catalog/server"
 import { SHELF_MIN, shelfGames, shelfOfSlug } from "@pbgo/catalog/shelves"
 import { GameCard } from "@pbgo/ui/platform/game-card"
 import { ListPageHeader } from "@/components/list-page-header"
@@ -14,6 +13,7 @@ import { HUB_TEXTS } from "@/lib/i18n/hub"
 import { hrefIn, localizedPath, type SiteLocale } from "@/lib/i18n/locales"
 import { localizedMetadata } from "@/lib/i18n/metadata"
 import { SITE_URL } from "@/site"
+import { getTrendingCatalog } from "@/lib/trending-catalog"
 
 // The page of a shelf of the home, `/games/<theme>` (`/games/cooperative`, `/games/two-player`…, and `/fr/games/cooperative` in another language): every game of that kind, for a visitor who searches for a
 // kind of game rather than for one game. The shelves are `@pbgo/catalog/shelves` (`SHELF_PAGES`), their words in each language `HUB_TEXTS[locale].shelves`; the address keeps the English slug in every
@@ -23,7 +23,7 @@ import { SITE_URL } from "@/site"
 async function shelfOf(theme: string, locale: SiteLocale) {
   const shelf = shelfOfSlug(theme)
   if (!shelf) return null
-  const { entries } = await getCatalog()
+  const { entries } = await getTrendingCatalog()
   const games = shelfGames(
     entries.map((entry) => ({ ...indexEntry(entry), entry })),
     shelf.id,

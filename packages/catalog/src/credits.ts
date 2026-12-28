@@ -14,8 +14,8 @@ export type GameCredits = { people: { name: string; roles: SuggestedRole[] }[]; 
 export type SuggestedCredit = { name: string; roles: SuggestedRole[]; mark?: string; games: number }
 
 /** The most people, and the most publishers, the suggestions offer: with their headings, as tall as the six games beside them. */
-export const PEOPLE_COUNT = 5
-export const PUBLISHER_COUNT = 4
+export const PEOPLE_COUNT = 3
+export const PUBLISHER_COUNT = 3
 
 /** How wide a publisher's logo is asked of the image CDN: twice its small frame and more, for a sharp one on a dense screen. */
 const MARK_WIDTH = 160

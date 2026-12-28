@@ -26,7 +26,7 @@ export function registryEntry(root, slug) {
   for (const [, found, body] of text.matchAll(/\{\s*slug:\s*"([^"]+)"([\s\S]*?)\n {2}\}/g)) {
     if (found !== slug) continue
     const players = /players:\s*\{\s*min:\s*(\d+),\s*max:\s*(\d+)\s*\}/.exec(body)
-    return { slug, min: players ? Number(players[1]) : 2, max: players ? Number(players[2]) : 2 }
+    return { slug, live: /live:\s*true/.test(body), min: players ? Number(players[1]) : 2, max: players ? Number(players[2]) : 2 }
   }
   return null
 }

@@ -33,9 +33,9 @@ export function checkWords(step: StepDefinition, game: Game): string {
     case "table":
       return `\`pnpm check:table ${game.tableStudy} --name "${game.name}" --rules docs/games/${game.slug}/rules.md\` exits 0`
     case "pictures":
-      return `\`pnpm catalog:pictures ${game.slug}\` exits 0 (the entry is published; the owner may leave pictures empty)`
+      return `\`pnpm check:assets ${game.dir} --catalog ${game.slug}\` exits 0 (the entry is published, and each picture is there or the owner answered for it)`
     case "art":
-      return `\`pnpm -C games/${game.slug} content:seed --dry-run --art-dir ${game.dir}\` exits 0 (the owner may leave slots empty)`
+      return `\`pnpm check:assets ${game.dir} --game ${game.slug}\` exits 0 (the seed runs, and each file is there or the owner answered for it)`
     case "stage":
       return `\`pnpm check:game ${game.slug} ${check.gate.only ? "--only" : "--stage"} ${check.gate.stage}${check.gate.online ? " --online" : ""}${check.gate.tests ? " --tests" : ""}\` exits 0`
   }

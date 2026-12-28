@@ -25,7 +25,7 @@ function useOpener() {
 }
 
 const never = () => () => {}
-const readKeys = () => (/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘ K" : "Ctrl K")
+const readKeys = () => (/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K")
 
 /** The keys that open the search on this device, once the browser has said which it is. */
 const useKeys = () => useSyncExternalStore(never, readKeys, () => undefined)

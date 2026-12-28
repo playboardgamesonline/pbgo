@@ -64,6 +64,6 @@ Nothing of the scene is written before the owner has said yes to three things, s
 
 ## What this step does not decide
 
-- The pictures: they are the owner's, in the game's Sanity ([Game data](../01-the-game/08-game-data.md)). A missing picture is a stand-in, never one that is made.
+- The pictures: they are the owner's, in the game's Sanity ([Game data](../01-the-game/08-game-data.md)). A missing picture is asked of them by its name, with `pnpm check:assets`, and never drawn or imitated: until it comes the slot's name shows on a bare card, in development only, and the game does not go live.
 - The motion and the pace: they are the kit's, the same in every game, with a few knobs for a game ([Tuning](08-tuning.md)).
 - The words: the banner, the log and the plates have their pages ([In-game](../../design/04-in-game/index.md)).

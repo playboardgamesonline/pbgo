@@ -6,6 +6,8 @@ import type { AnyProvider } from "@pbgo/accounts"
 import { trackClient } from "@pbgo/analytics/client"
 import { createApi } from "@pbgo/core/lib/api"
 import { seatedPath } from "@pbgo/core/lib/site-url"
+import { useGamePageTexts } from "@/lib/i18n/site-locale"
+import { dropQueue } from "@/lib/matchmaking"
 import { takeJoin } from "@/lib/table-ask"
 import { enterBoard } from "@/lib/table-door"
 import { useAgeGate } from "./age-gate"
@@ -26,7 +28,7 @@ export function useJoinTable(slug: string, signedIn: boolean, { stay = false, pr
   const router = useRouter()
   const pathname = usePathname()
   const { ask, dialog: accountDialog } = useAccountAsk(slug, signedIn, providers)
-  const { sitDown, dialog } = useSitDown(slug, signedIn)
+  const { sitDown, dialog } = useSitDown(slug, signedIn, useGamePageTexts().joinTable)
   const { guard, fail, dialog: ageDialog } = useAgeGate()
   const [joining, setJoining] = useState(false)
   // Two presses before the first answer are one join
@@ -44,6 +46,8 @@ export function useJoinTable(slug: string, signedIn: boolean, { stay = false, pr
         setJoining(true)
         // A table with an expansion for adults asks for the date of birth when it is missing (PLT-125): the visitor gives it, and the join goes on
         const table = await guard(() => createApi(slug).join(code, who))
+        // One table at a time: the search they had is over, and the server has left its tables
+        dropQueue()
         if (table.status !== "lobby") enterBoard(router, slug, table.code)
         else if (!stay) {
           const lobby = seatedPath(slug, table.code, table.status)

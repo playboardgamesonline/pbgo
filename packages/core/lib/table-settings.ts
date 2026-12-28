@@ -31,6 +31,8 @@ export type TableSettings = {
   anchor?: Tier
   /** The table was opened for the group of its host, who leads it (PLT-141): private, set for the people of the group, and its members sit at it by themselves (`server/party.ts`). The group goes with the host's leaving it. */
   party?: boolean
+  /** The table is one of those that a search of several games opened: `id` is the same at each of them and `host` the seat of who opened this one, so that the lists show them as the one table they are for its host, with its games. Written by the search alone. */
+  search?: { id: string; host: string }
 }
 
 /** What the host sends to set a table: every setting at once, so that the server writes what the panel shows (a rank or a language that asks for nothing is `null`). */
@@ -58,6 +60,7 @@ export function parseTableSettings(raw: unknown): TableSettings {
   if (raw.ranked === true) settings.ranked = true
   if (typeof raw.anchor === "string" && (TIERS as readonly string[]).includes(raw.anchor)) settings.anchor = raw.anchor as Tier
   if (raw.party === true) settings.party = true
+  if (isRecord(raw.search) && typeof raw.search.id === "string" && typeof raw.search.host === "string") settings.search = { id: raw.search.id, host: raw.search.host }
   return settings
 }
 
@@ -72,6 +75,9 @@ export const isLocked = (settings: Pick<TableSettings, "ranked">): boolean => se
 
 /** Whether the table was opened for its host's group (PLT-141): the group's members sit at it by themselves, and it goes when its host leaves it. */
 export const isParty = (settings: Pick<TableSettings, "party">): boolean => settings.party === true
+
+/** The search of several games that opened a table, while the one who opened it still hosts it: the tables that answer the same are one table with several games. Null for any other table. */
+export const searchOf = (settings: Pick<TableSettings, "search"> | undefined, hostId: string): string | null => (settings?.search && settings.search.host === hostId ? settings.search.id : null)
 
 /** How many tiers apart a player may be from the one who opened a ranked table, when it has just opened, and how long the table waits before it takes one more. */
 export const RANK_GAP_BASE = 1

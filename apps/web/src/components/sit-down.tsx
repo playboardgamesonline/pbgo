@@ -18,7 +18,7 @@ import { AvatarField } from "./avatar-field"
 const anyAvatar = (): AvatarId => AVATARS[Math.floor(Math.random() * AVATARS.length)]!
 
 /** Mounted when it opens, so that each opening starts from what the device remembers, or from a new draw. */
-function GuestForm({ kept, onSubmit }: { kept: Profile; onSubmit: (guest: Profile) => void }) {
+function GuestForm({ kept, submitLabel, onSubmit }: { kept: Profile; submitLabel: string; onSubmit: (guest: Profile) => void }) {
   const [nickname, setNickname] = useState(kept.nickname)
   const [avatar, setAvatar] = useState<AvatarId>(() => kept.avatar ?? anyAvatar())
   const t = useGamePageTexts()
@@ -39,18 +39,19 @@ function GuestForm({ kept, onSubmit }: { kept: Profile; onSubmit: (guest: Profil
           <FieldLabel htmlFor="sit-down-nickname" className="sr-only">
             {t.username}
           </FieldLabel>
-          <Input id="sit-down-nickname" value={nickname} onChange={(event) => setNickname(event.target.value.replace(/#/g, ""))} placeholder={t.username} maxLength={20} autoComplete="nickname" autoFocus className="text-center" />
+          <Input id="sit-down-nickname" value={nickname} onChange={(event) => setNickname(event.target.value.replace(/#/g, ""))} placeholder={t.username} maxLength={20} autoComplete="nickname" autoFocus className="h-12 text-center text-base md:text-base" />
         </Field>
-        <Button type="submit" size="lg" className="w-full" disabled={!nickname.trim()}>
-          {t.continue}
+        <Button type="submit" size="xl" className="w-full" disabled={!nickname.trim()}>
+          {submitLabel}
         </Button>
       </form>
     </DialogContent>
   )
 }
 
-/** `sitDown()` for the button that opens, joins or sits a visitor at a table of `slug`, and the `dialog` to render beside it (the guest's nickname and picture). `sitDown(true)` shows a guest what the device remembers of them, to change it: they have just chosen to go on as a guest. */
-export function useSitDown(slug: string, signedIn: boolean) {
+/** `sitDown()` for the button that opens, joins or sits a visitor at a table of `slug`, and the `dialog` to render beside it (the guest's nickname and picture). `sitDown(true)` shows a guest what the device remembers of them, to change it: they have just chosen to go on as a guest. `submitLabel` is what the button of that window does ("Join the table"), "Continue" when it is not said. */
+export function useSitDown(slug: string, signedIn: boolean, submitLabel?: string) {
+  const t = useGamePageTexts()
   const { profile, setProfile } = useProfileOf(slug)
   const [asking, setAsking] = useState<((guest: Profile | null) => void) | null>(null)
 
@@ -70,7 +71,7 @@ export function useSitDown(slug: string, signedIn: boolean) {
   }
   const dialog = (
     <Dialog open={asking !== null} onOpenChange={(open) => !open && answer(null)}>
-      {asking && <GuestForm kept={profile} onSubmit={answer} />}
+      {asking && <GuestForm kept={profile} submitLabel={submitLabel ?? t.continue} onSubmit={answer} />}
     </Dialog>
   )
   return { sitDown, dialog }

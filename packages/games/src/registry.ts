@@ -217,6 +217,15 @@ export const GAMES = [
     beta: true,
     launchedAt: "2026-12-28",
   },
+  {
+    slug: "schadenfreude",
+    name: "Schadenfreude",
+    tagline: "Schadenfreude, online with friends.",
+    sanityProjectId: "cd3ps8i8",
+    live: false,
+    indexable: false,
+    aids: ["unplayable-cards"],
+  },
 ] as const satisfies readonly GameEntry[]
 
 export type GameSlug = (typeof GAMES)[number]["slug"]
@@ -233,7 +242,7 @@ export const isBetaGame = (slug: string): boolean => {
 /** Games shown on the hub: the live ones. */
 export const listedGames = (): readonly GameEntry[] => GAMES.filter((g) => g.live)
 
-/** How many days a game that went live is told as new on the pages of the hub (`NewGameNotice`). */
+/** How many days a game that went live is told as new on the front page of the hub (`HomeGameNotice`). */
 export const LAUNCH_NOTICE_DAYS = 14
 
 /** A game told as new: its slug, its name and the day it went live. */

@@ -10,6 +10,8 @@ import type { SiteLocale } from "@/lib/i18n/locales"
 export type SuggestedGame = GameIndex & { credits: GameCredits; picture?: string; pictureFills?: boolean; detail?: string; badge?: string }
 
 const asked = new Map<SiteLocale, Promise<readonly SuggestedGame[]>>()
+/** The answers that came: the window that opens again draws them from its first frame, at its full height. */
+const answered = new Map<SiteLocale, readonly SuggestedGame[]>()
 
 /** Asks for the games of the search in a language, once a visit (`/api/hub/search/<lang>`): when the visitor points at the search, so that they are there when its window opens. An answer that fails is asked for again the next time. */
 export function loadSearchIndex(locale: SiteLocale): Promise<readonly SuggestedGame[]> {
@@ -20,13 +22,19 @@ export function loadSearchIndex(locale: SiteLocale): Promise<readonly SuggestedG
     return ((await response.json()) as { games: SuggestedGame[] }).games
   })
   asked.set(locale, answer)
-  answer.catch(() => asked.delete(locale))
+  answer.then(
+    (games) => answered.set(locale, games),
+    () => asked.delete(locale)
+  )
   return answer
 }
 
 /** The games of the search, from the moment the window of the search is drawn: null until they are there. */
 export function useSearchIndex(locale: SiteLocale): readonly SuggestedGame[] | null {
-  const [index, setIndex] = useState<{ locale: SiteLocale; games: readonly SuggestedGame[] } | null>(null)
+  const [index, setIndex] = useState<{ locale: SiteLocale; games: readonly SuggestedGame[] } | null>(() => {
+    const games = answered.get(locale)
+    return games ? { locale, games } : null
+  })
   useEffect(() => {
     let live = true
     loadSearchIndex(locale).then(
