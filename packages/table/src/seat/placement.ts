@@ -223,13 +223,13 @@ export type PlateRow = {
 
 /**
  * Where the avatar and the lettering of a plate stand along x, for lettering of the widths `text`: the avatar at the left, then the column of lettering, the name over the info line, both left-aligned, and the whole block, from the avatar's left edge to the column's right
- * edge, centred on the plate. The avatar is always before the text, as the plate is read in the frame of its seat, and stands level with the middle of the lettering: the middle of the two lines, or the name's own when there is no info line under it.
+ * edge, centred on the plate. `trailing` is the width of what stands after the lettering when it is part of the block: the whole is then centred, with it. The avatar is always before the text, as the plate is read in the frame of its seat, and stands level with the middle of the lettering: the middle of the two lines, or the name's own when there is no info line under it.
  */
-export function plateRow(plate: Plate, text: PlateText, settings: SeatSettings = SEAT_SETTINGS): PlateRow {
+export function plateRow(plate: Plate, text: PlateText, settings: SeatSettings = SEAT_SETTINGS, trailing = 0): PlateRow {
   const S = { ...settings, avatarSize: avatarOf(text, settings) }
   const column = Math.max(text.name, text.info ?? 0)
   const block = S.avatarSize + S.avatarGap + column
-  const minX = plate.x - block / 2
+  const minX = plate.x - (block + trailing) / 2
   const textX = minX + S.avatarSize + S.avatarGap
   return { minX, maxX: minX + block, avatarX: minX + S.avatarSize / 2, textX, endX: textX + column, nameZ: text.info === null ? plate.z : plate.nameZ }
 }

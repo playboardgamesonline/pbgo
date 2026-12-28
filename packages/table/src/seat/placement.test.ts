@@ -196,6 +196,13 @@ describe("plateRow", () => {
     }
   })
 
+  it("centres the block with what stands after it when its width is given: as wide as the avatar, the name is in the middle", () => {
+    const trailing = SEAT_SETTINGS.avatarGap + SEAT_SETTINGS.avatarAlone
+    const row = plateRow(plate, { name: 1.7, info: null }, SEAT_SETTINGS, trailing)
+    expect((row.minX + row.endX + trailing) / 2).toBeCloseTo(plate.x, 10)
+    expect((row.textX + row.endX) / 2).toBeCloseTo(plate.x, 10)
+  })
+
   it("is as wide as the wider of the two lines, and the name alone when there is no info line", () => {
     const column = (name: number, info: number | null) => {
       const row = plateRow(plate, { name, info })

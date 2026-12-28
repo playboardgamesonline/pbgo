@@ -13,6 +13,10 @@ The engine is what every game shares: the engine kit (`@pbgo/engine-kit`), the t
 
 When one goes up, the ones after it go back to 0. A pull request that changes the kit moves the number and adds what it brought at the top of the list below; a test keeps the two together (`version.test.ts`).
 
+## v0.8.0.0
+
+- **A mark beside a name**: a plate is centred with what stands after the name when it is given its width, `trailingWidth` ([Seats](02-components/03-seats.md)).
+
 ## v0.7.0.0
 
 - **A light on every table**: a board that gives no `ambience` has the lamp of the house, and one that gives no `vignette` has the vignette of every table; `null` leaves them out ([Ambience](02-components/40-ambience.md)).

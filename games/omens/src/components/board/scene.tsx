@@ -53,7 +53,7 @@ import type { ClientCatalog } from "../../lib/catalog"
 import { symbolOf } from "../../lib/teams"
 import { cardWords, fill } from "../../lib/words"
 import { cameraFor } from "./camera"
-import { dealtFrom, discardBox, discardPoses, frontInWorld, frontPose, HAND_SETTINGS, heldFrom, heldLayout, heldShadowOf, LAYOUT_FIELDS, LAYOUT_SETTINGS, lines, MIDDLE, plateSettingsOf, TEAM } from "./layout"
+import { dealtFrom, discardBox, discardPoses, frontInWorld, frontPose, HAND_SETTINGS, heldFrom, heldLayout, heldShadowOf, LAYOUT_FIELDS, LAYOUT_SETTINGS, lines, MIDDLE, plateSettingsOf, teamOf } from "./layout"
 import { PACE_FIELDS, PACE_SETTINGS, type Shown, type Timeline } from "./pacing"
 import { CARD_SIZE, useFaces } from "./textures"
 import { type Choice, type ClientAction, type Goal, layCard, NO_CHOICE, type Step } from "./turn"
@@ -108,6 +108,7 @@ function World({ catalog, view, shown, onAction, busy, step, onChoice, origins, 
     meId,
   )
   const plates = plateSettingsOf(chairs)
+  const team = teamOf(plates)
   const dealt = useMemo(() => dealtFrom(), [])
   const entering = deal && !onStartScreen ? dealt : undefined
 
@@ -187,7 +188,7 @@ function World({ catalog, view, shown, onAction, busy, step, onChoice, origins, 
   /** What can be pressed on the table now, each with its place: the goals of the card picked, the cards that can be taken, the players that can be chosen */
   const boxes = {
     front: (id: string) => ({ frame: placed.get(id)!.seat as Spot, box: padBox(placed.get(id)!.front, [PAD, PAD, PAD, PAD]) }),
-    player: (id: string) => ({ frame: placed.get(id)!.seat as Spot, box: padBox(placed.get(id)!.cards, [PAD, PAD, PAD, PAD]) }),
+    player: (id: string) => ({ frame: placed.get(id)!.seat as Spot, box: padBox(placed.get(id)!.whole, [PAD, PAD, PAD, PAD]) }),
     discard: () => ({ frame: WORLD as Spot, box: padBox(discardBox(), [PAD, PAD, PAD, PAD]) }),
   }
   type Pad = { id: string; frame: Spot; box: TableBox; label: string; selected?: boolean; onPress: () => void }
@@ -247,14 +248,15 @@ function World({ catalog, view, shown, onAction, busy, step, onChoice, origins, 
             <PlayerSeat
               id={player.id}
               frame={line.seat}
-              above={line.cards}
+              above={line.hand}
               plate={line.plate}
               settings={plates}
               {...(status ? { status } : {})}
               font={lettering.display}
               nameStyle={{ weight: lettering.weight }}
               lineStyle={{ weight: lettering.weight }}
-              trailing={<Picture texture={faces.team(symbolOf(player.team, count), wins > 0)} width={TEAM.size} at={{ x: TEAM.gap + TEAM.size / 2 }} />}
+              trailing={<Picture texture={faces.team(symbolOf(player.team, count), wins > 0)} width={team.size} at={{ x: team.gap + team.size / 2 }} />}
+              trailingWidth={team.width}
             />
             <Zone frame={line.seat} layout={[frontPose(line, chairs)]} size={CARD_SIZE} cards={front ? [cardOf(front, state ? { state } : { onPress: () => setFocus((now) => (now === front ? null : front)) })] : []} />
             {!viewer && (
