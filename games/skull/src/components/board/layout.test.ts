@@ -1,6 +1,6 @@
 import { cornersOfBox, polygonsOverlap, worldQuad } from "@pbgo/table"
 import { describe, expect, it } from "vitest"
-import { DISC, discPose, LAYOUT_SETTINGS, MIDDLE, PLAYERS, tableLines } from "./layout"
+import { discPose, LAYOUT_SETTINGS, matSpot, MIDDLE, PLAYERS, tableLines } from "./layout"
 
 const counts = Array.from({ length: PLAYERS[1] - PLAYERS[0] + 1 }, (_, i) => PLAYERS[0] + i)
 
@@ -25,8 +25,17 @@ describe("the layout of the table", () => {
     const [bottom, top, second, first] = [0, 1, 2, 3].map((at) => discPose(line, at, 4, 2).position) as [Spot, Spot, Spot, Spot]
     expect(top.x).toBeGreaterThan(bottom.x)
     expect(first.x - (bottom.x + top.x) / 2).toBeCloseTo(LAYOUT_SETTINGS.spread)
-    expect(second.x).toBeGreaterThan(first.x)
+    expect(second.x - first.x).toBeCloseTo(LAYOUT_SETTINGS.spread)
     expect(second.y).toBeGreaterThan(first.y)
-    expect(second.x - first.x).toBeLessThan(DISC.width)
+  })
+
+  it("centres the discs of every player on their mat, however many are turned over", () => {
+    for (const line of tableLines(4))
+      for (let count = 1; count <= 4; count++)
+        for (let up = 0; up <= count; up++) {
+          const xs = Array.from({ length: count }, (_, at) => discPose(line, at, count, up).position.x)
+          const row = up < count ? [xs.slice(0, count - up).reduce((a, b) => a + b, 0) / (count - up), ...xs.slice(count - up)] : xs
+          expect((Math.min(...row) + Math.max(...row)) / 2).toBeCloseTo(matSpot(line).x)
+        }
   })
 })

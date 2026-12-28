@@ -69,7 +69,7 @@ export const LAYOUT_SETTINGS = {
   stackZ: -0.05,
   stackY: 0.05,
   /** How far apart the discs turned over are spread, on the right of their stack */
-  spread: 0.95,
+  spread: 0.62,
 }
 
 export const LAYOUT_FIELDS: Record<keyof typeof LAYOUT_SETTINGS, Field> = {
@@ -159,16 +159,27 @@ export function matSpot({ seat, mat }: Line): Required<Spot> {
 
 const MAT_TOP = MAT.size * MAT.height
 
+/** A disc lies above its mat, so the camera, which leans, sees it a little farther: it is brought back by as much to be seen in the middle of the circle */
+const LEAN = Math.tan((VIEW_TILT * Math.PI) / 180)
+
 /**
- * Where disc `at` of a stack lies, the bottom one first, when its `up` top ones are turned over: the covered ones in a stack each can be counted in, the others spread on its right in the order they were turned over, the last on top. Every disc is turned to
- * the viewer, whatever the seat: what is on it is read at once.
+ * Where disc `at` of a stack lies, the bottom one first, when its `up` top ones are turned over: the covered ones in a stack each can be counted in, the others spread on its right in the order they were turned over, the last on top. All of it is centred on
+ * the mat, whatever there is. Every disc is turned to the viewer, whatever the seat: what is on it is read at once.
  */
 export function discPose(line: Line, at: number, count: number, up: number): Pose {
   const { x, z } = matSpot(line)
   const S = LAYOUT_SETTINGS
+  const covered = count - up
   const order = count - 1 - at
-  if (order >= up) return onTable(x + (at - (count - up - 1) / 2) * S.stackX, z + at * S.stackZ, { y: MAT_TOP + 0.03 + at * S.stackY, face: "down" })
-  return onTable(x + (order + 1) * S.spread, z + 0.12 * (order + 1), { y: MAT_TOP + 0.03 + (count + order) * S.stackY, face: "up" })
+  // The covered stack is one place of the row, the discs turned over one each
+  const places = up + (covered > 0 ? 1 : 0)
+  const placeX = (place: number) => x + (place - (places - 1) / 2) * S.spread
+  const lie = (atX: number, fromMiddle: number, above: number, face: "up" | "down") => onTable(atX, z + fromMiddle + above * LEAN, { y: MAT_TOP + above, face })
+  if (order >= up) {
+    const step = at - (covered - 1) / 2
+    return lie(placeX(0) + step * S.stackX, step * S.stackZ, 0.03 + at * S.stackY, "down")
+  }
+  return lie(placeX(places - up + order), 0, 0.03 + (count + order) * S.stackY, "up")
 }
 
 /** The middle of the table: the number of the bidding, or the round place where a challenger discards the disc they lose, a little wider than the disc */
