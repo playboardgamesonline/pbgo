@@ -11,7 +11,7 @@ const TRICKS = 4
 const ALLOWED = [0, 2, 3, 4]
 
 /**
- * The bet moment as a player sees it on their turn to bet, in the look of a game, over a stand-in of the table: the row slides down from the top, a press bets (here: the number is shown below, and the row goes), and Again brings it back.
+ * The bet moment as a player sees it on their turn to bet, in the look of a game, over a stand-in of the table: the sentence and the row slide down from the top, a press bets (here: the number is shown below, and they go), and Again brings it back.
  */
 export function BetMomentSpecimen({ looks }: { looks: GameLook[] }) {
   const [bet, setBet] = useState<number | null>(null)
@@ -29,7 +29,7 @@ export function BetMomentSpecimen({ looks }: { looks: GameLook[] }) {
             <GameScope look={look}>
               <div className="relative h-64 overflow-hidden rounded-lg ring-1 ring-foreground/10" style={{ background: TABLE_BACKDROP }}>
                 <div className="absolute inset-x-0 top-0 flex justify-center px-4 pt-5">
-                  <AnimatePresence>{bet === null && <BetMomentView key="bet" values={betValues(0, TRICKS)} allowed={ALLOWED} label="Bet" onPick={setBet} motion="calm" />}</AnimatePresence>
+                  <AnimatePresence>{bet === null && <BetMomentView key="bet" values={betValues(0, TRICKS)} allowed={ALLOWED} prompt="Bet the tricks you will win" label="Bet" onPick={setBet} motion="calm" />}</AnimatePresence>
                 </div>
                 {bet !== null && <p className="absolute inset-x-0 bottom-6 text-center font-display text-lg text-foreground table-ink">Bet {bet}</p>}
               </div>

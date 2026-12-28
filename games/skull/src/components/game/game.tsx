@@ -87,7 +87,7 @@ function sentenceOf(event: GameEvent, words: Vocabulary, nickname: (id: string) 
 
 const actorOf = (event: GameEvent): string | null => ("playerId" in event ? event.playerId : event.type === "over" ? event.winner : null)
 
-/** What the viewer has to do now: read out for screen readers, and drawn only when they give a disc up (the owner's) */
+/** What the viewer has to do now: read out for screen readers, and drawn by the ticker only when they give a disc up (the owner's); the bid has its own sentence, over the numbers */
 function promptOf({ moves, stage }: PlayerView, words: Vocabulary): string | null {
   if (!moves) return null
   if (stage === "place") return words.promptPlace
@@ -226,8 +226,8 @@ function Board({ data, onUpdate, onLeave, held = false, deadlineAt = null, onLoa
       overlay={
         <>
           {announcement}
-          {/* The numbers the viewer may name slide in at the top of the screen; a press bids at once */}
-          <BetMoment open={!!moves?.bid && !held && !busy} values={moves?.bid ? betValues(moves.bid.min, moves.bid.max) : []} disabled={sending} label={words.bid} className={manyBids ? SMALL_BIDS : undefined} onPick={(amount) => void send({ type: "bid", amount })} />
+          {/* The numbers the viewer may name slide in at the top of the screen, under what they may do; a press bids at once */}
+          <BetMoment open={!!moves?.bid && !held && !busy} values={moves?.bid ? betValues(moves.bid.min, moves.bid.max) : []} disabled={sending} prompt={moves?.pass ? words.promptBid : words.promptTurn} label={words.bid} className={manyBids ? SMALL_BIDS : undefined} onPick={(amount) => void send({ type: "bid", amount })} />
           {moments}
           <StalledTurn onUpdate={onUpdate} />
           {ended && !current && !busy && <GameOver onUpdate={onUpdate} history={history} />}
