@@ -42,7 +42,7 @@ describe("the skill game-assets", () => {
   })
 
   it("asks before anything is uploaded, makes no picture and touches no original of the owner's", () => {
-    expect(skill).toContain("## 6. Ask, then wait")
+    expect(skill).toContain("## 7. Ask, then wait")
     expect(skill).toContain("never make a picture")
     expect(skill).toContain("Never move, rename, edit or delete one of the owner's originals")
     expect(skill).toContain("No `--overwrite` without `--only` and the owner's yes")

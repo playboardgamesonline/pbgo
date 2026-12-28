@@ -1,5 +1,4 @@
 import { indexEntry } from "@pbgo/catalog/filter"
-import { getCatalog } from "@pbgo/catalog/server"
 import { BrowseRows } from "@/components/browse-rows"
 import { GameList, ResultsHeading } from "@/components/game-list"
 import { GameSearch } from "@/components/game-search"
@@ -12,6 +11,7 @@ import { SortGames } from "@/components/sort-games"
 import { catalogCardProps } from "@/lib/game-card-props"
 import { HUB_TEXTS } from "@/lib/i18n/hub"
 import type { SiteLocale } from "@/lib/i18n/locales"
+import { getTrendingCatalog } from "@/lib/trending-catalog"
 
 /**
  * Every game of the catalog in one list, the ones to play now first, then the ones to come, each group in the order of the Studio, its hotness (docs/catalog.md): the list
@@ -23,7 +23,7 @@ import type { SiteLocale } from "@/lib/i18n/locales"
  */
 export async function GamesView({ locale }: { locale: SiteLocale }) {
   const t = HUB_TEXTS[locale]
-  const { entries } = await getCatalog()
+  const { entries } = await getTrendingCatalog()
   const games = entries.map((entry) => ({ ...indexEntry(entry), props: catalogCardProps(entry, locale) }))
 
   // The page keeps its whole height (the consent banner floats over it) and starts at the top of the window: the backdrop of its header runs under the navbar

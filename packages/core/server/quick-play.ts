@@ -1,4 +1,5 @@
 import "server-only"
+import { randomUUID } from "node:crypto"
 import { after } from "next/server"
 import { getAccount } from "@pbgo/accounts/server"
 import { TIERS, type Tier } from "@pbgo/ui/ranks"
@@ -8,7 +9,7 @@ import type { GameStatus } from "../lib/game-types"
 import { ESTIMATE_WINDOW_DAYS, estimateWait, matchesWanted, olderLobby, openingSettings, rankLobbies, seated, settleOwn, wantedMaxSeats, wantedPace, type CancelRequest, type Lobby, type PlayCriteria, type PlayMode, type PlayRequest, type PlayState, type PlayTable, type Wanted } from "../lib/quick-play"
 import { gameOptions } from "../lib/settings"
 import { loadSettings } from "../lib/settings-server"
-import { asksSomething, effectiveSettings, modeOf, tierOf, type TableSettings, type Viewer } from "../lib/table-settings"
+import { asksSomething, effectiveSettings, modeOf, searchOf, tierOf, type TableSettings, type Viewer } from "../lib/table-settings"
 import { ageGateFor, type AgeGate } from "./age-gate"
 import { trackAfter } from "./analytics"
 import { ApiError } from "./api"
@@ -19,9 +20,9 @@ import { markSeen } from "./presence"
 import { actorOf, profileOf, type Actor } from "./profile"
 import { rateLimit } from "./rate-limit"
 import { readPlayerStanding } from "./standings"
-import { joinTable, leaveLobby, openTable, startWhenFull, type Sitter } from "./table-seat"
+import { joinTable, leaveLobbies, leaveLobby, openTable, readOwnTables, startWhenFull, type Sitter } from "./table-seat"
 import { readTableSettings, visitorLanguage } from "./table-settings"
-import { readMemberTables, readOpenedLately, readPlayerTables, readPublicTables, type MemberTable } from "./tables"
+import { readOpenedLately, readPublicTables, type MemberTable } from "./tables"
 import { SEEN_WRITE_EVERY_MS } from "./takeover"
 
 // The search of a visitor who presses Play (PLT-21, phase C). For each game they picked, they sit at a public lobby that waits for players, or open one, so that the first table to fill is the one they play: it begins by itself (`startWhenFull`), and the
@@ -58,6 +59,8 @@ type Search = {
   avatar: unknown
   mine: MemberTable[]
   now: number
+  /** What the tables that a search of several games opens are marked with (`TableSettings.search`), asked for once and only when one is opened. Null for a search of one game. */
+  mark: () => Promise<string | null>
 }
 
 /** A table of the search and the seat the visitor has at it (the id of their cookie of the game): the seat is what the events and the keep-alive are for. */
@@ -66,24 +69,6 @@ type Found = { table: PlayTable; seat: string; hostId: string }
 /** The visitor's seat at a game and the name they sit down under. A guest who gave no nickname cannot sit down (400 `INVALID_NICKNAME`). */
 async function sitterFor(search: Search, game: PlayableGame): Promise<Sitter> {
   return { id: await getOrCreatePlayerId(game.slug), profile: profileOf(search.account, { nickname: search.nickname, avatar: search.avatar }), memberId: search.actor.memberId }
-}
-
-/** The tables the visitor sits at: a member's, in every game (`member_tables`); a guest's, in the games they look for (they are known by the cookie of the game alone). A member's seat is the same cookie, so the games' own tables are the fallback when the database cannot say. */
-async function tablesOf(actor: Actor, slugs: readonly string[]): Promise<MemberTable[]> {
-  if (actor.memberId) {
-    try {
-      return await readMemberTables(actor.memberId)
-    } catch (error) {
-      console.error("The tables of a member could not be read", error instanceof Error ? error.message : error)
-    }
-  }
-  const byGame = await Promise.all(
-    slugs.map(async (slug) => {
-      const id = await getPlayerId(slug)
-      return id ? readPlayerTables(slug, id).catch(() => []) : []
-    }),
-  )
-  return byGame.flat()
 }
 
 /** The tier of the visitor in a game: their rank's, the lowest for a guest and for a member who never played it ranked or whose rank cannot be read. */
@@ -95,6 +80,14 @@ async function tierIn(search: Search, slug: string): Promise<Tier> {
     console.error("The rank of a member could not be read", { game: slug }, error instanceof Error ? error.message : error)
     return TIERS[0]
   }
+}
+
+/** The mark of a search of several games: the one of the tables it opened already, else a new one. */
+async function markOf(games: readonly string[], mine: readonly MemberTable[]): Promise<string | null> {
+  if (games.length < 2) return null
+  const hosted = mine.filter((table) => table.status === "lobby" && table.hostId === table.seat && games.includes(table.game))
+  const marks = await Promise.all(hosted.map(async (table) => searchOf((await readTableSettings(table.game, [table.code])).get(table.code), table.hostId)))
+  return marks.find((mark) => mark !== null) ?? randomUUID()
 }
 
 /** What the visitor is, as far as the lobbies of a game ask: only what one of them asks is looked up (the rank for a ranked search or a lobby that asks one, the language for a lobby that asks one). */
@@ -169,7 +162,8 @@ async function tryJoin(search: Search, game: PlayableGame, gate: AgeGate, lobby:
 async function open(search: Search, game: PlayableGame, gate: AgeGate, range: { min: number; max: number }, options: Awaited<ReturnType<typeof optionsFor>>, wanted: Wanted): Promise<Found> {
   await rateLimit(game.slug, search.request, "create")
   const sitter = await sitterFor(search, game)
-  const settings = openingSettings(search.mode, range, search.mode === "ranked" ? await tierIn(search, game.slug) : TIERS[0], wanted.pace, wanted.maxSeats)
+  const mark = await search.mark()
+  const settings: TableSettings = { ...openingSettings(search.mode, range, search.mode === "ranked" ? await tierIn(search, game.slug) : TIERS[0], wanted.pace, wanted.maxSeats), ...(mark ? { search: { id: mark, host: sitter.id } } : {}) }
   const row = await openTable(game, sitter, { gate, options, settings, ranked: search.mode === "ranked", maxPlayers: range.max })
   keepAlive(game.slug, row, sitter.id)
   return { table: tableOf(game.slug, row, settings, range.max, true), seat: sitter.id, hostId: row.host_id }
@@ -179,30 +173,17 @@ async function open(search: Search, game: PlayableGame, gate: AgeGate, range: { 
 const isSearchKind = (settings: TableSettings | undefined, options: Readonly<Record<string, unknown>> | undefined, mode: PlayMode, wanted: Wanted, maxPlayers: number): boolean =>
   settings?.visibility === "public" && modeOf(settings) === mode && matchesWanted({ settings, options }, wanted, maxPlayers)
 
-/** Gives up the spare lobbies of the visitor, where they sit alone. Never throws: a lobby that could not be left is logged, and stays until its seat is left or the nightly clean-up takes it. */
-async function giveUp(game: PlayableGame, spares: readonly MemberTable[]): Promise<void> {
-  await Promise.all(
-    spares.map(async (table) => {
-      try {
-        await leaveLobby(game, table.code, table.seat)
-      } catch (error) {
-        console.error("A spare lobby of a search could not be left", { game: game.slug }, error instanceof Error ? error.message : error)
-      }
-    }),
-  )
-}
-
 /**
  * Two calls of one visitor at the same moment (two tabs, a press while a call that keeps the search alive is on its way) each find no table of theirs and each open one. Once a table is opened, the visitor's lobbies of the game are read again and the one that stays is the one
  * every call picks (`settleOwn`): a call whose table is not that one leaves it and answers with the other. A failure here leaves a twin for the next call of the search to give up.
  */
 async function settleTwins(search: Search, game: PlayableGame, opened: Found, maxPlayers: number, wanted: Wanted): Promise<Found> {
   try {
-    const held = (await tablesOf(search.actor, [game.slug])).filter((table) => table.game === game.slug && table.status === "lobby")
+    const held = (await readOwnTables(search.actor.memberId)).filter((table) => table.game === game.slug && table.status === "lobby")
     if (held.length < 2) return opened
     const kept = await readTableSettings(game.slug, held.map((table) => table.code))
     const { stay, spares } = settleOwn(held.filter((table) => isSearchKind(kept.get(table.code), table.options, search.mode, wanted, maxPlayers)))
-    await giveUp(game, spares)
+    await leaveLobbies(spares)
     if (!stay || stay.code === opened.table.code) return opened
     return { table: tableOf(game.slug, stay, kept.get(stay.code) ?? {}, maxPlayers, false), seat: stay.seat, hostId: stay.hostId }
   } catch (error) {
@@ -221,7 +202,7 @@ async function searchGame(search: Search, game: PlayableGame): Promise<Found> {
   const [kept, lobbies] = await Promise.all([readTableSettings(game.slug, held.map((table) => table.code)), readPublicTables(game.slug)])
   // The lobbies of the kind a search keeps the visitor at: one, and when two calls of the same moment each opened one, the one that stays is theirs and the others, where they sit alone, are given up (`settleOwn`)
   const { stay: mineHere, spares } = settleOwn(held.filter((table) => isSearchKind(kept.get(table.code), table.options, search.mode, wanted, maxPlayers)))
-  await giveUp(game, spares)
+  await leaveLobbies(spares)
   const viewer = await viewerIn(search, game.slug, lobbies)
   const candidates = rankLobbies(lobbies, { mode: search.mode, viewer: () => viewer, maxOf: () => maxPlayers, wanted: () => wanted, mine: new Set(held.map((table) => `${table.game}:${table.code}`)), now: search.now })
 
@@ -269,8 +250,24 @@ function shortestWait(found: readonly Found[]): number | undefined {
 }
 
 /**
+ * Whether the visitor has taken another table since the search began: a lobby of theirs that the browser does not know as one of the search (`known`) and that the search would not keep them at. They opened it, sat down at it or began another search, here or in another tab. A player has
+ * one table at a time, and the last one they took is theirs, so the search ends and does not sit them down again.
+ */
+async function takenElsewhere(search: Search, games: readonly PlayableGame[], known: readonly { game: string; code: string }[]): Promise<boolean> {
+  const others = search.mine.filter((table) => table.status === "lobby" && !known.some(({ game, code }) => game === table.game && code === table.code))
+  for (const table of others) {
+    const game = games.find((one) => one.slug === table.game)
+    if (!game) return true
+    const { options, maxPlayers } = await loadSettings(game)
+    const kept = (await readTableSettings(table.game, [table.code])).get(table.code)
+    if (!isSearchKind(kept, table.options, search.mode, await wantedFor(search, game, options), maxPlayers)) return true
+  }
+  return false
+}
+
+/**
  * `POST /api/hub/play`: the visitor looks for a table of each game they picked, in the mode they chose. The answer is the table they sit at for each game (one at most), or the one they are playing when they are in a game: the browser takes them to its board
- * once a table has begun. Asking again changes nothing while the tables are as they were, which is how the browser keeps the search alive. Refused: a ranked search for somebody who is not a member (403 `RANKED_MEMBERS_ONLY`), no game that can be played
+ * once a table has begun. A player has one table at a time, which may be of several games: the lobbies where they sat that are not of this search are left, and a search whose visitor has taken another table since is over (no table in the answer, `takenElsewhere`). Asking again changes nothing while the tables are as they were, which is how the browser keeps the search alive. Refused: a ranked search for somebody who is not a member (403 `RANKED_MEMBERS_ONLY`), no game that can be played
  * (404 `GAME_NOT_FOUND`) and, when no game could be sat at, the first reason that was given (the age of a game, a guest's missing nickname, the limit on opening tables).
  */
 export async function playSearch(deps: PlayDeps, request: Request, input: PlayRequest): Promise<PlayState> {
@@ -279,8 +276,9 @@ export async function playSearch(deps: PlayDeps, request: Request, input: PlayRe
   if (input.mode === "ranked" && actor.memberId === null) throw new ApiError("RANKED_MEMBERS_ONLY", 403)
   const games = (await Promise.all(input.games.map((slug) => deps.loadGame(slug)))).filter((game): game is PlayableGame => game !== null)
   if (games.length === 0) throw new ApiError("GAME_NOT_FOUND", 404)
-  const mine = await tablesOf(actor, games.map((game) => game.slug))
-  const search: Search = { deps, request, mode: input.mode, criteria: input.criteria ?? {}, actor, account, nickname: input.nickname, avatar: input.avatar, mine, now: Date.now() }
+  const mine = await readOwnTables(actor.memberId)
+  let marked: Promise<string | null> | undefined
+  const search: Search = { deps, request, mode: input.mode, criteria: input.criteria ?? {}, actor, account, nickname: input.nickname, avatar: input.avatar, mine, now: Date.now(), mark: () => (marked ??= markOf(games.map((game) => game.slug), mine)) }
 
   // A visitor who plays, or whose table is in its ready check, is taken there, whatever they look for
   const playing = mine.find((table) => table.status === "starting" || table.status === "playing")
@@ -289,6 +287,11 @@ export async function playSearch(deps: PlayDeps, request: Request, input: PlayRe
     const [settings] = (await readTableSettings(playing.game, [playing.code])).values()
     found = [{ table: tableOf(playing.game, playing, settings ?? {}, playing.players.length, false), seat: playing.seat, hostId: playing.hostId }]
   } else {
+    const known = input.poll ? input.tables : undefined
+    if (known && (await takenElsewhere(search, games, known))) {
+      await leaveLobbies(mine.filter((table) => table.status === "lobby" && known.some(({ game, code }) => game === table.game && code === table.code)))
+      return { tables: [] }
+    }
     const results = await Promise.allSettled(games.map((game) => searchGame(search, game)))
     found = results.flatMap((result) => (result.status === "fulfilled" ? [result.value] : []))
     // A game that could not be sat at for a reason of the rules (its age, the limit on opening) is left out; one that failed for another is told
@@ -296,6 +299,11 @@ export async function playSearch(deps: PlayDeps, request: Request, input: PlayRe
     if (found.length === 0) {
       const refused = results.find((result): result is PromiseRejectedResult => result.status === "rejected")
       throw refused?.reason ?? new ApiError("GAME_NOT_FOUND", 404)
+    }
+    // One table at a time: the lobbies that are not of this search are left, now that it has its tables. One of a game that could not be looked at this time is kept. A page that is older than this rule does not say its tables: its calls leave nothing
+    if (!input.poll || known) {
+      const missed = new Set(games.filter((_, index) => results[index]!.status === "rejected").map((game) => game.slug))
+      await leaveLobbies(mine.filter((table) => table.status === "lobby" && !missed.has(table.game) && !found.some((one) => one.table.game === table.game && one.table.code === table.code)))
     }
     found = await Promise.all(found.map(withEstimate))
     // The same events as the other routes say where a table came from; these say a search began, and that one was matched. The estimate the visitor was shown is kept with the start, to be compared with the wait they had

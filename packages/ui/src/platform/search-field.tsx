@@ -1,9 +1,12 @@
 "use client"
 
 import * as React from "react"
-import { Cancel01Icon, Search01Icon } from "@hugeicons/core-free-icons"
-import { HugeiconsIcon } from "@hugeicons/react"
+import { ArrowRight01Icon, Cancel01Icon, Search01Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
+import { motion } from "motion/react"
 
+import { SPRING_TRAVEL } from "../motion"
+import { typedParts } from "../typed-parts"
 import { cn } from "../utils"
 import { Avatar, AvatarFallback } from "./avatar"
 import { Badge } from "./badge"
@@ -81,6 +84,14 @@ function SearchField({ value, onValueChange, clearLabel, onSearch, bare = false,
   )
 }
 
+/** The fill behind the active suggestion: one element for the whole window (`SearchWindow` scopes it), which glides from one suggestion to the next. */
+function ActiveFill() {
+  return <motion.span layoutId="search-active" aria-hidden="true" className="absolute inset-0 -z-10 rounded-nested bg-foreground/10" transition={SPRING_TRAVEL} />
+}
+
+/** What every suggestion is: a box the fill of the active one is drawn in, under its content. */
+const option = "relative isolate rounded-nested text-start outline-none"
+
 /**
  * The suggestions of the field, under it in the window of the search (`SearchWindow`): a list of what the text finds so far, each a link (`SearchSuggestion`). The page owns what is suggested and which one is active (the arrow keys move
  * it: the field keeps the focus, `aria-activedescendant`). Give it the `id` the field's `aria-controls` names, and a label.
@@ -96,6 +107,8 @@ type SearchSuggestionProps = Omit<React.ComponentProps<"a">, "children" | "role"
   pictureFit?: "cover" | "contain"
   /** What it is: the name of the game. */
   title: string
+  /** What the visitor typed: the letters of the title that say it stay white and the others are dimmed. */
+  typed?: string
   /** A line under the title, dimmed: "2–8 players · 45 min". */
   detail?: string
   /** A word in a badge just after the title: "Coming soon", "New". */
@@ -104,29 +117,40 @@ type SearchSuggestionProps = Omit<React.ComponentProps<"a">, "children" | "role"
   active?: boolean
 }
 
+/** The title of a suggestion: white, or, when the visitor typed a part of it, that part white and the rest dimmed. */
+function TypedTitle({ title, typed }: { title: string; typed: string }) {
+  const parts = typedParts(title, typed)
+  return (
+    <span className="truncate text-base text-foreground">
+      {parts.length === 1 ? title : parts.map((part, index) => (part.typed ? part.text : <span key={index} className="text-foreground/60">{part.text}</span>))}
+    </span>
+  )
+}
+
 /**
- * One suggestion: a link with its picture at the left, 96px wide in a 4:3 frame (`rounded-tile`), then, from the left, its title with its badge just after it and a line under them. Its corner is
- * the panel's less its padding (`rounded-nested`). It is grey under the pointer and while it is `active`.
+ * One suggestion: a link with its picture at the left, 72px wide in a 4:3 frame (`rounded-tile`), then, from the left, its title with its badge just after it and a line under them. Its corner is
+ * the panel's less its padding (`rounded-nested`). It is grey while it is `active`: the page makes the one under the pointer active (`onMouseMove`), as the arrow keys do.
  */
-function SearchSuggestion({ className, picture, pictureFit = "cover", title, detail, badge, active = false, ...props }: SearchSuggestionProps) {
+function SearchSuggestion({ className, picture, pictureFit = "cover", title, typed = "", detail, badge, active = false, ...props }: SearchSuggestionProps) {
   return (
     <a
       data-slot="search-suggestion"
       role="option"
       aria-selected={active}
       data-active={active ? "" : undefined}
-      className={cn("flex items-center gap-4 rounded-nested p-2 text-start outline-none hover:bg-foreground/10 data-active:bg-foreground/10", className)}
+      className={cn(option, "flex items-center gap-3.5 p-2", className)}
       {...props}
     >
-      <span aria-hidden="true" className="flex aspect-4/3 w-24 shrink-0 items-center justify-center overflow-hidden rounded-tile bg-foreground/10">
+      {active && <ActiveFill />}
+      <span aria-hidden="true" className="flex aspect-4/3 w-18 shrink-0 items-center justify-center overflow-hidden rounded-tile bg-foreground/10">
         {picture && (
           // eslint-disable-next-line @next/next/no-img-element -- a small picture of the image CDN, sized by its address: next/image would resize it again
           <img src={picture} alt="" className={cn("size-full", pictureFit === "cover" ? "object-cover" : "object-contain p-2")} />
         )}
       </span>
-      <span className="flex min-w-0 flex-1 flex-col items-start gap-1">
+      <span className="flex min-w-0 flex-1 flex-col items-start gap-0.5">
         <span className="flex max-w-full items-center gap-2">
-          <span className="truncate text-base text-foreground">{title}</span>
+          <TypedTitle title={title} typed={typed} />
           {badge && (
             <Badge variant="outline" className="shrink-0">
               {badge}
@@ -141,19 +165,20 @@ function SearchSuggestion({ className, picture, pictureFit = "cover", title, det
 
 /**
  * The suggestions in two columns from `md`, for a field that finds more than one kind of thing: the first child (what the search is about, the games) at the left, the second (`SearchSuggestionGroup`s, one over the
- * other) at the right, a hairline between them. Under `md` they follow one another.
+ * other) at the right, a hairline between them. Under `md` they follow one another. `single`: there is nothing but the first.
  */
-function SearchSuggestionColumns({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="search-suggestion-columns" role="presentation" className={cn("grid gap-x-2 gap-y-3 *:min-w-0 md:grid-cols-[3fr_2fr] md:*:nth-2:border-s md:*:nth-2:ps-2", className)} {...props} />
+function SearchSuggestionColumns({ single = false, className, ...props }: React.ComponentProps<"div"> & { single?: boolean }) {
+  return <div data-slot="search-suggestion-columns" role="presentation" className={cn("grid gap-x-2 gap-y-3 *:min-w-0", !single && "md:grid-cols-[3fr_2fr] md:*:nth-2:border-s md:*:nth-2:ps-2", className)} {...props} />
 }
 
-/** Suggestions of one kind under their name: "Publishers". */
-function SearchSuggestionGroup({ heading, className, children, ...props }: Omit<React.ComponentProps<"div">, "role"> & { heading: string }) {
+/** Suggestions of one kind under their name ("Publishers"), with what goes with it at the end of its line (`end`: `SearchSuggestionsAll`). */
+function SearchSuggestionGroup({ heading, end, className, children, ...props }: Omit<React.ComponentProps<"div">, "role"> & { heading: string; end?: React.ReactNode }) {
   const id = React.useId()
   return (
     <div data-slot="search-suggestion-group" role="group" aria-labelledby={id} className={cn("flex flex-col gap-0.5", className)} {...props}>
-      <div id={id} className="flex h-10 items-center px-2 text-sm text-muted-foreground">
-        {heading}
+      <div role="presentation" className="flex h-10 items-center justify-between gap-2 ps-2 text-sm text-muted-foreground">
+        <span id={id}>{heading}</span>
+        {end}
       </div>
       {children}
     </div>
@@ -189,9 +214,10 @@ function SearchNameSuggestion({ name, detail, kind, mark, active = false, classN
       role="option"
       aria-selected={active}
       data-active={active ? "" : undefined}
-      className={cn("flex h-14 items-center gap-3 rounded-nested px-2 text-start outline-none hover:bg-foreground/10 focus-visible:bg-foreground/10 data-active:bg-foreground/10", className)}
+      className={cn(option, "flex h-14 items-center gap-3 px-2", className)}
       {...props}
     >
+      {active && <ActiveFill />}
       {kind === "person" ? (
         <Avatar size="lg" aria-hidden="true">
           <AvatarFallback className="bg-foreground/10">{initials(name)}</AvatarFallback>
@@ -214,23 +240,50 @@ function SearchNameSuggestion({ name, detail, kind, mark, active = false, classN
   )
 }
 
-/** The first row of the suggestions, right under the field: every result of the text ("Show 9 games"), which launches the search as Enter does, for a visitor who has the pointer in hand. */
+/** Every result of the text ("Show 9 games"), at the end of the heading of the games it suggests: it launches the search, for a visitor who has the pointer in hand. */
 function SearchSuggestionsAll({ className, children, ...props }: Omit<React.ComponentProps<"button">, "role">) {
   return (
     <button
       type="button"
       data-slot="search-suggestions-all"
-      role="option"
-      aria-selected={false}
       tabIndex={-1}
-      className={cn("flex h-12 items-center gap-3 rounded-nested px-4 text-start text-base text-foreground tabular-nums outline-none hover:bg-foreground/10", className)}
+      className={cn("flex h-8 items-center gap-1 rounded-lg ps-2.5 pe-1.5 text-sm text-foreground tabular-nums outline-none hover:bg-foreground/10", className)}
       {...props}
     >
-      <HugeiconsIcon icon={Search01Icon} strokeWidth={2} className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
       {children}
+      <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={2} className="size-4 shrink-0 rtl:rotate-180" aria-hidden="true" />
     </button>
   )
 }
 
-export { SearchField, SearchNameSuggestion, SearchSuggestion, SearchSuggestionColumns, SearchSuggestionGroup, SearchSuggestions, SearchSuggestionsAll }
+/** A suggestion that is a picture, for the window before anything is typed: a cover in a 4:3 frame with its name under it, in a grid. */
+function SearchCoverSuggestion({ className, picture, pictureFit = "cover", title, active = false, ...props }: Pick<SearchSuggestionProps, "picture" | "pictureFit" | "title" | "active"> & Omit<React.ComponentProps<"a">, "children" | "role" | "title">) {
+  return (
+    <a data-slot="search-cover-suggestion" role="option" aria-selected={active} data-active={active ? "" : undefined} className={cn(option, "flex min-w-0 flex-col gap-2 p-2", className)} {...props}>
+      {active && <ActiveFill />}
+      <span aria-hidden="true" className="flex aspect-4/3 w-full items-center justify-center overflow-hidden rounded-tile bg-foreground/10">
+        {picture && (
+          // eslint-disable-next-line @next/next/no-img-element -- a small picture of the image CDN, sized by its address: next/image would resize it again
+          <img src={picture} alt="" className={cn("size-full", pictureFit === "cover" ? "object-cover" : "object-contain p-2")} />
+        )}
+      </span>
+      <span className="truncate text-center text-sm text-foreground">{title}</span>
+    </a>
+  )
+}
+
+/** A suggestion that is a kind of thing, an icon and its name in one line ("Party games"): it leads to its page. */
+function SearchKindSuggestion({ className, icon, title, active = false, ...props }: { icon: IconSvgElement; title: string; active?: boolean } & Omit<React.ComponentProps<"a">, "children" | "role" | "title">) {
+  return (
+    <a data-slot="search-kind-suggestion" role="option" aria-selected={active} data-active={active ? "" : undefined} className={cn(option, "flex h-12 min-w-0 items-center gap-3 px-2", className)} {...props}>
+      {active && <ActiveFill />}
+      <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-tile bg-foreground/10">
+        <HugeiconsIcon icon={icon} strokeWidth={2} className="size-5" />
+      </span>
+      <span className="truncate text-sm text-foreground">{title}</span>
+    </a>
+  )
+}
+
+export { SearchCoverSuggestion, SearchField, SearchKindSuggestion, SearchNameSuggestion, SearchSuggestion, SearchSuggestionColumns, SearchSuggestionGroup, SearchSuggestions, SearchSuggestionsAll }
 export type { SearchFieldProps, SearchNameSuggestionProps, SearchSuggestionProps }

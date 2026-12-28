@@ -287,8 +287,8 @@ The defaults of the binding (`SETTINGS_DEFAULTS` and `DEFAULT_SKIN` of `src/lib/
 | Token | Colour | Where it is taken from | What it colours |
 | --- | --- | --- | --- |
 | `surface` | `#19454d` | the cyan in the middle of the blue grain of the box's panel (`backgrounds/BACKGROUND_FLIP_7_VENGEANCE.png`, #5dbaca), darkened as Flip 7's teal is (its hue and its saturation kept, a lightness of 20 %) | the middle of the pool of light of the table, the panels of the HUD |
-| `surfaceDark` | `#0f122e` | the royal blue at the edges of the same panel (#2d378c), darkened the same way (12 %) | the edge of the table and beyond |
-| `background` | `#090b1b` | the same royal blue, darker (7 %) | the screen behind the HUD |
+| `surfaceDark` | `#0b2d33` | the same cyan, darker, the hue of the table (it was the royal blue of the panel's edges until 2026-12-27) | the chat, its reactions, the fields and the veil of the announcements |
+| `background` | `#08242a` | the same, darker still | the screen behind the HUD, and the halo of the words laid on the table (`table-ink`) |
 | `foreground` | `#fef5d8` | the cream of the logo's banner (`brand/LOGO_FLIP_7_VENGEANCE_EN.png`) | the text, the names' ink, the counts, the lettering of Stay |
 | `accent` | `#fcdb51` | the yellow of the logo's letters | what can be chosen (the bloom of a card), the word over the draw pile, the announcements' rule |
 | player colours | `#ed6d5c`, `#769fd2`, `#d4d723`, `#e94c64`, `#50bbb6`, `#f9c7ac`, `#b6ddca`, `#fef5d8` | the coral, light blue, lime, pink and teal of the fan of cards of the logo, its peach and mint, and the cream of its banner | the names on the plates and the avatars, eight seats, none the accent |

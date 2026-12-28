@@ -6,6 +6,7 @@
   "description": "Registry of the games served by apps/web: slug → metadata and on-demand loaders (server binding, client runtime). Adding a game = one @pbgo-game/<slug> package + one entry in each map.",
   "exports": {
     ".": "./src/index.ts",
+    "./assets-dir": "./src/assets-dir.ts",
     "./registry": "./src/registry.ts",
     "./rules-spec": "./src/rules-spec.ts",
     "./runtime": "./src/runtime.tsx",
@@ -32,6 +33,7 @@
     "@pbgo-game/odin": "workspace:*",
     "@pbgo-game/omens": "workspace:*",
     "@pbgo-game/pili-pili": "workspace:*",
+    "@pbgo-game/schadenfreude": "workspace:*",
     "@pbgo-game/skull-king": "workspace:*",
     "@pbgo-game/sky-team": "workspace:*",
     "@pbgo-game/skyjo": "workspace:*",
@@ -52,6 +54,7 @@
     "@types/react": "catalog:",
     "next": "catalog:",
     "react": "catalog:",
+    "sharp": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

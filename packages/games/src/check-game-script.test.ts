@@ -59,7 +59,7 @@ describe("pnpm check:game --only", () => {
 
 describe("pnpm check:game --online", () => {
   // The Sanity project of a game is asked on the public API of its production dataset; a stand-in for `fetch` answers with the status of SANITY_STATUS (or fails, for `offline`), so nothing leaves the machine.
-  const STUB = `globalThis.fetch = async () => { if (process.env.SANITY_STATUS === "offline") throw new Error("offline"); return new Response("{}", { status: Number(process.env.SANITY_STATUS) }) }`
+  const STUB = `globalThis.fetch = async () => { if (process.env.SANITY_STATUS === "offline") throw new Error("offline"); return new Response(process.env.SANITY_BODY ?? "{}", { status: Number(process.env.SANITY_STATUS) }) }`
   const online = (slug: string, status: string, ...args: string[]) => {
     const run = spawnSync(process.execPath, ["--import", `data:text/javascript,${encodeURIComponent(STUB)}`, "scripts/check-game.mjs", slug, ...args], { cwd: REPO, encoding: "utf8", timeout: 30_000, env: { ...process.env, SANITY_STATUS: status } })
     return { status: run.status, out: run.stdout }
@@ -93,6 +93,23 @@ describe("pnpm check:game --online", () => {
       expect(run.status, status).toBe(0)
       expect(run.out, status).toContain("Sanity did not answer, so only the shape of the id is checked")
     }
+  })
+
+  it("fails going live while the published settings lack the logo or the rules in English, and names what is missing", () => {
+    const settings = (body: string, status = "200") => {
+      process.env.SANITY_BODY = body
+      try {
+        return online("flip-7", status, "--only", "live", "--online")
+      } finally {
+        delete process.env.SANITY_BODY
+      }
+    }
+    expect(settings('{"result":{"logo":true,"rules":true}}').status).toBe(0)
+    const lacking = settings('{"result":{"logo":true,"rules":false}}')
+    expect(lacking.status).toBe(1)
+    expect(lacking.out).toContain("the published settings lack the rules in English")
+    expect(settings('{"result":null}').out).toContain("lack the logo and the rules in English")
+    expect(settings("{}", "500").status).toBe(0)
   })
 
   it("never asks about the template, whose id is a stand-in", () => {

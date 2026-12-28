@@ -1,7 +1,7 @@
 import type { SiteLocale } from "./locales"
 
 // The words of the login (`/login`, `/fr/login`…), in each language of the hub: the one card for a member and a newcomer, the step of the code that the address receives, the second step (an authenticator app's code) and the row of the
-// providers. There is one way in and it has one name, "Login", "Connexion" (the owner, 2026-12-26): no word here tells a sign-in from a sign-up. The frame of the page (the legal links and the fine print of its foot) is the footer's, `CHROME_TEXTS`. What the server answers
+// providers. There is one way in and its button has one name, "Log in", "Se connecter" (the owner, 2026-12-28): no word here tells a sign-in from a sign-up. The frame of the page (the legal links and the fine print of its foot) is the footer's, `CHROME_TEXTS`. What the server answers
 // when a login is refused (a wrong password, an address that is not valid) comes from `@pbgo/accounts`, in English for now, and so does the sentence of the newsletter's box, which is kept
 // with the consent as it was agreed to (`NEWSLETTER_CONSENTS`).
 
@@ -56,7 +56,7 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
   en: {
     accept: ["By continuing I accept the ", " and the "],
     login: {
-      name: "Login",
+      name: "Log in",
       title: "Your friends, your favorite games, one table",
       email: "E-mail",
       username: "Username or e-mail",
@@ -94,7 +94,7 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
   fr: {
     accept: ["En continuant, j'accepte les ", " et la "],
     login: {
-      name: "Connexion",
+      name: "Se connecter",
       title: "Tes amis, tes jeux préférés, une seule table",
       email: "E-mail",
       username: "Nom d'utilisateur ou e-mail",
@@ -508,49 +508,5 @@ export const AUTH_TEXTS: Record<SiteLocale, AuthTexts> = {
       mailSubject: "인증 앱을 잃어버렸어요",
     },
     providers: { or: "또는 다음으로 계속", group: "다음으로 계속" },
-  },
-}
-
-/** The words of the Tables and Tournaments tabs that the hub's words (`HUB_TEXTS`: their empty states) and the navbar's (`CHROME_TEXTS`: their titles) do not have. */
-export type ListTexts = {
-  tables: { pickGame: string }
-}
-
-export const LIST_TEXTS: Record<SiteLocale, ListTexts> = {
-  en: {
-    tables: { pickGame: "Pick a game" },
-  },
-  fr: {
-    tables: { pickGame: "Choisir un jeu" },
-  },
-  es: {
-    tables: { pickGame: "Elegir un juego" },
-  },
-  de: {
-    tables: { pickGame: "Spiel auswählen" },
-  },
-  zh: {
-    tables: { pickGame: "选择游戏" },
-  },
-  ja: {
-    tables: { pickGame: "ゲームを選ぶ" },
-  },
-  ru: {
-    tables: { pickGame: "Выбрать игру" },
-  },
-  ar: {
-    tables: { pickGame: "اختر لعبة" },
-  },
-  bn: {
-    tables: { pickGame: "একটি খেলা বেছে নাও" },
-  },
-  hi: {
-    tables: { pickGame: "गेम चुनो" },
-  },
-  pt: {
-    tables: { pickGame: "Escolher um jogo" },
-  },
-  ko: {
-    tables: { pickGame: "게임 고르기" },
   },
 }

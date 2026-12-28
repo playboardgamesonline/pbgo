@@ -8,12 +8,10 @@ import { useFeatureFlag } from "@pbgo/analytics/client"
 import { WELCOME_PATH } from "@pbgo/accounts"
 import { useAccount } from "@pbgo/accounts/client"
 import { findGame } from "@pbgo/games/registry"
-import { Button } from "@pbgo/ui/platform/button"
 import { Logo } from "@pbgo/ui/platform/logo"
-import { Navbar, NavbarBack, NavbarBrand, NavbarEnd, NavbarIconTab, NavbarMenu, NavbarMenuItem, NavbarMenuSeparator, NavbarSeparator, NavbarStart, NavbarTab, NavbarTabBar, NavbarTabBarItem, NavbarTabs } from "@pbgo/ui/platform/navbar"
+import { Navbar, NavbarBack, NavbarBrand, NavbarIconTab, NavbarLogin, NavbarMenu, NavbarMenuItem, NavbarMenuSeparator, NavbarSeparator, NavbarStart, NavbarTab, NavbarTabBar, NavbarTabBarItem, NavbarTabs } from "@pbgo/ui/platform/navbar"
 import { cn } from "@pbgo/ui/utils"
 import { HoverLink } from "@/components/hover-link"
-import { NewGameNotice } from "@/components/new-game-notice"
 import { AUTH_TEXTS } from "@/lib/i18n/auth"
 import { CHROME_TEXTS } from "@/lib/i18n/chrome"
 import { hrefIn, localeOfPath, localizedPath, type SiteLocale } from "@/lib/i18n/locales"
@@ -148,7 +146,7 @@ function MemberTabs({ address, current, locale, foot = false }: { address: strin
  * that lands under it has `scroll-mt-navbar`.
  * The hub's layout mounts it once, and it reads the address to know what is current: the page does not say. That is what lets the fill behind
  * the current item glide from one to the next when the visitor goes from page to page, which a bar that every page drew again could not do.
- * The account is on the right: one button, Login (to `/login`, for a member and a newcomer alike, which brings the visitor back to this page), or, once the
+ * The account is on the right: one button, Log in (to `/login`, for a member and a newcomer alike, which brings the visitor back to this page), or, once the
  * browser has read a session, the dock of their friends (`SiteSocial`: one container that is a bar, with the games their friends are in, their picture and the button of the panel, and that grows into a side panel, with the friends, the messages and the requests).
  * The server renders every page as if nobody were signed in, so the static pages stay static; while the browser has not read its session the button keeps
  * its place but is not drawn, so a signed-in visitor never sees it flash. A member's tabs (`MEMBER_TABS`, icons) come with the dock, once the browser has read a session: the bar the server drew is a visitor's, as it has no account.
@@ -181,7 +179,6 @@ export function SiteHeader() {
 
   return (
     <>
-      <NewGameNotice pathname={pathname} locale={locale} />
       {/* On a phone a game's page has one bar, its own (`GamePhoneBar`), which has the sign-in of a visitor who has no account */}
       <Navbar className={cn("fixed inset-x-0 top-0 z-40", member && appMode && "max-md:[&>div]:px-3", !member && "max-md:[body:has([data-slot=game-phone-bar])_&]:hidden")}>
         <div className="flex items-center gap-2 max-md:min-w-0">
@@ -251,11 +248,9 @@ export function SiteHeader() {
               <SiteSocial account={account.account} phone={appMode} phoneRow={!isGamePage(pathname)} searchField={pathname === "/games"} />
             </SiteLocaleProvider>
           ) : (
-            <NavbarEnd>
-              <Button size="lg" className={hidden} asChild>
-                <HoverLink href={`${hrefIn("/login", locale)}?next=${encodeURIComponent(localizedPath(pathname, locale))}`}>{AUTH_TEXTS[locale].login.name}</HoverLink>
-              </Button>
-            </NavbarEnd>
+            <NavbarLogin className={hidden} asChild>
+              <HoverLink href={`${hrefIn("/login", locale)}?next=${encodeURIComponent(localizedPath(pathname, locale))}`}>{AUTH_TEXTS[locale].login.name}</HoverLink>
+            </NavbarLogin>
           )}
         </div>
       </Navbar>

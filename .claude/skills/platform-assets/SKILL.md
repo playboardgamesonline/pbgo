@@ -7,11 +7,11 @@ description: "[PLATFORM agent] Place a game's pictures in its entry of the platf
 
 The fourth step of "A game from A to Z" (`.claude/skills/README.md`): `platform-catalog-entry` made the entry of the game with its facts and no picture, and left them to this skill. The hub draws the game's card from its cover (else its background, else its logo and icon) and the head of its page from its background and its logo. The job ends when the entry is published with the pictures the owner approved. It downloads, uploads and publishes, so the owner approves each command: as a sub-agent of `/add-game` it stops with its questions before each one and the orchestrator asks the owner in the chat; run by hand, the owner is in the session.
 
-The argument is the path of the game's scout file (`~/Companies/PBGO/assets/<slug>/scout.json`, `packages/games/src/scout.ts`), or its slug, whose scout file is at that default path; ask if there is neither. The folder of the pictures is `~/Companies/PBGO/assets/<slug>/platform/`, outside the repo, and the language of the owner is the language of the conversation; the files and the notes are in English.
+The argument is the path of the game's scout file (`~/Companies/PBGO/assets/<slug>/scout.json`, `packages/games/src/scout.ts`), or its slug, whose scout file is at that default path (in a cloud session `/mnt/project-files/pipeline-assets/<slug>`; the brief of `/add-game` gives the exact one); ask if there is neither. The folder of the pictures is `~/Companies/PBGO/assets/<slug>/platform/`, outside the repo, and the language of the owner is the language of the conversation; the files and the notes are in English.
 
 ## What the owner decides, and the default
 
-1. **Which pictures.** The five of the catalog: `cover`, `logo`, `icon`, `background` and `boxFront` (`PICTURE_NAMES` of `packages/catalog/src/pictures.ts`). Default: each one that has an official source; the others stay empty and the report says why. An empty picture is better than a wrong one.
+1. **Which pictures.** The five of the catalog: `cover`, `logo`, `icon`, `background` and `boxFront` (`PICTURE_NAMES` of `packages/catalog/src/pictures.ts`). All five are wanted, as every live game has them. One with no official source is **asked of the owner**, by name, with what it is for and its size (`pnpm check:assets <folder> --catalog <slug>` prints it): they hand it over, or say "later" (the game does not go live without it) or "without". It is never made, and never left empty without a word.
 2. **Which edition.** The one the scout validated (`edition.publisher`, `year`, `label`): its box, its cover art. Default: the current official one.
 3. **Which language.** The cover, the logo and the box front are rows by language: this skill fills English, the edition the entry describes. The other languages are later work.
 4. **A picture the entry has already.** `pnpm catalog:pictures <slug>` says which. Default: never replaced without the owner's word; say what the new file would replace.
@@ -77,14 +77,17 @@ Ask again, for this one document: "publish `game-<slug>` with its pictures?" Onl
 
 ```bash
 pnpm catalog:pictures <slug>
+pnpm check:assets ~/Companies/PBGO/assets/<slug> --catalog <slug>
 ```
+
+The second must exit 0: it fails while one of the five has neither come nor been answered for. The owner's answer is written with their words: `--later catalog-boxfront --said "<their words>"`, or `--without catalog-icon --said "…"`.
 
 Print this, in the owner's language, and stop:
 
 ```
 Sample Game (sample-game): platform pictures
 Placed      cover 1600×1200 (publisher page) · logo SVG (press kit) · icon PNG 512×512 (press kit) · background JPG 2400×1350 (press kit)
-Left empty  boxFront: the publisher has no render of the box (the owner may hand one over)
+Later       boxFront: the publisher has no render of the box; "I will photograph mine"
 Warnings    cover is 1600×1200, 4:3: right
 Sources     ~/Companies/PBGO/assets/sample-game/platform/SOURCES.md
 Draft       https://pbgo.sanity.studio/intent/edit/id=game-sample-game;type=game
@@ -103,7 +106,7 @@ The hub shows them within about eleven minutes, at `https://playboardgamesonline
 
 ## Tools
 
-`Read`, `Write` (`SOURCES.md` only), `Bash` (`mkdir -p`, `curl`, `file`, `sips`, `open`, `unzip`, `date`, `pnpm catalog:pictures`, `pnpm --filter @pbgo/platform content:attach-art`), `WebSearch`, `WebFetch`, and Composio's `COMPOSIO_SEARCH_TOOLS` and `COMPOSIO_MULTI_EXECUTE_TOOL` (with `SANITY_QUERY_DOCUMENTS` and `SANITY_MUTATE_DOCUMENTS`) for step 8.
+`Read`, `Write` (`SOURCES.md` only), `Bash` (`mkdir -p`, `curl`, `file`, `sips`, `open`, `unzip`, `date`, `pnpm catalog:pictures`, `pnpm check:assets`, `pnpm --filter @pbgo/platform content:attach-art`), `WebSearch`, `WebFetch`, and Composio's `COMPOSIO_SEARCH_TOOLS` and `COMPOSIO_MULTI_EXECUTE_TOOL` (with `SANITY_QUERY_DOCUMENTS` and `SANITY_MUTATE_DOCUMENTS`) for step 8.
 
 ## Checks
 

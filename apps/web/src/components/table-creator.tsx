@@ -17,6 +17,7 @@ import { LobbyPlayers } from "@pbgo/ui/platform/lobby-players"
 import { LobbySettings, type ExpansionOption, type HelperOption, type LobbySettingsValue, type ModeOption } from "@pbgo/ui/platform/lobby-settings"
 import { defaultSeats } from "@pbgo/ui/tables"
 import { showLobby } from "@/lib/create-table"
+import { dropQueue } from "@/lib/matchmaking"
 import { ageRefusalOf } from "@/lib/expansion-locks"
 import { takeDraft, type TableDraft } from "@/lib/table-ask"
 import { useAgeGate } from "./age-gate"
@@ -69,10 +70,10 @@ export function TableCreator({
 }) {
   const router = useRouter()
   const { ask, dialog: accountDialog } = useAccountAsk(slug, signedIn, providers)
-  const { sitDown, dialog } = useSitDown(slug, signedIn)
   const { guard, demand, fail, dialog: ageDialog } = useAgeGate()
   const [settings, setSettings] = useState<LobbySettingsValue | null>(null)
   const t = useGamePageTexts()
+  const { sitDown, dialog } = useSitDown(slug, signedIn, t.openTable)
   // Who may join and how many players, as the panel shows them: they go with the table when it is opened
   const [access, setAccess] = useState<AccessChoice>(OPEN_TO_ANYONE)
   const [seats, setSeats] = useState<number | null>(null)
@@ -86,6 +87,8 @@ export function TableCreator({
       const api = createApi(slug)
       // A game for adults asks for the date of birth when it is missing (PLT-125): the visitor gives it, and the call goes on
       const table = await guard(() => api.create(who, creationSettings(access, settings?.pace ?? "normal", seats, range)))
+      // One table at a time: the search they had is over, and the server has left its tables
+      dropQueue()
       // What the lobby was set to before it existed: the engine keeps its own options (sent right after the table exists); who may join, the speed and the seats went with the table
       const options = settings ? engineOptionsOf(settings, { expansions: [...expansions.map(({ id }) => id), ...modes.map(({ id }) => id)], helpers: helpers.map(({ id }) => id) }, Object.keys(table.options)) : {}
       if (Object.keys(options).length > 0) await guard(() => api.options(table.code, options)).catch(fail)
