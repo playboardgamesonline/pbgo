@@ -5,6 +5,7 @@ import { type Group, Quaternion, type Texture, Vector3 } from "three"
 import type { CardSize } from "../card/geometry"
 import type { CardId } from "../table/memory"
 import { ScreenHand } from "../table/screen-hand"
+import { SCREEN_HAND_SETTINGS } from "../table/screen-hand-layout"
 import { Zone } from "../zone/zone"
 import { Veil } from "./veil"
 
@@ -13,6 +14,9 @@ import { Veil } from "./veil"
  * picture), and how dark the table goes behind it
  */
 export const CARD_FOCUS = { size: 1.25, y: 0.02, tilt: 0.16, veil: 0.55 }
+
+/** The frame it is held in: nearer the camera than the viewer's hand, whose cards would otherwise come through it. How big it looks does not depend on it */
+const HELD_IN = { ...SCREEN_HAND_SETTINGS, distance: SCREEN_HAND_SETTINGS.distance * 0.75 }
 
 /** The card held up: the game's id of the card (the same id as on the table, so that it flies from there and back), its two faces */
 export type FocusedCard = { id: CardId; front: Texture; back: Texture }
@@ -38,7 +42,7 @@ export function CardFocus({ card, size, onClose, veil = CARD_FOCUS.veil }: { car
     <>
       <Veil active={!!card} opacity={veil} />
       {card && (
-        <ScreenHand onFrame={(_, pointer) => tilt.current?.rotation.set(-pointer.y * CARD_FOCUS.tilt, pointer.x * CARD_FOCUS.tilt * 1.3, 0)}>
+        <ScreenHand settings={HELD_IN} onFrame={(_, pointer) => tilt.current?.rotation.set(-pointer.y * CARD_FOCUS.tilt, pointer.x * CARD_FOCUS.tilt * 1.3, 0)}>
           {(view) => (
             <>
               {/* anywhere else on the screen lays the card back */}

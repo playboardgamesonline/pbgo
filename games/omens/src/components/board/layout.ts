@@ -21,18 +21,18 @@ export const PLAYERS: [number, number] = [4, 6]
 export const HAND_MAX = 6
 
 /** The ellipse the lines of the opponents start on, by the number of chairs (one more than the players for a table that is watched): as near the middle as leaves every plate and card clear of the others (`layout.test.ts`) */
-const RINGS: Record<number, { x: number; z: number }> = { 4: { x: 6.3, z: 6 }, 5: { x: 6.3, z: 6.6 }, 6: { x: 8.1, z: 6.4 }, 7: { x: 8.1, z: 6.6 } }
+const RINGS: Record<number, { x: number; z: number }> = { 4: { x: 7, z: 7.2 }, 5: { x: 8, z: 7.8 }, 6: { x: 7.6, z: 7.2 }, 7: { x: 8.6, z: 7.8 } }
 
 /** The knobs of the layout, edited by the Layout folder of the debug panel (`scene.tsx` binds them with `useSettings`; the panel never runs in production) */
 export const LAYOUT_SETTINGS = {
   /** How far toward the viewer the foot of their own line lies: their hand is held on the screen */
-  viewerZ: 3.05,
+  viewerZ: 4.6,
   /** The depth of the room kept in sight under the viewer's plate, where their hand comes up to, for the fewest and the most players: at six the neighbours sit nearer the hand, which must not cover their names */
-  handRoomFew: 1.2,
+  handRoomFew: 1.6,
   handRoomMany: 2.2,
-  /** The size of the card in front of a player, for the fewest and the most players */
-  frontFew: 0.94,
-  frontMany: 0.76,
+  /** The size of the card in front of a player, for the fewest and the most players: as big as the table has the room for, since its power is read there (the owner, 2026-12-28) */
+  frontFew: 1.6,
+  frontMany: 1.6,
   /** The size of the cards the others hold */
   heldFew: 0.5,
   heldMany: 0.42,
@@ -47,8 +47,8 @@ export const LAYOUT_FIELDS: Record<keyof typeof LAYOUT_SETTINGS, Field> = {
   viewerZ: ["viewer line z", 0, 10, 0.05],
   handRoomFew: ["room under the viewer's name · 4 players", 0, 5, 0.05],
   handRoomMany: ["room under the viewer's name · 6 players", 0, 5, 0.05],
-  frontFew: ["card in front · 4 players", 0.3, 1.2, 0.01],
-  frontMany: ["card in front · 6 players", 0.3, 1.2, 0.01],
+  frontFew: ["card in front · 4 players", 0.3, 2.4, 0.01],
+  frontMany: ["card in front · 6 players", 0.3, 2.4, 0.01],
   heldFew: ["held cards · 4 players", 0.2, 1, 0.01],
   heldMany: ["held cards · 6 players", 0.2, 1, 0.01],
   plateFew: ["plate size · 4 players", 0.3, 1.6, 0.01],
@@ -144,7 +144,7 @@ export const frontInWorld = (line: Line, chairs: number): Pose => inFrame(line.s
 
 /** The middle of the table: the cards discarded this round, in one row that closes up as it grows, the side the Law asks for under it, and in its place the button of the next round */
 export const MIDDLE = {
-  discard: { z: -1.35, scale: 0.62, width: 4.2, step: 0.72 },
+  discard: { z: -1.65, scale: 0.76, width: 4.2, step: 0.72 },
   law: { z: -0.4, height: 0.3 },
   button: { z: -0.4, width: 2.9, depth: 0.7 },
 }
