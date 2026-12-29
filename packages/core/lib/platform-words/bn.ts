@@ -18,6 +18,8 @@ export const bn: PlatformWords = {
     feedbackScreenshotRemove: "স্ক্রিনশট সরান",
     feedbackSend: "পাঠান",
     feedbackThanks: "ধন্যবাদ, আপনার বার্তা পৌঁছেছে!",
+    betaLabel: "বেটা গেম",
+    betaFeedback: "কোনো ত্রুটি বা আইডিয়া? এখানে জানান",
     homeLink: "হোম",
     pageNotFound: "এই পেজটি পাওয়া যাচ্ছে না।",
     creditsAdaptation: "অনানুষ্ঠানিক, বিনামূল্যের অনলাইন রূপান্তর:",

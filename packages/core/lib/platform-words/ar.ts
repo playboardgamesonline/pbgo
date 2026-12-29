@@ -18,6 +18,8 @@ export const ar: PlatformWords = {
     feedbackScreenshotRemove: "إزالة لقطة الشاشة",
     feedbackSend: "إرسال",
     feedbackThanks: "شكرًا، وصلت رسالتك!",
+    betaLabel: "لعبة تجريبية",
+    betaFeedback: "خطأ أو فكرة؟ شاركها هنا",
     homeLink: "الرئيسية",
     pageNotFound: "لا يمكن العثور على هذه الصفحة.",
     creditsAdaptation: "نسخة إلكترونية مجانية وغير رسمية من",

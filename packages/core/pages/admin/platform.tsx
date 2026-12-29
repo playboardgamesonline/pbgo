@@ -14,7 +14,7 @@ import { percent } from "../../lib/gamemaster-stats"
 import { sanityConfigured } from "../../sanity/client"
 import { sanityWritable, writeTokenName } from "../../sanity/write-client"
 import { adminConfigured, isAdmin } from "../../server/admin"
-import { hiddenMembers, type Inbox, loadFeedbackAndBugs, loadInbox, loadPeople, loadPlayers, newFeedbackCount, STUCK_MS } from "../../server/dashboard"
+import { type FeedbackRow, hiddenMembers, type Inbox, loadFeedbackAndBugs, loadInbox, loadPeople, loadPlayers, newFeedbackCount, STUCK_MS } from "../../server/dashboard"
 import { loadPlayerDirectory, loadPostHogPeriod, posthogConfigured, type PostHogPeriod } from "../../server/posthog"
 import { loadWebAnalytics } from "../../server/vercel"
 import { cn } from "@pbgo/ui/utils"
@@ -243,6 +243,42 @@ const PRIORITY_VARIANT: Record<string, "default" | "secondary" | "outline" | "de
 /** A week before now, in ms. */
 const weekAgo = () => Date.now() - 7 * 24 * 3600_000
 
+/** The mark of a game in beta beside its name. */
+const BetaBadge = () => <Badge variant="outline">Beta</Badge>
+
+/** The games in beta, each with what its players sent, the newest first: how much is new, how much came in 7 days, and the last message. */
+function BetaGames({ games, feedback, names }: { games: readonly GameEntry[]; feedback: FeedbackRow[]; names: Map<string, string> }) {
+  const week = weekAgo()
+  return (
+    <Section title="Games in beta" description="What the players of these games sent, from the line under the logo or from the menu.">
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {games.map((game) => {
+          const rows = feedback.filter((f) => f.game === game.slug)
+          const fresh = rows.filter((f) => f.status === "new").length
+          const lastWeek = rows.filter((f) => Date.parse(f.created_at) > week).length
+          return (
+            <Card key={game.slug}>
+              <CardHeader>
+                <CardTitle>
+                  <Link href={adminHref(game.slug, "tasks/feedback")} prefetch={false} className="underline-offset-4 hover:underline">
+                    <GameName slug={game.slug} names={names} />
+                  </Link>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-2 text-sm">
+                <p className="tabular-nums">
+                  {NUM.format(fresh)} new <span className="text-muted-foreground">· {NUM.format(lastWeek)} in 7 days · {NUM.format(rows.length)} not archived</span>
+                </p>
+                <p className="line-clamp-3 text-muted-foreground">{rows[0]?.message ?? "No feedback yet."}</p>
+              </CardContent>
+            </Card>
+          )
+        })}
+      </div>
+    </Section>
+  )
+}
+
 /** The head of Feedback & bugs: how much waits, and where it comes from. */
 function FeedbackOverview({ data, names }: { data: Awaited<ReturnType<typeof loadFeedbackAndBugs>>; names: Map<string, string> }) {
   const fresh = data.feedback.filter((f) => f.status === "new").length
@@ -295,6 +331,8 @@ function FeedbackOverview({ data, names }: { data: Awaited<ReturnType<typeof loa
 /** `/gamemaster/feedback`: what players sent and the open bugs, every game together. Each row leads to its game's page, where it is answered, read or done. */
 export async function FeedbackBugsPage({ games }: { games: readonly GameEntry[] }) {
   const names = new Map(games.map((g) => [g.slug, g.name]))
+  const beta = games.filter((g) => g.live && g.beta)
+  const betaSlugs = new Set(beta.map((g) => g.slug))
   const data = await settle(loadFeedbackAndBugs)
   return (
     <PlatformFrame games={games} page="feedback">
@@ -303,6 +341,7 @@ export async function FeedbackBugsPage({ games }: { games: readonly GameEntry[] 
       ) : (
         <div className="flex flex-col gap-10">
           <FeedbackOverview data={data} names={names} />
+          {beta.length > 0 && <BetaGames games={beta} feedback={data.feedback} names={names} />}
           <Section title="Feedback">
             <Card>
               <CardContent>
@@ -326,9 +365,12 @@ export async function FeedbackBugsPage({ games }: { games: readonly GameEntry[] 
                             {f.game === "platform" ? (
                               <span>Platform</span>
                             ) : (
-                              <Link href={adminHref(f.game, "tasks/feedback")} prefetch={false} className="underline-offset-4 hover:underline">
-                                <GameName slug={f.game} names={names} />
-                              </Link>
+                              <div className="flex items-center gap-2">
+                                <Link href={adminHref(f.game, "tasks/feedback")} prefetch={false} className="min-w-0 underline-offset-4 hover:underline">
+                                  <GameName slug={f.game} names={names} />
+                                </Link>
+                                {betaSlugs.has(f.game) && <BetaBadge />}
+                              </div>
                             )}
                           </TableCell>
                           <TableCell>

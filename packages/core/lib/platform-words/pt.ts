@@ -18,6 +18,8 @@ export const pt: PlatformWords = {
     feedbackScreenshotRemove: "Remover a captura de tela",
     feedbackSend: "Enviar",
     feedbackThanks: "Obrigado, sua mensagem chegou!",
+    betaLabel: "Jogo em beta",
+    betaFeedback: "Um erro, uma ideia? Conte aqui",
     homeLink: "Início",
     pageNotFound: "Esta página não foi encontrada.",
     creditsAdaptation: "Adaptação online gratuita e não oficial de",

@@ -6,6 +6,7 @@ import type { Metadata, Viewport } from "next"
 import { AnalyticsProvider } from "@pbgo/analytics/client"
 import { AppShell } from "@pbgo/core/components/app-shell"
 import { GameAidsProvider } from "@pbgo/core/components/game/aids"
+import { BetaProvider } from "@pbgo/core/components/game/beta-feedback"
 import { AppToaster } from "@pbgo/core/components/toaster"
 import { loadAudio } from "@pbgo/core/lib/audio-server"
 import { OG_LOCALES } from "@pbgo/core/lib/i18n"
@@ -14,6 +15,7 @@ import { fontFaceCss, googleFontsHref, siteTitle, themeStyle } from "@pbgo/core/
 import { loadSettings } from "@pbgo/core/lib/settings-server"
 import { gameUrl, SITE_URL } from "@pbgo/core/lib/site-url"
 import { loadSkin } from "@pbgo/core/lib/skin-server"
+import { isBetaGame } from "@pbgo/games/registry"
 import { GameRuntime } from "@pbgo/games/runtime"
 import { TooltipProvider } from "@pbgo/ui/game/tooltip"
 import { GameDockProvider } from "@/components/game-dock"
@@ -107,9 +109,11 @@ export default async function GameLayout({ children, modal, params }: LayoutProp
         <GameRuntime slug={game.slug}>
           <AppShell settings={settings} skin={skin} sounds={sounds}>
             <GameAidsProvider aids={game.aids}>
-              <GameDockProvider>
-                <TooltipProvider delayDuration={300}>{children}</TooltipProvider>
-              </GameDockProvider>
+              <BetaProvider beta={isBetaGame(game.slug)}>
+                <GameDockProvider>
+                  <TooltipProvider delayDuration={300}>{children}</TooltipProvider>
+                </GameDockProvider>
+              </BetaProvider>
             </GameAidsProvider>
           </AppShell>
           {modal}
