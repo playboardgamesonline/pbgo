@@ -19,7 +19,7 @@ export function SpaceLinks() {
   return (
     <nav>
       <SpaceRows>
-        <Link href={hrefIn("/changelog", locale)} className={SPACE_ROW}>
+        <Link href={hrefIn("/news", locale)} className={SPACE_ROW}>
           <SpaceRowContent icon={SparklesIcon} label={tabs.whatsNew} />
         </Link>
         <Link href={hrefIn("/about", locale)} className={SPACE_ROW}>
