@@ -18,6 +18,8 @@ export const hi: PlatformWords = {
     feedbackScreenshotRemove: "स्क्रीनशॉट हटाएँ",
     feedbackSend: "भेजें",
     feedbackThanks: "धन्यवाद, आपका संदेश मिल गया!",
+    betaLabel: "बीटा गेम",
+    betaFeedback: "कोई गड़बड़ी या सुझाव? यहाँ बताएँ",
     homeLink: "होम",
     pageNotFound: "यह पेज नहीं मिला।",
     creditsAdaptation: "अनौपचारिक, मुफ़्त ऑनलाइन रूपांतरण:",

@@ -18,6 +18,8 @@ export const ko: PlatformWords = {
     feedbackScreenshotRemove: "스크린샷 삭제",
     feedbackSend: "보내기",
     feedbackThanks: "고마워요, 메시지가 도착했어요!",
+    betaLabel: "베타 게임",
+    betaFeedback: "버그나 아이디어가 있나요? 여기에 알려 주세요",
     homeLink: "홈",
     pageNotFound: "이 페이지를 찾을 수 없어요.",
     creditsAdaptation: "비공식 무료 온라인 버전:",

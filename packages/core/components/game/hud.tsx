@@ -8,6 +8,7 @@ import { cn } from "@pbgo/ui/utils"
 import { afterRoundMoment } from "../../lib/round-moment"
 import { playSound } from "../../lib/sound"
 import type { SeatAvatarInput } from "../../lib/seat-avatar"
+import { BetaFeedback, useBeta } from "./beta-feedback"
 import { Chat } from "./chat"
 import { ANNOUNCEMENT_LABELS } from "../../lib/announcement-settings"
 import { ANNOUNCEMENT_PREVIEW, Announcement, type AnnouncementSettings } from "./announcement"
@@ -31,15 +32,21 @@ export { groupTurns, PlayerName, Ticker, type HistoryTurn } from "./ticker"
 export { TurnInfo, TurnInfoLabel, TurnInfoValue } from "./turn-info"
 
 /**
- * The game's logo at the top left, where the column of information leaves it the corner; nothing for a game whose Studio has none.
+ * The game's logo at the top left, where the column of information leaves it the corner (nothing for a game whose Studio has none), and, under it, the line of a game in beta that asks for a word (`BetaFeedback`).
  */
-function CornerLogo() {
+function CornerLogo({ gameCode }: { gameCode: string }) {
   const { title, logo } = useSiteSettings()
   const { Logo } = useBinding()
-  if (!logo) return null
+  const beta = useBeta()
+  if (!logo && !beta) return null
   return (
-    <div className="absolute top-[max(3rem,env(safe-area-inset-top))] left-[max(3.75rem,env(safe-area-inset-left))] z-10" style={{ height: cornerLogoHeight(logo) }}>
-      <Logo src={logo} alt={title} className="h-full w-auto max-w-none object-contain object-left" />
+    <div className="absolute top-[max(3rem,env(safe-area-inset-top))] left-[max(3.75rem,env(safe-area-inset-left))] z-10 flex flex-col items-start gap-4">
+      {logo && (
+        <div style={{ height: cornerLogoHeight(logo) }}>
+          <Logo src={logo} alt={title} className="h-full w-auto max-w-none object-contain object-left" />
+        </div>
+      )}
+      <BetaFeedback gameCode={gameCode} />
     </div>
   )
 }
@@ -53,10 +60,19 @@ function TableCorner({ gameCode, options, onLeave, className }: { gameCode: stri
   const menu = useGameMenu({ gameCode, options, onLeave })
   const name = useGuestName()
   const guest = <GuestDock menu={menu} name={name} />
+  const rail = useRail()
   return (
     <div className={cn("flex flex-col items-end gap-8 short:gap-6 rail:contents", className)}>
-      {/* eslint-disable-next-line react-hooks/static-components -- the dock is the app's component, given once by the context for the life of the page: it is not made while drawing */}
-      <div className="platform relative z-20 font-sans text-foreground rail:mb-7 rail:self-end">{Dock ? <Dock menu={menu} guest={name} fallback={guest} /> : guest}</div>
+      <div className="relative rail:contents">
+        {rail === 0 && (
+          // No logo in a window with no column: the line of a game in beta stands beside the dock, and leaves its place to the panel while it is open
+          <div className="absolute inset-y-0 right-full mr-3 flex items-center group-has-[[data-slot=social-dock][data-state=open]]/hud:invisible">
+            <BetaFeedback gameCode={gameCode} compact />
+          </div>
+        )}
+        {/* eslint-disable-next-line react-hooks/static-components -- the dock is the app's component, given once by the context for the life of the page: it is not made while drawing */}
+        <div className="platform relative z-20 font-sans text-foreground rail:mb-7 rail:self-end">{Dock ? <Dock menu={menu} guest={name} fallback={guest} /> : guest}</div>
+      </div>
       <TablePlayers className="relative z-10 rail:group-has-[[data-slot=social-dock][data-state=open]]/hud:invisible rail:group-has-[[data-slot=social-dock][data-state=open]]/hud:transition-[visibility] rail:group-has-[[data-slot=social-dock][data-state=open]]/hud:delay-250 rail:group-has-[[data-slot=social-dock][data-state=open]]/hud:duration-0 rail:order-2" />
     </div>
   )
@@ -103,7 +119,7 @@ export function GameHud({
           <RailContext.Provider value={rail}>{children}</RailContext.Provider>
         </div>
         <div className="pointer-events-none absolute inset-0">
-          {rail > 0 && <CornerLogo />}
+          {rail > 0 && <CornerLogo gameCode={game.code} />}
           <header
             className={cn(
               "pointer-events-none absolute z-20 flex group-has-[[data-slot=social-dock][data-state=open]]/hud:z-40 pt-[max(1.25rem,env(safe-area-inset-top))]",

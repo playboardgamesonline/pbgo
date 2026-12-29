@@ -18,6 +18,8 @@ export const ja: PlatformWords = {
     feedbackScreenshotRemove: "スクリーンショットを削除",
     feedbackSend: "送信",
     feedbackThanks: "ありがとうございます。メッセージを受け取りました！",
+    betaLabel: "ベータ版のゲーム",
+    betaFeedback: "不具合やアイデアはこちらへ",
     homeLink: "ホーム",
     pageNotFound: "このページは見つかりません。",
     creditsAdaptation: "非公式・無料のオンライン版：",

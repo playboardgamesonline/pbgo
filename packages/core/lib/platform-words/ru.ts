@@ -18,6 +18,8 @@ export const ru: PlatformWords = {
     feedbackScreenshotRemove: "Убрать скриншот",
     feedbackSend: "Отправить",
     feedbackThanks: "Спасибо, сообщение получено!",
+    betaLabel: "Игра в бета-версии",
+    betaFeedback: "Ошибка или идея? Расскажи здесь",
     homeLink: "Главная",
     pageNotFound: "Эта страница не найдена.",
     creditsAdaptation: "Неофициальная бесплатная онлайн-адаптация игры",

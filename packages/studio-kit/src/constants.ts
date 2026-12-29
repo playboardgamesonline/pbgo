@@ -69,6 +69,8 @@ export const UI_TEXTS = [
   { key: "feedbackScreenshotRemove", group: "home", title: "Feedback: remove screenshot", fr: "Retirer la capture" },
   { key: "feedbackSend", group: "home", title: "Feedback: send button", fr: "Envoyer" },
   { key: "feedbackThanks", group: "home", title: "Feedback: thanks", fr: "Merci, votre message est bien arrivé !" },
+  { key: "betaLabel", group: "home", title: "Game in beta: the small label under the logo", fr: "Jeu en bêta" },
+  { key: "betaFeedback", group: "home", title: "Game in beta: the line that opens the feedback form", fr: "Un bug, une idée ? Dites-le ici" },
   { key: "homeLink", group: "home", title: "Logo link (screen readers)", fr: "Accueil" },
   { key: "pageNotFound", group: "home", title: "Page not found (404)", fr: "Cette page est introuvable." },
   // Invitation and lobby

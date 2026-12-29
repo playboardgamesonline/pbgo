@@ -18,6 +18,8 @@ export const zh: PlatformWords = {
     feedbackScreenshotRemove: "移除截图",
     feedbackSend: "发送",
     feedbackThanks: "谢谢，我们已收到你的消息！",
+    betaLabel: "测试版游戏",
+    betaFeedback: "发现问题或有想法？在这里告诉我",
     homeLink: "首页",
     pageNotFound: "找不到此页面。",
     creditsAdaptation: "非官方免费在线改编自",
