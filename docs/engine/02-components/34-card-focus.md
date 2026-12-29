@@ -7,6 +7,7 @@ What is printed small on a card cannot be read at the size the card has on the t
 - A click on a card of the table that has no other press holds it up: the card itself (the same mesh, by its id) flies from its place to the middle of the screen, square to the viewer, and leans a little after the pointer; the table behind it is darkened by a veil (`Veil`).
 - A click on it, a click anywhere else or Escape lays it back where it lies, by the same flight. The click that lays it back plays nothing.
 - Nothing comes up under the pointer. A card is never previewed on hover, in any game.
+- A card that another player gives or shows is held up too, for the two or three seconds it takes to read it: `from` is the pose of the hand it leaves (in the world, face down), and it flies from there more slowly, turning over on its way. The board then gives its `id` to the card of the hand it joins, `hidden` meanwhile, and the card goes there by itself (Présages).
 - A card that goes away while it is held up (it is played, a reveal ends, it can now be pressed) is laid back by itself.
 
 ## The viewer's hand
