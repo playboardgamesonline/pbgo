@@ -40,13 +40,13 @@ export function perDay(days: string[], items: Iterable<string>): { date: string;
 }
 
 /**
- * The game a page of the site belongs to, from its path: `/game/<slug>`, `/fr/game/<slug>`, `/<slug>` and everything under it (its
+ * The game a page of the site belongs to, from its path: `/game/<slug>`, `/fr/game/<slug>` (any language of the hub), `/<slug>` and everything under it (its
  * board, `/<slug>/game/:code`), when `<slug>` is one of `slugs`. Null for a page of the platform (the hub, an account page…).
  */
 export function gameOfPath(path: string | null | undefined, slugs: readonly string[]): string | null {
   if (!path) return null
   const parts = path.split(/[?#]/, 1)[0].split("/").filter(Boolean)
-  const slug = parts[0] === "game" ? parts[1] : parts[0] === "fr" && parts[1] === "game" ? parts[2] : parts[0]
+  const slug = parts[0] === "game" ? parts[1] : /^[a-z]{2}$/.test(parts[0] ?? "") && parts[1] === "game" && parts[2] !== ":code" ? parts[2] : parts[0]
   return slug && slugs.includes(slug) ? slug : null
 }
 

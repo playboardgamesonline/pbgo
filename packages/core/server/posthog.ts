@@ -3,6 +3,8 @@ import type { LocalRow } from "../lib/local-hours"
 import { type DirectoryPlayer, mergeDirectory } from "../lib/player-directory"
 import { CONFIG } from "@pbgo/analytics/config"
 import { gameOfPath } from "../lib/gamemaster-stats"
+import type { SearchOf } from "../lib/game-compare"
+import { BOARD_PATH, FOLLOWED, type FunnelDef, funnelQuery, FUNNELS } from "../lib/posthog-funnels"
 import { type BoardSession, type RunFinish, type RunStart } from "../lib/table-runs"
 
 /**
@@ -22,29 +24,50 @@ export const posthogConfigured = () => key() !== null && project() !== null && /
 /** The PostHog app of the public key's region (`https://eu.posthog.com`): its API answers the queries. */
 const apiHost = () => CONFIG?.uiHost ?? "https://eu.posthog.com"
 
-const cache = new Map<string, { until: number; rows: Promise<unknown[][]> }>()
+const cache = new Map<string, { until: number; rows: Promise<unknown[]> }>()
 
 /**
  * One HogQL query, its rows. `{filters}` in it is the project's filter of test accounts, which every query of the dashboard holds; a
  * query of the usage of the plan counts everything PostHog bills (`testAccounts`), and has no `{filters}`.
  */
-async function hogql(query: string, ttlMs: number, { testAccounts = false } = {}): Promise<unknown[][]> {
+const hogql = (query: string, ttlMs: number, { testAccounts = false } = {}): Promise<unknown[][]> =>
+  ask<unknown[]>(`${testAccounts ? "all" : "real"}\u0000${query}`, { kind: "HogQLQuery", query, ...(testAccounts ? {} : { filters: { filterTestAccounts: true } }) }, ttlMs)
+
+/** The queries in flight, and those that wait for one to end: the dashboard has some thirty, and PostHog refuses a crowd at once. */
+const MAX_AT_ONCE = 8
+let running = 0
+const waiting: (() => void)[] = []
+
+async function inTurn<T>(work: () => Promise<T>): Promise<T> {
+  // The one that ends hands its place over, so `running` never counts more than the places there are
+  if (running >= MAX_AT_ONCE) await new Promise<void>((go) => waiting.push(go))
+  else running++
+  try {
+    return await work()
+  } finally {
+    const next = waiting.shift()
+    if (next) next()
+    else running--
+  }
+}
+
+/** One query of any kind, its results, kept `ttlMs` under `id`. */
+async function ask<Row>(id: string, query: Record<string, unknown>, ttlMs: number): Promise<Row[]> {
   const now = Date.now()
-  const id = `${testAccounts ? "all" : "real"}\u0000${query}`
   const hit = cache.get(id)
-  if (hit && hit.until > now) return hit.rows
-  const rows = (async () => {
+  if (hit && hit.until > now) return hit.rows as Promise<Row[]>
+  const rows = inTurn(async () => {
     const response = await fetch(`${apiHost()}/api/projects/${project()}/query/`, {
       method: "POST",
       headers: { Authorization: `Bearer ${key()}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ query: { kind: "HogQLQuery", query, ...(testAccounts ? {} : { filters: { filterTestAccounts: true } }) } }),
+      body: JSON.stringify({ query }),
       cache: "no-store",
       signal: AbortSignal.timeout(15_000),
     })
     if (!response.ok) throw new Error(`PostHog answered ${response.status}`)
-    const body = (await response.json()) as { results?: unknown[][] }
+    const body = (await response.json()) as { results?: Row[] }
     return body.results ?? []
-  })()
+  })
   cache.set(id, { until: now + ttlMs, rows })
   // A failure is not kept: the next drawing of the page asks again
   rows.catch(() => cache.delete(id))
@@ -61,7 +84,7 @@ export async function loadLiveVisitors(): Promise<number> {
 }
 
 /** A page of a board, whose visitors are at a table: `/<slug>/game/:code` */
-const AT_A_BOARD = "event = '$pageview' and match(properties.$pathname, '^/[^/]+/game/')"
+const AT_A_BOARD = `event = '$pageview' and ${BOARD_PATH}`
 
 /** The people on the site now in one country (`$geoip_country_code`, null when PostHog could not place them), and how many of them are on a board. */
 export type LiveCountry = { country: string | null; people: number; atBoard: number }
@@ -72,7 +95,7 @@ export type LiveCountry = { country: string | null; people: number; atBoard: num
  */
 export async function loadLiveCountries(): Promise<LiveCountry[]> {
   const rows = await hogql(
-    "select properties.$geoip_country_code, uniq(person_id), uniqIf(person_id, match(properties.$pathname, '^/[^/]+/game/')) from events where timestamp > now() - interval 5 minute and {filters} group by 1 order by 2 desc limit 50",
+    `select properties.$geoip_country_code, uniq(person_id), uniqIf(person_id, ${BOARD_PATH}) from events where timestamp > now() - interval 5 minute and {filters} group by 1 order by 2 desc limit 50`,
     30_000,
   )
   return rows.map(([country, people, atBoard]) => ({ country: str(country), people: num(people), atBoard: num(atBoard) }))
@@ -251,16 +274,15 @@ export async function loadPostHogPeriod(hours: number, slugs: readonly string[],
 export type Insights = {
   visitors: { value: number; previous: number; series: number[] }
   pageviews: { value: number; previous: number }
-  /** People who reached each step of a visit in the period: came, tried to play (sat at a table, opened one or searched), began a game, finished one */
-  funnel: { visited: number; tried: number; began: number; finished: number }
   /** Where people first came from (the referring site of their first visit), what country they are in and what device they use: the most first */
   sources: { label: string; people: number }[]
-  countries: { label: string; people: number }[]
+  /** The countries, those with the most people on a board first */
+  countries: { label: string; people: number; playing: number }[]
   devices: { label: string; people: number }[]
   /** Counts of what people did at the tables and on the site */
   actions: Record<string, number>
-  /** How the Play searches ended, and the median wait of those that found a table (seconds) */
-  search: { started: number; matched: number; cancelled: number; left: number; medianWaitS: number | null }
+  /** How the Play searches ended, and the median wait of those that found a table and of those that gave up (seconds) */
+  search: { started: number; matched: number; cancelled: number; left: number; medianWaitS: number | null; medianGiveUpS: number | null }
   /** The 75th percentile of the Web Vitals (LCP, INP, FCP in ms; CLS a score), null when none was measured */
   vitals: { lcp: number | null; inp: number | null; cls: number | null; fcp: number | null; samples: number }
 }
@@ -282,7 +304,7 @@ export async function loadInsights(hours: number, bucketS: number, buckets: numb
   const h = Math.round(hours)
   const now = `timestamp > now() - interval ${h} hour`
   const ttl = 5 * 60_000
-  const [traffic, series, funnel, sources, countries, devices, actions, search, vitals] = await Promise.all([
+  const [traffic, series, sources, countries, devices, actions, search, gaveUp, vitals] = await Promise.all([
     hogql(
       `select uniqIf(person_id, ${now}), uniqIf(person_id, not(${now})), countIf(${now}), countIf(not(${now})) from events where event = '$pageview' and timestamp > now() - interval ${2 * h} hour and {filters}`,
       ttl,
@@ -291,18 +313,15 @@ export async function loadInsights(hours: number, bucketS: number, buckets: numb
       `select intDiv(dateDiff('second', timestamp, now()), ${bucketS}) as b, uniq(person_id) from events where event = '$pageview' and timestamp > now() - interval ${bucketS * buckets} second and {filters} group by b`,
       ttl,
     ),
-    hogql(
-      `select countIf(s >= 1), countIf(s >= 2), countIf(s >= 3), countIf(s >= 4) from (select person_id, max(multiIf(event = 'game_finished', 4, event = 'game_started', 3, event in ('player_joined', 'game_created', 'quick_play_started'), 2, 1)) as s from events where ${now} and event in ('$pageview', 'player_joined', 'game_created', 'quick_play_started', 'game_started', 'game_finished') and {filters} group by person_id)`,
-      ttl,
-    ),
     hogql(`select person.properties.$initial_referring_domain, uniq(person_id) from events where event = '$pageview' and ${now} and {filters} group by 1 order by 2 desc limit 8`, ttl),
-    hogql(`select properties.$geoip_country_code, uniq(person_id) from events where event = '$pageview' and ${now} and {filters} group by 1 order by 2 desc limit 8`, ttl),
+    hogql(`select properties.$geoip_country_code, uniq(person_id), uniqIf(person_id, ${BOARD_PATH}) from events where event = '$pageview' and ${now} and {filters} group by 1 order by 3 desc, 2 desc limit 10`, ttl),
     hogql(`select properties.$device_type, uniq(person_id) from events where event = '$pageview' and ${now} and {filters} group by 1 order by 2 desc`, ttl),
     hogql(`select event, count() from events where ${now} and event in (${ACTIONS.map((e) => `'${e}'`).join(", ")}) and {filters} group by event`, ttl),
     hogql(
       `select event, count(), quantile(0.5)(toFloat(properties.wait_s)) from events where ${now} and event in ('quick_play_started', 'quick_play_matched', 'quick_play_cancelled', 'quick_play_page_left') and {filters} group by event`,
       ttl,
     ),
+    hogql(`select quantile(0.5)(toFloat(properties.wait_s)) from events where ${now} and event in ('quick_play_cancelled', 'quick_play_page_left') and {filters}`, ttl),
     hogql(
       `select quantile(0.75)(toFloat(properties.$web_vitals_LCP_value)), quantile(0.75)(toFloat(properties.$web_vitals_INP_value)), quantile(0.75)(toFloat(properties.$web_vitals_CLS_value)), quantile(0.75)(toFloat(properties.$web_vitals_FCP_value)), count() from events where event = '$web_vitals' and ${now} and {filters}`,
       ttl,
@@ -321,9 +340,8 @@ export async function loadInsights(hours: number, bucketS: number, buckets: numb
   return {
     visitors: { value: num(traffic[0]?.[0]), previous: num(traffic[0]?.[1]), series: perBucket },
     pageviews: { value: num(traffic[0]?.[2]), previous: num(traffic[0]?.[3]) },
-    funnel: { visited: num(funnel[0]?.[0]), tried: num(funnel[0]?.[1]), began: num(funnel[0]?.[2]), finished: num(funnel[0]?.[3]) },
     sources: people(sources, "Direct").map((s) => (s.label === "$direct" ? { ...s, label: "Direct" } : s)),
-    countries: people(countries, "Unknown"),
+    countries: countries.map(([code, n, playing]) => ({ label: label(code, "Unknown"), people: num(n), playing: num(playing) })),
     devices: people(devices, "Unknown"),
     actions: Object.fromEntries(actions.map(([event, count]) => [String(event), num(count)])),
     search: {
@@ -332,6 +350,7 @@ export async function loadInsights(hours: number, bucketS: number, buckets: numb
       cancelled: searches.get("quick_play_cancelled")?.count ?? 0,
       left: searches.get("quick_play_page_left")?.count ?? 0,
       medianWaitS: searches.get("quick_play_matched")?.wait ?? null,
+      medianGiveUpS: nullable(gaveUp[0]?.[0]),
     },
     vitals: { lcp: nullable(lcp), inp: nullable(inp), cls: nullable(cls), fcp: nullable(fcp), samples: num(samples) },
   }
@@ -376,4 +395,60 @@ export async function loadTableRuns(hours: number): Promise<TableRunRows> {
     ),
     replays: { host: apiHost(), project: project()! },
   }
+}
+
+/** What PostHog says of each game over `days`: the tables that began and ended, and the searches for it; and the searches of each hour of the day (Paris). */
+export type GameSignals = { starts: RunStart[]; finishes: RunFinish[]; search: Map<string, SearchOf>; hours: SearchOf[] }
+
+export async function loadGameSignals(days: number): Promise<GameSignals> {
+  const window = `timestamp > now() - interval ${Math.round(days)} day`
+  const ttl = 10 * 60_000
+  const [starts, finishes, wanted, matched, byHour] = await Promise.all([
+    hogql(`select toUnixTimestamp(timestamp), properties.game, properties.group, properties.players from events where event = 'game_started' and ${window} and {filters} order by timestamp limit 20000`, ttl),
+    hogql(`select toUnixTimestamp(timestamp), properties.game, properties.group from events where event = 'game_finished' and ${window} and {filters} order by timestamp limit 50000`, ttl),
+    // A search for three games is a search for each of them
+    hogql(`select arrayJoin(JSONExtractArrayRaw(properties, 'games')), count() from events where event = 'quick_play_started' and ${window} and {filters} group by 1 limit 500`, ttl),
+    hogql(`select properties.game, count() from events where event = 'quick_play_matched' and ${window} and {filters} group by 1 limit 500`, ttl),
+    hogql(`select toHour(toTimeZone(timestamp, 'Europe/Paris')), countIf(event = 'quick_play_started'), countIf(event = 'quick_play_matched') from events where event in ('quick_play_started', 'quick_play_matched') and ${window} and {filters} group by 1`, ttl),
+  ])
+  const search = new Map<string, SearchOf>()
+  const of = (slug: string) => search.get(slug) ?? search.set(slug, { searches: 0, matched: 0 }).get(slug)!
+  for (const [game, n] of wanted) {
+    const slug = str(game)?.replaceAll('"', "")
+    if (slug) of(slug).searches += num(n)
+  }
+  for (const [game, n] of matched) if (str(game)) of(str(game)!).matched += num(n)
+  const hours = Array.from({ length: 24 }, (): SearchOf => ({ searches: 0, matched: 0 }))
+  for (const [hour, s, m] of byHour) if (hours[num(hour)]) hours[num(hour)] = { searches: num(s), matched: num(m) }
+  return {
+    starts: starts.flatMap(([at, game, group, players]) => (str(game) ? [{ at: num(at), game: str(game)!, group: str(group), players: num(players) }] : [])),
+    finishes: finishes.flatMap(([at, game, group]) => (str(game) ? [{ at: num(at), game: str(game)!, group: str(group) }] : [])),
+    search,
+    hours,
+  }
+}
+
+/** A page where visits begin: how many began there and, of those that can be followed (`FOLLOWED`), how many tried to play and reached a board. */
+export type EntryPage = { path: string; visits: number; followed: number; tried: number; began: number }
+
+/** The pages where the visits of the last `hours` began, the most first. A board is not one: a visitor who refused the cookies has a new visit at each load of a page, and a board is always loaded anew. */
+export async function loadEntryPages(hours: number): Promise<EntryPage[]> {
+  const rows = await hogql(
+    `select entry, count(), countIf(followed), countIf(followed and tried), countIf(followed and began) from (select $session_id as id, any(session.$entry_pathname) as entry, max(event = '$pageview' and ${FOLLOWED}) as followed, max(event in ('player_joined', 'game_created', 'quick_play_started')) as tried, max(${AT_A_BOARD}) as began from events where timestamp > now() - interval ${Math.round(hours)} hour and event in ('$pageview', 'player_joined', 'game_created', 'quick_play_started') and $session_id != '' and {filters} group by id) where entry != '' and not match(entry, '^/[^/]+/game/:code') group by entry order by count() desc limit 12`,
+    5 * 60_000,
+  )
+  return rows.flatMap(([path, visits, followed, tried, began]) => (str(path) ? [{ path: str(path)!, visits: num(visits), followed: num(followed), tried: num(tried), began: num(began) }] : []))
+}
+
+export type FunnelResult = { def: FunnelDef; steps: { label: string; count: number; medianS: number | null }[] }
+
+/** The funnels of the platform (`lib/posthog-funnels.ts`) over the last `hours`, as PostHog's own insights count them. */
+export async function loadFunnels(hours: number): Promise<FunnelResult[]> {
+  const from = hours <= 24 ? `-${Math.round(hours)}h` : `-${Math.round(hours / 24)}d`
+  return Promise.all(
+    FUNNELS.map(async (def) => {
+      const rows = await ask<{ count?: unknown; median_conversion_time?: unknown }>(`funnel\u0000${def.key}\u0000${from}`, funnelQuery(def, from), 5 * 60_000)
+      return { def, steps: def.steps.map((s, i) => ({ label: s.label, count: num(rows[i]?.count), medianS: nullable(rows[i]?.median_conversion_time) })) }
+    }),
+  )
 }

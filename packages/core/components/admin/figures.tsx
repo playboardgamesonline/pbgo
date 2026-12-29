@@ -57,7 +57,7 @@ export function Funnel({ steps }: { steps: { label: string; value: number; hint?
               <span>{s.label}</span>
               <span className="flex items-baseline gap-2 tabular-nums">
                 {s.value.toLocaleString("en-GB")}
-                <span className="w-24 text-right text-xs text-muted-foreground">{kept === null ? "" : `${kept}% of the step before`}</span>
+                <span className="w-10 text-right text-xs text-muted-foreground" title="Share of the step before">{kept === null ? "" : `${kept}%`}</span>
               </span>
             </div>
             <div className="h-2 overflow-hidden rounded-full bg-muted">

@@ -16,6 +16,8 @@ export type ResultIn = {
   endReason: string
   /** The accounts that sat at it, null for a guest's seat */
   seats: (string | null)[]
+  /** Who sat at each seat, to tell the players apart: the account of a member, else the nickname of a guest (`playerKey` of `game-compare.ts`), null when the seat has neither */
+  who?: (string | null)[]
 }
 
 export type StartIn = { game: string; startedAt: string; memberIds: string[] }
@@ -93,7 +95,7 @@ export type Overview = {
   gamesFinished: Figure
   /** The time people spent at a table: each game's length times its players, in hours */
   playerHours: Figure
-  /** Different members who finished a game, plus every guest seat (a guest has no account to count once) */
+  /** Different people who finished a game: a member by their account, a guest by their nickname (`who`), a seat that says neither for itself */
   players: Figure
   newMembers: Figure
   /** The tables that began (still in the database: a table everybody left is deleted) */
@@ -106,14 +108,14 @@ const sum = (list: number[]) => list.reduce((a, b) => a + b, 0)
 const mean = (list: number[]) => (list.length ? sum(list) / list.length : null)
 
 function playersOf(results: ResultIn[]) {
-  const members = new Set<string>()
-  let guests = 0
+  const people = new Set<string>()
+  let unknown = 0
   for (const r of results)
-    for (const s of r.seats) {
-      if (s === null) guests++
-      else members.add(s)
+    for (const s of r.who ?? r.seats) {
+      if (s === null) unknown++
+      else people.add(s)
     }
-  return members.size + guests
+  return people.size + unknown
 }
 
 const finishedIn = (results: ResultIn[], from: number, to: number) =>

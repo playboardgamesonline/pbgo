@@ -65,6 +65,7 @@ const CLIENT: { [Name in keyof ClientEvents]: ClientEvents[Name] } = {
   launch_notice_opened: { game: "root" },
   launch_notice_closed: { game: "root" },
   rules_opened: { game: "courtisans" },
+  game_end_seen: { game: "courtisans", players: 3 },
   app_install_clicked: { platform: "mobile", way: "ios" },
   app_installed: { platform: "windows" },
   auth_started: { flow: "signup", method: "password" },
