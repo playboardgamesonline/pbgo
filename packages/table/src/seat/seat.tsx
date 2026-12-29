@@ -106,6 +106,8 @@ export type SeatProps = {
   tally?: SeatTally
   /** What stands to the right of the plate, in a frame whose origin is the right edge of its lettering, level with the middle of the avatar (`0.2` is just right of the longer line): tokens, a count, an icon. For a game whose players hold things (Love Letter's affection tokens) */
   trailing?: ReactNode
+  /** How wide `trailing` is, its gap included, in world units: the block that is centred on the player's cards then goes from the avatar to the end of it. 0 by default: what stands there hangs beside a plate that is centred without it, for a count that changes during the game and must not move the name */
+  trailingWidth?: number
   /** The widest the name, and the info line, may be, in world units: a longer one shrinks to it, with its proportions. `SEAT_SETTINGS.nameRoom` by default, which only a name of wide capitals goes beyond */
   room?: number
   /** The settings the plate follows: `SEAT_SETTINGS` unless a board makes its plates smaller at a bigger table (`scaledSeat`), in which case the layout that places them is given the same */
@@ -159,6 +161,7 @@ export function Seat({
   roundPointsText,
   tally,
   trailing,
+  trailingWidth = 0,
   room,
   settings,
   font = PLATE_FONT,
@@ -216,7 +219,7 @@ export function Seat({
   const settled = plateAt(readable)
   const here = { x: plate.x, z: plate.z, turn: turned }
   const there = readable === turned ? here : { x: settled.x, z: settled.z, turn: turned + Math.sign(circling) * Math.PI }
-  const row = plateRow(plate, text, S)
+  const row = plateRow(plate, text, S, trailingWidth)
   // a name alone has a smaller avatar beside it (`avatarAlone`), and the crown over it shrinks with it
   const avatar = avatarOf(text, S)
   const crown = (S.crownSize * avatar) / S.avatarSize

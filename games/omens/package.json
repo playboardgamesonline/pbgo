@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Présages for apps/web: site constants, logo and default look. No engine yet, so its home page says \"coming soon\".",
+  "description": "Présages: binding of the game for apps/web (engine, board, site constants), served at /omens.",
   "exports": {
     ".": "./src/index.ts",
     "./ui": "./src/ui.tsx",
@@ -12,14 +12,24 @@
     "./styles.css": "./src/styles.css"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p content",
     "dev:studio": "pnpm --filter omens-studio dev",
-    "deploy:studio": "pnpm --filter omens-studio run deploy"
+    "deploy:studio": "pnpm --filter omens-studio run deploy",
+    "content:seed": "node --disable-warning=ExperimentalWarning content/seed.ts"
   },
   "dependencies": {
+    "@omens/engine": "workspace:*",
     "@pbgo/core": "workspace:*",
+    "@pbgo/table": "workspace:*",
     "@pbgo/ui": "workspace:*",
-    "server-only": "catalog:"
+    "@react-three/fiber": "catalog:",
+    "@sanity/client": "catalog:",
+    "maath": "catalog:",
+    "next-sanity": "catalog:",
+    "server-only": "catalog:",
+    "sonner": "catalog:",
+    "three": "catalog:"
   },
   "peerDependencies": {
     "next": "catalog:",
@@ -27,13 +37,17 @@
     "react-dom": "catalog:"
   },
   "devDependencies": {
+    "@pbgo/content-kit": "workspace:*",
+    "@pbgo/engine-kit": "workspace:*",
     "@pbgo/tsconfig": "workspace:*",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
+    "@types/three": "catalog:",
     "next": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   }
 }

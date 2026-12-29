@@ -1,17 +1,36 @@
 # Présages · Play Board Games Online
 
-Présages, served by `apps/web` at `/omens`. Not playable yet: without an engine (`GAME`), its home page says "coming soon" and its table pages answer 404. Listed nowhere until `live` is set in the registry.
+Présages (Omens), at `/omens`. Finished, shown on the site as "Coming soon" and not playable yet (the owner, 2026-12-29): opening it is `live`, `indexable` and `beta: true` with `launchedAt` in the registry (`packages/games/src/registry.ts`). Its content was published in Sanity on 2026-12-26.
+
+Play it: `pnpm dev`, then `http://localhost:3100/omens/preview/play?players=4` (no database, no account; the pictures come from Sanity, published documents only). `&scenario=` opens a situation of `packages/engine/src/debug.ts` (`turn`, `bout`, `round`, `over`, `dream`, `law`, `secret`, `absolute`, `jealousy`, `wrath`, `betrayal`), `&seat=` another seat.
 
 ## Structure
-- `package.json` — `@pbgo-game/omens`, the binding package that `@pbgo/games` loads on demand
-  - `src/lib/site.ts` — `SLUG`, name, keywords, genres, author, contact (no tagline, no description: a game's texts live in Sanity only)
-  - `src/index.ts` — the binding shared by the server and the client: site constants and the default look (logo, icon, share image and colors), replaced by what is set in `/gamemaster/omens`
-  - `src/ui.tsx` — `Logo` · `src/runtime.tsx` — client runtime (styles, `BindingProvider`) · `src/server.ts` — server side (`SEO`)
-- `packages/engine` — `@omens/engine`, the engine to write (pure TypeScript, Vitest)
-- `apps/studio` — `omens-studio`, Sanity Studio of the project `32lh42h9` (https://omens.sanity.studio)
+- `packages/engine`: `@omens/engine`, the rules. 4 to 6 players in teams made by the Absolutes, first team with 2 rounds. `catalogue.ts` holds the 35 cards, `flow.ts` the moves, `round.ts` the deal, the lightnings and the end of a bout, `machine.ts` what is worked out from the state
+- `src/lib/words.ts`: the names of the words of the board. The words are in Sanity (`texts`, and the name and effect of each `card`), in four languages, from `content/data`; the booklet is in French only, so the English, the Spanish and the German are ours
+- the table as the owner wants it (2026-12-29): the viewer's hand whole at the left of the screen, one size for every card of the table, the discard in one pile face down, a card that is given or shown held up in the middle of the screen before it goes into the hand (`Reveal`, `Travel` of `pacing.ts`), and two places to choose on each player, their card or their name with their hand (`personBox`)
+- `src/components/board`: `scene.tsx` (the table), `layout.ts` (every measure), `turn.ts` (a card is selected, then its zone is pressed), `pacing.ts` (how long a bout stays to be read), `textures.ts` (the pictures of the catalog on the cards)
+- `src/components/game/game.tsx`: the HUD, the moments, the history and the end screen
+- `src/sanity`, `src/lib/catalog.ts`: what the board reads from Sanity. A picture that is not published shows as a stand-in with its key
+- `apps/studio`: the Studio of the project `093zdodk` (https://omens.sanity.studio): one `card` per face and the `game` document (back, marks of the teams, motif of the table)
+- `content`: the seed, `pnpm --filter @pbgo-game/omens content:seed --dry-run --art-dir <folder>`, one file per slot of `content/data/art-manifest.ts`
 
-## Making it playable
-Follow `template/CLAUDE.md` ("Adapting to a new game"): write the engine, export it as `GAME` from `src/index.ts`, add the board (`Game` in `src/ui.tsx`, loaded lazily as in the template), then set `live` (and `indexable` once it is ready for search engines) in `packages/games/src/registry.ts`.
+## Art
+Every picture is in the Sanity project, none in the repo. The 35 faces, the back and the logo are the files the owner supplied, as they are; the marks of the teams are cropped from the team aids of the same set. The motif of the table is one square that repeats with no seam: Day and Night, each among the four seasons (Spring, Summer, Autumn, Winter), and the eye of the back between them. It is only cut-outs of the faces and the back in one colour, laid tone on tone under the light of a garden at night (`LIGHT` of `scene.tsx`). Drawings by Ben Renaut, Spiral Éditions. The French words are printed on the cards.
+
+## Rules as coded
+- 4 to 6 players. Each gets one Absolute (30 to 35), which makes the teams: at 4 and 5 the highest and the lowest play together against the others, at 6 it is 30 with 35, 31 with 34 and 32 with 33. The highest starts
+- hands, Absolute included: 5 cards at 4, 5 and 4 at 5 (the team of three has 5), 4 at 6
+- a bout: everybody plays a card in front of them, the highest wins (the Mirror: the lowest, Sadness: the second highest). A lightning is played at once, an hourglass at the end of the bout, all together. The winning card and the discarded ones leave, the others go back to the hand
+- a player with no card left wins the round for their team, else, of the players with one card, the one whose card is the highest. 2 rounds win the game
+
+The readings, to validate:
+- the player in front of whom a card lies resolves its lightning, whoever played it
+- the Law binds every card played after it, not the cards exchanged, and does nothing when nobody is left to play
+- Betrayal gives another card than the one taken, and Wrath asks for a different card
+- Mischief is of every colour, Pride works even when it is discarded, the card discarded with Luck has no effect
+
+## Left
+The agreement of the publisher (none is known), the owner's word on the readings above, a reading of our English, Spanish and German by a speaker, the English rulebook (the booklet is in French only), and, in the platform's catalog, the icon and the front of the box. `pnpm check:board omens` plays the board (`check-board.config.mjs`).
 
 ## Commits
 Gitmoji format: `<emoji>(omens): <description>`

@@ -13,6 +13,11 @@ The engine is what every game shares: the engine kit (`@pbgo/engine-kit`), the t
 
 When one goes up, the ones after it go back to 0. A pull request that changes the kit moves the number and adds what it brought at the top of the list below; a test keeps the two together (`version.test.ts`).
 
+## v0.8.0.0
+
+- **A mark beside a name**: a plate is centred with what stands after the name when it is given its width, `trailingWidth` ([Seats](02-components/03-seats.md)).
+- **A card given by a player**: a card held up can come from the hand of the player who gives it, `from` of `CardFocus` ([Card focus](02-components/34-card-focus.md)).
+
 ## v0.7.0.1
 
 - **Round cards**: a card whose corners take the whole of a square (`radius` half of its side) is a true circle, for the discs of a game.

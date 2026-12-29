@@ -1,18 +1,25 @@
 import { ThLargeIcon } from "@sanity/icons/ThLarge"
 import { defineField, defineType } from "sanity"
+import { TEAM_MARKS } from "./constants"
 
+// The pictures that are not a card, one tab per family: the back of the cards, the mark of each team with and without its laurels, and the motif of the table (a square of one colour that repeats with no seam).
 export const game = defineType({
   name: "game",
   title: "Game",
   type: "document",
   icon: ThLargeIcon,
   groups: [
-    { name: "board", title: "Board", default: true },
-    { name: "backs", title: "Card backs" },
+    { name: "backs", title: "Card backs", default: true },
+    { name: "teams", title: "Teams" },
+    { name: "table", title: "Table" },
   ],
   fields: [
-    defineField({ name: "mat", title: "Game mat", type: "image", group: "board" }),
     defineField({ name: "cardBack", title: "Card back", type: "image", group: "backs" }),
+    ...TEAM_MARKS.flatMap(({ title, field, laurels }) => [
+      defineField({ name: field, title, type: "image", group: "teams" }),
+      defineField({ name: laurels, title: `${title} · in its laurels`, type: "image", group: "teams" }),
+    ]),
+    defineField({ name: "tableMotif", title: "Table motif", type: "image", group: "table" }),
   ],
   preview: { prepare: () => ({ title: "Game" }) },
 })
