@@ -1,0 +1,3 @@
+/* The game's styles: core's shared styles (theme tokens, admin preset). No font here: the game's fonts are the publisher's, uploaded to its settings (Gamemaster › Visual), which the board and the HUD read. */
+@import "@pbgo/core/styles/game.css";
+@source ".";

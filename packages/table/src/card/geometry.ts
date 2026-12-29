@@ -8,11 +8,16 @@ const ROUNDING = 0.06
 /** The corner radius of a card of this size */
 export const cornerRadius = ({ width, height, radius }: CardSize) => radius ?? Math.min(width, height) * ROUNDING
 
-/** A rounded rectangle centred on the origin, in the XY plane */
+/** A rounded rectangle centred on the origin, in the XY plane; a circle when its corners take the whole of a square */
 export function roundedRect(width: number, height: number, radius: number) {
   const x = -width / 2
   const y = -height / 2
   const s = new Shape()
+  // A card as round as it is wide is a disc: true quarters of a circle, which the corners of a card only come near
+  if (width === height && radius >= width / 2) {
+    for (let i = 0; i < 4; i++) s.absarc(0, 0, width / 2, (i * Math.PI) / 2, ((i + 1) * Math.PI) / 2)
+    return s
+  }
   s.moveTo(x + radius, y)
   s.lineTo(x + width - radius, y)
   s.quadraticCurveTo(x + width, y, x + width, y + radius)

@@ -7,7 +7,7 @@ import type { GameEntry } from "@pbgo/core/lib/binding"
  *
  * `live`: playable in production (else its home page says "coming soon"; every game stays playable outside production).
  * `indexable`: listed in the sitemap and without `noindex`. Set both when the game goes live.
- * `beta`: a live game still being polished wears a "Beta" badge on the hub (owner: Skull King, Flip 7: With a Vengeance and Pili Pili).
+ * `beta`: a live game still being polished wears a "Beta" badge on the hub (owner: Skull King, Flip 7: With a Vengeance, Pili Pili and Skull).
  */
 export const GAMES = [
   {
@@ -203,6 +203,19 @@ export const GAMES = [
     indexable: true,
     beta: true,
     launchedAt: "2026-12-23",
+  },
+  {
+    slug: "skull",
+    name: "Skull",
+    tagline: "The bluffing game of flowers and skulls, online.",
+    players: { min: 3, max: 6 },
+    duration: { min: 45, max: 45 },
+    sanityProjectId: "ducsuh8t",
+    aids: [],
+    live: true,
+    indexable: true,
+    beta: true,
+    launchedAt: "2026-12-28",
   },
   {
     slug: "schadenfreude",
