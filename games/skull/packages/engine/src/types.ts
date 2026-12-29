@@ -9,8 +9,7 @@ export const GOAL = 2
 /** What the board takes to show how a challenge ended, before the time to read it */
 export const COUNT_SECONDS = 2
 
-export const DISC_TYPES = ["flower", "skull"] as const
-export type DiscType = (typeof DISC_TYPES)[number]
+export type DiscType = "flower" | "skull"
 export type Disc = { id: number; type: DiscType }
 
 export type PlayerState = {
@@ -80,7 +79,7 @@ export type Action = (
   | { type: "bid"; playerId: string; amount: number }
   | { type: "pass"; playerId: string }
   | { type: "flip"; playerId: string; owner: string }
-  | { type: "discard"; playerId: string; disc: DiscType }
+  | { type: "discard"; playerId: string; disc: number }
   | { type: "starter"; playerId: string; starter: string }
 ) & { at?: number }
 
@@ -101,7 +100,7 @@ export type PlayerView = {
   round: number
   first: string
   /** `lost` is the disc a challenger has just lost, which they alone know */
-  me: { id: string; hand: Disc[]; stack: Disc[]; lost: DiscType | null } | null
+  me: { id: string; hand: Disc[]; stack: Disc[]; lost: Disc | null } | null
   players: {
     id: string
     /** The discs they still own */

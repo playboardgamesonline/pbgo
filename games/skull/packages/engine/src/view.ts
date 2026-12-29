@@ -27,7 +27,7 @@ export function playerView(state: State, playerId: string | null): PlayerView {
           // The flowers first and the skull last, whatever the order they were taken back in
           hand: faces(me.hand).sort((a, b) => Number(a.type === "skull") - Number(b.type === "skull")),
           stack: faces(me.stack),
-          lost: lost !== null && discsOf(me).includes(lost) ? typeOf(state, lost) : null,
+          lost: lost !== null && discsOf(me).includes(lost) ? discOf(state, lost) : null,
         }
       : null,
     players: players.map((player, at) => ({

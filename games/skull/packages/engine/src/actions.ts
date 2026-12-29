@@ -1,7 +1,7 @@
 import { type SentAction, cleanChoice, cleanNumber, nextSeat, noteEvent, refusal, seatOf } from "@pbgo/engine-kit"
 import { type Ctx, discOf, discsOf, flippedOf, isOut, movesOf, onTable, seatsOf, typeOf } from "./machine"
 import { lastOneStanding, removeDisc, win } from "./round"
-import { type Action, DISC_TYPES, GOAL } from "./types"
+import { type Action, GOAL } from "./types"
 
 /** The next player clockwise who is still in the game and, once the bidding is open, has not passed */
 const after = ({ s }: Ctx, seat: number): number => nextSeat(s.players.length, seat, (each) => isOut(s.players[each]!) || s.players[each]!.passed)!
@@ -99,11 +99,9 @@ export function perform(ctx: Ctx, action: SentAction<Action["type"]>): void {
     case "flip":
       if (!moves?.flip.length) throw refusal("turn a disc over")
       return flip(ctx, seat, seatOf(seatsOf(s), cleanChoice(action.owner, moves.flip)))
-    case "discard": {
+    case "discard":
       if (!moves?.discard) throw refusal("lose a disc")
-      const type = cleanChoice(action.disc, DISC_TYPES)
-      return lose(ctx, seat, seat, discsOf(player).find((id) => typeOf(s, id) === type)!)
-    }
+      return lose(ctx, seat, seat, cleanChoice(action.disc, discsOf(player)))
     case "starter": {
       if (!moves?.starter.length) throw refusal("choose who starts")
       const starter = cleanChoice(action.starter, moves.starter)

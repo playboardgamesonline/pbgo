@@ -23,7 +23,7 @@ function humanMove(state: State, playerId: string): Action {
   if (moves.bid) return { type: "bid", playerId, amount: moves.bid.min }
   if (moves.place) return { type: "place", playerId, disc: view.me!.hand[0]!.id }
   if (moves.flip.length > 0) return { type: "flip", playerId, owner: moves.flip[0]! }
-  if (moves.discard) return { type: "discard", playerId, disc: "flower" }
+  if (moves.discard) return { type: "discard", playerId, disc: [...view.me!.hand, ...view.me!.stack][0]!.id }
   return { type: "starter", playerId, starter: moves.starter[0]! }
 }
 

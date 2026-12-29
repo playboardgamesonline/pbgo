@@ -136,8 +136,8 @@ describe("a challenge", () => {
       expect(told("p1")).toEqual({ type: "lost", playerId: "p0", by: "p2", disc: null })
       expect(GAME.view(state, "p2").players[0]!.discs).toBe(3)
       expect(GAME.view(state, "p2").me!.lost).toBeNull()
-      taken.add(GAME.view(state, "p0").me!.lost!)
-      expect(told("p0")).toEqual({ type: "lost", playerId: "p0", by: "p2", disc: GAME.view(state, "p0").me!.lost })
+      taken.add(GAME.view(state, "p0").me!.lost!.type)
+      expect(told("p0")).toEqual({ type: "lost", playerId: "p0", by: "p2", disc: GAME.view(state, "p0").me!.lost!.type })
       s = next(state)
       expect([s.first, s.players[0]!.hand.length, s.players[2]!.hand.length]).toEqual([0, 3, 4])
     }
@@ -147,9 +147,12 @@ describe("a challenge", () => {
   it("lost on one's own skull lets the challenger choose the disc", () => {
     const s = flip(challenged(placed(table(), "skull", "flower", "flower"), 1), "p0", "p0")
     expect(waitingPlayers(GAME, s)).toEqual(["p0"])
-    expect(() => act(s, "p0", { type: "discard", disc: "rose" })).toThrow(refused("INVALID_CHOICE"))
-    const kept = (disc: DiscType) => {
-      const after = next(act(s, "p0", { type: "discard", disc }))
+    for (const disc of ["flower", s.players[1]!.hand[0]]) expect(() => act(s, "p0", { type: "discard", disc })).toThrow(refused("INVALID_CHOICE"))
+    const mine = discsOf(s.players[0]!)
+    // The very disc picked is the one that goes, whichever of the flowers it is
+    for (const disc of mine) expect(GAME.view(act(s, "p0", { type: "discard", disc }), "p0").me!.lost).toEqual({ id: disc, type: typeOf(s, disc) })
+    const kept = (type: DiscType) => {
+      const after = next(act(s, "p0", { type: "discard", disc: mine.find((id) => typeOf(s, id) === type)! }))
       return after.players[0]!.hand.map((id) => typeOf(after, id)).sort()
     }
     expect(kept("skull")).toEqual(["flower", "flower", "flower"])
@@ -195,6 +198,36 @@ describe("what is secret", () => {
     expect(view.players[0]!.stack).toEqual([{ id: s.players[0]!.stack[0], type: null }])
     expect(GAME.view(s, "p0").me!.stack[0]!.type).toBe("skull")
     expect(GAME.view(s, null).me).toBeNull()
+  })
+
+  /** All that the others and a spectator receive after a move: their view and the log, with the ids of the discs, which are drawn at random, taken out */
+  const seen = (step: ReturnType<typeof send>, ids: number[]) =>
+    ["p1", "p2", null].map((id) => JSON.stringify([GAME.view(step.state, id), viewLog(step.events, id)], (_, value) => (ids.includes(value) ? "id" : value)))
+
+  it("tells the others the same thing whichever disc is laid", () => {
+    const s = placed(table(), "flower", "flower", "flower")
+    const { hand } = s.players[0]!
+    const told = hand.map((disc) => seen(send(s, "p0", { type: "place", disc }), hand))
+    expect(new Set(hand.map((id) => typeOf(s, id)))).toEqual(new Set(["flower", "skull"]))
+    for (const each of told) expect(each).toEqual(told[0])
+  })
+
+  it("tells the others the same thing whichever disc is discarded, its id included, until the next round is dealt", () => {
+    const s = flip(challenged(placed(table(), "skull", "flower", "flower"), 1), "p0", "p0")
+    const steps = discsOf(s.players[0]!).map((disc) => send(s, "p0", { type: "discard", disc }))
+    for (const step of steps) expect(seen(step, [])).toEqual(seen(steps[0]!, []))
+    const dealt = steps.map(({ state }) => ["p1", "p2", null].map((id) => ({ ...GAME.view(next(state), id), me: null })))
+    for (const each of dealt) expect(each).toEqual(dealt[0])
+  })
+
+  it("draws what an absent player does, so that the id of their disc says nothing of it", () => {
+    const laid = { flower: new Set<number>(), skull: new Set<number>() }
+    for (let seed = 1; seed <= 200; seed++) {
+      const s = playFor(GAME, table(3, seed), "p0")
+      const disc = s.players[0]!.stack[0]!
+      laid[typeOf(s, disc)].add(disc % 4)
+    }
+    expect([laid.flower.size, laid.skull.size]).toEqual([4, 4])
   })
 
   it("gives every disc a new id each round", () => {

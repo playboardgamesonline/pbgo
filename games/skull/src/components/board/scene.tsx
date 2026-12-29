@@ -49,7 +49,7 @@ import {
   type ZoneCard,
   ZoneGlow,
 } from "@pbgo/table"
-import { type Disc, type DiscType, type PlayerView } from "@skull/engine"
+import { type Disc, type PlayerView } from "@skull/engine"
 import { useDeferredValue, useEffect, useMemo, useState } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
 import { discName } from "../../lib/disc-name"
@@ -59,7 +59,7 @@ import { DISC, discardPose, discPose, HAND_SETTINGS, heldFrom, heldLayout, heldS
 import { PACE_FIELDS, PACE_SETTINGS, type Timeline } from "./pacing"
 import { MAT_MODEL, usePictures } from "./textures"
 
-export type BoardAction = { type: "place"; disc: number } | { type: "pass" } | { type: "flip"; owner: string } | { type: "discard"; disc: DiscType } | { type: "starter"; starter: string }
+export type BoardAction = { type: "place"; disc: number } | { type: "pass" } | { type: "flip"; owner: string } | { type: "discard"; disc: number } | { type: "starter"; starter: string }
 
 export type SceneProps = {
   view: PlayerView
@@ -161,8 +161,8 @@ function World({ view, catalog, onAction, sending, timeline, playing, busy, held
 
   // The disc of the hand picked, until the mat or the discard is pressed; a pick that can no longer be laid is dropped
   const mine = view.me ? [...view.me.hand, ...view.me.stack] : []
-  const lost = losing === meId && view.me?.lost ? (mine.find(({ type }) => type === view.me!.lost) ?? null) : null
-  const hand = meId !== null && holdsAll(meId) ? mine.filter((disc) => disc !== lost).sort((a, b) => Number(a.type === "skull") - Number(b.type === "skull")) : (view.me?.hand ?? [])
+  const lost = losing === meId ? (view.me?.lost ?? null) : null
+  const hand = meId !== null && holdsAll(meId) ? mine.filter(({ id }) => id !== lost?.id).sort((a, b) => Number(a.type === "skull") - Number(b.type === "skull")) : (view.me?.hand ?? [])
   const discarding = !!settled?.discard
   const picking = !!moves?.place || discarding
   const [picked, setPicked] = useState<number | null>(null)
@@ -173,7 +173,7 @@ function World({ view, catalog, onAction, sending, timeline, playing, busy, held
     setPicked(null)
     onAction({ type: "place", disc })
   }
-  const discard = (disc: DiscType) => {
+  const discard = (disc: number) => {
     setPicked(null)
     onAction({ type: "discard", disc })
   }
@@ -209,7 +209,7 @@ function World({ view, catalog, onAction, sending, timeline, playing, busy, held
       ...base,
       state: id === choice ? "selected" : "interactive",
       onPress: () => setPicked(id === choice ? null : id),
-      ...drag({ key: id, local: screen.local, scale: 1, dropOn: [discarding ? DISCARD_DROP : MAT_DROP], onDragStart: () => setPicked(id), onDrop: () => (discarding ? discard(type) : place(id)) }),
+      ...drag({ key: id, local: screen.local, scale: 1, dropOn: [discarding ? DISCARD_DROP : MAT_DROP], onDragStart: () => setPicked(id), onDrop: () => (discarding ? discard(id) : place(id)) }),
     }
   }
 
@@ -268,7 +268,7 @@ function World({ view, catalog, onAction, sending, timeline, playing, busy, held
       )}
 
       {/* The challenger turned their own skull over: the disc they pick goes to the middle, face down */}
-      {discarding && <DiscardZone lit={dropLit(dragState, DISCARD_DROP, undefined)} press={chosen ? { label: fill(words.loseDisc, { disc: discName(words, chosen.type) }), onPress: () => discard(chosen.type) } : null} />}
+      {discarding && <DiscardZone lit={dropLit(dragState, DISCARD_DROP, undefined)} press={chosen ? { label: fill(words.loseDisc, { disc: discName(words, chosen.type) }), onPress: () => discard(chosen.id) } : null} />}
       {losing && view.stage === "between" && (
         <Zone
           layout={[discardPose()]}
