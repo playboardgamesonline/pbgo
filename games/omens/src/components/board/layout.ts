@@ -108,11 +108,11 @@ export type Line = {
 const VIEWER_HAND: TableBox = { minX: 0, maxX: 0, minZ: 0, maxZ: 0 }
 
 /** The room of the hands of an opponent up to `count` cards, in the frame of their seat, as the camera sees them stand */
-const handBoxOf = (seat: SeatSpot, chairs: number, counts: number[]): TableBox => onAxis(joinBoxes(counts.map((n) => frameBoxOfPoses(heldLayout(n, seat, chairs), CARD, seat, { tilt: VIEW_TILT })))!)
+const handBoxOf = (seat: SeatSpot, chairs: number, counts: number[]): TableBox => joinBoxes(counts.map((n) => frameBoxOfPoses(heldLayout(n, seat, chairs), CARD, seat, { tilt: VIEW_TILT })))!
 
 export function lineOf(seat: SeatSpot, viewer: boolean, chairs: number): Line {
   const scale = cardScaleOf(chairs)
-  const hand = viewer ? VIEWER_HAND : handBoxOf(seat, chairs, Array.from({ length: HAND_MAX }, (_, i) => i + 1))
+  const hand = viewer ? VIEWER_HAND : onAxis(handBoxOf(seat, chairs, Array.from({ length: HAND_MAX }, (_, i) => i + 1)))
   const settings = plateSettingsOf(chairs)
   const plate = plateAbove(hand, settings)
   const box = plateBoxOf(plate, settings)

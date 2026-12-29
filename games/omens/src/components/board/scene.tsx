@@ -17,6 +17,7 @@ import {
   gameCloth,
   HAND_ACTION_SETTINGS,
   HandAction,
+  handActionPlace,
   HeldHand,
   Hotspot,
   hotspotOf,
@@ -28,6 +29,7 @@ import {
   SCREEN_HAND_FIELDS,
   ScreenHand,
   screenHandLayout,
+  type ScreenView,
   type Spot,
   Table,
   TABLE_VIGNETTE,
@@ -92,6 +94,9 @@ const WORLD = { x: 0, z: 0, yaw: 0 }
 const PAD = 0.14
 /** How wide the two buttons beside the hand are: wide enough for "Plus faible que 15" */
 const CHOICE_BUTTON = { ...HAND_ACTION_SETTINGS, width: HAND_ACTION_SETTINGS.width * 1.7 }
+
+/** Where the buttons beside the hand start, as a share of the window: right of the card the viewer has just played, which they are about */
+const CHOICE_LEFT = 0.56
 
 const goalId = (goal: Goal) => (goal.kind === "discard" ? "discard" : `${goal.kind}:${goal.id}`)
 
@@ -250,6 +255,11 @@ function World({ hand: handSettings, catalog, view, shown, onAction, busy, step,
           ]
         : []
 
+  const choiceShift = (screen: ScreenView) => {
+    const { x, width } = handActionPlace(0, shown.hand.length, screen, CARD_SIZE, handSettings, CHOICE_BUTTON)
+    return Math.max(0, screen.halfWidth * (2 * CHOICE_LEFT - 1) - (x - width / 2))
+  }
+
   return (
     <>
       {view.players.map((player) => {
@@ -299,9 +309,11 @@ function World({ hand: handSettings, catalog, view, shown, onAction, busy, step,
           {(screen) => (
             <>
               <Zone layout={screenHandLayout(shown.hand.length, screen, CARD_SIZE, handSettings, raised, lifted)} size={CARD_SIZE} {...(entering ? { enter: screen.local(entering) } : {})} cards={handCards(screen.local)} />
+              <group position-x={choiceShift(screen)}>
               {buttons.map(({ label, action }, i) => (
                 <HandAction key={label} view={screen} count={shown.hand.length} card={CARD_SIZE} hand={handSettings} settings={CHOICE_BUTTON} index={i} tone={i ? "primary" : "neutral"} label={label} onPress={() => onAction(action)} />
               ))}
+              </group>
             </>
           )}
         </ScreenHand>
