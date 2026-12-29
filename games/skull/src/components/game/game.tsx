@@ -226,7 +226,7 @@ function Board({ data, onUpdate, onLeave, held = false, deadlineAt = null, onLoa
         <>
           {announcement}
           {/* The numbers the viewer may name slide in at the top of the screen, under what they may do; a press bids at once */}
-          <BetMoment open={!!moves?.bid && !held && !busy} values={moves?.bid ? betValues(moves.bid.min, moves.bid.max) : []} disabled={sending} prompt={moves?.pass ? words.promptBid : words.promptTurn} label={words.bid} className={manyBids ? SMALL_BIDS : undefined} onPick={(amount) => void send({ type: "bid", amount })} />
+          <BetMoment airy open={!!moves?.bid && !held && !busy} values={moves?.bid ? betValues(moves.bid.min, moves.bid.max) : []} disabled={sending} prompt={moves?.pass ? words.promptBid : words.promptTurn} label={words.bid} className={manyBids ? SMALL_BIDS : undefined} onPick={(amount) => void send({ type: "bid", amount })} />
           {/* The disc to give up is chosen on the table: the sentence says it, at the place of the bid's */}
           <PromptMoment open={!!moves?.discard && !held && !busy} prompt={words.promptDiscard} />
           {moments}

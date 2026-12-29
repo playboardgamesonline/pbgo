@@ -28,18 +28,20 @@ export type BetMomentProps = {
   label: string
   /** A small figure beside the row, in the game's words or a figure alone (the total bet so far) */
   context?: ReactNode
+  /** The sentence larger and lower, for a table that has the room for it at every number of players: its camera then keeps `betRoom(height, true)` */
+  airy?: boolean
   className?: string
 }
 
 /** The sentence of a moment that asks the viewer something, over what they answer with. The ticker reads it to a screen reader (`Ticker prompt`), so it is only drawn */
-const MomentSentence = ({ children }: { children: string }) => (
-  <p aria-hidden className="text-center font-display text-xl leading-tight font-semibold text-balance text-foreground table-ink short:text-sm">
+const MomentSentence = ({ airy, children }: { airy: boolean; children: string }) => (
+  <p aria-hidden className={cn("text-center font-display font-semibold text-balance text-foreground table-ink short:text-xl short:leading-tight", airy ? "text-4xl leading-tight" : "text-3xl leading-none")}>
     {children}
   </p>
 )
 
 /** Where a moment that asks something stands: the top middle of the board, whatever the column at its side */
-const TOP = "pointer-events-none absolute right-(--rail,0px) left-(--rail-mirror,0px) top-0 z-20 flex justify-center px-4 pt-[max(1.25rem,env(safe-area-inset-top))] short:pt-[max(0.5rem,env(safe-area-inset-top))]"
+const TOP = "pointer-events-none absolute right-(--rail,0px) left-(--rail-mirror,0px) top-0 z-20 flex justify-center px-4 pt-[max(1.5rem,env(safe-area-inset-top))] short:pt-[max(0.5rem,env(safe-area-inset-top))]"
 
 /** How it comes and goes, for every one of them */
 const slide = (mode: Motion) => ({
@@ -52,14 +54,14 @@ const slide = (mode: Motion) => ({
  * A bet, drawn: the sentence that says what is asked, then the row of its numbers, one round button with no border per number, in the game's display font, on a soft disc of the table's ink that lights in the game's accent under the pointer and when pressed. A number the rules forbid stays in its place, off, so
  * that the row reads the same at every turn. Pure: no position and no clock, so that the docs draw the same thing.
  */
-export function BetMomentView({ values, allowed, onPick, disabled = false, prompt, label, context, motion: mode, className }: BetMomentProps & { motion: Motion }) {
+export function BetMomentView({ values, allowed, onPick, disabled = false, airy = false, prompt, label, context, motion: mode, className }: BetMomentProps & { motion: Motion }) {
   const open = allowed ? new Set(allowed) : null
   return (
     <motion.div
       {...slide(mode)}
       className={cn("flex flex-col items-center gap-3 short:gap-1.5", className)}
     >
-      <MomentSentence>{prompt}</MomentSentence>
+      <MomentSentence airy={airy}>{prompt}</MomentSentence>
       <div role="group" aria-label={label} className="pointer-events-auto flex flex-wrap items-center justify-center gap-2.5 short:gap-1.5">
         {values.map((value) => {
           const off = disabled || (open !== null && !open.has(value))
@@ -99,14 +101,14 @@ export function BetMoment({ open, className, ...row }: BetMomentProps & { open: 
   const mode = useMotion()
   const held = usePlayHeld()
   return (
-    <div className={cn(TOP, className)}>
+    <div className={cn(TOP, row.airy && "pt-[max(2.5rem,env(safe-area-inset-top))]", className)}>
       <AnimatePresence>{open && !held && <BetMomentView key="bet" {...row} motion={mode} />}</AnimatePresence>
     </div>
   )
 }
 
 /**
- * The sentence alone, where a bet has it, for a choice that is made on the table: a disc to give up, a card to pick. The table writes nothing itself: words that lie on it are flattened by the camera. For a choice that a player who knows the rules would not
+ * The sentence alone, a little lower than a bet has it since no row of numbers comes under it, for a choice that is made on the table: a disc to give up, a card to pick. The table writes nothing itself: words that lie on it are flattened by the camera. For a choice that a player who knows the rules would not
  * see coming; what can be played on a usual turn lights up on the table, with no sentence.
  *
  * ```tsx
@@ -116,11 +118,11 @@ export function BetMoment({ open, className, ...row }: BetMomentProps & { open: 
 export function PromptMoment({ open, prompt }: { open: boolean; prompt: string }) {
   const mode = useMotion()
   return (
-    <div className={TOP}>
+    <div className={cn(TOP, "pt-[max(4rem,env(safe-area-inset-top))] short:pt-[max(1.25rem,env(safe-area-inset-top))]")}>
       <AnimatePresence>
         {open && (
           <motion.div key="prompt" {...slide(mode)}>
-            <MomentSentence>{prompt}</MomentSentence>
+            <MomentSentence airy>{prompt}</MomentSentence>
           </motion.div>
         )}
       </AnimatePresence>

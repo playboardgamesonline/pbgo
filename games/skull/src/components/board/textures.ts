@@ -39,6 +39,3 @@ export function usePictures(catalog: ClientCatalog): Pictures {
 }
 
 export const MAT_MODEL = makeFlatPiece({ name: "mat", outline: roundedOutline(regularOutline(4, Math.PI / 4), MAT.corner), height: MAT.height })
-
-/** The place of a disc, as thin as a print: the back of a disc is drawn faintly on it where one is to be laid */
-export const SLOT_MODEL = makeFlatPiece({ name: "disc-slot", outline: regularOutline(64), height: 0.005 })

@@ -9,6 +9,7 @@ bet-moment
 ## The sentence and the row
 
 - `prompt` is the sentence over the numbers, in the game's words and its display font, short enough for one line ("Bet the tricks you will win"). It is the same as the `prompt` of the `Ticker`, which reads it to a screen reader, so here it is only drawn.
+- `airy` draws the sentence larger and lower, for a table with the room at every number of players (Skull); its camera then keeps `betRoom(viewport.height, true)`.
 - One button per number, from the least bet to the most (`betValues(0, tricks)`), in order.
 - The buttons are round and have no border: a soft disc of the table's ink, the number in the game's display font. Under the pointer and when pressed it lights in the game's accent (`primary`); the keyboard's focus is a ring.
 - A number the rules forbid now (the total of the last bettor, a mission's rule) stays in its place, off (`allowed`): the row reads the same at every turn, and the viewer sees which number they may not say. It is not left out.
