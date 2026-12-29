@@ -70,6 +70,19 @@ function useBoutEnd({ v, bout }: Timeline, playing: boolean): 0 | 1 | 2 {
   return told.v === v ? told.at : 0
 }
 
+/** Whether the cards that go from one hand to another with the last move are still on their way (`travels`) */
+function useTravelling({ v, settled }: Timeline, playing: boolean): boolean {
+  const [done, setDone] = useState(v)
+  const on = playing && settled > 0 && done !== v
+  useEffect(() => {
+    if (!on) return
+    const timer = setTimeout(() => setDone(v), settled * 1000)
+    return () => clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- timed once, when the move comes: a new answer about the same move gives a new timeline and must not start it again
+  }, [v, on])
+  return on
+}
+
 function Board({ data, onUpdate, onLeave, held = false, deadlineAt = null, onLoaded }: Props) {
   const catalog = (data as ClientCatalog | undefined) ?? MISSING_CATALOG
   const api = useApi()
@@ -86,6 +99,7 @@ function Board({ data, onUpdate, onLeave, held = false, deadlineAt = null, onLoa
   const { busy, playing, openedAt } = useMoveClock(timeline, held)
   const bout = useBoutEnd(timeline, playing)
   const shown = shownOf(view, bout < 2 ? timeline.bout!.event : null, bout === 1)
+  const travelling = useTravelling(timeline, playing)
   const told = useToldLog(log, timeline, busy, held)
   const settings = useAnnouncementSettings()
   const { announce, element: announcement, current } = useAnnouncements(settings, { paused: busy })
@@ -102,15 +116,16 @@ function Board({ data, onUpdate, onLeave, held = false, deadlineAt = null, onLoa
   const ended = phase.kind === "over"
   const active = phase.kind === "over" || phase.kind === "exchange" ? null : phase.kind === "between" ? phase.dealer : phase.player
 
-  // A card shown to the viewer alone stays in the middle of their screen for the time it takes to read it, or until it is pressed
+  // A card that another player shows or gives the viewer stays in the middle of their screen for the time it takes to read it, or until it is pressed
   const [read, setRead] = useState(timeline.v)
   const last = log.filter((line) => line.v === timeline.v).map((line) => shownTo(line.event, meId))
-  const reveal = !held && read !== timeline.v && openedAt < timeline.v ? (last.find((card) => card !== null) ?? null) : null
+  const reveal = !held && read !== timeline.v && openedAt < timeline.v ? (last.find((one) => one !== null) ?? null) : null
   useEffect(() => {
     if (!reveal) return
     const timer = setTimeout(() => setRead(timeline.v), PACE_SETTINGS.reveal * 1000)
     return () => clearTimeout(timer)
-  }, [reveal, timeline.v])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `reveal` is a new object on every render: it is timed once, when it comes
+  }, [!!reveal, timeline.v])
 
   const teamName = (team: number) => teamNames(words)[symbolOf(team, view.players.length)]!
   const everybody = (ids: readonly string[]) => seatsOf(game.players, ids, playerColors)
@@ -248,8 +263,11 @@ function Board({ data, onUpdate, onLeave, held = false, deadlineAt = null, onLoa
         step={step}
         onChoice={setChoice}
         origins={playing ? timeline.origins : NO_ORIGINS}
-        deal={openedAt === 0 || (playing && timeline.dealt)}
+        deal={playing ? timeline.dealt : openedAt === 0}
         reveal={reveal}
+        last={travelling ? last.find((one) => one !== null) ?? null : null}
+        travels={travelling ? timeline.travels : []}
+        arrivals={timeline.arrivals}
         onRevealed={() => setRead(timeline.v)}
         held={held}
         onLoaded={onLoaded}

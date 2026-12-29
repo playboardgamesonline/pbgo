@@ -1,6 +1,6 @@
 import { autoPlayFor, GAME, type OmensEvent, type PlayerView, type State, waitingPlayers } from "@omens/engine"
 import { describe, expect, it } from "vitest"
-import { shownOf, timelineOf } from "./pacing"
+import { PACE_SETTINGS, shownOf, shownTo, timelineOf } from "./pacing"
 import { NO_CHOICE, stepOf } from "./turn"
 
 const players = ["a", "b", "c", "d"].map((id) => ({ id, nickname: id }))
@@ -34,6 +34,37 @@ describe("the pace of a move", () => {
     expect(held.fates.size).toBe(0)
     expect(shownOf(view, bout, true).fates.get("b")?.wins).toBe(true)
     expect(shownOf(view, null, false)).toMatchObject({ hand: ["life", "hope"], discard: ["summer", "winter", "lie"] })
+  })
+})
+
+describe("a card that changes hands", () => {
+  const log = (event: OmensEvent) => [{ id: 1, v: 4, event }] as never
+  const exchanged: OmensEvent = { kind: "exchanged", players: ["a", "b"], cards: ["life", "lie"] }
+
+  it("is held up for who gets it, who sees the one they give go to the other player", () => {
+    expect(shownTo(exchanged, "a")).toEqual({ card: "lie", by: "b", place: "hand", kept: true })
+    const { travels, settled } = timelineOf(log(exchanged), "a")
+    expect(travels).toEqual([{ from: "a", to: "b", home: "b", card: "life" }])
+    expect(settled).toBe(PACE_SETTINGS.reveal)
+  })
+
+  it("crosses the table face down for the others", () => {
+    const { travels } = timelineOf(log({ kind: "exchanged", players: ["a", "b"] }), "c")
+    expect(travels).toEqual([
+      { from: "a", to: "b", home: "b", card: null },
+      { from: "b", to: "a", home: "a", card: null },
+    ])
+  })
+
+  it("goes back to the player who only showed it", () => {
+    const showed: OmensEvent = { kind: "showed", by: "b", to: "a", card: "lie" }
+    expect(shownTo(showed, "a")).toMatchObject({ by: "b", kept: false })
+    expect(timelineOf(log(showed), "a").settled).toBeCloseTo(PACE_SETTINGS.reveal + PACE_SETTINGS.back)
+    expect(timelineOf(log({ kind: "showed", by: "b", to: "a" }), "c").travels).toEqual([{ from: "b", to: "a", home: "b", card: null }])
+  })
+
+  it("comes from in front of a player when it is taken by the Betrayal", () => {
+    expect(shownTo({ kind: "betrayal", by: "a", from: "b", card: "lie" }, "a")).toEqual({ card: "lie", by: "b", place: "front", kept: true })
   })
 })
 

@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react"
 import { type Group, Quaternion, type Texture, Vector3 } from "three"
 import type { CardSize } from "../card/geometry"
+import type { Pose } from "../pose"
 import type { CardId } from "../table/memory"
 import { ScreenHand } from "../table/screen-hand"
 import { SCREEN_HAND_SETTINGS } from "../table/screen-hand-layout"
@@ -19,7 +20,16 @@ export const CARD_FOCUS = { size: 1.25, y: 0.02, tilt: 0.16, veil: 0.55 }
 const HELD_IN = { ...SCREEN_HAND_SETTINGS, distance: SCREEN_HAND_SETTINGS.distance * 0.75 }
 
 /** The card held up: the game's id of the card (the same id as on the table, so that it flies from there and back), its two faces */
-export type FocusedCard = { id: CardId; front: Texture; back: Texture }
+export type FocusedCard = {
+  id: CardId
+  front: Texture
+  back: Texture
+  /** Where it comes from, on the table, when no zone showed it there: the hand of the player who gives it, a pose of the world with its face down, so that it turns over on its way. A card that comes from a player flies slower, to be followed */
+  from?: Pose
+}
+
+/** Seconds a card given by a player takes to settle in the middle of the screen (`speed` of a `Card`) */
+const GIVEN_SPEED = 0.2
 
 /**
  * A card of the table held up to be read, in 3D, as Courtisans holds its missions (the owner's call, 2026-12-13, for every game whose cards are read): the card flies out of the place it lies to the middle of the screen, big, square to the
@@ -43,22 +53,37 @@ export function CardFocus({ card, size, onClose, veil = CARD_FOCUS.veil }: { car
       <Veil active={!!card} opacity={veil} />
       {card && (
         <ScreenHand settings={HELD_IN} onFrame={(_, pointer) => tilt.current?.rotation.set(-pointer.y * CARD_FOCUS.tilt, pointer.x * CARD_FOCUS.tilt * 1.3, 0)}>
-          {(view) => (
-            <>
-              {/* anywhere else on the screen lays the card back */}
-              <mesh position={[0, 0, -view.distance - 0.2]} onClick={(event) => (event.stopPropagation(), onClose())}>
-                <planeGeometry args={[view.halfWidth * 4, view.halfHeight * 4]} />
-                <meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false} />
-              </mesh>
-              <group ref={tilt} position={[0, CARD_FOCUS.y * view.halfHeight, -view.distance]}>
-                <Zone
-                  layout={[{ position: new Vector3(), quaternion: new Quaternion(), scale: (view.halfHeight * CARD_FOCUS.size) / size.height }]}
-                  size={size}
-                  cards={[{ key: `focus-${card.id}`, id: card.id, front: card.front, back: card.back, above: true, shadow: false, onPress: onClose }]}
-                />
-              </group>
-            </>
-          )}
+          {(view) => {
+            const middle = new Vector3(0, CARD_FOCUS.y * view.halfHeight, -view.distance)
+            const from = card.from && view.local(card.from)
+            return (
+              <>
+                {/* anywhere else on the screen lays the card back */}
+                <mesh position={[0, 0, -view.distance - 0.2]} onClick={(event) => (event.stopPropagation(), onClose())}>
+                  <planeGeometry args={[view.halfWidth * 4, view.halfHeight * 4]} />
+                  <meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false} />
+                </mesh>
+                <group ref={tilt} position={middle}>
+                  <Zone
+                    layout={[{ position: new Vector3(), quaternion: new Quaternion(), scale: (view.halfHeight * CARD_FOCUS.size) / size.height }]}
+                    size={size}
+                    cards={[
+                      {
+                        key: `focus-${card.id}`,
+                        id: card.id,
+                        front: card.front,
+                        back: card.back,
+                        above: true,
+                        shadow: false,
+                        onPress: onClose,
+                        ...(from ? { from: { ...from, position: from.position.clone().sub(middle) }, speed: GIVEN_SPEED } : {}),
+                      },
+                    ]}
+                  />
+                </group>
+              </>
+            )
+          }}
         </ScreenHand>
       )}
     </>

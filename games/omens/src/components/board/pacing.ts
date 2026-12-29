@@ -15,16 +15,18 @@ export const PACE_SETTINGS = {
   betrayal: PACE.card,
   placed: PACE.card,
   asked: 0,
-  showed: PACE.card,
+  showed: 2,
   exchange: 0,
-  exchanged: PACE.card,
+  exchanged: 1.4,
   bout: 3,
   luck: PACE.card,
   won: PACE.roundEnd,
   over: PACE.over,
   landing: PACE.landing,
-  /** How long a card shown to the viewer alone stays in the middle of their screen */
-  reveal: 4,
+  /** How long a card that another player shows or gives the viewer stays in the middle of their screen before it goes into their hand, or back (the owner, 2026-12-29) */
+  reveal: 2.6,
+  /** How long a card shown to the viewer takes to go back to the player who showed it */
+  back: 0.9,
 }
 
 export const PACE_FIELDS: Record<keyof typeof PACE_SETTINGS, Field> = {
@@ -47,12 +49,24 @@ export const PACE_FIELDS: Record<keyof typeof PACE_SETTINGS, Field> = {
   over: ["the game is over (s)", 0, 3, 0.05],
   landing: ["a card lands in (s)", 0.2, 2, 0.01],
   reveal: ["a card shown to the viewer (s)", 1, 10, 0.1],
+  back: ["a card shown goes back (s)", 0, 3, 0.05],
 }
 
 /** The end of a bout in the last move: when it begins to be read and when the cards leave, and what it did */
 export type BoutEnd = { at: number; until: number; event: Extract<OmensEvent, { kind: "bout" }> }
 
+/**
+ * A card that goes from the hand of one player to the hand of another, face down on the table for whoever may not read it: given by an exchange (`home` is who gets it) or shown by the Secret (`home` is who shows it, and it goes back). `card` is
+ * null for a card the viewer may not know
+ */
+export type Travel = { from: string; to: string; home: string; card: CardKey | null }
+
 export type Timeline = Pace & {
+  /** The cards the last move sends from one hand to another, without the one the viewer reads in the middle of their screen (`shownTo`), and the second they are there */
+  travels: Travel[]
+  settled: number
+  /** Where a card that the last move put in the hand of a player comes from: the hand or the card in front of another player */
+  arrivals: ReadonlyMap<string, { place: "hand" | "front"; of: string }>
   /** The players a card of the last move comes out of the hand of, by card: played, placed or given to the viewer */
   origins: ReadonlyMap<CardKey, string>
   bout: BoutEnd | null
@@ -63,9 +77,12 @@ export type Timeline = Pace & {
 /** When each thing of the last move happens, from the lines of the log. With `instant` (less motion) nothing waits */
 export function timelineOf(lines: readonly LogLine<OmensEvent>[], meId: string | null, instant = false): Timeline {
   const origins = new Map<CardKey, string>()
+  const travels: Travel[] = []
+  const arrivals = new Map<string, { place: "hand" | "front"; of: string }>()
+  let settled = 0
   let bout: BoutEnd | null = null
   let dealt = false
-  const pace = paceOf(lines, { beat: (event: OmensEvent) => (shownTo(event, meId) ? PACE_SETTINGS.reveal : PACE_SETTINGS[event.kind]), landing: PACE_SETTINGS.landing, instant }, (event, cursor) => {
+  const pace = paceOf(lines, { beat: (event: OmensEvent) => beatOf(event, meId), landing: PACE_SETTINGS.landing, instant }, (event, cursor) => {
     switch (event.kind) {
       case "round":
         dealt = true
@@ -78,18 +95,33 @@ export function timelineOf(lines: readonly LogLine<OmensEvent>[], meId: string |
         cursor.land()
         break
       case "exchanged": {
-        const given = givenTo(event, meId)
-        if (given) origins.set(given.card, given.by)
-        cursor.land()
+        const [a, b] = event.players as [string, string]
+        for (const [from, to, card] of [
+          [a, b, event.cards?.[0]],
+          [b, a, event.cards?.[1]],
+        ] as const) {
+          if (to !== meId) travels.push({ from, to, home: to, card: card ?? null })
+          arrivals.set(to, { place: "hand", of: from })
+        }
+        settled = cursor.at + beatOf(event, meId)
         break
       }
+      case "showed":
+        if (event.to !== meId) travels.push({ from: event.by, to: event.to, home: event.by, card: event.card ?? null })
+        arrivals.set(event.by, { place: "hand", of: event.to })
+        settled = cursor.at + beatOf(event, meId)
+        break
+      case "betrayal":
+        arrivals.set(event.by, { place: "front", of: event.from })
+        cursor.land()
+        break
       case "bout":
         bout = { at: cursor.at, until: cursor.at + PACE_SETTINGS.bout, event }
         cursor.land(cursor.at + PACE_SETTINGS.bout)
         break
     }
   })
-  return { ...pace, origins, bout, dealt }
+  return { ...pace, travels: instant ? [] : travels, settled: instant ? 0 : settled, arrivals, origins, bout, dealt }
 }
 
 /** The card an exchange gave the viewer, and who gave it, when they are one of the two */
@@ -99,11 +131,23 @@ export function givenTo(event: Extract<OmensEvent, { kind: "exchanged" }>, meId:
   return { by: event.players[1 - mine]!, card: event.cards[1 - mine]! }
 }
 
-/** The card that an event shows to the viewer alone: by the Secret, or given by an exchange */
-export function shownTo(event: OmensEvent, meId: string | null): CardKey | null {
+/** A card held in the middle of the viewer's screen: who it comes from, from their hand or from in front of them, and whether the viewer keeps it */
+export type Reveal = { card: CardKey; by: string; place: "hand" | "front"; kept: boolean }
+
+/** The card that an event brings to the viewer: shown by the Secret, given by an exchange, or taken by their Betrayal */
+export function shownTo(event: OmensEvent, meId: string | null): Reveal | null {
   if (!meId) return null
-  if (event.kind === "showed") return event.to === meId ? (event.card ?? null) : null
-  return event.kind === "exchanged" ? (givenTo(event, meId)?.card ?? null) : null
+  if (event.kind === "showed") return event.to === meId && event.card ? { card: event.card, by: event.by, place: "hand", kept: false } : null
+  if (event.kind === "betrayal") return event.by === meId ? { card: event.card, by: event.from, place: "front", kept: true } : null
+  const given = event.kind === "exchanged" ? givenTo(event, meId) : null
+  return given && { ...given, place: "hand", kept: true }
+}
+
+/** How long an event keeps the table busy: a card that comes to the viewer is read for longer, and goes back when it was only shown */
+function beatOf(event: OmensEvent, meId: string | null): number {
+  const reveal = shownTo(event, meId)
+  if (!reveal) return PACE_SETTINGS[event.kind]
+  return PACE_SETTINGS.reveal + (reveal.kept ? 0 : PACE_SETTINGS.back)
 }
 
 /** What the table shows, by the keys of the cards: the view, or the table of a bout that is over while its end is read, with what each card in front of a player comes to */

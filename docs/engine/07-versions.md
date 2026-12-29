@@ -16,6 +16,7 @@ When one goes up, the ones after it go back to 0. A pull request that changes th
 ## v0.8.0.0
 
 - **A mark beside a name**: a plate is centred with what stands after the name when it is given its width, `trailingWidth` ([Seats](02-components/03-seats.md)).
+- **A card given by a player**: a card held up can come from the hand of the player who gives it, `from` of `CardFocus` ([Card focus](02-components/34-card-focus.md)).
 
 ## v0.7.0.1
 

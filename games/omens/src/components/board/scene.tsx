@@ -53,8 +53,8 @@ import type { ClientCatalog } from "../../lib/catalog"
 import { symbolOf } from "../../lib/teams"
 import { cardWords, fill } from "../../lib/words"
 import { cameraFor } from "./camera"
-import { dealtFrom, discardBox, discardPoses, frontInWorld, frontPose, HAND_SETTINGS, heldFrom, heldLayout, heldShadowOf, LAYOUT_FIELDS, LAYOUT_SETTINGS, lines, MIDDLE, plateSettingsOf, teamOf } from "./layout"
-import { PACE_FIELDS, PACE_SETTINGS, type Shown, type Timeline } from "./pacing"
+import { buttonZ, dealtFrom, discardBox, discardPoses, frontInWorld, frontPose, HAND_SETTINGS, handSettingsFor, heldFrom, heldLayout, heldShadowOf, LAYOUT_FIELDS, joinPose, LAYOUT_SETTINGS, lawZ, lines, MIDDLE, personBox, plateSettingsOf, teamOf } from "./layout"
+import { PACE_FIELDS, PACE_SETTINGS, type Reveal, type Shown, type Timeline, type Travel } from "./pacing"
 import { CARD_SIZE, useFaces } from "./textures"
 import { type Choice, type ClientAction, type Goal, layCard, NO_CHOICE, type Step } from "./turn"
 
@@ -74,8 +74,13 @@ export type SceneProps = {
   origins: Timeline["origins"]
   /** The cards of the hands come in from the middle: the opening deal and every deal after it */
   deal: boolean
-  /** A card shown to the viewer alone, in the middle of their screen until it is pressed or has been read */
-  reveal: CardKey | null
+  /** A card that another player shows or gives the viewer, in the middle of their screen until it is pressed or has been read */
+  reveal: Reveal | null
+  /** The same, until the card is back in a hand: one that was only shown goes back to its player (`Travel`) */
+  last: Reveal | null
+  /** The cards that go from one hand to another now, and where the cards that join a hand come from (`timelineOf`) */
+  travels: readonly Travel[]
+  arrivals: Timeline["arrivals"]
   onRevealed: () => void
   held?: boolean
   onLoaded?: () => void
@@ -90,7 +95,7 @@ const CHOICE_BUTTON = { ...HAND_ACTION_SETTINGS, width: HAND_ACTION_SETTINGS.wid
 
 const goalId = (goal: Goal) => (goal.kind === "discard" ? "discard" : `${goal.kind}:${goal.id}`)
 
-function World({ catalog, view, shown, onAction, busy, step, onChoice, origins, deal, reveal, onRevealed, held: onStartScreen }: SceneProps) {
+function World({ hand: handSettings, catalog, view, shown, onAction, busy, step, onChoice, origins, deal, reveal, last, travels, arrivals, onRevealed, held: onStartScreen }: SceneProps & { hand: typeof HAND_SETTINGS }) {
   useSettings("Layout", LAYOUT_SETTINGS, LAYOUT_FIELDS, { order: 1 })
   useSettings("Pace", PACE_SETTINGS, PACE_FIELDS, { order: 2 })
   useSettings("Hand", HAND_SETTINGS, SCREEN_HAND_FIELDS, { order: 3 })
@@ -109,7 +114,7 @@ function World({ catalog, view, shown, onAction, busy, step, onChoice, origins, 
   )
   const plates = plateSettingsOf(chairs)
   const team = teamOf(plates)
-  const dealt = useMemo(() => dealtFrom(), [])
+  const dealt = dealtFrom(chairs)
   const entering = deal && !onStartScreen ? dealt : undefined
 
   const [hovered, setHovered] = useState<CardKey | null>(null)
@@ -120,9 +125,23 @@ function World({ catalog, view, shown, onAction, busy, step, onChoice, origins, 
   const dragState = useDragState()
 
   // A card of the table that is pressed is held up to be read, and laid back by another press or when it leaves
-  const lying = new Set([...shown.fronts.values(), ...shown.discard])
+  const lying = new Set(shown.fronts.values())
   if (focus && !lying.has(focus)) setFocus(null)
-  const inFocus = reveal ?? focus
+  const inFocus = reveal?.card ?? focus
+
+  // The cards on their way from one hand to another: they are in neither hand meanwhile. The one shown to the viewer is on their screen, then goes back
+  const away: Travel[] = [...travels, ...(last && !last.kept && !reveal ? [{ from: meId!, to: last.by, home: last.by, card: last.card }] : [])]
+  const absent = (id: string) => away.filter(({ home }) => home === id).length + (reveal && !reveal.kept && reveal.by === id ? 1 : 0)
+  const countOf = (id: string) => (onStartScreen ? 0 : Math.max(0, (shown.counts.get(id) ?? 0) - absent(id)))
+  /** The end of the hand of a player where a card leaves it or joins it, face down; the viewer's is their place at the table */
+  const handOf = (id: string): Pose => (id === meId ? frontInWorld(placed.get(id)!, chairs) : joinPose(placed.get(id)!, shown.counts.get(id) ?? 0, chairs))
+  /** Where the card that joins the hand of a player comes from: another player with the last move, else the card in front of them that comes back */
+  const enterOf = (id: string): Pose => {
+    const from = arrivals.get(id)
+    if (!from) return frontInWorld(placed.get(id)!, chairs)
+    // a card that travelled lies at its hand already
+    return from.place === "front" ? frontInWorld(placed.get(from.of)!, chairs) : handOf(id)
+  }
 
   /** Where a card that came in with the last move sets out from: the hand of the player who played it. The viewer's own comes out of their hand, which the card remembers */
   const originOf = (card: CardKey): Pose | undefined => {
@@ -140,7 +159,7 @@ function World({ catalog, view, shown, onAction, busy, step, onChoice, origins, 
       ...(from ? { from: toFrame(from) } : {}),
       ...extra,
       // the card held up leaves its slot, which stays empty under another key, so that it flies there and back
-      ...(focus === card && !reveal ? { key: `held-${card}`, id: undefined, hidden: true } : {}),
+      ...(inFocus === card || away.some((one) => one.card === card) ? { key: `held-${card}`, id: undefined, hidden: true } : {}),
     }
   }
 
@@ -188,8 +207,8 @@ function World({ catalog, view, shown, onAction, busy, step, onChoice, origins, 
   /** What can be pressed on the table now, each with its place: the goals of the card picked, the cards that can be taken, the players that can be chosen */
   const boxes = {
     front: (id: string) => ({ frame: placed.get(id)!.seat as Spot, box: padBox(placed.get(id)!.front, [PAD, PAD, PAD, PAD]) }),
-    player: (id: string) => ({ frame: placed.get(id)!.seat as Spot, box: padBox(placed.get(id)!.whole, [PAD, PAD, PAD, PAD]) }),
-    discard: () => ({ frame: WORLD as Spot, box: padBox(discardBox(), [PAD, PAD, PAD, PAD]) }),
+    player: (id: string) => ({ frame: placed.get(id)!.seat as Spot, box: padBox(personBox(placed.get(id)!, countOf(id), chairs), [PAD, PAD, PAD, PAD]) }),
+    discard: () => ({ frame: WORLD as Spot, box: padBox(discardBox(chairs), [PAD, PAD, PAD, PAD]) }),
   }
   type Pad = { id: string; frame: Spot; box: TableBox; label: string; selected?: boolean; onPress: () => void }
   const pads: Pad[] = goals.map((goal) => {
@@ -261,12 +280,13 @@ function World({ catalog, view, shown, onAction, busy, step, onChoice, origins, 
             <Zone frame={line.seat} layout={[frontPose(line, chairs)]} size={CARD_SIZE} cards={front ? [cardOf(front, state ? { state } : { onPress: () => setFocus((now) => (now === front ? null : front)) })] : []} />
             {!viewer && (
               <HeldHand
-                count={onStartScreen ? 0 : (shown.counts.get(player.id) ?? 0)}
+                count={countOf(player.id)}
                 frame={line.seat}
                 layout={(n) => heldLayout(n, line.seat, chairs)}
                 size={CARD_SIZE}
                 back={faces.back}
-                enter={entering ?? frontInWorld(line, chairs)}
+                enter={entering ?? enterOf(player.id)}
+                stagger={entering ? undefined : 0}
                 shadow={heldShadowOf(chairs)}
               />
             )}
@@ -275,23 +295,31 @@ function World({ catalog, view, shown, onAction, busy, step, onChoice, origins, 
       })}
 
       {meId && (
-        <ScreenHand settings={HAND_SETTINGS} picks>
+        <ScreenHand settings={handSettings} picks>
           {(screen) => (
             <>
-              <Zone layout={screenHandLayout(shown.hand.length, screen, CARD_SIZE, HAND_SETTINGS, raised, lifted)} size={CARD_SIZE} {...(entering ? { enter: screen.local(entering) } : {})} cards={handCards(screen.local)} />
+              <Zone layout={screenHandLayout(shown.hand.length, screen, CARD_SIZE, handSettings, raised, lifted)} size={CARD_SIZE} {...(entering ? { enter: screen.local(entering) } : {})} cards={handCards(screen.local)} />
               {buttons.map(({ label, action }, i) => (
-                <HandAction key={label} view={screen} count={shown.hand.length} card={CARD_SIZE} hand={HAND_SETTINGS} settings={CHOICE_BUTTON} index={i} tone={i ? "primary" : "neutral"} label={label} onPress={() => onAction(action)} />
+                <HandAction key={label} view={screen} count={shown.hand.length} card={CARD_SIZE} hand={handSettings} settings={CHOICE_BUTTON} index={i} tone={i ? "primary" : "neutral"} label={label} onPress={() => onAction(action)} />
               ))}
             </>
           )}
         </ScreenHand>
       )}
 
-      {/* The cards discarded this round, which everybody reads: one pressed is held up */}
-      <Zone layout={discardPoses(shown.discard.length)} size={CARD_SIZE} cards={shown.discard.map((card) => cardOf(card, { onPress: () => setFocus((now) => (now === card ? null : card)) }))} />
+      {/* The cards that go from one hand to another, face down: the one the viewer gives leaves their hand, which the table remembers */}
+      <Zone
+        layout={away.map(({ to }) => handOf(to))}
+        size={CARD_SIZE}
+        remember={false}
+        cards={away.map(({ from, to, card }) => ({ key: `${from}>${to}`, ...(card ? { id: card } : {}), front: card ? faces.face(card) : faces.back, back: faces.back, speed: 0.22, ...(from === meId ? {} : { from: handOf(from) }) }))}
+      />
+
+      {/* The cards discarded this round: one pile, face down (the owner, 2026-12-29) */}
+      <Zone layout={discardPoses(shown.discard.length, chairs)} size={CARD_SIZE} cards={shown.discard.map((card) => cardOf(card))} />
 
       {/* The side the Law asks for, while it is in play */}
-      {view.law && <TableText text={view.law === "lower" ? words.lower : words.higher} style={{ color: theme.accent, weight: lettering.weight }} height={MIDDLE.law.height} position={[0, 0.02, MIDDLE.law.z]} font={lettering.display} />}
+      {view.law && <TableText text={view.law === "lower" ? words.lower : words.higher} style={{ color: theme.accent, weight: lettering.weight }} height={MIDDLE.law.height} position={[0, 0.02, lawZ(chairs)]} font={lettering.display} />}
 
       {pads.map(({ id, frame, box, label, onPress }) => {
         const area = hotspotOf({ frame, box })
@@ -303,9 +331,9 @@ function World({ catalog, view, shown, onAction, busy, step, onChoice, origins, 
         )
       })}
 
-      {!busy && step.kind === "deal" && <FloorButton at={{ x: 0, z: MIDDLE.button.z }} width={MIDDLE.button.width} depth={MIDDLE.button.depth} tone="primary" label={words.deal} labelHeight={0.32} onPress={() => onAction({ type: "deal" })} />}
+      {!busy && step.kind === "deal" && <FloorButton at={{ x: 0, z: buttonZ(chairs) }} width={MIDDLE.button.width} depth={MIDDLE.button.depth} tone="primary" label={words.deal} labelHeight={0.32} onPress={() => onAction({ type: "deal" })} />}
 
-      <CardFocus card={inFocus ? { id: reveal ? `shown-${reveal}` : inFocus, front: faces.face(inFocus), back: faces.back } : null} size={CARD_SIZE} onClose={() => (reveal ? onRevealed() : setFocus(null))} />
+      <CardFocus card={inFocus ? { id: inFocus, front: faces.face(inFocus), back: faces.back, ...(reveal?.place === "hand" ? { from: handOf(reveal.by) } : {}) } : null} size={CARD_SIZE} onClose={() => (reveal ? onRevealed() : setFocus(null))} />
     </>
   )
 }
@@ -322,13 +350,13 @@ export function Scene(props: SceneProps) {
   // The almanac of the game, tone on tone: Day and Night among the four seasons, and the eye of the back between them (`CLAUDE.md`)
   const picture = useMatPicture(props.catalog.motifUrl)
   const surface = useMemo(() => gameCloth(theme.surface, picture && tableMotif(picture)), [theme.surface, picture])
-  const sweep = useMemo(() => dealtFrom(), [])
   // What is picked is let go by a press on the empty table, as by a second press on it
   const letGo = !props.busy && (props.choice.card || props.choice.player) ? () => props.onChoice(NO_CHOICE) : undefined
   return (
-    <Table round={props.view.round} sweepTo={sweep} camera={camera} ambience={LIGHT} surface={surface} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
+    // no `sweepTo`: a back that leaves a hand is the card that is played or given, and must not fly to the middle as well
+    <Table round={props.view.round} camera={camera} ambience={LIGHT} surface={surface} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
       <CardLook body={CARD_BODY} motion={CARD_MOTION}>
-        <World {...props} />
+        <World {...props} hand={handSettingsFor(viewport)} />
       </CardLook>
     </Table>
   )
