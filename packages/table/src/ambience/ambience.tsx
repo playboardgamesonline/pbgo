@@ -11,8 +11,8 @@ import { type Ambience as AmbienceSettings, type AmbienceMotes, MOTES_MOST } fro
 import { swayAt } from "./sway"
 import { lightRead, TABLE_LIGHT } from "./table-light"
 
-/** How large the plane of the light and of the air is: past everything the camera sees */
-const REACH = 90
+/** How large the plane of the light and of the air is: past everything the camera sees, a board of a wide table included, whose camera stands far off when it comes in (90 showed its edge there) */
+const REACH = 300
 
 const colorOf = (hex: string) => new Color().setStyle(hex, "").toArray() as [number, number, number]
 
