@@ -41,7 +41,8 @@ export function SiteSearch() {
   const open = useSiteSearchOpen()
   useEffect(() => {
     const onKey = (event: globalThis.KeyboardEvent) => {
-      if (event.key.toLowerCase() !== "k" || !(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey) return
+      // A browser that fills a field in by itself sends a `keydown` with no key
+      if (event.key?.toLowerCase() !== "k" || !(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey) return
       event.preventDefault()
       // Not over another window (the settings, a confirmation); the cookie banner is a dialog too, and it stops nothing
       if (!document.querySelector('[role="dialog"][data-state="open"], [role="alertdialog"], [aria-modal="true"]')) openSiteSearch()

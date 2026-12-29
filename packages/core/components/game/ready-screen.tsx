@@ -15,7 +15,9 @@ import { openingLength, openingOf } from "../../lib/opening"
 import { useDeadline } from "../../lib/use-deadline"
 import { SANDBOX_CODE } from "../../lib/sandbox"
 import { type LoadingProgress, openLoading } from "../../lib/realtime"
+import { useGraphics } from "../../lib/graphics"
 import { BoardBoundary } from "./board-boundary"
+import { NoGraphics } from "./no-graphics"
 import { StartScreen } from "./start-screen"
 import { TableLineProvider } from "./table-line"
 import { useSkin, useText, useWords } from "../skin-provider"
@@ -59,6 +61,7 @@ export function BoardEntry({
   const { Game, SLUG } = useBinding()
   const t = useText()
   const api = useApi()
+  const graphics = useGraphics()
   const starting = game.status === "starting"
   const meId = game.meId
 
@@ -164,6 +167,8 @@ export function BoardEntry({
   const rows = useMemo(() => loadingRows({ players: game.players, ready: game.ready, reported: others, meId, own }), [game.players, game.ready, others, meId, own])
   const line = useMemo(() => ({ onUpdate, receivedAt }), [onUpdate, receivedAt])
   if (!Game) return null
+  // Asked before anybody can say they are there: a player who would see no board is not drawn into a game, and is told what to do
+  if (!graphics) return <NoGraphics onLeave={starting && onCancel ? onCancel : onLeave} />
   const ready = rows.filter((row) => row.ready).length
 
   return (
