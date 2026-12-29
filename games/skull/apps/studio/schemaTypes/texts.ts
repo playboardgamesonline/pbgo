@@ -1,0 +1,56 @@
+import { createTexts } from "@pbgo/studio-kit"
+import { defineField } from "sanity"
+
+/** A word of the board, one per language. The `title` names the placeholders that the board fills in */
+const word = (name: string, title: string) => defineField({ name, title, type: "localeString", group: "board" })
+
+/** The shared texts and the words of the board, whose names are `WORD_FIELDS` of `src/lib/words.ts` (`board-words.test.ts` keeps them equal) */
+export const texts = createTexts(
+  [
+    word("start", "Announcement · the game starts"),
+    word("round", "Status · the round ({round})"),
+    word("onTable", "Status · the discs laid ({count})"),
+    word("yourTurn", "Announcement · the viewer's turn"),
+    word("challenge", "Announcement · a challenge begins"),
+    word("challengeDetail", "Announcement · the challenger and the discs to turn over ({name}, {count})"),
+    word("won", "Announcement · the challenge is won"),
+    word("failed", "Announcement · a skull is turned over"),
+    word("victory", "Announcement · the winner ({name})"),
+    word("victoryChallenges", "Announcement · won by challenges"),
+    word("victoryLast", "Announcement · won as the last player"),
+    word("bid", "Button · bid"),
+    word("statusBid", "Plate · a bid ({count})"),
+    word("statusPassed", "Plate · a player has passed"),
+    word("statusOut", "Plate · a player is out"),
+    word("pass", "Button · pass"),
+    word("yourMat", "The viewer's mat, spoken"),
+    word("flipOf", "A stack to turn over, spoken ({name})"),
+    word("starterIs", "A player who may start, spoken ({name})"),
+    word("loseDisc", "A disc to lose, spoken ({disc})"),
+    word("promptPlace", "Ticker · lay a disc"),
+    word("promptTurn", "Ticker · lay a disc or bid"),
+    word("promptBid", "Ticker · bid more or pass"),
+    word("promptFlip", "Ticker · turn a disc over"),
+    word("promptDiscard", "Ticker · the disc to lose"),
+    word("promptStarter", "Ticker · who starts the next round"),
+    word("discFlower", "A flower, in a sentence"),
+    word("discSkull", "The skull, in a sentence"),
+    word("takenFlower", "Moment · another player took a flower from you ({player})"),
+    word("takenSkull", "Moment · another player took your skull ({player})"),
+    word("logRound", "History · a round begins ({round}, {name})"),
+    word("logPlaced", "History · a disc is laid"),
+    word("logBid", "History · a bid ({count})"),
+    word("logPassed", "History · a player passes"),
+    word("logChallenge", "History · a challenge begins ({count})"),
+    word("logFlipped", "History · a disc is turned over ({name}, {disc})"),
+    word("logWon", "History · a challenge is won"),
+    word("logFailed", "History · a challenge fails on another player's skull ({name})"),
+    word("logFailedOwn", "History · a challenge fails on the player's own skull"),
+    word("logLost", "History · a disc is lost"),
+    word("logLostKnown", "History · a disc is lost, named for its player only ({disc})"),
+    word("logOut", "History · a player is out"),
+    word("logStarter", "History · a player picks who starts ({name})"),
+    word("logOver", "History · the game is won"),
+  ],
+  [{ name: "board", title: "Board" }],
+)

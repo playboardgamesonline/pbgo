@@ -1,6 +1,6 @@
 import type { BufferGeometry } from "three"
 import { describe, expect, it } from "vitest"
-import { cardGeometry, cornerRadius, edgeGeometry } from "./geometry"
+import { cardGeometry, cornerRadius, edgeGeometry, roundedRect } from "./geometry"
 
 /** Vertices are 32-bit floats: compare to about seven digits */
 const DIGITS = 6
@@ -79,3 +79,9 @@ describe("edgeGeometry", () => {
   })
 })
 
+
+describe("a card as round as it is wide", () => {
+  it("is a true circle: every point of its outline is as far from the middle", () => {
+    for (const { x, y } of roundedRect(2, 2, 1).getPoints(16)) expect(Math.hypot(x, y)).toBeCloseTo(1, DIGITS)
+  })
+})

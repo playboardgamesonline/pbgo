@@ -37,7 +37,7 @@ const labelOf = (command: string) => {
 /**
  * The preview of a game in play (`/<slug>/preview/play`, `lib/sandbox.ts`): the game's own board and the screen around it, at a made-up table that is played against the real engine with no database. Every call the board and the screen make
  * to the game's API is answered from the made-up table (`ApiOverrideProvider`): a move, a turn played for a player, a command of the debug panel, a rematch. The made-up players play by themselves (`Bots`, which can be stopped), and the bar
- * at the top picks how many sit, which seat the table is seen from, a situation to look at (the commands of `GAME.debug`) and a new deal. The address keeps the setup, so that a link opens the same table again (with its `seed`).
+ * at the bottom left picks how many sit, which seat the table is seen from, a situation to look at (the commands of `GAME.debug`) and a new deal. The address keeps the setup, so that a link opens the same table again (with its `seed`).
  */
 export function SandboxClient({ initial, setup: initialSetup, data, bare }: { initial: SandboxAnswer; setup: SandboxSetup; data?: unknown; bare?: boolean }) {
   const { SLUG, GAME, Game } = useBinding()
@@ -293,7 +293,7 @@ export function SandboxClient({ initial, setup: initialSetup, data, bare }: { in
   )
 }
 
-/** The bar of the preview, folded by default to one small pill at the top of the screen, so that what is looked at is the board */
+/** The bar of the preview, folded by default to one small pill at the bottom left of the screen, the corner where a game shows nothing (its logo or its turns are at the top left, a bet and the notices at the top middle), and unfolds upward, so that what is looked at is the board */
 function SandboxBar({
   game,
   setup,
@@ -330,18 +330,18 @@ function SandboxBar({
   const fresh = (players: number) => ({ ...setup, players, seat: Math.min(setup.seat, players - 1), seed: null })
 
   return (
-    <div className="platform pointer-events-none fixed inset-x-0 top-3 z-50 flex justify-center px-4 font-sans text-foreground">
-      <div className="pointer-events-auto flex max-w-xl flex-col items-stretch gap-3 rounded-2xl border glass p-2 shadow-surface">
+    <div className="platform pointer-events-none fixed inset-x-0 bottom-4 z-50 flex justify-start px-4 font-sans text-foreground">
+      <div className="pointer-events-auto flex max-h-[calc(100dvh-2rem)] max-w-xl flex-col-reverse items-stretch overflow-y-auto gap-3 rounded-2xl border glass p-2 shadow-surface">
         <button type="button" onClick={() => setOpen((o) => !o)} className="flex cursor-pointer items-center gap-2 px-2 text-sm" aria-expanded={open}>
           <span className="font-medium">Preview</span>
           <span className="text-muted-foreground">
             {me?.nickname ?? "?"} · {count} players{game.status === "over" ? " · game over" : ""}
           </span>
-          <HugeiconsIcon icon={open ? ArrowUp01Icon : ArrowDown01Icon} className="size-4" />
+          <HugeiconsIcon icon={open ? ArrowDown01Icon : ArrowUp01Icon} className="size-4" />
         </button>
         {error && <p className="px-2 text-sm text-destructive">{error}</p>}
         {open && (
-          <div className="flex flex-col gap-3 px-2 pb-1 text-sm">
+          <div className="flex flex-col gap-3 px-2 pt-1 text-sm">
             <Row label="Players">
               <Button size="icon-sm" variant="outline" disabled={count <= minPlayers} onClick={() => onDeal(fresh(count - 1))} aria-label="One player less">
                 −

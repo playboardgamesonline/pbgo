@@ -89,7 +89,7 @@ export function useSection<T>(section: SectionName, initial: AdminData, pick: (d
     saveRef.current = save
   })
   const onKey = useCallback((e: KeyboardEvent) => {
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
+    if ((e.metaKey || e.ctrlKey) && e.key?.toLowerCase() === "s") {
       e.preventDefault()
       void saveRef.current()
     }

@@ -34,6 +34,7 @@
     "@pbgo-game/omens": "workspace:*",
     "@pbgo-game/pili-pili": "workspace:*",
     "@pbgo-game/schadenfreude": "workspace:*",
+    "@pbgo-game/skull": "workspace:*",
     "@pbgo-game/skull-king": "workspace:*",
     "@pbgo-game/sky-team": "workspace:*",
     "@pbgo-game/skyjo": "workspace:*",

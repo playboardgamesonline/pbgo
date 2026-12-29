@@ -6,6 +6,7 @@ import { MotionPreference } from "../reduced-motion"
 import { Slot } from "radix-ui"
 import { SPRING_TRAVEL } from "../motion"
 import { cn } from "../utils"
+import { Button } from "./button"
 import { Kbd } from "./kbd"
 import { Separator } from "./separator"
 import { MorphMenu } from "./morph-menu"
@@ -62,12 +63,14 @@ function NavbarStart({ className, ...props }: React.ComponentProps<"div">) {
   return <div data-slot="navbar-start" className={cn(islandClassName, "min-w-0", className)} {...props} />
 }
 
-/**
- * The right container, apart from the first: the avatar of the account, or the sign-in and sign-up buttons. The buttons are capsules here
- * (`rounded-full`), like the tabs of the first island (elsewhere a button is `rounded-xl`), so the page does not have to remember it. Their ends are true half circles: the smoothed corners of the platform would square them.
- */
+/** The right container, apart from the first: the avatar of the account. */
 function NavbarEnd({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="navbar-end" className={cn(islandClassName, "shrink-0 [&_[data-slot=button]]:rounded-full [&_[data-slot=button]]:[corner-shape:round] max-sm:[&_[data-slot=button]]:px-3", className)} {...props} />
+  return <div data-slot="navbar-end" className={cn(islandClassName, "shrink-0", className)} {...props} />
+}
+
+/** The login, at the right of the bar in place of the account: one white button as tall as the field of the search and with its text, a capsule with no container around it. */
+function NavbarLogin({ className, ...props }: React.ComponentProps<typeof Button>) {
+  return <Button size="xl" className={cn("pointer-events-auto shrink-0 rounded-full border-0 px-5 text-sm", className)} {...props} />
 }
 
 /** A glass island: the container of the way back. The hub's right container, once a visitor is signed in, is not one: it is the dock (`SocialDock`), which grows from a bar into a side panel. */
@@ -508,4 +511,4 @@ function NavbarMenuSeparator({ className, ...props }: React.ComponentProps<typeo
   return <DropdownMenuSeparator data-slot="navbar-menu-separator" className={cn("-mx-2 my-2", className)} {...props} />
 }
 
-export { Navbar, NavbarStart, NavbarEnd, NavbarBack, NavbarBrand, NavbarTabs, NavbarSearch, NavbarSeparator, NavbarTab, NavbarIconTab, NavbarMenu, NavbarMenuItem, NavbarMenuSeparator, NavbarTabBar, NavbarTabBarItem, NavbarAction, NavbarActionMenu, NavbarActionBar, NavbarMainAction, NavbarIsland }
+export { Navbar, NavbarStart, NavbarEnd, NavbarLogin, NavbarBack, NavbarBrand, NavbarTabs, NavbarSearch, NavbarSeparator, NavbarTab, NavbarIconTab, NavbarMenu, NavbarMenuItem, NavbarMenuSeparator, NavbarTabBar, NavbarTabBarItem, NavbarAction, NavbarActionMenu, NavbarActionBar, NavbarMainAction, NavbarIsland }

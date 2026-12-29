@@ -40,6 +40,7 @@ export const GOES_WITHOUT: Record<string, Record<string, string>> = {
   hanabi: { rest: "a game is one deal", "round-pack": "a game is one deal" },
   trio: { rest: "a game is one deal", "round-pack": "a game is one deal" },
   timebomb: { rest: "a round gives nothing to count: the wires left are dealt again", "turn-picture": "its line of the turn is figures alone" },
+  skull: { "round-pack": "the discs go back to the hands of their players" },
   skyjo: { moments: "nobody can act on another player's cards" },
   odin: { moments: "nobody can act on another player's cards" },
   "skull-king": { moments: "nobody can act on another player's cards" },
