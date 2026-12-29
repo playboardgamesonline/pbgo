@@ -7,6 +7,7 @@ import { loadSetupData, newGame, servedGame, readGame, updateGame } from "../../
 import { getPlayerId } from "../../../../../server/player"
 import { rateLimit } from "../../../../../server/rate-limit"
 import { markGameStarted } from "../../../../../server/results"
+import { announceGame } from "../../../../../server/slack"
 import { isSeated, sameSeats, seatedPlayers } from "../../../../../server/table-rules"
 import { busySeats } from "../../../../../server/tables"
 
@@ -41,6 +42,7 @@ export const POST = handle(async (request: Request, { game, params }: GameRouteC
   if (row.status === "playing") {
     trackAfter("rematch_started", id, { game: game.slug })
     after(() => markGameStarted(game, row))
+    after(() => announceGame(game, row, { rematch: true }))
   }
   return servedGame(game, row, id)
 })

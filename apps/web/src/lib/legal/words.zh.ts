@@ -61,6 +61,7 @@ export const PRIVACY_ZH = privacyDoc(
         ["托管网站并运行其服务器", "巴黎"],
         ["数据库、登录以及牌桌的实时更新", "巴黎"],
         ["发送网站邮件和新闻简报", "美国"],
+        ["向网站运营者通知新账户（名称、电子邮件地址、创建账户时所在的页面）和游戏开始", "美国"],
         ["统计", "欧盟"],
         ["存储游戏的文字、图片和视频", "全球网络"],
         ["根据我们的服务器发送的字母查找个人资料中的城市", "塞浦路斯"],
@@ -110,6 +111,7 @@ export const PRIVACY_ZH = privacyDoc(
       presence: "您最后一次在线的时间",
       feedback: ["反馈和截图", "{n}"],
       stats: ["统计", "12 个月；会话录制 30 天"],
+      signupNotice: "您创建账户时我们收到的通知",
       sessions: ["会话", "直到您退出登录"],
     },
     deleting: {
@@ -141,7 +143,7 @@ export const PRIVACY_ZH = privacyDoc(
     contact: { title: "联系我们", text: "如对本政策或您的数据有任何问题，请写信至 [[mail]]。我们会在一个月内答复。" },
   },
   units,
-  "2026-12-28",
+  "2026-12-30",
 )
 
 export const TERMS_ZH = termsDoc(

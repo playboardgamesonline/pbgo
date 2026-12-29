@@ -9,6 +9,7 @@ import { getPlayerId } from "../../../../../server/player"
 import { rateLimit } from "../../../../../server/rate-limit"
 import { readyExpired, readyPatch, expirePatch } from "../../../../../server/ready"
 import { markGameStarted } from "../../../../../server/results"
+import { announceGame } from "../../../../../server/slack"
 import { leaveOtherLobbies } from "../../../../../server/table-seat"
 import { readTableSettingsOf } from "../../../../../server/table-settings"
 
@@ -41,6 +42,7 @@ export const POST = handle(async (request: Request, { game, params }: GameRouteC
     // The session of this request is the host's only when the host was the last to be ready
     trackAfter("game_started", row.host_id, { game: game.slug, players: row.players.length, options: row.options, visibility: visibilityOf(kept), ...(groupOf(game.slug, row.players) ? { group: groupOf(game.slug, row.players) } : {}) }, { session: row.host_id === id ? "own" : "none" })
     after(() => markGameStarted(game, row))
+    after(() => announceGame(game, row))
     // The people who play leave the other lobbies where they sit: a player in a game cannot begin another, so they would only block them
     after(() => leaveOtherLobbies(game, row))
   }

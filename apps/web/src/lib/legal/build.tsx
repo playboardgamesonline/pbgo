@@ -9,6 +9,7 @@ import {
   MESSAGE_RETENTION_DAYS,
   PRESENCE_RETENTION_DAYS,
   SHARE_PICTURE_RETENTION_DAYS,
+  SIGNUP_NOTICE_RETENTION_DAYS,
   TABLE_RETENTION_DAYS,
   UNRANKED_SEAT_RETENTION_MONTHS,
 } from "@pbgo/core/lib/retention"
@@ -80,7 +81,7 @@ export type PrivacyWords = {
     items: readonly string[]
     processors: string
     head: readonly [string, string, string]
-    /** What each service does and where, in the order of the English table: Vercel, Supabase, Loops, PostHog, Sanity, Geoapify, the sign-in providers. */
+    /** What each service does and where, in the order of the English table: Vercel, Supabase, Loops, Slack, PostHog, Sanity, Geoapify, the sign-in providers. */
     rows: readonly (readonly [string, string])[]
     providers: string
     noSale: string
@@ -117,6 +118,7 @@ export type PrivacyWords = {
     presence: string
     feedback: readonly [string, Period]
     stats: readonly [string, string]
+    signupNotice: string
     sessions: readonly [string, string]
   }
   deleting: { title: string; text: Period; rest: string }
@@ -132,7 +134,7 @@ export function privacyDoc(locale: LegalLocale, t: PrivacyWords, units: Units, u
   const r = (text: string, n?: number) => rich(text, locale, n)
   const days = (text: string, n: number) => text.replace("{n}", units.days(n))
   const months = (text: string, n: number) => text.replace("{n}", units.months(n))
-  const services = ["Vercel", "Supabase", "Loops", "PostHog", "Sanity", "Geoapify", t.who.providers]
+  const services = ["Vercel", "Supabase", "Loops", "Slack", "PostHog", "Sanity", "Geoapify", t.who.providers]
   const processors = services
     .map((name, index) => [name, ...t.who.rows[index]!] as const)
     .filter(([name]) => ANALYTICS_ENABLED || name !== "PostHog")
@@ -228,6 +230,7 @@ export function privacyDoc(locale: LegalLocale, t: PrivacyWords, units: Units, u
               [t.howLong.presence, units.days(PRESENCE_RETENTION_DAYS)],
               [t.howLong.feedback[0], months(t.howLong.feedback[1], FEEDBACK_RETENTION_MONTHS)],
               ...(ANALYTICS_ENABLED ? [t.howLong.stats] : []),
+              [t.howLong.signupNotice, units.days(SIGNUP_NOTICE_RETENTION_DAYS)],
               t.howLong.sessions,
             ]}
           />

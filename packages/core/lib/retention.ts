@@ -40,6 +40,9 @@ export const MESSAGE_RETENTION_DAYS = 30
 /** The picture of a finished game that a player shared on a social network (`share_pictures`) goes this many days after it was sent, and the page of its link with it: chosen by the owner on 25 December 2026. */
 export const SHARE_PICTURE_RETENTION_DAYS = 30
 
+/** The notice of a sign-up in the owner's Slack goes after this many days. No job of ours deletes it: it is the retention set in the Slack workspace (docs/legal.md, "Settings outside the repository"), said here for the Privacy Policy. */
+export const SIGNUP_NOTICE_RETENTION_DAYS = 90
+
 /**
  * The state of a table that is over (the hidden information of the game: hands, decks) goes this many hours after the table was last written, once the game it played is written down (`game_results`). The end screen and the
  * rematch need it for a while, nothing needs it after a day. The owner's rule of 11 October 2026 (PLT-13): the state is deleted once the result is recorded.
