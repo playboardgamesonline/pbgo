@@ -112,10 +112,8 @@ export const GAMES = [
     sanityProjectId: "093zdodk",
     players: { min: 4, max: 6 },
     aids: ["card-powers", "unplayable-cards"],
-    live: true,
-    indexable: true,
-    beta: true,
-    launchedAt: "2026-12-28",
+    live: false,
+    indexable: false,
   },
   {
     slug: "skull-king",

@@ -1,6 +1,6 @@
 # Présages · Play Board Games Online
 
-Présages (Omens), at `/omens`. Opened as a public beta for 2026-12-28, the owner's choice of 2026-12-27 (`live`, `indexable` and `beta` in the registry). Its content was published in Sanity on 2026-12-26.
+Présages (Omens), at `/omens`. Finished, shown on the site as "Coming soon" and not playable yet (the owner, 2026-12-29): opening it is `live`, `indexable` and `beta: true` with `launchedAt` in the registry (`packages/games/src/registry.ts`). Its content was published in Sanity on 2026-12-26.
 
 Play it: `pnpm dev`, then `http://localhost:3100/omens/preview/play?players=4` (no database, no account; the pictures come from Sanity, published documents only). `&scenario=` opens a situation of `packages/engine/src/debug.ts` (`turn`, `bout`, `round`, `over`, `dream`, `law`, `secret`, `absolute`, `jealousy`, `wrath`, `betrayal`), `&seat=` another seat.
 
