@@ -8,6 +8,7 @@ import {
   MESSAGE_RETENTION_DAYS,
   PRESENCE_RETENTION_DAYS,
   SHARE_PICTURE_RETENTION_DAYS,
+  SIGNUP_NOTICE_RETENTION_DAYS,
   TABLE_RETENTION_DAYS,
   UNRANKED_SEAT_RETENTION_MONTHS,
 } from "@pbgo/core/lib/retention"
@@ -25,7 +26,7 @@ const days = (n: number) => `${n} ${n === 1 ? "day" : "days"}`
 export const PRIVACY_EN: LegalDoc = {
   title: "Privacy Policy",
   description: `What personal data ${SITE_NAME} collects, why, who sees it, how long it is kept and what you can do about it.`,
-  updated: "2026-12-28",
+  updated: "2026-12-30",
   draft: false,
   intro: (
     <P>
@@ -159,6 +160,7 @@ export const PRIVACY_EN: LegalDoc = {
               ["Vercel", "Hosts the site and runs its servers", "Paris"],
               ["Supabase", "Database, sign-in and the live updates of tables", "Paris"],
               ["Loops", "Sends the site's e-mails and the newsletter", "United States"],
+              ["Slack", "Tells the person who runs the site about a new account (name, e-mail address, page it was made from) and a game that starts", "United States"],
               ...(ANALYTICS_ENABLED ? [["PostHog", "Statistics", "European Union"]] : []),
               ["Sanity", "Stores the texts, pictures and videos of the games", "Worldwide network"],
               ["Geoapify", "Finds the cities of the profile, from the letters our server sends", "Cyprus"],
@@ -242,6 +244,7 @@ export const PRIVACY_EN: LegalDoc = {
               ["When you were last online", `${days(PRESENCE_RETENTION_DAYS)}`],
               ["Feedback and screenshots", `${FEEDBACK_RETENTION_MONTHS} months`],
               ...(ANALYTICS_ENABLED ? [["Statistics", "12 months; session replays 30 days"]] : []),
+              ["The notice we receive when you create an account", days(SIGNUP_NOTICE_RETENTION_DAYS)],
               ["Sessions", "Until you sign out"],
             ]}
           />

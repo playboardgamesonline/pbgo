@@ -67,6 +67,7 @@ export const PRIVACY_PT = privacyDoc(
         ["Hospeda o site e executa seus servidores", "Paris"],
         ["Banco de dados, login e atualizações ao vivo das mesas", "Paris"],
         ["Envia os e-mails do site e a newsletter", "Estados Unidos"],
+        ["Avisa a pessoa que administra o site sobre uma nova conta (nome, endereço de e-mail, página de onde foi criada) e uma partida que começa", "Estados Unidos"],
         ["Estatísticas", "União Europeia"],
         ["Armazena os textos, imagens e vídeos dos jogos", "Rede mundial"],
         ["Encontra as cidades do perfil, a partir das letras que nosso servidor envia", "Chipre"],
@@ -118,6 +119,7 @@ export const PRIVACY_PT = privacyDoc(
       presence: "Quando você esteve online pela última vez",
       feedback: ["Feedbacks e capturas de tela", "{n}"],
       stats: ["Estatísticas", "12 meses; gravações de sessões, 30 dias"],
+      signupNotice: "O aviso que recebemos quando você cria uma conta",
       sessions: ["Sessões", "Até você sair"],
     },
     deleting: {
@@ -149,7 +151,7 @@ export const PRIVACY_PT = privacyDoc(
     contact: { title: "Contato", text: "Para qualquer pergunta sobre esta política ou sobre seus dados, escreva para [[mail]]. Respondemos em até um mês." },
   },
   units,
-  "2026-12-28",
+  "2026-12-30",
 )
 
 export const TERMS_PT = termsDoc(

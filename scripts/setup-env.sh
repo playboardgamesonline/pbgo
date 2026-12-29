@@ -58,6 +58,9 @@
 #                                   pages, searches and browser errors with. Written to .env.local and pushed to every Vercel target
 #   GAMEMASTER_HIDDEN_MEMBERS       optional: the member ids (uuids, comma separated) of the owner's own accounts, which the gamemaster's
 #                                   dashboard leaves out. Written to .env.local and pushed to every Vercel target
+#   SLACK_SIGNUPS_WEBHOOK_URL       optional, each on its own: the incoming webhooks (https://hooks.slack.com/services/…) of the owner's
+#   SLACK_GAMES_WEBHOOK_URL         private Slack channels, for a new member and for a game that begins (docs/gamemaster.md, "Slack").
+#                                   Pushed to the Vercel production target only, and written nowhere else
 #   BGG_API_TOKEN                   optional: the token of the application registered at boardgamegeek.com/applications, which
 #                                   `pnpm --filter @pbgo/platform content:bgg` reads BoardGameGeek's API with (PLT-78). Written to
 #                                   .env.local only and never pushed to Vercel: the hub does not call BoardGameGeek
@@ -649,6 +652,12 @@ if [ "$PUSH" = 1 ] && [ -n "$VID" ]; then
     if [[ "$LOOPS_HOOK" =~ ^whsec_[A-Za-z0-9+/=]+$ ]]; then push LOOPS_WEBHOOK_SECRET "$LOOPS_HOOK" '["production"]'
     else err "LOOPS_WEBHOOK_SECRET: Loops' signing secret (whsec_…) is expected; not pushed"; fi
   fi
+  # The webhooks of the owner's Slack, production only: a preview or a development server tells nobody of its sign-ups and games
+  for k in SLACK_SIGNUPS_WEBHOOK_URL SLACK_GAMES_WEBHOOK_URL; do
+    v="$(secret "$k")"; [ -n "$v" ] || continue
+    if [[ "$v" =~ ^https://hooks\.slack\.com/services/[A-Za-z0-9/]+$ ]]; then push "$k" "$v" '["production"]'
+    else err "$k: an incoming webhook of Slack (https://hooks.slack.com/services/…) is expected; not pushed"; fi
+  done
   # The Send Email hook of Supabase Auth (the sign-up's code, the change of address: docs/accounts.md, "The e-mails"): a secret per
   # project, made when the vault has none and kept there, pushed as SUPABASE_AUTH_HOOK_SECRET to the deployments of that project
   hook_secret() {

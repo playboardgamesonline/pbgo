@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import { redirect } from "next/navigation"
+import { after } from "next/server"
 import { WELCOME_PATH, firstAvatarOf, safeNext } from "@pbgo/accounts"
 import { isDemoAccount } from "@pbgo/accounts/demo"
 import { requireAccount } from "@pbgo/accounts/server"
@@ -8,6 +9,7 @@ import { WelcomeForm } from "@/components/welcome-form"
 import { memberLocale } from "@/lib/i18n/member-locale"
 import { WELCOME_TEXTS } from "@/lib/i18n/welcome"
 import { ownProfileHead } from "@/lib/profile-data"
+import { announceSignup } from "@/lib/signup-notice"
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: WELCOME_TEXTS[await memberLocale()].title, robots: { index: false, follow: false } }
@@ -21,8 +23,10 @@ export default async function WelcomePage({ searchParams }: { searchParams: Prom
   const next = safeNext((await searchParams).next)
   const account = await requireAccount(WELCOME_PATH)
   const [head, locale] = await Promise.all([ownProfileHead(account), memberLocale()])
-  if (head.tag === null) redirect(next)
   const fromAddress = account.email !== null && account.nickname === account.email.split("@")[0]
+  // The one page that every new account goes through, whatever its way in
+  after(() => announceSignup(account, { next, name: fromAddress ? null : account.nickname }))
+  if (head.tag === null) redirect(next)
 
   return (
     <AuthShell locale={locale}>
