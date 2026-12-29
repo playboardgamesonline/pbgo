@@ -17,6 +17,10 @@ When one goes up, the ones after it go back to 0. A pull request that changes th
 
 - **A mark beside a name**: a plate is centred with what stands after the name when it is given its width, `trailingWidth` ([Seats](02-components/03-seats.md)).
 
+## v0.7.0.1
+
+- **Round cards**: a card whose corners take the whole of a square (`radius` half of its side) is a true circle, for the discs of a game.
+
 ## v0.7.0.0
 
 - **A light on every table**: a board that gives no `ambience` has the lamp of the house, and one that gives no `vignette` has the vignette of every table; `null` leaves them out ([Ambience](02-components/40-ambience.md)).

@@ -240,7 +240,7 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
     },
   })
 
-  // What the viewer has to do is read out by the ticker, never drawn: the table writes no sentence
+  // What the viewer has to do is read out by the ticker, never drawn by it: only the bet has its sentence, over the numbers
   const prompt = sending || ended ? null : promptOf(step, words)
 
   return (
@@ -260,8 +260,8 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
         <>
           {announcement}
           <CardNote note={readingMission && mission ? { title: mission.name, text: mission.effect } : null} />
-          {/* The bet is a moment: on the viewer's turn to bet the numbers slide in at the top of the screen, a press bets at once; the ones the rules forbid stay in their place, off */}
-          <BetMoment open={step.kind === "bet" && !held} values={step.kind === "bet" ? betValues(0, step.tricks) : []} {...(step.kind === "bet" ? { allowed: step.allowed } : {})} disabled={sending} label={words.bet} onPick={(amount) => void send({ type: "bet", amount })} />
+          {/* The bet is a moment: on the viewer's turn to bet the numbers slide in at the top of the screen under a sentence that says what is asked, a press bets at once; the ones the rules forbid stay in their place, off */}
+          <BetMoment open={step.kind === "bet" && !held} values={step.kind === "bet" ? betValues(0, step.tricks) : []} {...(step.kind === "bet" ? { allowed: step.allowed } : {})} disabled={sending} prompt={words.promptBet} label={words.bet} onPick={(amount) => void send({ type: "bet", amount })} />
           {moments}
           {partnerMoments}
           <StalledTurn onUpdate={onUpdate} />

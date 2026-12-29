@@ -160,6 +160,11 @@ export type PostHogPeriod = {
   visitorsPerDay: { date: string; value: number }[]
 }
 
+/**
+ * An error that is one: "ResizeObserver loop completed with undelivered notifications" is a notice browsers send as an error when a size is read again one frame later. Nothing stops and nothing is lost, and it hid the real ones.
+ */
+const REAL_ERROR = "event = '$exception' and not ifNull(toString(properties.$exception_values), '') like '%ResizeObserver loop%'"
+
 /** Why a table went: these say that it began and was left before its end. */
 const ABANDONED = ["game_left", "ready_check_left", "nobody_ready"]
 
@@ -175,7 +180,7 @@ export async function loadPostHogPeriod(hours: number, slugs: readonly string[],
     ),
     hogql(`select properties.$pathname, count(), count(distinct person_id) from events where event = '$pageview' and ${window} and {filters} group by properties.$pathname order by count() desc limit 500`, ttl),
     hogql(
-      `select properties.$pathname, properties.$exception_types, properties.$exception_values, count(), count(distinct person_id) from events where event = '$exception' and ${window} and {filters} group by properties.$pathname, properties.$exception_types, properties.$exception_values order by count() desc limit 50`,
+      `select properties.$pathname, properties.$exception_types, properties.$exception_values, count(), count(distinct person_id) from events where ${REAL_ERROR} and ${window} and {filters} group by properties.$pathname, properties.$exception_types, properties.$exception_values order by count() desc limit 50`,
       ttl,
     ),
     hogql(

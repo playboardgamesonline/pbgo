@@ -1,6 +1,6 @@
 # What every game does
 
-The games of the platform look and play like one family: Courtisans, Flip 7, Skyjo, Love Letter, TimeBomb, Odin, dnup, Hanabi, Trio, Skull King, Flip 7: With a Vengeance, Pili Pili. A new game joins that family. This page is what they share, the owner's rules behind it, and the brief that is asked before a new game's board is drawn. A board that breaks a line here is a task, whatever else passes; `pnpm check:game <slug> --stage board` checks what a machine can see of it. What is wired beside the board (moments, history, pace, pause, line of the turn) is one list, `EVERY_GAME` of `packages/games/src/game-wiring.ts`: a test fails for a game that leaves one out, unless it says there why it has no use for it (`GOES_WITHOUT`; a private game says it in a `wiring.json` of its own folder).
+The games of the platform look and play like one family: Courtisans, Flip 7, Skyjo, Love Letter, TimeBomb, Odin, dnup, Hanabi, Trio, Skull King, Flip 7: With a Vengeance, Pili Pili, Skull. A new game joins that family. This page is what they share, the owner's rules behind it, and the brief that is asked before a new game's board is drawn. A board that breaks a line here is a task, whatever else passes; `pnpm check:game <slug> --stage board` checks what a machine can see of it. What is wired beside the board (moments, history, pace, pause, line of the turn) is one list, `EVERY_GAME` of `packages/games/src/game-wiring.ts`: a test fails for a game that leaves one out, unless it says there why it has no use for it (`GOES_WITHOUT`; a private game says it in a `wiring.json` of its own folder).
 
 `template/` follows every line below, so a fresh `pnpm new-game` already looks like a sibling. What a game changes is its colours, its art, its zones and its rules, never the family's way of doing things.
 
@@ -73,6 +73,7 @@ A board's files are copies: the model is read, its shape kept, its zones replace
 ## What holds when something breaks
 
 - **An error of the board** does not take the page with it: the platform draws the board again from the table as it is, by itself the first time, with a button when it stops again within twenty seconds (`BoardBoundary`). The game is on the server, so nothing is lost.
+- **A browser that gives no 3D** (hardware acceleration off, a graphics card it refuses, graphics that crashed too often) shows no board at all: the platform looks before the player can say "I'm here" (`lib/graphics.ts`), and again when a board stops, and says what to do in place of the board (`NoGraphics`), with buttons to try again and to leave. It counts once on the gamemaster's Health page.
 - **A table that goes blank** (a phone that comes back from the background, a graphics card that resets) is drawn on a new canvas (`GraphicsGuard` of the `Table`). A board keeps nothing in the canvas that the view and the log do not say.
 - **A device that cannot keep up** is given fewer pixels, a step at a time and never back (`FRAME_BUDGET`).
 - **A page that comes back** (woken up, back online, its channel open again) reads the table at once (`useLiveGame`).

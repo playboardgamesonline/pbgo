@@ -31,6 +31,7 @@ const RUNTIMES: Record<GameSlug, Runtime> = {
   "flip-7-vengeance": dynamic(() => import("@pbgo-game/flip-7-vengeance/runtime")),
   dnup: dynamic(() => import("@pbgo-game/dnup/runtime")),
   "pili-pili": dynamic(() => import("@pbgo-game/pili-pili/runtime")),
+  skull: dynamic(() => import("@pbgo-game/skull/runtime")),
   schadenfreude: dynamic(() => import("@pbgo-game/schadenfreude/runtime")),
 }
 

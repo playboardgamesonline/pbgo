@@ -106,7 +106,8 @@ function TakeBackButton({ code, inMs, onUpdate }: { code: string; inMs: number; 
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key.toLowerCase() !== "z" || !(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey) return
+      // A browser that fills a field in by itself sends a `keydown` with no key
+      if (event.key?.toLowerCase() !== "z" || !(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey) return
       // In a field, it undoes what is being written
       if (event.target instanceof HTMLElement && event.target.closest("input, textarea, [contenteditable]")) return
       event.preventDefault()
