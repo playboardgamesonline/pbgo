@@ -5,7 +5,7 @@
 - Edition: the French Tarot of the 78-card Tarot nouveau, public domain in its rules; no publisher
 - Rulebook: none printed with a box. The rules are the official ones of the Fédération Française de Tarot (FFT, "Règlement officiel", https://www.fftarot.fr) and John McLeod's pagat.com, "French Tarot" (https://www.pagat.com/tarot/frtarot.html), read on 2026-12-26; every rule below is cited as (web)
 - Type: base-game
-- Covers: the Tarot for 3, 4 and 5 players (at 5, the taker calls a king), the four contracts, the chien and the discard, the excuse, the bouts, the petit au bout and the scoring of the FFT; the poignée and the chelem are left out
+- Covers: the Tarot for 3, 4 and 5 players (at 5, the taker calls a king), the four contracts, the chien and the discard, the excuse, the bouts, the petit au bout and the poignée, the chelem and the scoring of the FFT; the misère is left out
 - Status: draft
 - FAQ: none (a traditional game)
 - Errata: none
@@ -48,6 +48,14 @@ The excuse may be played at any time and never wins a trick. It stays with the s
 
 The 21, the petit and the excuse are the bouts. The points the taker's side needs depend on how many it holds: 56 with none, 51 with one, 41 with two, 36 with three (web).
 
+### The poignée
+
+Before playing their first card, a player who holds enough trumps may show them to the table: a simple poignée is 10 trumps at 4 players (13 at 3, 8 at 5), a double 13 (15, 10), a triple 15 (18, 13). The excuse counts as a trump, but shown in a poignée it says that the player holds no other trump. The poignée is worth 20, 30 or 40 points, never multiplied by the contract, and goes to the side that wins the round, whoever showed it (web). An option, on by default.
+
+### The chelem
+
+Once the chien is put aside, the taker may announce a chelem, taking every trick; announced, the taker leads the first trick. Made, it is worth 400 points; announced and missed, 200 less; made without being announced, 200; every trick taken by the defence, 200 to the defence. It is not multiplied by the contract. In a chelem, the excuse led in the last trick takes it, and the petit then counts au bout in the trick before (web). An option, on by default.
+
 ### The cards' points
 
 A bout or a king is worth 4.5 points, a queen 3.5, a knight 2.5, a jack 1.5, any other card 0.5; the 78 cards make 91 points (web).
@@ -71,19 +79,17 @@ The game ends after the set number of rounds (8 by default, an option from 3 to 
 
 ## Not in this spec
 
-- The poignée (showing 10, 13 or 15 trumps for a bonus).
-- The chelem (announcing or taking every trick).
 - The misère and the other table variants.
 
 ## Open points
 
-### The poignée and the chelem
+### The trumps a poignée shows
 
-**Question.** Are the poignée and the chelem played?
+**Question.** The rulebook lets a player pick the trumps they show; which ones does the window show?
 
-**Reading.** Not in this first version: no bonus for a poignée or a chelem, and the excuse played in the last trick always goes to the side that wins it.
+**Reading.** The lowest trumps first, the petit last, so that the high trumps and the petit stay hidden while other trumps make up the poignée; the excuse only when the trumps are one short.
 
-**Basis.** Both are optional announcements the FFT scores apart (web); left out, the game keeps its four contracts and the petit au bout.
+**Basis.** The FFT asks for the number of trumps, not which ones (web); a player at a real table hides what helps the defence.
 
 **Status.** to validate
 

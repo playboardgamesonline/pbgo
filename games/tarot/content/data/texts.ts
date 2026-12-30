@@ -98,7 +98,7 @@ export const BOARD_WORDS: (Word & { key: string })[] = [
   { key: "slamNo", en: "No chelem", fr: "Pas de chelem", es: "Sin chelem", de: "Kein Schlemm" },
   { key: "slam", en: "Chelem", fr: "Chelem", es: "Chelem", de: "Schlemm" },
   { key: "slamAnnounced", en: "{player} announces a chelem", fr: "{player} annonce un chelem", es: "{player} anuncia un chelem", de: "{player} sagt einen Schlemm an" },
-  { key: "eventSlam", en: "Announces a chelem", fr: "Annonce un chelem", es: "Anuncia un chelem", de: "Sagt einen Schlemm an" },
+  { key: "eventSlam", en: "announces a chelem", fr: "annonce un chelem", es: "anuncia un chelem", de: "sagt einen Schlemm an" },
   { key: "handfulTitle", en: "Show a poignée?", fr: "Montrer une poignée ?", es: "¿Mostrar una poignée?", de: "Eine Poignée zeigen?" },
   { key: "handfulSimple", en: "Simple poignée ({count} trumps)", fr: "Poignée simple ({count} atouts)", es: "Poignée simple ({count} triunfos)", de: "Einfache Poignée ({count} Trümpfe)" },
   { key: "handfulDouble", en: "Double poignée ({count} trumps)", fr: "Double poignée ({count} atouts)", es: "Poignée doble ({count} triunfos)", de: "Doppelte Poignée ({count} Trümpfe)" },
@@ -106,7 +106,7 @@ export const BOARD_WORDS: (Word & { key: string })[] = [
   { key: "handfulNone", en: "Show nothing", fr: "Ne rien montrer", es: "No mostrar nada", de: "Nichts zeigen" },
   { key: "handful", en: "Poignée", fr: "Poignée", es: "Poignée", de: "Poignée" },
   { key: "handfulShown", en: "{player} shows {count} trumps", fr: "{player} montre {count} atouts", es: "{player} muestra {count} triunfos", de: "{player} zeigt {count} Trümpfe" },
-  { key: "eventHandful", en: "Shows {count} trumps", fr: "Montre {count} atouts", es: "Muestra {count} triunfos", de: "Zeigt {count} Trümpfe" },
+  { key: "eventHandful", en: "shows {count} trumps", fr: "montre {count} atouts", es: "muestra {count} triunfos", de: "zeigt {count} Trümpfe" },
 ]
 
 /** The phrase of the end of the game: the highest total wins. `{pseudo}` is the winner and `{points}` their total, the way the Copy page names them. */

@@ -11,6 +11,8 @@ function playUntil(state: State, done: (state: State) => boolean): State {
 export const debugCommands = {
   // Plays the bidding until somebody takes
   taken: (state: State) => playUntil(state, (s) => s.phase !== "bidding"),
+  // The contract is known: the taker is asked about a chelem
+  slam: (state: State) => playUntil(state, (s) => s.phase === "slam"),
   // The chien is put aside: the first trick
   playing: (state: State) => playUntil(state, (s) => s.phase === "playing"),
   // Plays on until a trick is won

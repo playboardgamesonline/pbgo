@@ -133,7 +133,8 @@ const HANDFUL_COUNTS: Record<number, Record<HandfulLevel, number>> = { 3: { simp
 
 /** The trumps a poignée of `count` shows: the lowest trumps first, so that the high ones stay unseen; the excuse only when the trumps are too few, which shows them all */
 export function handfulCards(hand: readonly Card[], count: number): string[] {
-  const trumps = hand.filter((card) => card.suit === "trump").sort((a, b) => a.rank - b.rank)
+  // the lowest trumps first, the petit last: it stays hidden while other trumps can make up the poignée
+  const trumps = hand.filter((card) => card.suit === "trump").sort((a, b) => (a.rank === 1 ? 22 : a.rank) - (b.rank === 1 ? 22 : b.rank))
   if (trumps.length >= count) return trumps.slice(0, count).map((card) => card.id)
   const excuse = hand.find((card) => card.suit === "excuse")
   return trumps.length + 1 === count && excuse ? [...trumps.map((card) => card.id), excuse.id] : []
