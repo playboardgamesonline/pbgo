@@ -20,10 +20,10 @@ import { CARD_SIZE, useFaces } from "./textures"
 const LIGHT = tableLight("flip-7")
 
 /**
- * The table: the blue of the fan of its logo (#7ca4d4), its hue, deeper (#2e65a0), so that it is not the turquoise of Skyjo's table (the owner, 2026-12-30), flat and even, with no pool of light. Over it, tone on tone, the fan of the number cards laid in scales, on the fine weave of every game's table (`gameCloth`); the window
+ * The table: the blue of the back of its cards (#1f8ca7), a touch deeper (#1f86a0), so that it is not the turquoise of Skyjo's table (the owner, 2026-12-30), flat and even, with no pool of light. Over it, tone on tone, the fan of the number cards laid in scales, on the fine weave of every game's table (`gameCloth`); the window
  * darkens evenly toward its edges (the owner's choices, 2026-12-13)
  */
-const TABLE_SURFACE: SurfaceProps = gameCloth("#2e65a0", { kind: "fans", line: "#5f94cc", across: 10, opacity: 0.24 })
+const TABLE_SURFACE: SurfaceProps = gameCloth("#1f86a0", { kind: "fans", line: "#35a3bf", across: 10, opacity: 0.24 })
 const TABLE_VIGNETTE: Vignette = { strength: 0.6, reach: 0.4 }
 
 export type SceneProps = {
