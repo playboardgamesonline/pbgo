@@ -24,6 +24,9 @@ import { getTrendingCatalog } from "@/lib/trending-catalog"
 const FIRST_SPOTLIGHT = 2
 const SECOND_SPOTLIGHT = 6
 
+/** How many covers stand beside the offer to open a table. */
+const TABLE_COVERS = 3
+
 /**
  * The games of the catalog, as a streaming app shows its own: what just came out at the top, one game at a time (`GamesHero`), the ten with the most players lately, with their place (`TopGames`), then the shelves by kind of game, cut by what is
  * not a row of cards: the open tables (`GamesOpenTables`, read by the browser) and a game put forward, twice, others each week (`GameSpotlight`). A shelf does not open on the games that the rows over it opened on (`varyShelves`). The whole list
@@ -53,6 +56,7 @@ export async function GamesView({ locale }: { locale: SiteLocale }) {
   // By then the page has shown every game: the second one is only kept from being the first, a game of the top or one that the row over it opens on
   const second = spotlightGame(entries, [...top, ...(spotlight ? [spotlight.slug] : []), ...openers(SECOND_SPOTLIGHT - 1, SECOND_SPOTLIGHT)], now)
   const pickable = live.map(({ slug, game }) => ({ value: slug, label: game.name, cover: gameThumb(game) }))
+  const covers = live.slice(0, TABLE_COVERS).map(({ slug, game }) => ({ slug, ...gameThumb(game, 520) }))
 
   // The page keeps its whole height (the consent banner floats over it) and starts at the top of the window: the art of its top runs under the navbar
   return (
@@ -72,7 +76,7 @@ export async function GamesView({ locale }: { locale: SiteLocale }) {
 
           <BrowseRows>
             <TopGames games={games} players={recentPlayers} locale={locale} />
-            <GamesOpenTables games={pickable} />
+            <GamesOpenTables games={pickable} covers={covers} />
             <ShelfRows shelves={shelves.slice(0, FIRST_SPOTLIGHT)} locale={locale} />
             {spotlight && <GameSpotlight game={featuredGame(spotlight, locale)} locale={locale} />}
             <ShelfRows shelves={shelves.slice(FIRST_SPOTLIGHT, SECOND_SPOTLIGHT)} locale={locale} />
