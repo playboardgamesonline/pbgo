@@ -1,6 +1,6 @@
 import { playerAt, seatOf } from "@pbgo/engine-kit"
 import { colorsOut, dealNumber, facesOf, handOf, keysOf, passedSeats, phaseOf, placerOf, totalsOf } from "./machine"
-import { TARGET_SCORE } from "./options"
+import { rulesOf } from "./scoring"
 import { results } from "./results"
 import { canLeadWhole, legalPlays, setValue } from "./sets"
 import type { Me, PlayerView, PublicMiddle, PublicPhase, PublicSeat, State } from "./types"
@@ -60,7 +60,7 @@ export function playerView(state: State, viewer: string | null): PlayerView {
     middle: publicMiddle(s),
     deal: dealNumber(s),
     starter: playerAt(s.seats, s.starter),
-    target: TARGET_SCORE,
+    target: rulesOf(s).target,
     out: colorsOut(s),
     aside: s.aside.length,
     discard: s.discard.length,

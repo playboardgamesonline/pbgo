@@ -66,14 +66,17 @@ export function totalsOf(s: Pick<State, "seats" | "sheet">): number[] {
   )
 }
 
-/** The game is over: the tenth round is scored, or an extra one, and one player alone has the highest total (p. 11, reading 4). */
+/** The rounds the game of this table has before a tie is played off: its own when it has them, else the ten of the rules. */
+export const roundsOf = (s: Pick<State, "goal">): number => s.goal ?? ROUNDS
+
+/** The game is over: the last round is scored, or an extra one, and one player alone has the highest total (p. 11, reading 4). */
 export function isOver(s: State): boolean {
-  return isScored(s) && s.sheet.length >= ROUNDS && leaders(totalsOf(s), "high").length === 1
+  return isScored(s) && s.sheet.length >= roundsOf(s) && leaders(totalsOf(s), "high").length === 1
 }
 
 /** After the tenth round or an extra one, the players who share the highest total, in seat order: another round is played (p. 11, reading 4). None before the tenth round or when one player leads alone. */
 export function tiedOf(s: State): string[] {
-  if (!isScored(s) || s.sheet.length < ROUNDS) return []
+  if (!isScored(s) || s.sheet.length < roundsOf(s)) return []
   const top = leaders(totalsOf(s), "high")
   return top.length > 1 ? top.map((seat) => playerAt(s.seats, seat)) : []
 }
@@ -190,7 +193,7 @@ export function waitingFor(s: State): string[] {
 export function progress(s: State): number {
   const hands = handCount(s)
   let total = 0
-  for (let round = 1; round <= ROUNDS; round++) total += cardsFor(round, hands)
+  for (let round = 1; round <= roundsOf(s); round++) total += cardsFor(round, hands)
   let done = s.sheet.reduce((sum, _, index) => sum + cardsFor(index + 1, hands), 0)
   if (!isScored(s)) done += s.taken.length
   return Math.min(100, Math.floor((100 * done) / total))

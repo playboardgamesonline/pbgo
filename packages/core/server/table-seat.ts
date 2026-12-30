@@ -103,17 +103,17 @@ export async function beginTable(game: PlayableGame, code: string, { ageRules, a
   const gate = await ageGateFor(ageRules, game, actor)
   const seats = gate.tableAge(settled.options) !== null ? await gate.seatsOf(settled, self) : null
   const busy = settled.status === "lobby" ? await busySeats(game, code) : []
-  // A ranked table begins when it is full and not before: its host has no say in it
-  const kept = byHost ? await readTableSettingsOf(game.slug, settled.code) : null
+  // A ranked table begins when it is full and not before: its host has no say in it. The speed of a table says how long its game is
+  const kept = await readTableSettingsOf(game.slug, settled.code)
   return updateGame(game, code, (row) => {
     if (byHost && row.host_id !== self) throw new ApiError("HOST_ONLY", 403)
     if (row.status !== "lobby") throw new ApiError("GAME_IN_PROGRESS", 409)
     if (row.players.length < minPlayers) throw new ApiError("NOT_ENOUGH_PLAYERS")
-    if (kept?.ranked && !isFull(row, kept, maxPlayers)) throw new ApiError("RANKED_TABLE_NOT_FULL", 409)
+    if (byHost && kept.ranked && !isFull(row, kept, maxPlayers)) throw new ApiError("RANKED_TABLE_NOT_FULL", 409)
     gate.assertSeats(row, gate.tableAge(row.options), seats)
     if (!sameSeats(row.players, settled.players)) throw new ApiError("CONFLICT", 409)
     if (busy.length) throw new ApiError("PLAYER_BUSY", 409)
-    return startingPatch(newGame(game, row, data), Date.now())
+    return startingPatch(newGame(game, row, kept, data), Date.now())
   })
 }
 

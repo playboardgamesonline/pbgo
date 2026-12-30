@@ -37,7 +37,7 @@ async function previewGame(game: PlayableGame) {
     seen: Object.fromEntries(players.map((j) => [j.id, new Date().toISOString()])),
     version: 1,
   }
-  const started = { ...row, ...newGame(game, row, await loadSetupData(game, row.options)) }
+  const started = { ...row, ...newGame(game, row, {}, await loadSetupData(game, row.options)) }
   let state = started.state
   for (let i = 0; canPlayFor(GAME) && i < count * 2; i++) {
     const [waiting] = waitingPlayers(GAME, state)

@@ -33,6 +33,7 @@ const SERVER: { [Name in keyof ServerEvents]: ServerEvents[Name] } = {
   game_finished: { game: "courtisans", group: groupIdOf("0123456789abcdef") ?? undefined, duration_s: 600, players: 2, moves_count: 42, ended_by: "natural", approximate: true },
   game_left: { game: "courtisans", phase: "playing" },
   game_paused: { game: "courtisans", players: 3, by: "player" },
+  game_restarted: { game: "courtisans", players: 3 },
   game_resumed: { game: "courtisans", players: 3, absent: 1, paused_hours: 12 },
   table_deleted: { game: "courtisans", reason: "lobby_left" },
   feedback_sent: { game: "courtisans", type: "bug", with_screenshot: true, with_email: false },

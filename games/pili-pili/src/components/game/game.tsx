@@ -1,6 +1,6 @@
 "use client"
 
-import { PILI_LIMIT, type PiliPiliEvent, type PlayerView } from "@pili-pili/engine"
+import type { PiliPiliEvent, PlayerView } from "@pili-pili/engine"
 import dynamic from "next/dynamic"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { toast } from "sonner"
@@ -62,7 +62,7 @@ function RoundStatus({ catalog }: { catalog: ClientCatalog }) {
       <TurnInfo picture={catalog.piliUrl} text={catalog.words.roundNumber} values={{ number: view.round }} />
       {/* with no column of information, the bets need the room of this row in a narrow window */}
       <span className={view.phase.kind === "bet" && view.phase.player === view.me?.id ? "contents max-xl:in-data-corners:hidden" : "contents"}>
-        <TurnInfo text={catalog.words.pilisLimit} values={{ count: PILI_LIMIT }} />
+        <TurnInfo text={catalog.words.pilisLimit} values={{ count: view.target }} />
       </span>
     </>
   )
@@ -110,7 +110,7 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
       return
     }
     // A round opens with its Mission named, since it changes the bets
-    if (!before ? opening : before.phase === "over") announce(words.start, "start", { subtitle: mission?.name ?? fill(words.pilisLimit, { count: PILI_LIMIT }) })
+    if (!before ? opening : before.phase === "over") announce(words.start, "start", { subtitle: mission?.name ?? fill(words.pilisLimit, { count: view.target }) })
     else if (before && before.round !== view.round) announce(fill(words.roundNumber, { number: view.round }), "round", { subtitle: mission?.name })
     if (myTurn && (before?.turn !== turn || before?.round !== view.round || before?.phase !== phase.kind)) announce(t("yourTurn"), "turn", { sound: "turn", replace: ["turn"], seats: seatsFor(meId ? [meId] : []) })
     // eslint-disable-next-line react-hooks/exhaustive-deps -- it says what changed since the last phase, round or turn, so it runs on those and on the start screen going, never on every new view
@@ -180,7 +180,7 @@ function Board({ onUpdate, onLeave, held = false, deadlineAt = null, onLoaded, d
     order: 1,
     closed: false,
     schema: ({ button }) => ({
-      "Start announcement": button(() => announce(words.start, "start", { subtitle: fill(words.pilisLimit, { count: PILI_LIMIT }) })),
+      "Start announcement": button(() => announce(words.start, "start", { subtitle: fill(words.pilisLimit, { count: view.target }) })),
       "Round announcement": button(() => announce(fill(words.roundNumber, { number: 3 }), "round")),
       "Your turn announcement": button(() => announce(t("yourTurn"), "turn", { seats: seatsFor(meId ? [meId] : []) })),
       "Defeat announcement": button(() => announce(t("defeatTitle"), "defeat", { subtitle: fill(words.pilis, { count: 7 }) })),

@@ -1,7 +1,7 @@
 "use client"
 
 import { useRouter } from "next/navigation"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 import { useIdentifyPlayer } from "@pbgo/analytics/client"
 import { Button } from "@pbgo/ui/platform/button"
@@ -10,12 +10,15 @@ import { useApi, useBinding } from "../../lib/binding-context"
 import { putOff } from "../../lib/open-games"
 import { checkEnd, checkEndWords, endedEarly } from "../../lib/ready-curtain"
 import { continuePath, gamePath, tablePath } from "../../lib/site-url"
+import { restartCalledOff, restartOpen } from "../../lib/restart"
 import { useLiveGame } from "../../lib/use-live-game"
+import { useWakeLock } from "../../lib/use-wake-lock"
 import { useText, useWords } from "../skin-provider"
 import { ContinueProvider } from "./continue-context"
 import { LeaveDialog } from "./leave-dialog"
 import { PauseProvider } from "./pause-context"
 import { PausedScreen } from "./paused-screen"
+import { RestartProvider } from "./restart-context"
 import { BoardEntry } from "./ready-screen"
 import { StartScreen } from "./start-screen"
 
@@ -32,6 +35,8 @@ const FAILED_MS = 3500
  *
  * A game that is paused has a screen of its own in place of the board (`PausedScreen`), for whoever pauses it from the menu (`PauseProvider`) and whoever comes back to it, and its board loads again once it goes on.
  *
+ * "Start the game again" in the menu asks the player first, then opens the vote of the table (`RestartProvider`, `RestartNotice`); not in a ranked game.
+ *
  * "Leave" in the menu of the game really leaves (PLT-120): a table in its ready check or a game in progress asks first (`LeaveDialog`), then tells the server (the leave route: the seat is played from then on, and the player may open another
  * game at once), then takes the player to the platform's page of the game. A game that is over is left without asking, by that menu row and by the "Continue" of the end screen (`ContinueProvider`): the same call marks the seat, so that the
  * others' rematch no longer waits for the player, and the player goes on to the platform (`continuePath`: a member's home, a guest's public home).
@@ -47,9 +52,12 @@ export function GameClient({ code, data, ranked = false }: { code: string; data?
   // The player that the host is asked to confirm the removal of
   const [removing, setRemoving] = useState<{ id: string; nickname: string } | null>(null)
   const [leaving, setLeaving] = useState(false)
+  const [restarting, setRestarting] = useState(false)
   // The player has left: the screen goes on saying so until the page is gone, instead of showing the table as one they do not sit at
   const [left, setLeft] = useState(false)
   useIdentifyPlayer(game?.meId ?? null)
+  // A phone does not go to sleep between two turns
+  useWakeLock(!!game?.meId && (game.status === "starting" || game.status === "playing"))
   const waiting = game?.status === "lobby"
   const seated = !!game?.meId
   // The table was in its ready check when this page saw it with the player at it, and its game has not begun with them: if it is back in the lobby, gone, or going on without them, the check fell through. When it was due to end says whether somebody ended it
@@ -86,6 +94,14 @@ export function GameClient({ code, data, ranked = false }: { code: string; data?
     }
     if (waiting && !leaving && !left) router.replace(tablePath(SLUG, code))
   }, [fellThrough, waiting, leaving, left, backTo, router, SLUG, code])
+
+  // A vote to start the game again that somebody called off goes from the screen: the players are told that the game goes on
+  const shown = useRef(game)
+  useEffect(() => {
+    const before = shown.current
+    shown.current = game
+    if (before && game && restartCalledOff(before, game)) toast(t("restartCalledOff"))
+  }, [game, t])
 
   if (left || leavingNow) return <StartScreen title={t("leavingTable")} busy />
 
@@ -146,6 +162,7 @@ export function GameClient({ code, data, ranked = false }: { code: string; data?
     return (
       <>
         <PauseProvider value={game.status === "playing" && !ranked ? () => void pause() : null}>
+          <RestartProvider value={game.status === "playing" && !ranked && !restartOpen(game) ? () => setRestarting(true) : null}>
           <ContinueProvider value={() => void goOn()}>
             <BoardEntry
               game={game}
@@ -158,8 +175,20 @@ export function GameClient({ code, data, ranked = false }: { code: string; data?
               onKick={game.hostId === game.meId && !ranked ? setRemoving : undefined}
             />
           </ContinueProvider>
+          </RestartProvider>
         </PauseProvider>
         {leaveDialog(phase)}
+        {restarting && phase === "playing" && (
+          <LeaveDialog
+            open
+            phase="restarting"
+            onOpenChange={() => setRestarting(false)}
+            onConfirm={async () => {
+              apply(await api.restart(code, true))
+              setRestarting(false)
+            }}
+          />
+        )}
         {removing && game.status === "starting" && (
           <LeaveDialog
             open

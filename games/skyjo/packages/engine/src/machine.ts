@@ -59,14 +59,14 @@ export function fullScore(s: State, seat: number): number {
 // --- Scores and the end
 
 /** The game ends at the end of the first round that leaves a player at the target or above: the lowest total wins, a tie for it shares the win. */
-export function rulesOf(): RoundsRule {
-  return { target: TARGET_SCORE, wins: "low", tie: "shared" }
+export function rulesOf(s: State): RoundsRule {
+  return { target: s.goal ?? TARGET_SCORE, wins: "low", tie: "shared" }
 }
 
 /** The points of the finished rounds, computed and never stored: the total of each seat, whether the game is over, its winners, and how far it has come for the HUD (the best total over the one that ends the game). */
 export const { totalsOf, isOver, winnersOf, progress } = scoreOfRounds<State>(
   (s) => s.rounds,
-  () => rulesOf(),
+  (s) => rulesOf(s),
 )
 
 /** The seats that still have to turn cards over to open the round, in seat order. */

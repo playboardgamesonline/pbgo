@@ -87,6 +87,9 @@ export function playableOf(s: State, seat: number): number[] {
 
 // --- Tokens and the end
 
+/** The favor tokens that win the game of this table: its own when it has one, else the booklet's. */
+export const targetOf = (s: Pick<State, "goal" | "seats">): number => s.goal ?? tokensToWin(s.seats.length)
+
 /** The favor tokens of each seat: the rounds it won and the Spy's tokens (rulebook, pp. 6, 13). Never stored. */
 export function tokensOf(s: State): number[] {
   return s.seats.map((_, seat) => (s.won[seat] ?? 0) + (s.spies[seat] ?? 0))
@@ -94,21 +97,21 @@ export function tokensOf(s: State): number[] {
 
 /** The game ends as soon as a player holds the tokens that the number of players asks for (rulebook, p. 7). */
 export function isOver(s: State): boolean {
-  const needed = tokensToWin(s.seats.length)
+  const needed = targetOf(s)
   return tokensOf(s).some((tokens) => tokens >= needed)
 }
 
 /** The winners of a finished game, in seat order: every player who holds at least the number of tokens, whatever their count above it (the reading validated for p. 7). Nobody while it goes on. */
 export function winnersOf(s: State): string[] {
   if (!isOver(s)) return []
-  const needed = tokensToWin(s.seats.length)
+  const needed = targetOf(s)
   const tokens = tokensOf(s)
   return s.seats.filter((_, seat) => (tokens[seat] ?? 0) >= needed)
 }
 
 /** How far the game has come, for the HUD: the best player's tokens over the tokens that win, from 0 to 100. */
 export function progress(s: State): number {
-  return Math.min(100, (100 * Math.max(...tokensOf(s))) / tokensToWin(s.seats.length))
+  return Math.min(100, (100 * Math.max(...tokensOf(s))) / targetOf(s))
 }
 
 /**

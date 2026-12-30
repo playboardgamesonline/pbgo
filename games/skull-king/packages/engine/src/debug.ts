@@ -2,9 +2,9 @@ import { playOn, playUntil } from "@pbgo/engine-kit"
 import { playCard } from "./actions"
 import { autoPlayFor } from "./flow"
 import type { CardType, SpecialRole } from "./catalogue"
-import { type Ctx, close, firstLeaderOf, hasGhost, isOver, nextToPlayOf, open, playableOf, stageOf, typeOf, waitingFor } from "./machine"
+import { type Ctx, close, firstLeaderOf, hasGhost, isOver, nextToPlayOf, open, playableOf, roundsOf, stageOf, typeOf, waitingFor } from "./machine"
 import { dealRound } from "./round"
-import { ROUNDS, cardsFor, roleOf } from "./scoring"
+import { cardsFor, roleOf } from "./scoring"
 import type { Row, State } from "./types"
 
 /**
@@ -119,13 +119,13 @@ function tryLead(state: State, lead: SpecialRole, wanted: SpecialRole): State | 
 }
 
 /**
- * The score sheet of ten rounds that leaves the first two seats tied for the highest total: they bid 0 and took no trick in every round. The others bid 1 and took none but the last seat, which took every
+ * The score sheet of the whole game that leaves the first two seats tied for the highest total: they bid 0 and took no trick in every round. The others bid 1 and took none but the last seat, which took every
  * trick; at two players Graybeard's ghost took them.
  */
 function tiedSheet(s: State): Row[] {
   const n = s.seats.length
   const hands = n + (hasGhost(s) ? 1 : 0)
-  return Array.from({ length: ROUNDS }, (_, i): Row => {
+  return Array.from({ length: roundsOf(s) }, (_, i): Row => {
     const cards = cardsFor(i + 1, hands)
     return {
       bids: s.seats.map((_, seat) => (seat < 2 ? 0 : 1)),
@@ -151,20 +151,20 @@ export const debugCommands: Record<string, (state: State) => State> = {
   round: (state) => playRound(stageOf(state) === "between" ? playOne(state) : state, () => false),
   /** The game played to its end. */
   over: (state) => playOn(HOOKS, state, GAME_STEPS),
-  /** Played on to the bids of the tenth round: ten cards in each hand, eight at eight players. */
-  lastRound: (state) => (state.round >= ROUNDS ? state : playGame(state, (s) => s.round >= ROUNDS && stageOf(s) === "bid")),
-  /** A score sheet of ten rounds that leaves the first two seats tied for the highest total, and the extra round dealt (reading 4). */
+  /** Played on to the bids of the last round: ten cards in each hand of a game of ten rounds, eight at eight players. */
+  lastRound: (state) => (state.round >= roundsOf(state) ? state : playGame(state, (s) => s.round >= roundsOf(s) && stageOf(s) === "bid")),
+  /** A score sheet of the whole game that leaves the first two seats tied for the highest total, and the extra round dealt (reading 4). */
   extraRound: (state) => {
     if (isOver(state)) return state
     const ctx = open(state)
     const { s } = ctx
     const n = s.seats.length
     s.sheet = tiedSheet(s)
-    // the dealer of the tenth round, as the deal has moved from the round going on; the seat on their left deals the extra round
-    const tenth = (((s.dealer + ROUNDS - s.round) % n) + n) % n
-    s.round = ROUNDS
+    // the dealer of the last round, as the deal has moved from the round going on; the seat on their left deals the extra round
+    const tenth = (((s.dealer + roundsOf(s) - s.round) % n) + n) % n
+    s.round = roundsOf(s)
     s.dealer = tenth
-    dealRound(ctx, ROUNDS + 1, firstLeaderOf(s))
+    dealRound(ctx, roundsOf(s) + 1, firstLeaderOf(s))
     return close(ctx).state
   },
   /** The player of the turn is given the Tigress, to declare her a Pirate or an Escape. */

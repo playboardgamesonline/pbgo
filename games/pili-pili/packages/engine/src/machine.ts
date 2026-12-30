@@ -1,6 +1,7 @@
 import { type StepContext, closeStep, faceOfId, keyOfId, leaders, openStep, pendingSubmissions, playOrder, playerAt, seatOf, sumRounds, trickWinner, type TrickRules } from "@pbgo/engine-kit"
 import { CATALOGUE, type CardKey, JOKER, JOKER_MAX, numberOf } from "./catalogue"
 import { LOOK_SECONDS, type Mission, type MissionKey, PLAIN_DEAL, missionAt } from "./missions"
+import { PILI_LIMIT } from "./options"
 import type { Face, PiliPiliEvent, Play, Row, State } from "./types"
 
 /**
@@ -15,8 +16,8 @@ export const open = (state: State): Ctx => openStep<State, PiliPiliEvent, "rng" 
 
 export const close = (ctx: Ctx) => closeStep(ctx)
 
-/** The game ends after the round in which a player reaches this many Pilis (p. 5). */
-export const PILI_LIMIT = 6
+/** The game ends after the round in which a player reaches this many Pilis (p. 5): the table's own number when it has one. */
+export const limitOf = (s: Pick<State, "goal">): number => s.goal ?? PILI_LIMIT
 
 // --- Cards
 
@@ -190,8 +191,8 @@ export const totalsOf = (s: Pick<State, "seats" | "sheet">): number[] =>
     s.seats.length,
   )
 
-/** The game is over: the round is scored and a player has 6 Pilis or more (p. 5). */
-export const isOver = (s: State): boolean => s.stage === "scored" && totalsOf(s).some((total) => total >= PILI_LIMIT)
+/** The game is over: the round is scored and a player has the Pilis that end it or more (p. 5). */
+export const isOver = (s: State): boolean => s.stage === "scored" && totalsOf(s).some((total) => total >= limitOf(s))
 
 /** The winners of a finished game, in seat order: the fewest Pilis, shared on a tie (reading "A tie for the fewest Pilis"); nobody while it goes on. */
 export const winnersOf = (s: State): string[] => (isOver(s) ? leaders(totalsOf(s), "low").map((seat) => playerAt(s.seats, seat)) : [])
@@ -232,5 +233,5 @@ export function waitingFor(s: State): string[] {
 /** How far the game has come, from 0 to 100: the most Pilis of a player over the 6 that end it. It may go down, when Pilis are given back. */
 export function progress(s: State): number {
   const most = Math.max(0, ...totalsOf(s))
-  return Math.min(100, Math.floor((100 * most) / PILI_LIMIT))
+  return Math.min(100, Math.floor((100 * most) / limitOf(s)))
 }

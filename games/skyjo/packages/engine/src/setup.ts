@@ -1,4 +1,4 @@
-import { type PlayerInfo, assertPlayers, closeStep, createSaveableRng, issueIds, normalizeOptions, randomSeed, sideSeed, type Seed } from "@pbgo/engine-kit"
+import { type PlayerInfo, assertPlayers, closeStep, createSaveableRng, issueIds, keptGoal, normalizeOptions, randomSeed, sideSeed, type Seed } from "@pbgo/engine-kit"
 import { CATALOGUE } from "./catalogue"
 import { open } from "./machine"
 import { OPTIONS } from "./options"
@@ -19,7 +19,7 @@ const IDS_STREAM = 1
  * A new game, and what happened while it was set up: the 150 cards are shuffled, a random player is the first dealer, and the first round
  * is dealt (the players now turn two cards over). Everything comes from `seed` (drawn when missing): the same seed deals the same game.
  */
-export function setupStep(args: { players: readonly PlayerInfo[]; options?: unknown; seed?: Seed }): SkyjoStep {
+export function setupStep(args: { players: readonly PlayerInfo[]; options?: unknown; seed?: Seed; goal?: number }): SkyjoStep {
   const { players } = args
   assertPlayers(players, { min: MIN_PLAYERS, max: MAX_PLAYERS })
   const seats = players.map((player) => player.id)
@@ -32,6 +32,7 @@ export function setupStep(args: { players: readonly PlayerInfo[]; options?: unkn
   const state: State = {
     options,
     seats,
+    ...keptGoal(args),
     ids: issueIds(CATALOGUE.length, idsRng),
     rng: rng.save(),
     deck: [],
@@ -51,6 +52,6 @@ export function setupStep(args: { players: readonly PlayerInfo[]; options?: unkn
 }
 
 /** A new game: the state of `setupStep`. */
-export function setupGame(args: { players: readonly PlayerInfo[]; options?: unknown; seed?: Seed }): State {
+export function setupGame(args: { players: readonly PlayerInfo[]; options?: unknown; seed?: Seed; goal?: number }): State {
   return setupStep(args).state
 }

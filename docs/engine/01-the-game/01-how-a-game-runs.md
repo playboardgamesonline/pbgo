@@ -35,3 +35,4 @@ An engine is a set of pure functions over a state. The server stores the game, s
 | `options` | The options the table holds, normalized by core for this number of players |
 | `seed` | `randomSeed()`: a secret seed of 256 bits drawn with `crypto`, new for every game and every rematch ([Random numbers](09-state.md#random-numbers)) |
 | `data` | `SetupData`: what the binding's `loadSetupData` returns, loaded before the write and in the default language; `undefined` without a loader |
+| `goal` | What ends the game at the speed of the table, for a game with several lengths: the answer of its `goalFor` ([Speed](07-parameters.md#speed)); absent for the others and in a test, where the rulebook's holds |

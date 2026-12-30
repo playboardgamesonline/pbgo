@@ -8,6 +8,7 @@ import { getPlayerId } from "../../../../../server/player"
 import { rateLimit } from "../../../../../server/rate-limit"
 import { markGameStarted } from "../../../../../server/results"
 import { announceGame } from "../../../../../server/slack"
+import { readTableSettingsOf } from "../../../../../server/table-settings"
 import { isSeated, sameSeats, seatedPlayers } from "../../../../../server/table-rules"
 import { busySeats } from "../../../../../server/tables"
 
@@ -22,7 +23,7 @@ export const POST = handle(async (request: Request, { game, params }: GameRouteC
   const id = await getPlayerId(game.slug)
   const read = await readGame(game, code)
   const data = await loadSetupData(game, read.options)
-  const { minPlayers } = await loadSettings(game)
+  const [{ minPlayers }, settings] = await Promise.all([loadSettings(game), readTableSettingsOf(game.slug, read.code)])
   const busy = read.status === "over" ? await busySeats(game, code) : []
   const row = await updateGame(game, code, (row) => {
     if (row.status !== "over") throw new ApiError("GAME_NOT_OVER", 409)
@@ -36,7 +37,7 @@ export const POST = handle(async (request: Request, { game, params }: GameRouteC
     if (players.length < minPlayers) throw new ApiError("NOT_ENOUGH_PLAYERS")
     if (busy.length) throw new ApiError("PLAYER_BUSY", 409)
     const host_id = players.some((player) => player.id === row.host_id) ? row.host_id : players[0]!.id
-    return { ...newGame(game, { ...row, players }, data), players, host_id }
+    return { ...newGame(game, { ...row, players }, settings, data), players, host_id }
   })
   // `newGame` is the only way out of `over`: a repeated vote, or one still waiting for the others, leaves the table over
   if (row.status === "playing") {

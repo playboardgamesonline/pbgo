@@ -7,6 +7,7 @@ import { cn } from "@pbgo/ui/utils"
 import { useApi } from "../../lib/binding-context"
 import type { PublicGame } from "../../lib/game-types"
 import { EASE_STANDARD, fade, travel } from "../../lib/motion-preference"
+import { restartOpen } from "../../lib/restart"
 import { fill } from "../../lib/skin"
 import { viewerTakeover } from "../../lib/stalled-turn"
 import { useMotion } from "../../lib/use-motion"
@@ -55,7 +56,8 @@ export function StalledTurn({
     return () => clearInterval(timer)
   }, [])
 
-  const stalled = targets.length > 0 && now - since >= turnTimeout * 1000
+  // The vote to start the game again stands at the same place, and what it decides comes first
+  const stalled = targets.length > 0 && !restartOpen(game) && now - since >= turnTimeout * 1000
 
   async function vote() {
     setSending(true)

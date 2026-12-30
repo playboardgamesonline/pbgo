@@ -48,7 +48,7 @@ export type InstallPlatform = "mac" | "windows" | "mobile" | "other"
 export type InstallWayKey = "prompt" | "ios" | "android" | "mac-safari" | "other"
 
 /** The game routes that can refuse a request: the table's own, the feedback, and the routes a game adds (`other`). */
-export type GameRoute = "create" | "read" | "join" | "leave" | "action" | "chat" | "options" | "pause" | "ready" | "replay" | "resume" | "settings" | "start" | "takeover" | "feedback" | "other"
+export type GameRoute = "create" | "read" | "join" | "leave" | "action" | "chat" | "options" | "pause" | "ready" | "replay" | "restart" | "resume" | "settings" | "start" | "takeover" | "feedback" | "other"
 
 /**
  * Events sent by the server, from the API routes, after the write they describe. snake_case, one property `game` = the slug
@@ -80,6 +80,8 @@ export type ServerEvents = {
   game_left: { game: string; phase: "starting" | "playing" | "paused" | "over" }
   /** A game stopped until its players take it up again: a player paused it, or everybody had gone (`deserted`, sent with an identifier that is used once) */
   game_paused: { game: string; players: number; by: "player" | "deserted" }
+  /** The players of a game in play agreed to start it again: the one they were playing is dropped, with no result */
+  game_restarted: { game: string; players: number }
   /** A player took up a paused game again: how many hours it had stopped for, and how many of its players were not back yet */
   game_resumed: { game: string; players: number; absent: number; paused_hours: number }
   /**

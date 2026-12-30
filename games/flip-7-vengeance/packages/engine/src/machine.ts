@@ -163,8 +163,9 @@ export function roundScore(s: State, seat: number): number {
 
 /** The score that ends the game. */
 export function targetOf(s: State): number {
+  // A score that the gamemaster set for every table of the game comes before the one of the table's speed
   const value = s.options.targetScore
-  return typeof value === "number" ? value : DEFAULT_TARGET
+  return typeof value === "number" && value !== DEFAULT_TARGET ? value : (s.goal ?? DEFAULT_TARGET)
 }
 
 /** The game ends at the end of the first round that leaves a player at the target, or above: the best total wins, and a tie for it plays on, round after round, until one player is alone at the top (p. 7, open point 19). */

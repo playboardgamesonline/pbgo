@@ -129,8 +129,8 @@ export function hasFinished(s: State, seat: number): boolean {
 }
 
 /** What wins the game at this table: 4 letter tokens, or 2 rounds at two players (p. 2). */
-export function targetOfState(s: Pick<State, "seats">): number {
-  return targetOf(s.seats.length)
+export function targetOfState(s: Pick<State, "goal" | "seats">): number {
+  return s.goal ?? targetOf(s.seats.length)
 }
 
 /** The game ends as soon as a player holds 4 letter tokens, or has won 2 rounds at two players (p. 2): in the middle of a round if need be. */

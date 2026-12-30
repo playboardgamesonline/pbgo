@@ -25,6 +25,7 @@ import { RailContext, useRail } from "../../lib/use-rail"
 import { PromptHost } from "./prompt-host"
 import { useAidsSync } from "./aids"
 import { CardHintHost } from "./card-hint-host"
+import { RestartNotice } from "./restart-notice"
 import { TakeBack } from "./take-back"
 
 // The log of the turns is in its own file, in the game's look; the games keep importing it from here
@@ -135,6 +136,7 @@ export function GameHud({
           </header>
           <CardHintHost />
           <TakeBack />
+          <RestartNotice />
           <div className="pointer-events-auto contents">{overlay}</div>
         </div>
         <Chat />

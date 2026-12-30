@@ -1,8 +1,7 @@
 import { keyOfId } from "@pbgo/engine-kit"
 import { autoPlayFor } from "./flow"
 import { CATALOGUE, CHARACTER_KEYS, type CharacterKey } from "./catalogue"
-import { type Ctx, areaOf, close, handOf, inRound, isOver, open, waitingFor } from "./machine"
-import { tokensToWin } from "./options"
+import { type Ctx, areaOf, close, handOf, inRound, isOver, open, targetOf, waitingFor } from "./machine"
 import type { State } from "./types"
 
 /**
@@ -117,7 +116,7 @@ export const debugCommands: Record<string, (state: State) => State> = {
     if (isOver(state)) return state
     const ctx = open(state)
     const { s } = ctx
-    s.won[0] = Math.max(0, tokensToWin(s.seats.length) - 1 - (s.spies[0] ?? 0))
+    s.won[0] = Math.max(0, targetOf(s) - 1 - (s.spies[0] ?? 0))
     return close(ctx).state
   },
 }

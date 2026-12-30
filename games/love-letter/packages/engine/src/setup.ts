@@ -1,4 +1,4 @@
-import { type PlayerInfo, assertPlayers, createSaveableRng, issueIds, normalizeOptions, randomSeed, sideSeed, type Seed } from "@pbgo/engine-kit"
+import { type PlayerInfo, assertPlayers, createSaveableRng, issueIds, keptGoal, normalizeOptions, randomSeed, sideSeed, type Seed } from "@pbgo/engine-kit"
 import { CATALOGUE } from "./catalogue"
 import { close, open } from "./machine"
 import { OPTIONS } from "./options"
@@ -17,7 +17,7 @@ const IDS_STREAM = 1
  * letter, which a screen cannot know: the reading validated for pp. 3 and 16), and the first round is dealt. Everything comes from `seed` (drawn when missing):
  * the same seed deals the same game. A table of the wrong size, an empty id or the same id twice is refused with `INVALID_PLAYERS`.
  */
-export function setupStep(args: { players: readonly PlayerInfo[]; options?: unknown; seed?: Seed }): LoveLetterStep {
+export function setupStep(args: { players: readonly PlayerInfo[]; options?: unknown; seed?: Seed; goal?: number }): LoveLetterStep {
   const { players } = args
   assertPlayers(players, { min: MIN_PLAYERS, max: MAX_PLAYERS })
   const n = players.length
@@ -32,6 +32,7 @@ export function setupStep(args: { players: readonly PlayerInfo[]; options?: unkn
   const state: State = {
     options,
     seats,
+    ...keptGoal(args),
     ids,
     // after the draw of the first player: the shuffles go on from here
     rng: rng.save(),
@@ -55,6 +56,6 @@ export function setupStep(args: { players: readonly PlayerInfo[]; options?: unkn
 }
 
 /** A new game: the state of `setupStep`. */
-export function setupGame(args: { players: readonly PlayerInfo[]; options?: unknown; seed?: Seed }): State {
+export function setupGame(args: { players: readonly PlayerInfo[]; options?: unknown; seed?: Seed; goal?: number }): State {
   return setupStep(args).state
 }
