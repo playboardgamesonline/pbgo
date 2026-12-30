@@ -83,10 +83,13 @@ describe("GAME.debug", () => {
     expect(GAME.debug!.turn!(over)).toEqual(over)
   })
 
-  it("`guardInHand` gives the active player a Guard, and every card stays in one place", () => {
+  it.each([
+    ["guardInHand", "guard-"],
+    ["assassinInHand", "assassin-"],
+  ])("`%s` gives the active player that role, and every card stays in one place", (command, key) => {
     for (let seed = 1; seed <= 20; seed++) {
-      const state = GAME.debug!.guardInHand!(GAME.setup({ players: players(3), options: {}, seed }))
-      expect(state.hands[state.active]!.some((id) => CATALOGUE[state.ids.indexOf(id)]!.startsWith("guard-"))).toBe(true)
+      const state = GAME.debug![command]!(GAME.setup({ players: players(3), options: {}, seed }))
+      expect(state.hands[state.active]!.some((id) => CATALOGUE[state.ids.indexOf(id)]!.startsWith(key))).toBe(true)
       expect(problems(state)).toEqual([])
     }
   })
