@@ -2333,6 +2333,13 @@ describe("a game that its players start again", () => {
     expect((stored().state as TestState).turn).toBe(4)
   })
 
+  it("is not opened by an answer that comes too late", async () => {
+    playing(["p1", "p2"], 4, 10, { seen: here("p1", "p2") })
+    h.playerId = "p2"
+    await call(restart, { agree: true, answer: true })
+    expect(stored()).toMatchObject({ version: 7, replay: [] })
+  })
+
   it("does not wait for an absent player, unless too few are there", async () => {
     playing(["p1", "p2", "p3"], 4, 10, { seen: here("p1", "p2") })
     await says("p1", true)
@@ -2350,6 +2357,25 @@ describe("a game that its players start again", () => {
     await says("p3", true)
     expect(stored()).toMatchObject({ host_id: "p2", players: [{ id: "p2" }, { id: "p3" }] })
     expect(stored().state).toMatchObject({ players: ["p2", "p3"], turn: 0 })
+  })
+
+  it("can begin without a player who closed the page, and not without one who is there", async () => {
+    const asks = (id: string, without: string[]) => {
+      h.playerId = id
+      return call(restart, { agree: true, without })
+    }
+    playing(["p1", "p2", "p3"], 4, 10, { seen: here("p1", "p2") })
+    await asks("p1", ["p3"])
+    expect((stored().state as TestState).turn).toBe(4)
+    await says("p2", true)
+    expect(stored().players.map((player) => player.id)).toEqual(["p1", "p2"])
+    expect(stored().state).toMatchObject({ players: ["p1", "p2"], turn: 0 })
+    playing(["p1", "p2", "p3"], 4, 10, { seen: here("p1", "p2", "p3") })
+    await asks("p1", ["p3"])
+    await says("p2", true)
+    expect(stored()).toMatchObject({ replay: ["p1", "p2"] })
+    playing(["p1", "p2"], 4, 10, { seen: here("p1") })
+    expect(await (await asks("p1", ["p2"])).json()).toEqual({ error: "NOT_ENOUGH_PLAYERS" })
   })
 
   it("leaves no vote for the rematch when the game ends first", async () => {

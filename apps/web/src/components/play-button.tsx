@@ -1,10 +1,11 @@
 "use client"
 
-import { useCallback, useRef, useState } from "react"
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react"
 import { ArrowDown01Icon, Cancel01Icon, DiceIcon, PlayIcon, TrophyIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
 import type { AgeRefusal } from "@pbgo/accounts"
 import { useAccount } from "@pbgo/accounts/client"
+import { SEARCH_HASH } from "@pbgo/core/lib/site-url"
 import { DropdownMenuItem } from "@pbgo/ui/platform/dropdown-menu"
 import { MorphMenu } from "@pbgo/ui/platform/morph-menu"
 import { NavbarMainAction } from "@pbgo/ui/platform/navbar"
@@ -52,6 +53,14 @@ export function PlayButton({ slug, name, disabled, refusal = null, label = "Play
       fail(error)
     }
   }
+
+  // The page was opened to look for a table at once (`searchPath`: a player whose others have all left their game). The mark goes from the address with the first button that reads it, so that a reload starts nothing
+  const onArrival = useEffectEvent(() => void search("normal"))
+  useEffect(() => {
+    if (disabled || account.status === "loading" || window.location.hash !== SEARCH_HASH) return
+    window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search)
+    onArrival()
+  }, [disabled, account.status])
 
   // The search starts once the menu is the button again, since it is the button that becomes the counter
   const closed = () => {

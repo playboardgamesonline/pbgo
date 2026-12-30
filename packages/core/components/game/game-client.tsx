@@ -3,18 +3,20 @@
 import { useRouter } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
-import { useIdentifyPlayer } from "@pbgo/analytics/client"
+import { trackClient, useIdentifyPlayer } from "@pbgo/analytics/client"
 import { Button } from "@pbgo/ui/platform/button"
 import { PrimaryButton, Screen, Paragraph } from "../home/screen"
 import { useApi, useBinding } from "../../lib/binding-context"
+import { departedOf, departureKey, stillKnown } from "../../lib/departure"
 import { putOff } from "../../lib/open-games"
 import { checkEnd, checkEndWords, endedEarly } from "../../lib/ready-curtain"
-import { continuePath, gamePath, tablePath } from "../../lib/site-url"
+import { continuePath, gamePath, searchPath, tablePath } from "../../lib/site-url"
 import { restartCalledOff, restartOpen } from "../../lib/restart"
 import { useLiveGame } from "../../lib/use-live-game"
 import { useWakeLock } from "../../lib/use-wake-lock"
 import { useText, useWords } from "../skin-provider"
 import { ContinueProvider } from "./continue-context"
+import { DepartureDialog, type DepartureChoice } from "./departure-dialog"
 import { LeaveDialog } from "./leave-dialog"
 import { PauseProvider } from "./pause-context"
 import { PausedScreen } from "./paused-screen"
@@ -24,6 +26,9 @@ import { StartScreen } from "./start-screen"
 
 /** How long the words of a ready check that fell through stay on the screen before the page goes back to the table, in milliseconds */
 const FAILED_MS = 3500
+
+/** How long a player whom the game waits for stays away before the others are asked what they do, once the table says they are, in milliseconds */
+const AWAY_MS = 15_000
 
 /**
  * A table of the game, `/<slug>/game/<code>`: its board once it is started, behind the platform's start screen while the boards load and the players get ready (`BoardEntry`, PLT-107). A table is opened, joined and started on the platform's page of the game (PLT-106), so this
@@ -37,6 +42,9 @@ const FAILED_MS = 3500
  *
  * "Start the game again" in the menu asks the player first, then opens the vote of the table (`RestartProvider`, `RestartNotice`); not in a ranked game.
  *
+ * When somebody goes from the game, by leaving it or by closing the page while it waits for them, those who stay are asked what they do (`DepartureDialog`): go on, start again without them, or leave; the last one there is offered another
+ * table of the game. Not in a ranked game, which is played to its end.
+ *
  * "Leave" in the menu of the game really leaves (PLT-120): a table in its ready check or a game in progress asks first (`LeaveDialog`), then tells the server (the leave route: the seat is played from then on, and the player may open another
  * game at once), then takes the player to the platform's page of the game. A game that is over is left without asking, by that menu row and by the "Continue" of the end screen (`ContinueProvider`): the same call marks the seat, so that the
  * others' rematch no longer waits for the player, and the player goes on to the platform (`continuePath`: a member's home, a guest's public home).
@@ -45,7 +53,7 @@ export function GameClient({ code, data, ranked = false }: { code: string; data?
   const router = useRouter()
   const t = useText()
   const words = useWords()
-  const { SLUG, Game } = useBinding()
+  const { SLUG, GAME, Game } = useBinding()
   const api = useApi()
   const { game, receivedAt, error, goneAt, apply, reload } = useLiveGame(code)
   const [asking, setAsking] = useState(false)
@@ -102,6 +110,45 @@ export function GameClient({ code, data, ranked = false }: { code: string; data?
     shown.current = game
     if (before && game && restartCalledOff(before, game)) toast(t("restartCalledOff"))
   }, [game, t])
+
+  // Who went from the game and whom this player was asked about already: those who had left when the page opened are no news
+  const [known, setKnown] = useState<ReadonlySet<string> | null>(null)
+  if (game && known === null) setKnown(new Set(game.players.filter((player) => player.left).map((player) => departureKey("left", player.id))))
+  if (game && known !== null && stillKnown(known, game.present) !== known) setKnown(stillKnown(known, game.present))
+  const found = game && known && !ranked && !asking && !restarting ? departedOf(game, known, GAME?.minPlayers ?? 1) : null
+  // A player who seems away is given a moment: a board that has just opened, or a phone that is back, is seen again within a few seconds
+  const awayKey = found?.kind === "absent" ? found.gone.join(" ") : null
+  const [awayFor, setAwayFor] = useState<string | null>(null)
+  useEffect(() => {
+    if (awayKey === null) return
+    const timer = setTimeout(() => setAwayFor(awayKey), AWAY_MS)
+    return () => {
+      clearTimeout(timer)
+      setAwayFor(null)
+    }
+  }, [awayKey])
+  const departed = awayKey === null || awayFor === awayKey ? found : null
+
+  async function afterDeparture(choice: DepartureChoice) {
+    if (!departed) return
+    const { kind, gone, alone } = departed
+    if (choice === "restart") apply(await api.restart(code, true, { without: kind === "absent" ? gone : [] }))
+    if (choice === "leave" || choice === "find") {
+      setLeaving(true)
+      try {
+        await api.leave(code)
+      } catch (failure) {
+        setLeaving(false)
+        throw failure
+      }
+      setLeft(true)
+      router.push(choice === "find" ? searchPath(SLUG) : gamePath(SLUG))
+    }
+    trackClient("departure_answered", { game: SLUG, kind, alone, choice })
+    setKnown((before) => new Set([...(before ?? []), ...gone.map((id) => departureKey(kind, id))]))
+    // To go on is to play for who is away: refused when they are back or when the table has not waited long enough, and the notice of the board then offers it in its time
+    if (choice === "continue" && kind === "absent" && !alone) await api.takeover(code, gone).then(apply, () => {})
+  }
 
   if (left || leavingNow) return <StartScreen title={t("leavingTable")} busy />
 
@@ -178,6 +225,7 @@ export function GameClient({ code, data, ranked = false }: { code: string; data?
           </RestartProvider>
         </PauseProvider>
         {leaveDialog(phase)}
+        {departed && <DepartureDialog key={`${departed.kind}:${departed.gone.join()}`} departed={departed} names={departed.gone.map((id) => game.players.find((player) => player.id === id)?.nickname ?? "")} onChoose={afterDeparture} />}
         {restarting && phase === "playing" && (
           <LeaveDialog
             open

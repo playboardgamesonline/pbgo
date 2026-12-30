@@ -56,6 +56,7 @@ const SERVER: { [Name in keyof ServerEvents]: ServerEvents[Name] } = {
 }
 
 const CLIENT: { [Name in keyof ClientEvents]: ClientEvents[Name] } = {
+  departure_answered: { game: "courtisans", kind: "left", alone: false, choice: "restart" },
   game_opened_from_hub: { game: "courtisans" },
   invite_link_copied: { game: "courtisans", from: "search" },
   quick_play_page_left: { mode: "normal", games: ["courtisans"], wait_s: 42 },

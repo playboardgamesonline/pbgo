@@ -7,8 +7,9 @@ import { cn } from "@pbgo/ui/utils"
 import { useApi } from "../../lib/binding-context"
 import { EASE_STANDARD, fade, travel } from "../../lib/motion-preference"
 import { restartOf, restartOpen } from "../../lib/restart"
+import { nameList } from "../../lib/words"
 import { useMotion } from "../../lib/use-motion"
-import { useText } from "../skin-provider"
+import { useText, useWords } from "../skin-provider"
 import { useGame } from "./context"
 import { NoticeShade } from "./notice-shade"
 import { useTableLine } from "./table-line"
@@ -29,16 +30,18 @@ export function RestartNotice() {
   const labelId = useId()
   const [sending, setSending] = useState(false)
   const open = !!line && restartOpen(game) && !!game.meId
-  const { agreed, complete } = restartOf(game.players, game.present, game.replay)
+  const { agreed, without, complete } = restartOf(game.players, game.present, game.replay)
   const mine = !!game.meId && agreed.includes(game.meId)
-  const seated = game.players.filter((player) => !player.left).length
+  const seated = game.players.filter((player) => !player.left && !without.includes(player.id)).length
+  const words = useWords()
+  const names = nameList(game.players.filter((player) => without.includes(player.id)).map((player) => player.nickname), words)
   // The one who asked is the first who voted, whatever their seat
   const asker = game.players.find((player) => player.id === game.replay.find((id) => agreed.includes(id)))
 
   async function answer(agree: boolean) {
     setSending(true)
     try {
-      line?.onUpdate(await api.restart(game.code, agree))
+      line?.onUpdate(await api.restart(game.code, agree, { answer: true }))
     } catch (failure) {
       toast.error(failure instanceof Error && failure.message ? failure.message : t("somethingWrong"))
     } finally {
@@ -61,11 +64,11 @@ export function RestartNotice() {
             transition={{ duration: fade(motionMode, 0.3), ease: EASE_STANDARD }}
             className={cn(
               "pointer-events-auto absolute top-[max(1.25rem,env(safe-area-inset-top))] left-[calc((100%-var(--rail,0px)+var(--rail-mirror,0px))/2)] z-30 flex max-w-[calc(100%-var(--rail,0px)-var(--rail-mirror,0px)-3rem)] -translate-x-1/2 items-center gap-3 font-display text-lg leading-tight font-semibold whitespace-nowrap text-foreground table-ink",
-              "short:top-[max(0.75rem,env(safe-area-inset-top))] short:left-[8.5rem] short:max-w-[calc(100%-22rem)] short:translate-x-0 short:flex-wrap short:gap-1.5 short:text-sm",
+              "short:top-[max(0.75rem,env(safe-area-inset-top))] short:w-64 short:max-w-[calc(100%-26rem)] short:flex-wrap short:justify-center short:gap-1.5 short:text-center short:text-sm",
             )}
           >
             <span id={labelId} role="status" className="ph-mask min-w-0 truncate short:line-clamp-2 short:basis-full short:whitespace-normal">
-              {mine ? t("restartVotes", { read: agreed.length, total: seated }) : t("restartAsked", { name: asker?.nickname ?? "" })}
+              {mine ? t("restartVotes", { read: agreed.length, total: seated }) : t(without.length > 0 ? "restartAskedWithout" : "restartAsked", { name: asker?.nickname ?? "", names })}
             </span>
             {(!mine || complete) && (
               <button type="button" disabled={sending} onClick={() => void answer(true)} className={cn(BUTTON, "bg-foreground text-background")}>

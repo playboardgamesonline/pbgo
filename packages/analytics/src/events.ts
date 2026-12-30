@@ -129,6 +129,8 @@ export type ServerEvents = {
 
 /** Events sent by the browser, on top of the pageviews, clicks, web vitals and exceptions PostHog captures by itself. */
 export type ClientEvents = {
+  /** Somebody went from the game, by leaving it or by closing the page (`kind`), and a player who stayed answered what they do; `alone` when nobody else was there. Never who. */
+  departure_answered: { game: string; kind: "left" | "absent"; alone: boolean; choice: "continue" | "restart" | "find" | "leave" }
   game_opened_from_hub: { game: string }
   /** The link of a table was copied: from the visitor's lobby, or from the wait of a search (`search`), which offers it when the wait is long. */
   invite_link_copied: { game: string; from?: "lobby" | "search" }

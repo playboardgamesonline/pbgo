@@ -4,6 +4,12 @@ export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://playboardg
 /** Path of a game's page on the hub: `/game/<slug>`. A game has no home of its own: `/<slug>` shows it. */
 export const gamePath = (slug: string) => `/game/${slug}`
 
+/** What the address of a game's page ends with when the page is to look for a table by itself, as a press of its Play button does */
+export const SEARCH_HASH = "#play"
+
+/** Path of a game's page that starts looking for a table as it opens: where a player whose others have all left goes on to. */
+export const searchPath = (slug: string) => `${gamePath(slug)}${SEARCH_HASH}`
+
 /** Path of the hub's page of a table that waits for players: `/game/<slug>/<code>`, where the table's invitation link `/<slug>/game/<code>` leads. */
 export const tablePath = (slug: string, code: string) => `/game/${slug}/${code}`
 
