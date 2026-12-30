@@ -112,6 +112,11 @@ describe("defineFlow: the clock", () => {
     }
   })
 
+  it("lets a game work out its count from the state, and say its own time to read", () => {
+    const own = defineFlow<State, Action, Event, Ctx>({ ...RULES, rounds: { ...RULES.rounds!, countSeconds: (s) => s.round + 2, readSeconds: 0 } })
+    expect(own.apply(start({ count: 5 }), { type: "add", playerId: "ana", amount: 1, at: T0 }).break).toEqual({ endsAt: T0 + 3000, seconds: 3 })
+  })
+
   it("has no deadline while a round goes on, nor once the game is over", () => {
     expect(FLOW.nextDeadline(start())).toBeNull()
     const over = FLOW.apply(start({ round: 2, count: 5 }), { type: "add", playerId: "ana", amount: 1, at: T0 })

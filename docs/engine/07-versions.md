@@ -13,6 +13,10 @@ The engine is what every game shares: the engine kit (`@pbgo/engine-kit`), the t
 
 When one goes up, the ones after it go back to 0. A pull request that changes the kit moves the number and adds what it brought at the top of the list below; a test keeps the two together (`version.test.ts`).
 
+## v0.11.0.0
+
+- **A break as long as what it shows**: `countSeconds` of the `rounds` of a flow can be worked out from the state, and `readSeconds` is a game's own time to read a round, none when its board shows the next one by itself ([The flow of a move](01-the-game/15-the-flow.md)).
+
 ## v0.10.0.0
 
 - **A game with no turns**: `turns={false}` of `GameHud` leaves the crown out of the list of the players, and `turnMarker` of a seat shows a picture of the game over a player who asks for something, such as a raised hand.

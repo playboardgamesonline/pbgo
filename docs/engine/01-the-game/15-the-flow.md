@@ -29,7 +29,7 @@ export const FLOW = defineFlow<State, Action, SkyjoEvent, Ctx>({
 | `perform` | yes | `(ctx, action) => void`: the rules. It checks everything before it changes anything and throws an `EngineError` for what it refuses |
 | `autoPlay` | yes | `(ctx, playerId, at?) => void`: plays the current step of a player the game waits for ([Playing for an absent player](03-turns.md#playing-for-an-absent-player)) |
 | `admit` | no | `(state, action) => void`: refuses, by throwing, a player who may not send this action now. Left out, only the players the game waits for may move (`NOT_YOUR_TURN`) |
-| `rounds` | no | The break between two rounds: `between` says where its clock is kept while the table is between two rounds (null while a round goes on), `next` starts the next round, `countSeconds` is how long the board takes to show the count, and `withoutClock` is what a round that ended with no time does at once |
+| `rounds` | no | The break between two rounds: `between` says where its clock is kept while the table is between two rounds (null while a round goes on), `next` starts the next round, `countSeconds` is how long the board takes to show the count (a number, or `(state) => number` when a round can give more to see than another), `readSeconds` is the time to read it (6 s when left out, 0 for a board that shows the next round by itself), and `withoutClock` is what a round that ended with no time does at once |
 | `clockActions` | no | The other actions of the clock, by type: what each does ([Timers](../02-components/20-timers.md#in-the-engine)) |
 
 ## What the flow gives

@@ -31,8 +31,8 @@ export type PlayerState = {
 /** `focus`: everybody gathers before the cards are played; `playing`: no turns, whoever feels it is time plays their lowest card; `counting`: everybody is ready, and the clock counts down to the first card; `cleared`: the last card of a level is out, the clock of the break deals the next one */
 export type Phase = "focus" | "counting" | "playing" | "cleared" | "over"
 
-/** How long the board takes to show the last card of a level and what the level gives, before the time in which the next level is shown, in seconds */
-export const COUNT_SECONDS = 2
+/** How long the board takes from the last card of a level to the card of the next level in its place, in seconds: the cards are dealt then. Longer when the level gave a life or a star, which is shown first (`LEVEL_MOMENT` of the board) */
+export const NEXT_LEVEL_SECONDS = { bare: 4.5, reward: 6 }
 
 /** The count before everybody may play, once they are all ready: 3, 2, 1 */
 export const READY_SECONDS = 3

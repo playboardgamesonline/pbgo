@@ -30,8 +30,10 @@ export type FlowRounds<State, Ctx> = {
   between: (state: State) => BreakTimerHolder | null
   /** Starts the next round, when the clock of the break ends */
   next: (ctx: Ctx, at?: number) => void
-  /** How long the board takes to show what the round gave, before the time to read it (`startBreak`) */
-  countSeconds: number
+  /** How long the board takes to show what the round gave, before the time to read it (`startBreak`): the same after every round, or worked out from the state when a round can give more to see than another */
+  countSeconds: number | ((state: State) => number)
+  /** How long the players have to read it then (default `ROUND_BREAK_SECONDS`): 0 for a game whose board shows the next round during the count, with nothing left to read */
+  readSeconds?: number
   /** What a round that ended with no clock does at once (an action played with no time, as a test may). Left out, the game waits for the player who deals */
   withoutClock?: (ctx: Ctx) => void
 }
@@ -115,7 +117,7 @@ export function defineFlow<State, Action extends PlayerAction, Event, Ctx extend
     if (!rounds || isOver(ctx.s)) return
     const holder = rounds.between(ctx.s)
     if (!holder || holder.break) return
-    const timer = startBreak(at, rounds.countSeconds)
+    const timer = startBreak(at, typeof rounds.countSeconds === "function" ? rounds.countSeconds(ctx.s) : rounds.countSeconds, rounds.readSeconds)
     if (timer) holder.break = timer
     else rounds.withoutClock?.(ctx)
   }
