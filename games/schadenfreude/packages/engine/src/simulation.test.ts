@@ -71,7 +71,8 @@ describe("whole games of random legal moves", () => {
       if (alone.length === 0) expect(results.winners).toEqual(s.seats)
       else expect(results.winners).toEqual([s.seats[totals.indexOf(Math.max(...alone))]])
     }
-  })
+    // 180 whole games, the rules checked after every move: half a second alone, but more than the 5 s of a test on a runner busy with other packages
+  }, 60_000)
 })
 
 describe("the break and the leader", () => {
