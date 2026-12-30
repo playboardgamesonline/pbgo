@@ -322,8 +322,11 @@ function World({ view, catalog, onAction, sending, timeline, playing, busy, mome
   )
 }
 
+/** Its night sky seen from nearer than the kit's: large clouds, so that few are seen at once, paler, with fainter stars (the owner, 2026-12-30) */
+const SKY = { strength: 0.17, color: "#4f86ff", accent: "#9a5cf0", size: 34, stars: 0.4 }
+
 /** The light of the table: a soft glow that drifts slowly, a few stars and bubbles; it decorates, and never takes the eye (the owner, 2026-12-30) */
-const LIGHT = lightOf({ place: "trance" })
+const LIGHT = lightOf({ place: "trance", sky: SKY })
 
 export function Scene(props: SceneProps) {
   const players = props.view.players.length
