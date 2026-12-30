@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { SHELF_MAX, SHELF_MIN, SHELF_PAGES, SHELVES, gameShelves, shelfGames, shelfHref, shelfOfQuery, shelfOfSlug, shelvesWithPages } from "./shelves"
+import { SHELF_MAX, SHELF_MIN, SHELF_PAGES, SHELVES, gameShelves, shelfGames, shelfHref, shelfOfQuery, shelfOfSlug, shelvesWithPages, varyShelves } from "./shelves"
 
 type Game = Parameters<typeof gameShelves>[0][number] & { slug: string }
 
@@ -97,5 +97,16 @@ describe("shelfOfQuery", () => {
     expect(shelfOfQuery("games")).toBeUndefined()
     expect(shelfOfQuery("party animals")).toBeUndefined()
     expect(shelfOfQuery("skyjo")).toBeUndefined()
+  })
+})
+
+describe("varyShelves", () => {
+  it("opens each row on live games the rows over it did not open on, the games to come last", () => {
+    const party = { players: { min: 2, max: 8 }, complexity: 1, categories: ["Cooperation"], live: true }
+    const games = [...["a", "b", "c", "d", "e", "f"].map((slug, order) => game(slug, { ...party, order })), game("soon", { ...party, live: false })]
+    const shelves = varyShelves(gameShelves(games), ["a", "b"])
+    expect(slugsOf(shelves, "party")).toEqual(["c", "d", "e", "f", "a", "b", "soon"])
+    // Everything was seen by then: the order of the trend again
+    expect(slugsOf(shelves, "coop")).toEqual(["a", "b", "c", "d", "e", "f", "soon"])
   })
 })

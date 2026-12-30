@@ -148,3 +148,20 @@ export function shelfOfQuery(query: string): ShelfPage | undefined {
   const id = SHELVES.find((shelf) => SHELF_QUERIES[shelf].includes(typed))
   return id === undefined ? undefined : SHELF_PAGES[id]
 }
+
+/** How many games of a row are in view when a page opens on a desktop: what a row must not repeat of the ones over it (`varyShelves`). */
+export const ROW_IN_VIEW = 4
+
+/**
+ * The same shelves for a page that stacks them (`/games`), each opening on games that the rows over it did not open on: with few live games the first ones of the trend would otherwise start every row. In each shelf
+ * the live games that were not seen yet come first, then the live ones that were, then the games to come, each group in the order it had. `seen` are the slugs the page showed before the first shelf.
+ */
+export function varyShelves<T extends ShelfGame & { slug: string }>(shelves: readonly Shelf<T>[], seen: readonly string[]): Shelf<T>[] {
+  const shown = new Set(seen)
+  return shelves.map((shelf) => {
+    const place = (game: T) => (!game.live ? 2 : shown.has(game.slug) ? 1 : 0)
+    const games = [...shelf.games].sort((a, b) => place(a) - place(b))
+    for (const { slug } of games.slice(0, ROW_IN_VIEW)) shown.add(slug)
+    return { ...shelf, games }
+  })
+}

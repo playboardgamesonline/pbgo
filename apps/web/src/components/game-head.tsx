@@ -5,6 +5,7 @@ import type { AgeRefusal } from "@pbgo/accounts"
 import { playTitle, type PageLocale } from "@pbgo/catalog/seo"
 import { Badge } from "@pbgo/ui/platform/badge"
 import { categoryIcon } from "@/lib/category-icons"
+import { easedFade } from "@/lib/eased-fade"
 import { isBetaGame } from "@pbgo/games/registry"
 import type { PlayCount } from "@pbgo/core/lib/play-counts"
 import type { GamePage } from "@/lib/game-page"
@@ -24,20 +25,6 @@ import { RulesButton } from "./rules-button"
 // to the rulebook, or a menu of languages that a press opens) and, for a member, the mark that makes the game a favourite (`GameFavoriteButton`). On a phone the head has none of them: the bar at the top of the page has Play, whose menu has the custom game, or the bell of a game to come, and the menu of the game has the rules and the mark. What the signed-in visitor has done in the game is not in the head: it is the cards under it, the first section of the page (`GamePlayerBar`).
 // Under the buttons come the credits of the game, quiet (`GameCredits`). A game that is not live has, in place of "Play", one button that asks to be told when it is live (`GameAlertButton`, the same alert as the button of the space under the head), and keeps the rules.
 // Nothing stands in for what is missing: a game with no background has a plain head.
-
-/**
- * A fade from the page's colour (`--background`) to nothing along `direction`. It eases in and out: its stops follow a cosine, so it has no edge where it starts, where it
- * ends or in between, which the eye finds in a gradient of two or three straight stops. `strength` is how opaque it is where it starts, and `reach` how far across the head
- * it goes (both 0 to 1) before nothing is left.
- */
-function easedFade(direction: "to right" | "to top", strength: number, reach: number, steps = 12): string {
-  const stops = Array.from({ length: steps + 1 }, (_, i) => {
-    const t = i / steps
-    const opacity = strength * 0.5 * (1 + Math.cos(Math.PI * t))
-    return `color-mix(in oklab, var(--background) ${(opacity * 100).toFixed(1)}%, transparent) ${(t * reach * 100).toFixed(1)}%`
-  })
-  return `linear-gradient(${direction}, ${stops.join(", ")})`
-}
 
 // From the left, where the text is, and at the foot, where the head meets the next section and has to end in the page's own colour
 const FADE_FROM_LEFT = easedFade("to right", 0.35, 0.65)

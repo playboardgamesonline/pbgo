@@ -3,7 +3,7 @@ import { cn } from "../utils"
 import { Badge } from "./badge"
 
 import { HugeiconsIcon } from "@hugeicons/react"
-import { HourglassIcon, UserMultipleIcon } from "@hugeicons/core-free-icons"
+import { ChartUpIcon, HourglassIcon, UserMultipleIcon } from "@hugeicons/core-free-icons"
 
 type GameCardVisualProps = Omit<React.ComponentProps<"div">, "children"> & {
   /** URL of a picture that fills the frame, cropped to it (the game's cover, or its background): nothing is laid over it, so a `logo` given with it is not drawn. */
@@ -38,6 +38,8 @@ type GameCardProps = Omit<React.ComponentProps<"a">, "children"> & {
   short?: { players?: string; duration?: string }
   /** See `GameCardVisual`'s `backdrop`. */
   backdrop?: boolean
+  /** How much the game is played, already worded ("12 players in 30 days"), on a line of its own under the facts: the cards of a ranking. */
+  activity?: string
   /**
    * The mark of a favourite (`FavoriteMark`), just right of the name. With it the card is a surface that holds two controls, its link (the name, stretched over the whole card) and the mark, rather than one link: a
    * button cannot be inside a link. A game that is not a favourite shows no mark: its outline comes under the card's hover, and a screen that cannot hover draws none.
@@ -106,6 +108,7 @@ function GameCard({
   duration,
   short,
   backdrop,
+  activity,
   mark,
   href,
   ...props
@@ -129,6 +132,12 @@ function GameCard({
       <div data-slot="game-card-body" className="flex flex-1 flex-col gap-2 p-5 max-sm:gap-1.5 max-sm:px-4 max-sm:pt-3 max-sm:pb-4">
         {title}
         <GameCardFacts players={players} duration={duration} short={short} />
+        {activity && (
+          <p data-slot="game-card-activity" className="flex min-w-0 items-center gap-1.5 text-sm">
+            <HugeiconsIcon icon={ChartUpIcon} strokeWidth={2} className="size-4 shrink-0" aria-hidden="true" />
+            <span className="truncate">{activity}</span>
+          </p>
+        )}
       </div>
     </>
   )
@@ -167,6 +176,19 @@ function GameCard({
   )
 }
 
+/**
+ * A card with its place in a ranking (`rank`, from 1): the figure, tall, stands at its left and runs under its edge. It is an item of a row, wider than a card alone by the room of the figure (`ScrollRow` with `ranked`), and the figure is said to a
+ * screen reader before the name of the game.
+ */
+function RankedGameCard({ rank, className, ...props }: GameCardProps & { rank: number }) {
+  return (
+    <div data-slot="ranked-game-card" className="flex items-end">
+      <span className={cn("shrink-0 translate-y-3 font-heading text-9xl leading-none font-semibold text-foreground/25 tabular-nums select-none", rank > 9 ? "-me-5 tracking-tighter" : "-me-3")}>{rank}</span>
+      <GameCard className={cn("min-w-0 flex-1", className)} {...props} />
+    </div>
+  )
+}
+
 /** The practical facts of a card, players and duration, each with its icon. */
 function GameCardFacts({ players, duration, short }: Pick<GameCardProps, "players" | "duration" | "short">) {
   if (!players && !duration) return null
@@ -188,5 +210,5 @@ function GameCardFacts({ players, duration, short }: Pick<GameCardProps, "player
   )
 }
 
-export { GameCard, GameCardVisual }
+export { GameCard, GameCardVisual, RankedGameCard }
 export type { GameCardProps, GameCardVisualProps }
