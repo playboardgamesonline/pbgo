@@ -51,15 +51,15 @@ export const PLAYERS: [number, number] = [1, 5]
  * The ellipse the lines of the opponents start on, by the number of chairs (one more than the players for a table that is watched): as near the middle as leaves every plate and every hand clear of the rest (`layout.test.ts`). The seats stand
  * at other angles at each count, so one ring does not simply grow with the table. How far the camera stands is not a knob: it is fitted to the window (`fitCamera`)
  */
-export const RINGS: Record<number, { x: number; z: number }> = { 1: { x: 5, z: 4 }, 2: { x: 3, z: 3.6 }, 3: { x: 6.25, z: 3.4 }, 4: { x: 5.25, z: 4.3 }, 5: { x: 5.75, z: 5.4 }, 6: { x: 5.25, z: 3.4 } }
+export const RINGS: Record<number, { x: number; z: number }> = { 1: { x: 5, z: 4 }, 2: { x: 3, z: 3.6 }, 3: { x: 6.25, z: 3.4 }, 4: { x: 5.25, z: 4.3 }, 5: { x: 5.45, z: 5.4 }, 6: { x: 5.25, z: 3.4 } }
 
 /**
  * The knobs of the layout, edited by the Layout folder of the debug panel (`scene.tsx` binds them with `useSettings`; the panel never runs in production). Each is given for the fewest and the most players
  */
 export const LAYOUT_SETTINGS = {
   /** How far toward the viewer the foot of their own line lies: further at a full table, whose side seats come down toward the viewer */
-  viewerZFew: 3,
-  viewerZMany: 3.1,
+  viewerZFew: 2.6,
+  viewerZMany: 2.65,
   /** The size of the cards that lie on the table, a share of a card of the game: the opponents' hands are 0.8 of it (`HELD_CARD_RATIO` of the kit) */
   cardScaleFew: 0.9,
   cardScaleMany: 0.8,
@@ -167,7 +167,7 @@ export function tableLines(n: number, seated = true): Line[] {
 
 /**
  * The middle of the table, laid as the players of the box lay it: the draw pile at the left, then the two rows that go up and the two that go down. A row is two cards of one size, one over the other: the piles that go up grow
- * over their start card, the piles that go down lie under theirs, so that the arrow of each start card points at its pile. What the players ask of a row is written at its foot.
+ * over their start card, the piles that go down lie under theirs, so that the arrow of each start card points at its pile. The players who would like to play on a row float over its pile.
  */
 export const MIDDLE = {
   /** The size of every card there, a share of a card of the game */
@@ -175,10 +175,6 @@ export const MIDDLE = {
   /** The two lines of cards */
   far: -1.56,
   near: 0.28,
-  /** The button of the player who begins, at the foot of the draw pile */
-  begin: { z: 1.32, width: 1.8, depth: 0.6 },
-  /** What is asked of a row, at its foot: a line for each of the two things that can be asked */
-  marks: { z: 1.48, step: 0.4, width: 1.14, depth: 0.36 },
   /** The room round a row in the zone that takes a card */
   pad: 0.06,
 }
@@ -200,16 +196,19 @@ const HALFWAY = (MIDDLE.far + MIDDLE.near) / 2
 
 export const DECK: SeatSpot = { x: DECK_X, z: HALFWAY, yaw: 0 }
 
-/** How the draw pile is drawn: a gap between one card and the next as wide as a card is thick, so that their white edges are told apart, and fewer cards for it, so that it stands no higher */
-export const DECK_LOOK = { limit: 20, step: 0.022 }
+/** How the draw pile is drawn: a gap between one card and the next a little wider than a card is thick, so that their white edges are told apart, and fewer cards for it, so that it stands no higher */
+export const DECK_LOOK = { limit: 20, step: 0.013 }
 
 /** Where the cards are dealt and drawn from: the top of the draw pile */
 export const deckPose = (): Pose => onTable(DECK.x, DECK.z, { y: DECK_LOOK.limit * DECK_LOOK.step, face: "down", scale: MIDDLE.scale })
 
-/** Where line `i` of what is asked of a pile is written */
-export const markSpot = (pile: number, i: number) => ({ x: pileX(pile), z: MIDDLE.marks.z + i * MIDDLE.marks.step })
+/** Where the players who would like to play on a pile float: over the top edge of its card, whose number stays seen */
+export const wantSpot = (pile: number) => ({ x: pileX(pile), y: 0.75, z: (goesUp(pile) ? MIDDLE.far : MIDDLE.near) - 0.1 })
 
-/** The zone of a pile, its start card with it: where a card picked is laid, and what a player presses to ask something of it */
+/** Where the button that says it comes up: over the start card, so that the pile stays seen */
+export const askSpot = (pile: number) => ({ x: pileX(pile), y: 0.8, z: (goesUp(pile) ? MIDDLE.near : MIDDLE.far) + 0.7 })
+
+/** The zone of a pile, its start card with it: where a card picked is laid, and what a player presses to say they would like to play there */
 export function pileBox(pile: number): TableBox {
   const { scale, far, near, pad } = MIDDLE
   const halfWidth = (CARD.width * scale) / 2 + pad
@@ -217,11 +216,10 @@ export function pileBox(pile: number): TableBox {
   return { minX: pileX(pile) - halfWidth, maxX: pileX(pile) + halfWidth, minZ: far - halfHeight, maxZ: near + halfHeight }
 }
 
-/** The boxes of the middle of the table, in the world: the four rows with what is asked of them at their feet, then the draw pile with its count */
+/** The boxes of the middle of the table, in the world: the four rows, then the draw pile with its count */
 export function middleBoxes(): TableBox[] {
-  const { marks, begin } = MIDDLE
-  const foot = marks.z + marks.step + marks.depth / 2
-  return [...COLUMNS.map((_, pile) => ({ ...pileBox(pile), maxZ: foot })), { ...pileBox(0), minX: DECK_X - begin.width / 2, maxX: DECK_X + begin.width / 2, maxZ: foot }]
+  const row = pileBox(0)
+  return [...COLUMNS.map((_, pile) => pileBox(pile)), { ...row, minX: row.minX - pileX(0) + DECK_X, maxX: row.maxX - pileX(0) + DECK_X }]
 }
 
 /** What the camera centres the window on (`fitCamera`): the plate and the hand of every seat, the middle of the table */

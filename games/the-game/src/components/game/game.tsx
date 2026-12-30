@@ -60,8 +60,8 @@ function sentenceOf(event: GameEvent, words: Vocabulary): string | null {
       return words.lineDeckEmpty
     case "stuck":
       return words.lineStuck
-    // The marks are read on the table, and the end on its own card
-    case "signalled":
+    // What a player would like is seen on the table, and the end on its own card
+    case "wanted":
     case "ended":
       return null
   }
@@ -182,9 +182,9 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, data }: Props) {
     held,
     paused: !!current || busy,
     momentOf: (event) => {
-      if (event.type !== "signalled" || event.signal === null || event.playerId === meId || !myTurn) return null
+      if (event.type !== "wanted" || !event.on || event.playerId === meId || !myTurn) return null
       const top = view.piles[event.pile]!.top
-      return { by: event.playerId, text: event.signal === "leave" ? words.momentLeave : words.momentSmall, figure: top === null ? (PILES[event.pile] === "up" ? 1 : 100) : valueOf(top) }
+      return { by: event.playerId, text: words.momentWant, figure: top === null ? (PILES[event.pile] === "up" ? 1 : 100) : valueOf(top) }
     },
   })
 

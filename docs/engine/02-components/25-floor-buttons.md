@@ -63,6 +63,19 @@ An action that a glyph says better than a word (pass, turn the hand) gives `icon
 <HandAction view={screen} count={hand.length} card={CARD} hand={HAND} icon={TABLE_ICONS.pass} label={words.pass} onPress={pass} />
 ```
 
+`word` puts a short word on the disc in place of the icon, two or three words in two lines ("END / TURN"), and `pale` makes the disc a clear white: The Mind's Ready and Play, The Game's End turn.
+
+## A button over a thing that was pressed
+
+An action that a press by mistake must not do, because it tells the others something, is asked twice: a press on the thing brings up a `TagButton` over it, a solid pill with its words that faces the camera, and a press on the pill does it. The board keeps which thing is chosen, one at a time, and a second press on the thing puts the pill away. The Game's "I'd like to play here" over a row is one.
+
+| Prop | Role |
+| --- | --- |
+| `at` | The point it hangs over, and how high (`y`) |
+| `label` | What it does, in the game's words; `ariaLabel` when a screen reader needs more |
+| `height`, `room` | The height of the pill, and the widest it may be: longer words are set smaller |
+| `fill`, `ink` | The colours of the pill and of its words, white and near black by default |
+
 ## A panel next to a player
 
 A choice that is not one press on the table (a colour or a value told to a teammate, out of ten) can be a small panel of the page's own buttons, pinned to the point of the table it is about: `TableOverlay` draws its HTML at `at` (world units), follows the point as the camera moves, stays upright and at the size of the page, and takes the pointer, so a press on it never reaches the table under it. `anchor` says which edge of the panel the point is: `center` (default), `top` (it hangs under the point), `left` or `right` (it stands beside the point, on its right or its left), so that the panel opens away from what it is about. Near an edge of the window the panel slides back inside it, keeping `inset` pixels (12 by default) between it and the edge, so that a panel pinned to a player at the side of the screen never leaves it (`keepInside`). `name` is its `data-table-overlay`, for the browser checks. Hanabi's clue is one: the teammate is pressed (`Hotspot`), then the panel hangs from low on their hand, or beside it for a teammate at a side.

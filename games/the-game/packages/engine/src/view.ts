@@ -12,7 +12,7 @@ export function playerView(state: State, playerId: string | null): PlayerView {
     phase: state.phase,
     options: state.options,
     me: me ? { id: me.id, hand: me.hand, canEnd: me === active && state.laid >= needed } : null,
-    players: state.players.map(({ id, hand, signals }) => ({ id, cardCount: hand.length, signals })),
+    players: state.players.map(({ id, hand, wants }) => ({ id, cardCount: hand.length, wants })),
     activePlayerId: active?.id ?? null,
     laid: state.laid,
     needed,

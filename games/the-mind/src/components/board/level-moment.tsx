@@ -5,7 +5,7 @@ import { useEffect, useState } from "react"
 import { Quaternion, type Texture, Vector3 } from "three"
 
 /**
- * From one level to the next, in front of everybody (the owner, 2026-12-30): the card the level gave is held up and goes to the lives or the stars, then the card of the next level comes to the middle of the screen with its back up, turns over,
+ * From one level to the next, in front of everybody (the owner, 2026-12-30): the card the level gave is held up and goes to the lives or the stars, then the card of the next level comes up from the bottom of the screen to its middle with its back up, turns over,
  * is read and goes to its place. The cards are dealt once it lies there (`laid`), never before.
  */
 export type LevelStep = "gain" | "keep" | "back" | "face" | "land" | "laid"
@@ -38,8 +38,8 @@ export function useLevelMoment(resting: boolean, gained: boolean, seen: boolean)
 const HELD_IN = { ...SCREEN_HAND_SETTINGS, distance: SCREEN_HAND_SETTINGS.distance * 0.75 }
 const TURNED = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), Math.PI)
 
-/** A card held up in front of the players, that comes from a place of the table and goes to another */
-type Held = { front: Texture; back: Texture; from: Pose; to: Pose }
+/** A card held up in front of the players, that goes to a place of the table and comes from another, or from under the bottom of the screen */
+type Held = { front: Texture; back: Texture; from?: Pose; to: Pose }
 
 export function LevelMoment({ step, size, level, gain }: { step: LevelStep | null; size: CardSize; level: Held; gain: Held | null }) {
   if (step === null || step === "laid") return <Veil active={false} />
@@ -50,12 +50,17 @@ export function LevelMoment({ step, size, level, gain }: { step: LevelStep | nul
     const [middle] = screenMiddleLayout(1, view, size)
     return step === "back" ? { ...middle!, quaternion: TURNED } : middle!
   }
+  const start = (view: ScreenHandView): Pose => {
+    if (held!.from) return view.local(held!.from)
+    const [middle] = screenMiddleLayout(1, view, size)
+    return { ...middle!, position: middle!.position.clone().setY(-view.halfHeight - size.height * middle!.scale), quaternion: TURNED }
+  }
   return (
     <>
       <Veil active={step !== "keep" && step !== "land"} opacity={0.6} />
       {held && (
         <ScreenHand settings={HELD_IN}>
-          {(view) => <Zone layout={[pose(view)]} size={size} opening={false} remember={false} cards={[{ key: giving ? "gain" : "level", front: held.front, back: held.back, from: view.local(held.from), above: true, shadow: false }]} />}
+          {(view) => <Zone layout={[pose(view)]} size={size} opening={false} remember={false} cards={[{ key: giving ? "gain" : "level", front: held.front, back: held.back, from: start(view), above: true, shadow: false }]} />}
         </ScreenHand>
       )}
     </>

@@ -1,9 +1,10 @@
 "use client"
 
-import { type PlayerView, valueOf } from "@the-mind/engine"
+import { type PlayerView, type Shown, valueOf } from "@the-mind/engine"
 import { useGame } from "@pbgo/core/components/game/context"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
 import { useSkin } from "@pbgo/core/components/skin-provider"
+import { useMotion } from "@pbgo/core/lib/use-motion"
 import {
   boxShape,
   Burst,
@@ -50,12 +51,12 @@ import {
   ZoneGlow,
 } from "@pbgo/table"
 import { lightOf } from "@pbgo/table/table-lights"
-import { useDeferredValue, useCallback, useMemo, useRef, useState } from "react"
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react"
 import type { Texture } from "three"
 import type { ClientCatalog } from "../../lib/catalog"
 import { fill } from "../../lib/words"
 import { cameraFor } from "./camera"
-import { asidePoses, dealPose, HAND_SETTINGS, handSettings, heldFrom, heldLayout, heldShadowOf, LAYOUT_FIELDS, LAYOUT_SETTINGS, levelPose, lifePoses, type Line, lines, readyPlace, MIDDLE, pileBox, pilePose, plateSettingsOf, starPoses, starsBox, TOKENS } from "./layout"
+import { asidePoses, dealPose, HAND_SETTINGS, handSettings, heldFrom, heldLayout, heldShadowOf, LAYOUT_FIELDS, LAYOUT_SETTINGS, levelPose, lifePoses, type Line, lines, readyPlace, MIDDLE, pileBox, pilePose, plateSettingsOf, shownPose, starPoses, starsBox, TOKENS } from "./layout"
 import { LevelMoment, type LevelStep } from "./level-moment"
 import { PACE_FIELDS, PACE_SETTINGS, type Timeline } from "./pacing"
 import { CARD_SIZE, raisedHand, useFaces } from "./textures"
@@ -124,6 +125,25 @@ function Ready({ line, chairs, color }: { line: Line; chairs: number; color: str
   )
 }
 
+/** How long a card that was shown takes to go back to its hand, in milliseconds */
+const BACK = 700
+
+/**
+ * The lowest cards that a star has everybody show (the owner, 2026-12-30): each comes out of the hand of its player and is held up over it, for all to read, until the table is ready; then it goes back to the hand, to be played in its turn. `cards` are drawn by the board:
+ * what they look like and where they come from.
+ */
+function useShownCards(shown: readonly Shown[], still: boolean): { cards: readonly Shown[]; out: boolean } {
+  const [kept, setKept] = useState(shown)
+  if (shown.length > 0 && shown !== kept) setKept(shown)
+  const going = shown.length === 0 && kept.length > 0
+  useEffect(() => {
+    if (!going) return
+    const timer = setTimeout(() => setKept([]), still ? 0 : BACK)
+    return () => clearTimeout(timer)
+  }, [going, still])
+  return { cards: shown.length > 0 ? shown : kept, out: shown.length > 0 }
+}
+
 /** Cards that say how many of something the table has: lives, stars */
 const Tokens = ({ poses, name, front, back }: { poses: Pose[]; name: string; front: Texture; back: Texture }) => <Zone layout={poses} size={CARD_SIZE} cards={poses.map((_, i): ZoneCard => ({ key: `${name}-${i}`, front, back }))} />
 
@@ -132,6 +152,7 @@ function World({ view, catalog, onAction, sending, timeline, playing, busy, mome
   useSettings("Pace", PACE_SETTINGS, PACE_FIELDS, { order: 2 })
   useSettings("Held hands", HELD_FAN_SETTINGS, HELD_HAND_FIELDS, { order: 3 })
   useSettings("Hand", HAND_SETTINGS, SCREEN_HAND_FIELDS, { order: 4 })
+  const reduced = useMotion() === "reduced"
   const { words } = catalog
   const faces = useFaces(catalog)
   const { back } = faces
@@ -172,7 +193,7 @@ function World({ view, catalog, onAction, sending, timeline, playing, busy, mome
   useDropZones(playable ? [{ id: PILE, shape: boxShape(pileBox()) }] : [])
   const handCard = (card: number, screen: ScreenHandView): ZoneCard => {
     const goes = card === lowest
-    const state: CardState = !playable ? "base" : picked === card ? "selected" : shown(goes ? "interactive" : "disabled")
+    const state: CardState = !playable ? (star.out && star.cards.some((each) => each.card === card) ? "selected" : "base") : picked === card ? "selected" : shown(goes ? "interactive" : "disabled")
     const onHover = (over: boolean) => setHovered((current) => (over ? card : current === card ? null : current))
     const base = { key: card, id: card, front: faces.number(card), back, state, onHover }
     if (!playable || !goes) return base
@@ -207,8 +228,14 @@ function World({ view, catalog, onAction, sending, timeline, playing, busy, mome
     )
   }
 
+  // The viewer's own card stays in their hand, raised
+  const star = useShownCards(view.shown, reduced)
+  const others = held ? [] : star.cards.filter(({ playerId }) => playerId !== meId)
+  const showing = (id: string) => others.some(({ playerId }) => playerId === id)
+
   const deal = dealPose()
-  const entering = held ? undefined : deal
+  // A card that goes back to a hand once the star has shown it is not dealt: nothing is while the cards are played
+  const entering = held || view.phase === "counting" || view.phase === "playing" ? undefined : deal
   // A vote for a star goes on as soon as one hand is up
   const voting = view.phase === "playing" && view.players.some(({ star }) => star)
   const vote = (agree: boolean) => onAction({ type: "star", agree })
@@ -231,10 +258,20 @@ function World({ view, catalog, onAction, sending, timeline, playing, busy, mome
           <group key={player.id} name={nickname(player.id)}>
             <PlayerSeat id={player.id} frame={line.seat} above={line.hand} plate={line.plate} settings={{ ...plates, crownSize: plates.crownSize * RAISED }} active={(voting && player.star) || (later && timeline.voters.includes(player.id))} turnMarker={raisedHand(colorOf(player.id))} font={lettering.display} nameStyle={{ weight: lettering.weight }} lineStyle={{ weight: lettering.weight }} />
             {player.ready && (view.phase === "focus" || view.phase === "counting") && !held && <Ready line={line} chairs={chairs} color={colorOf(player.id)} />}
-            {player.id !== meId && <HeldHand count={undealt ? 0 : player.cardCount} frame={line.seat} layout={(n) => heldLayout(n, line.seat, chairs)} size={CARD_SIZE} back={back} {...(entering ? { enter: entering, stagger: 0.07 } : {})} shadow={heldShadowOf(chairs)} />}
+            {player.id !== meId && <HeldHand count={undealt ? 0 : player.cardCount - (showing(player.id) ? 1 : 0)} frame={line.seat} layout={(n) => heldLayout(n, line.seat, chairs)} size={CARD_SIZE} back={back} {...(entering ? { enter: entering, stagger: 0.07 } : {})} shadow={heldShadowOf(chairs)} />}
           </group>
         )
       })}
+
+      <Zone
+        layout={others.map(({ playerId }) => (star.out ? shownPose(placed.get(playerId)!) : heldFrom(placed.get(playerId)!.seat, 1, chairs)))}
+        size={CARD_SIZE}
+        cards={others.map(({ playerId, card }): ZoneCard => {
+          const from = heldFrom(placed.get(playerId)!.seat, 1, chairs)
+          const delay = (playing && timeline.laid.get(card)?.delay) || undefined
+          return { key: card, id: card, front: faces.number(card), back, from: delay ? { ...from, delay } : from }
+        })}
+      />
 
       {meId && (
         <ScreenHand settings={HAND_SETTINGS}>
@@ -278,15 +315,18 @@ function World({ view, catalog, onAction, sending, timeline, playing, busy, mome
       <LevelMoment
         step={moment}
         size={CARD_SIZE}
-        level={{ front: faces.level(Math.min(view.levels, cleared ? view.level + 1 : view.level)), back, from: dealPose(), to: levelPose() }}
+        level={{ front: faces.level(Math.min(view.levels, cleared ? view.level + 1 : view.level)), back, to: levelPose() }}
         gain={gain && { ...gain, back, from: levelPose() }}
       />
     </>
   )
 }
 
+/** Its night sky seen from nearer than the kit's: large clouds, so that few are seen at once, paler, with fainter stars (the owner, 2026-12-30) */
+const SKY = { strength: 0.17, color: "#4f86ff", accent: "#9a5cf0", size: 34, stars: 0.4 }
+
 /** The light of the table: a soft glow that drifts slowly, a few stars and bubbles; it decorates, and never takes the eye (the owner, 2026-12-30) */
-const LIGHT = lightOf({ place: "trance" })
+const LIGHT = lightOf({ place: "trance", sky: SKY })
 
 export function Scene(props: SceneProps) {
   const players = props.view.players.length

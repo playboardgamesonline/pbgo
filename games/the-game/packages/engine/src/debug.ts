@@ -32,5 +32,11 @@ export const debugCommands = {
     Object.assign(s, { phase: "playing", turn: 0, laid: 0, piles: [[top], [], [], []], deck: rest })
     return s
   },
+  // Everybody but the player of the turn would like to play on the third pile, and the last one on the first pile too
+  wants: (state: State): State => {
+    const s = structuredClone(state)
+    s.players.forEach((player, i) => (player.wants = s.piles.map((_, pile) => (pile === 2 && i !== s.turn) || (pile === 0 && i === s.players.length - 1))))
+    return s
+  },
   over: (state: State) => playUntil(state, () => false),
 }

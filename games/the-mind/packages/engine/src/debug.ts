@@ -48,6 +48,12 @@ export const debugCommands = {
     s.players.find(({ hand }, i) => i > 0 && hand.length > 0)!.star = true
     return s
   },
+  // The star is thrown: everybody shows their lowest card
+  thrown: (state: State): State => {
+    let s = debugCommands.asked(state)
+    while (s.phase === "playing") s = FLOW.apply(s, { type: "star", playerId: s.players.find(({ hand, star }) => hand.length > 0 && !star)!.id, agree: true })
+    return s
+  },
   // One card each at the last level: the way to a win
   lastCards: (state: State): State => oneEach(state, levelsOf(state)),
   // One card each at the second level, which gives a star

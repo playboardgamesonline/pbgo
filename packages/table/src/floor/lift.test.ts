@@ -1,7 +1,17 @@
 import { describe, expect, it } from "vitest"
-import { fitLabel, floorColours, isHex, labelRoom, LIFT_LEVELS, liftTarget, mix, padRadius, rimThickness, stepLift } from "./lift"
+import { fitLabel, floorColours, isHex, labelRoom, LIFT_LEVELS, liftTarget, mix, padRadius, rimThickness, roundLines, stepLift } from "./lift"
 
 const idle = { hovered: false, focused: false, pressed: false, disabled: false }
+
+describe("roundLines", () => {
+  it("keeps one word on its line and evens out more in two", () => {
+    expect(roundLines("PLAY")).toEqual(["PLAY"])
+    expect(roundLines("END TURN")).toEqual(["END", "TURN"])
+    expect(roundLines("FIN DU TOUR")).toEqual(["FIN DU", "TOUR"])
+    expect(roundLines("FIN DEL TURNO")).toEqual(["FIN DEL", "TURNO"])
+    expect(roundLines("")).toEqual([""])
+  })
+})
 
 describe("liftTarget", () => {
   it("is flat at rest and raised under the pointer or the keyboard focus", () => {

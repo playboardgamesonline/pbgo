@@ -1,6 +1,6 @@
 import { EngineError, type SentAction, cleanChoice, noteEvent, refusal, seatAtTable } from "@pbgo/engine-kit"
 import { type Ctx, canGoOn, canPlay, isJump, neededOf, placedOf, topOf } from "./machine"
-import { type Action, PILES, SIGNALS, type State, TOTAL, valueOf } from "./types"
+import { type Action, PILES, type State, TOTAL, valueOf } from "./types"
 
 function end(ctx: Ctx): void {
   const { s } = ctx
@@ -27,8 +27,8 @@ export function begin(ctx: Ctx, seat: number): void {
 function endTurn(ctx: Ctx): void {
   const { s } = ctx
   const player = s.players[s.turn]!
-  // What the player asked was for the turns of the others: they have had them
-  player.signals = PILES.map(() => null)
+  // What the player would like was for the turns of the others: they have had them
+  player.wants = PILES.map(() => false)
   const drawn = s.deck.splice(0, s.laid)
   player.hand.push(...drawn)
   if (drawn.length > 0) {
@@ -48,12 +48,13 @@ export function perform(ctx: Ctx, action: SentAction<Action["type"]>): void {
   const seat = seatAtTable(s.players.map(({ id }) => id), action.playerId)
   const player = s.players[seat]!
 
-  if (action.type === "signal") {
+  if (action.type === "want") {
     const pile = cleanChoice(action.pile, PILES.map((_, i) => i))
-    const signal = action.signal === null ? null : cleanChoice(action.signal, SIGNALS)
-    if (player.signals[pile] === signal) throw refusal("say that again")
-    player.signals[pile] = signal
-    noteEvent(ctx, { type: "signalled", playerId: player.id, pile, signal })
+    const { on } = action
+    if (typeof on !== "boolean") throw new EngineError("INVALID_CHOICE", "Say whether you would like to play there")
+    if (player.wants[pile] === on) throw refusal("say that again")
+    player.wants[pile] = on
+    noteEvent(ctx, { type: "wanted", playerId: player.id, pile, on })
     return
   }
 

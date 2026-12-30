@@ -37,6 +37,6 @@ export const BOARD_WORDS: { key: string; en: string; fr: string; es: string; de:
   { key: "lineStarAsked", en: "Raises their hand for a throwing star", fr: "Lève la main pour un shuriken", es: "Levanta la mano para usar un shuriken", de: "Hebt die Hand für einen Wurfstern" },
   { key: "lineStarBack", en: "Lowers their hand", fr: "Baisse la main", es: "Baja la mano", de: "Senkt die Hand" },
   { key: "lineStarRefused", en: "Says no to the throwing star", fr: "Refuse le shuriken", es: "Rechaza el shuriken", de: "Lehnt den Wurfstern ab" },
-  { key: "lineStar", en: "Throwing star: {cards} set aside", fr: "Shuriken : {cards} de côté", es: "Shuriken: {cards} aparte", de: "Wurfstern: {cards} beiseite" },
+  { key: "lineStar", en: "Throwing star: {cards} shown", fr: "Shuriken : {cards} montrées", es: "Shuriken: {cards} a la vista", de: "Wurfstern: {cards} gezeigt" },
   { key: "lineCleared", en: "Level {level} cleared", fr: "Niveau {level} réussi", es: "Nivel {level} superado", de: "Level {level} geschafft" },
 ]

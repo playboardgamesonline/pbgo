@@ -109,8 +109,10 @@ describe("a star", () => {
     // two hold cards: both hands are needed
     expect([asked.stars, waitingPlayers(GAME, asked), GAME.view(asked, "p1").handsNeeded]).toEqual([1, ["p1"], 2])
     const thrown = star(asked, "p1", true)
-    expect(thrown).toMatchObject({ stars: 0, lives: 3, phase: "focus", aside: [10, 20].map((value) => cardNumbered(value)) })
-    expect(hands(thrown)).toEqual([[40], [50], []])
+    expect(thrown).toMatchObject({ stars: 0, lives: 3, phase: "focus", aside: [] })
+    // the cards are seen by all and stay in the hands
+    expect(GAME.view(thrown, "p2").shown).toEqual([{ playerId: "p0", card: cardNumbered(10) }, { playerId: "p1", card: cardNumbered(20) }])
+    expect(hands(thrown)).toEqual([[10, 40], [20, 50], []])
     // four hold cards: three hands are enough, and the one who said no shows a card too
     const three = star(star(star(four, "p0", true), "p3", false), "p1", true)
     expect([three.stars, GAME.view(three, "p1").handsNeeded, waitingPlayers(GAME, three)]).toEqual([1, 3, ["p2"]])
@@ -144,8 +146,14 @@ describe("a star", () => {
     expect(() => act(s, "p2", { type: "star", agree: true })).toThrow(refused("INVALID_PHASE"))
   })
 
-  it("may clear the level", () => {
-    expect(act(act(at([[10], [20]]), "p0", { type: "star", agree: true }), "p1", { type: "star", agree: true })).toMatchObject({ level: 2, phase: "focus" })
+  it("shows the cards until the table is ready, then they are played like any other", () => {
+    const thrown = star(star(at([[10], [20]]), "p0", true), "p1", true)
+    const one = act(thrown, "p0", { type: "ready" })
+    expect(GAME.view(one, "p0").shown).toHaveLength(2)
+    const ready = act(one, "p1", { type: "ready" })
+    expect([ready.phase, GAME.view(ready, "p0").shown]).toEqual(["playing", []])
+    expect(play(ready, "p1", 20)).toMatchObject({ lives: 1 })
+    expect(play(play(ready, "p0", 10), "p1", 20)).toMatchObject({ level: 2, lives: 2 })
   })
 })
 

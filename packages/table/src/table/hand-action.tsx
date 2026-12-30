@@ -23,7 +23,7 @@ export type HandActionProps = Omit<FloorButtonProps, "at" | "width" | "depth" | 
   icon?: readonly string[]
   /** A picture of the game in place of the icon, in its own colours; `icon` stands for it until it is loaded */
   picture?: Texture | null
-  /** A short word in place of the icon, over the same faint disc (`IconButton`); `label` stays what a screen reader says */
+  /** A short word in place of the icon, or two or three in two lines, over the same faint disc (`IconButton`); `label` stays what a screen reader says */
   word?: string
   /** With an icon, a picture or a word: its faint disc is white rather than dark */
   pale?: boolean

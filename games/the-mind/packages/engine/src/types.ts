@@ -50,8 +50,10 @@ export type State = {
   stars: number
   /** The cards of the level played in the middle, the last one on top */
   pile: number[]
-  /** The cards of the level out of the hands without having been played, in the order they went: after a mistake or a star. Face up */
+  /** The cards of the level out of the hands without having been played, in the order they went: after a mistake. Face up */
   aside: number[]
+  /** The lowest card of each player, which a star has everybody show: seen by all until the table is ready again, and still in the hands, to be played like any other */
+  shown?: Shown[]
   /** The clock of the break between two levels */
   break?: Timer
   /** The clock of the count before the cards are played */
@@ -115,6 +117,8 @@ export type PlayerView = {
   pile: { top: number | null; under: number | null; count: number }
   /** The cards set aside at this level, face up */
   aside: number[]
+  /** The cards that a star has everybody show, still in their hands: none once the table is ready */
+  shown: Shown[]
   sharedScores: SharedScore[]
   results: Results | null
 }

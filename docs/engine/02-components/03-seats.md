@@ -288,3 +288,11 @@ The seat avatar is the picture that stands for a player next to their nickname. 
 - The plane is larger than the avatar by `AVATAR_FILL` of core, the share of the canvas the avatar fills, so the ring and the shadow fit. `size` is the avatar's own diameter.
 - The texture is disposed when it changes or when the component goes, and it takes no pointer events ([Clicks and hover](../01-the-game/05-actions.md#clicks-and-hover)).
 - A `Seat` places it at the left of the lettering, level with the middle of the plate ([The layout of a plate](#the-layout-of-a-plate)).
+
+## Avatars over a thing
+
+`AvatarGroup` floats the avatars of the players who say something of a thing on the table (they would like to play on this pile) over it, facing the camera: one alone, or several that overlap in a row, closer together when they would be wider than `room`. They rise and sink a little, and stay still with less motion. They take no pointer, so the thing under them is pressed through them, and its accessible name is the board's to write.
+
+```tsx
+<AvatarGroup players={wanting} at={{ x, y: 0.75, z }} size={0.58} room={1.5} />
+```

@@ -16,7 +16,7 @@ export function setupStep({ players, options: chosen, seed = randomSeed() }: Set
   const ctx = open({
     options,
     rng: rng.save(),
-    players: players.map(({ id }) => ({ id, hand: deck.splice(0, size), signals: PILES.map(() => null) })),
+    players: players.map(({ id }) => ({ id, hand: deck.splice(0, size), wants: PILES.map(() => false) })),
     phase: "start",
     turn: 0,
     laid: 0,
