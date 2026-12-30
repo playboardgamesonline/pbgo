@@ -23,7 +23,7 @@ export function Delta({ value, previous, invert = false, className }: { value: n
 }
 
 /** A list of labels with a value and a bar each, the bars as long as their share of the first. `shares` writes the share of the total beside each: off where one person can be in several rows. */
-export function BarList({ rows, empty, format = (n) => n.toLocaleString("en-GB"), shares = true }: { shares?: boolean; rows: { key: string; label: React.ReactNode; value: number; hint?: string }[]; empty: string; format?: (n: number) => string }) {
+export function BarList({ rows, empty, format = (n) => n.toLocaleString("en-GB"), shares = true, fill = "bg-muted" }: { shares?: boolean; /** The ground of the bars */ fill?: string; rows: { key: string; label: React.ReactNode; value: number; /** Written in place of the share */ note?: string; /** What is left over, on a grey ground */ rest?: boolean }[]; empty: string; format?: (n: number) => string }) {
   if (!rows.length) return <p className="py-6 text-center text-sm text-muted-foreground">{empty}</p>
   const max = Math.max(1, ...rows.map((r) => r.value))
   const total = rows.reduce((n, r) => n + r.value, 0)
@@ -31,15 +31,28 @@ export function BarList({ rows, empty, format = (n) => n.toLocaleString("en-GB")
     <ul className="flex flex-col gap-1.5">
       {rows.map((r) => (
         <li key={r.key} className="relative flex items-center justify-between gap-3 overflow-hidden rounded-lg px-2.5 py-1.5 text-sm">
-          <Fill className="absolute inset-y-0 left-0 rounded-lg bg-muted" percent={Math.max(2, (r.value / max) * 100)} />
+          <Fill className={cn("absolute inset-y-0 left-0 rounded-lg", r.rest ? "bg-muted" : fill)} percent={Math.max(2, (r.value / max) * 100)} />
           <span className="relative flex min-w-0 items-center gap-2 truncate">{r.label}</span>
           <span className="relative flex shrink-0 items-baseline gap-2 tabular-nums">
             {format(r.value)}
-            {shares && <span className="w-9 text-right text-xs text-muted-foreground">{total ? `${Math.round((r.value / total) * 100)}%` : ""}</span>}
+            {r.note !== undefined && <span className="w-24 text-right text-xs text-muted-foreground">{r.note}</span>}
+            {shares && r.note === undefined && <span className="w-9 text-right text-xs text-muted-foreground">{total ? `${Math.round((r.value / total) * 100)}%` : ""}</span>}
           </span>
         </li>
       ))}
     </ul>
+  )
+}
+
+/** The shape of a count over a period, a thin column for each of its hours or days, the last one at the right. */
+export function MiniBars({ data, unit, className }: { data: readonly number[]; unit: string; className?: string }) {
+  const max = Math.max(1, ...data)
+  return (
+    <div className={cn("flex min-w-0 items-end gap-0.5", className)} role="img" aria-label={`${data.reduce((a, b) => a + b, 0)} ${unit}s, ${max} at the most`}>
+      {data.map((n, i) => (
+        <span key={i} className={cn("min-w-px flex-1 rounded-t-[2px]", n ? "bg-series-1" : "bg-muted")} style={{ height: n ? `${Math.max(8, (n / max) * 100)}%` : "2px" }} title={`${n} ${n === 1 ? unit : `${unit}s`}`} />
+      ))}
+    </div>
   )
 }
 

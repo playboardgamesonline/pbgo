@@ -20,6 +20,7 @@ import { cn } from "@pbgo/ui/utils"
 import { plural, since } from "./live"
 import { ActivityChart } from "../../components/admin/charts"
 import { BarList } from "../../components/admin/figures"
+import { Country } from "../../components/admin/flag"
 import { Fill, Rise } from "../../components/admin/motion"
 import { StatTile } from "../../components/admin/stat-tile"
 import { switcherGames } from "./games"
@@ -698,7 +699,7 @@ function PlayerDirectory({
                       </div>
                     </TableCell>
                     <TableCell className="text-sm text-muted-foreground">
-                      {p.country ? countryName(p.country) : "—"}
+                      {p.country ? <Country code={p.country} /> : "—"}
                     </TableCell>
                     <TableCell>
                       <div className="flex -space-x-1.5">

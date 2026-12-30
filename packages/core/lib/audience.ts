@@ -40,6 +40,9 @@ export function countBy(values: Iterable<string | null>): { known: number; count
   return { known, counts: [...by].map(([key, people]) => ({ key, people })).sort((a, b) => b.people - a.people || a.key.localeCompare(b.key)) }
 }
 
+/** How many parts a donut tells apart by their hue (`Donut`, `--series-1` to `--series-5`): the others are put together. */
+export const DONUT_PARTS = 5
+
 /** The first `limit` counts, the others put together under `other`. */
 export function topOf(counts: readonly Count[], limit: number): Count[] {
   if (counts.length <= limit) return [...counts]

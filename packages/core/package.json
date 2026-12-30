@@ -19,6 +19,7 @@
     "@sanity/client": "catalog:",
     "@sanity/image-url": "catalog:",
     "@supabase/supabase-js": "catalog:",
+    "country-flag-icons": "catalog:",
     "input-otp": "catalog:",
     "leva": "catalog:",
     "lucide-react": "catalog:",

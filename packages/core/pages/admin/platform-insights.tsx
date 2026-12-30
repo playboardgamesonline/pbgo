@@ -4,15 +4,15 @@ import Link from "next/link"
 import { ArrowDown01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@pbgo/ui/platform/table"
+import { Country } from "../../components/admin/flag"
 import { Fill } from "../../components/admin/motion"
-import { Funnel } from "../../components/admin/figures"
+import { BarList, Funnel } from "../../components/admin/figures"
 import { GameCompareTable } from "../../components/admin/game-compare-table"
 import { RecapList } from "../../components/admin/recap-list"
 import { compareGames, exploreOf, newMembersOf, type RecapGame, type SearchOf } from "../../lib/game-compare"
 import type { Rows } from "../../lib/gamemaster-analytics"
 import { duration, type Period, percent } from "../../lib/gamemaster-stats"
 import { GAMEMASTER_PATH } from "../../lib/admin-nav"
-import { countryName } from "../../lib/local-hours"
 import { FEW_ANSWERS, gameScores, happyOf, type Score, type SurveyAnswer, surveyScore } from "../../lib/survey-scores"
 import type { EntryPage, FunnelResult, GameSignals, Insights, SurveyRows } from "../../server/posthog"
 import { failed, GameName, NUM, Section, Unavailable } from "./platform"
@@ -60,20 +60,20 @@ export function RecapSection({ recap, names }: { recap: RecapGame[] | { error: s
 
 // ---------------------------------------------------------------- The games side by side
 
-export function CompareSection({ rows, signals, at, names, days }: { rows: Rows; signals: Read<GameSignals>; at: number; names: Map<string, string>; days: number }) {
+export function CompareSection({ rows, signals, at, names, days, scores }: { scores: ReadonlyMap<string, Score>; rows: Rows; signals: Read<GameSignals>; at: number; names: Map<string, string>; days: number }) {
   const from = at - days * DAY
   const ph = signals && !failed(signals) ? signals : null
-  const games = compareGames(rows.results, ph, ph?.search ?? null, from, at)
+  const games = compareGames(rows.results, ph, ph?.search ?? null, from, at).map((g) => ({ ...g, mark: scores.get(g.game)?.mean ?? null, answers: scores.get(g.game)?.answers ?? 0 }))
   const all = exploreOf(rows.results, from, at)
   return (
     <Card>
       <CardHeader>
         <CardTitle>Compare the games</CardTitle>
-        <CardDescription>The same figures side by side, over the same period. Press a column to sort by it; a share of fewer than 10 is in grey.</CardDescription>
+        <CardDescription>The same figures side by side, over the same period. Press a column to sort by it. What rests on few people is in grey, and a colour that rests on few tables or answers is faint.</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {signals && failed(signals) && <Unavailable title="PostHog could not be read: no games left early and no searches" detail={signals.error} />}
-        {games.length === 0 ? <Empty>No game was played.</Empty> : <GameCompareTable games={games} names={Object.fromEntries(names)} />}
+        {games.length === 0 ? <Empty>No game was played.</Empty> : <GameCompareTable games={games} names={Object.fromEntries([...names, ...games.map((g) => [g.game, gameTitle(g.game, names)] as const)])} />}
         {all.players > 0 && (
           <p className="text-sm text-muted-foreground">
             Of the {NUM.format(all.players)} people who finished a game, <span className="text-foreground tabular-nums">{percent(all.severalGames, all.players)}%</span> finished more than one different game and{" "}
@@ -188,6 +188,7 @@ export function entryLabel(path: string, names: ReadonlyMap<string, string>): st
 
 export function EntrySection({ entries, countries, names }: { entries: Read<EntryPage[]>; countries: Insights["countries"] | null; names: Map<string, string> }) {
   if (entries === null) return null
+  const most = failed(entries) ? 1 : Math.max(1, ...entries.map((e) => e.visits))
   return (
     <div className="grid gap-4 xl:grid-cols-3">
       <Card className="xl:col-span-2">
@@ -216,7 +217,14 @@ export function EntrySection({ entries, countries, names }: { entries: Read<Entr
                 {entries.map((e) => (
                   <TableRow key={e.path}>
                     <TableCell title={e.path}>{entryLabel(e.path, names)}</TableCell>
-                    <TableCell className="text-right tabular-nums">{NUM.format(e.visits)}</TableCell>
+                    <TableCell className="w-44">
+                      <span className="flex items-center gap-3 tabular-nums">
+                        <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
+                          <Fill className="h-full rounded-full bg-series-1" percent={(e.visits / most) * 100} />
+                        </span>
+                        <span className="w-10 text-right">{NUM.format(e.visits)}</span>
+                      </span>
+                    </TableCell>
                     <TableCell className="text-right text-muted-foreground tabular-nums">{NUM.format(e.followed)}</TableCell>
                     <Share part={e.tried} whole={e.followed} />
                     <Share part={e.began} whole={e.followed} />
@@ -238,24 +246,11 @@ export function EntrySection({ entries, countries, names }: { entries: Read<Entr
             {countries.length === 0 ? (
               <Empty>No visitor.</Empty>
             ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Country</TableHead>
-                    <TableHead className="text-right">On a board</TableHead>
-                    <TableHead className="text-right">Visitors</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {countries.map((c) => (
-                    <TableRow key={c.label}>
-                      <TableCell>{c.label === "Unknown" ? c.label : countryName(c.label)}</TableCell>
-                      <TableCell className="text-right tabular-nums">{NUM.format(c.playing)}</TableCell>
-                      <TableCell className="text-right text-muted-foreground tabular-nums">{NUM.format(c.people)}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+              <BarList
+                rows={countries.map((c) => ({ key: c.label, label: <Country code={c.label === "Unknown" ? null : c.label} />, value: c.playing, note: `${NUM.format(c.people)} visitors` }))}
+                fill="bg-series-1/25"
+                empty="No visitor."
+              />
             )}
           </CardContent>
         </Card>
@@ -264,9 +259,11 @@ export function EntrySection({ entries, countries, names }: { entries: Read<Entr
   )
 }
 
+/** A share as a cell on a ground the stronger the higher it is, so that the best pages stand out. */
 const Share = ({ part, whole }: { part: number; whole: number }) => (
-  <TableCell className="text-right tabular-nums" title={`${part} of ${whole}`}>
-    {whole ? `${percent(part, whole)}%` : "—"}
+  <TableCell className="relative text-right tabular-nums" title={`${part} of ${whole}`}>
+    {whole > 0 && part > 0 && <span className="absolute inset-x-1 inset-y-1 rounded-md bg-series-1" style={{ opacity: 0.08 + 0.42 * (part / whole) }} aria-hidden="true" />}
+    <span className="relative">{whole ? `${percent(part, whole)}%` : "—"}</span>
   </TableCell>
 )
 

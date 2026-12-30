@@ -28,6 +28,9 @@ export type GameCompare = {
   /** Tables that began, and percent of those that ended one way or the other that were left before the end; a rematch is not counted */
   began: number
   left: number | null
+  /** The tables behind that share: those that ended one way or the other, and those of them that were left */
+  endedTables: number
+  leftTables: number
   searches: number
   /** Percent of the searches for it that found a table of it */
   found: number | null
@@ -90,6 +93,8 @@ export function compareGames(results: readonly ResultIn[], runs: { starts: reado
         comeBack: percent(people.filter((p) => p.days.size > 1).length, people.length),
         began: run?.began ?? 0,
         left: run ? percent(run.left, run.left + run.finished) : null,
+        endedTables: run ? run.left + run.finished : 0,
+        leftTables: run?.left ?? 0,
         searches: s?.searches ?? 0,
         found: s ? percent(s.matched, s.searches) : null,
       }

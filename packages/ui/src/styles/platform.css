@@ -103,6 +103,11 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
+  --color-series-1: var(--series-1);
+  --color-series-2: var(--series-2);
+  --color-series-3: var(--series-3);
+  --color-series-4: var(--series-4);
+  --color-series-5: var(--series-5);
 
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
@@ -549,6 +554,12 @@
     --chart-3: var(--color-neutral-600);
     --chart-4: var(--color-neutral-700);
     --chart-5: var(--color-neutral-800);
+    /* The parts of a whole that a chart tells apart by their hue (a donut): blue, gold, teal, violet, pink, taken in this order, which keeps two neighbours apart for a colour-blind reader too. What is left over is `chart-3`, never a sixth hue */
+    --series-1: oklch(0.636 0.168 254);
+    --series-2: oklch(0.698 0.146 75);
+    --series-3: oklch(0.652 0.126 173);
+    --series-4: oklch(0.683 0.15 289);
+    --series-5: oklch(0.641 0.192 358);
 
     --radius: 0.75rem;
 
