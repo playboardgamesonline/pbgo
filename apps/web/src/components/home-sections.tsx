@@ -1,4 +1,4 @@
-import Link from "next/link"
+import { HoverLink as Link } from "@/components/hover-link"
 
 import { Button } from "@pbgo/ui/platform/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@pbgo/ui/platform/empty"

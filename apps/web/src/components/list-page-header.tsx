@@ -1,4 +1,4 @@
-import Link from "next/link"
+import { HoverLink as Link } from "@/components/hover-link"
 import { ArrowLeft01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { cn } from "@pbgo/ui/utils"

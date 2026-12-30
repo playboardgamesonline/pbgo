@@ -35,5 +35,5 @@ export function GET() {
       { name: "Tables", url: "/tables", icons: [{ src: "/api/hub/app-icon/192", sizes: "192x192", type: "image/png" }] },
     ],
   }
-  return Response.json(manifest, { headers: { "Content-Type": "application/manifest+json" } })
+  return Response.json(manifest, { headers: { "Content-Type": "application/manifest+json", "Cache-Control": "public, max-age=86400, s-maxage=31536000" } })
 }

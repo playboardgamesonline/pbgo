@@ -6,12 +6,12 @@ import { cn } from "@pbgo/ui/utils"
 import { UsageBar } from "../../components/admin/figures"
 import { Gauge, Rise } from "../../components/admin/motion"
 import type { GameEntry } from "../../lib/binding"
-import { amount, CHECKED_ON, daysToLimit, fill, type Limit, type Service, SERVICES } from "../../lib/plan-limits"
+import { amount, CHECKED_ON, daysToLimit, fill, type Limit, type Service, SERVICES, VERCEL_PRO } from "../../lib/plan-limits"
 import { loadLoopsUsage, loadPostHogPlanUsage, loadSanityUsage, loadSupabaseUsage, loadVercelUsage, type Reading, type VercelUsage } from "../../server/usage"
 import { NUM, PlatformFrame, Section } from "./platform"
 
 /*
- * The gamemaster's Usage page (`/gamemaster/usage`): for each service the platform runs on, what it used of the free plan's allowance,
+ * The gamemaster's Usage page (`/gamemaster/usage`): for each service the platform runs on, what it used of its plan's allowance (the free one, or Vercel's Pro while the team is on it),
  * how full each measure is and, for a monthly one, when it would reach its limit at the pace of the month so far. The limits are
  * `lib/plan-limits.ts`, the readings `server/usage.ts`; a measure that no API gives is said so, with the service's own usage page.
  */
@@ -22,6 +22,9 @@ type State = ReturnType<typeof fill>["state"]
 type Row = { limit: Limit; used: number | null; note?: string }
 
 const STATE_LABEL: Record<State, string> = { fine: "Far from the limit", watch: "Worth watching", near: "Near the limit", over: "Over the limit" }
+
+/** The day a billing cycle starts, "26 December" */
+const DAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", timeZone: "UTC" })
 
 /** How far into the month the counts are, in days (the services count from the 1st, UTC). */
 function monthDays(now: Date): number {
@@ -80,15 +83,15 @@ function formatShare(share: number): string {
   return `${p < 10 ? p.toFixed(1) : Math.round(p)}%`
 }
 
-/** A service's measures, each with its bar and, for a monthly one, when it would run out at this month's pace. */
-function MeasureTable({ rows, elapsed }: { rows: Row[]; elapsed: number }) {
+/** A service's measures, each with its bar and, for a monthly one, when it would run out at the pace since the counts started, `elapsed` days ago; they start again in `left` days. */
+function MeasureTable({ rows, elapsed, left }: { rows: Row[]; elapsed: number; left: number }) {
   return (
     <Table>
       <TableHeader>
         <TableRow>
           <TableHead>Measure</TableHead>
           <TableHead className="text-right">Used</TableHead>
-          <TableHead className="text-right">Free allowance</TableHead>
+          <TableHead className="text-right">Allowance</TableHead>
           <TableHead className="w-[28%]">
             <span className="sr-only">Share</span>
           </TableHead>
@@ -112,7 +115,7 @@ function MeasureTable({ rows, elapsed }: { rows: Row[]; elapsed: number }) {
               <TableCell className="text-right tabular-nums text-muted-foreground">{amount(limit.limit, limit.unit)}</TableCell>
               <TableCell>{f && <UsageBar share={f.share} state={f.state} />}</TableCell>
               <TableCell className={cn("text-right tabular-nums", f && (f.state === "near" || f.state === "over") && "text-destructive")}>{f ? formatShare(f.share) : ""}</TableCell>
-              <TableCell className="text-right text-sm text-muted-foreground">{paceLabel(limit, used, days)}</TableCell>
+              <TableCell className="text-right text-sm text-muted-foreground">{paceLabel(limit, used, days, left)}</TableCell>
             </TableRow>
           )
         })}
@@ -121,13 +124,12 @@ function MeasureTable({ rows, elapsed }: { rows: Row[]; elapsed: number }) {
   )
 }
 
-function paceLabel(limit: Limit, used: number | null, days: number | null): string {
+function paceLabel(limit: Limit, used: number | null, days: number | null, left: number): string {
   if (used === null) return ""
   if (limit.per === "total") return "Grows with the data"
   if (days === 0) return "Reached"
   if (days === null) return "Nothing used yet"
   if (days > 3650) return "Not in sight"
-  const left = daysLeftInMonth()
   if (days > left) return "Not this month"
   return `In ${days} day${days === 1 ? "" : "s"}`
 }
@@ -137,7 +139,7 @@ function daysLeftInMonth(now = new Date()): number {
   return Math.ceil((end - now.getTime()) / 86_400_000)
 }
 
-function ServiceSection({ service, rows, reason, elapsed, children }: { service: Service; rows: Row[]; reason?: string; elapsed: number; children?: React.ReactNode }) {
+function ServiceSection({ service, rows, reason, elapsed, left = daysLeftInMonth(), children }: { service: Service; rows: Row[]; reason?: string; elapsed: number; left?: number; children?: React.ReactNode }) {
   return (
     <Section
       id={service.key}
@@ -161,7 +163,7 @@ function ServiceSection({ service, rows, reason, elapsed, children }: { service:
       <Card>
         <CardContent className="flex flex-col gap-4">
           {reason && <p className="text-sm text-muted-foreground">{reason}</p>}
-          <MeasureTable rows={rows} elapsed={elapsed} />
+          <MeasureTable rows={rows} elapsed={elapsed} left={left} />
           {children}
         </CardContent>
       </Card>
@@ -181,9 +183,12 @@ function supabaseRows(r: Awaited<ReturnType<typeof loadSupabaseUsage>>): Row[] {
   return limitsOf("supabase").map((limit) => ({ limit, used: known[limit.key] ?? null, note: "On Supabase's page" }))
 }
 
+/** The plan whose allowances the page shows: the team's own */
+const vercelPlan = (r: Reading<VercelUsage>): Service => (r.ok && r.value.plan === "pro" ? VERCEL_PRO : SERVICES.vercel)
+
 function vercelRows(r: Reading<VercelUsage>): Row[] {
   if (!r.ok) return unmeasured("vercel")
-  return limitsOf("vercel").map((limit) => ({ limit, used: r.value.used[limit.key] ?? null, note: "On Vercel's page" }))
+  return vercelPlan(r).limits.map((limit) => ({ limit, used: r.value.used[limit.key] ?? null, note: "On Vercel's page" }))
 }
 
 function postHogRows(r: Awaited<ReturnType<typeof loadPostHogPlanUsage>>): Row[] {
@@ -269,13 +274,15 @@ export async function UsagePage({ games }: { games: readonly GameEntry[] }) {
   const [supabase, sanity, posthog, vercel, loops] = await Promise.all([loadSupabaseUsage(), loadSanityUsage(games), loadPostHogPlanUsage(), loadVercelUsage(), loadLoopsUsage()])
   const why = (r: { ok: boolean; reason?: string }) => (r.ok ? undefined : `Not read: ${r.reason}`)
   const items = [
-    { service: SERVICES.vercel, rows: vercelRows(vercel), reason: why(vercel as Reading<unknown>) },
+    { service: vercelPlan(vercel), rows: vercelRows(vercel), reason: why(vercel as Reading<unknown>) },
     { service: SERVICES.supabase, rows: supabaseRows(supabase), reason: why(supabase) },
     { service: SERVICES.sanity, rows: sanityRows(sanity), reason: why(sanity) },
     { service: SERVICES.posthog, rows: postHogRows(posthog), reason: why(posthog as Reading<unknown>) },
     { service: SERVICES.loops, rows: loopsRows(loops), reason: why(loops) },
   ]
   const [v, s, sa, ph, lo] = items
+  const DAY_MS = 86_400_000
+  const cycle = vercel.ok ? { elapsed: Math.max(1 / 24, (now.getTime() - vercel.value.start) / DAY_MS), left: Math.ceil((vercel.value.end - now.getTime()) / DAY_MS) } : { elapsed, left: daysLeftInMonth(now) }
   const users = supabase.ok ? supabase.value.users : null
   return (
     <PlatformFrame games={games} page="usage">
@@ -284,8 +291,12 @@ export async function UsagePage({ games }: { games: readonly GameEntry[] }) {
         <p className="-mt-6 text-xs text-muted-foreground">
           Day {Math.floor(elapsed)} of the month · allowances of {CHECKED_ON}
         </p>
-        <ServiceSection service={v.service} rows={v.rows} reason={v.reason} elapsed={elapsed}>
-          {vercel.ok && <p className="text-xs text-muted-foreground">Vercel’s usage of the month so far{vercel.value.plan ? ` (plan: ${vercel.value.plan})` : ""}.</p>}
+        <ServiceSection service={v.service} rows={v.rows} reason={v.reason} elapsed={cycle.elapsed} left={cycle.left}>
+          {vercel.ok && (
+            <p className="text-xs text-muted-foreground">
+              Counted since {DAY.format(vercel.value.start)}, starts again on {DAY.format(vercel.value.end)}.
+            </p>
+          )}
         </ServiceSection>
         <ServiceSection service={s.service} rows={s.rows} reason={s.reason} elapsed={elapsed}>
           <p className="text-xs text-muted-foreground">

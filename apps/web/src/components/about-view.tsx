@@ -1,4 +1,4 @@
-import Link from "next/link"
+import { HoverLink as Link } from "@/components/hover-link"
 import type { Article } from "@pbgo/catalog/articles"
 import type { ChangelogEntry } from "@pbgo/catalog/changelog"
 import { getArticles, getChangelog } from "@pbgo/catalog/server"

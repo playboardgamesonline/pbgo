@@ -101,7 +101,10 @@ const VERCEL_TEAM = process.env.VERCEL_TEAM_ID?.trim() || "team_ea695M96zlB4WNtT
 
 export type VercelUsage = {
   plan: string | null
-  /** What the month so far used, by the key of its Hobby limit (`lib/plan-limits.ts`); a measure the API does not give is left out. */
+  /** When the counts started and when they start again, in ms: the billing cycle of a paid plan, else the month (UTC) */
+  start: number
+  end: number
+  /** What was used since the start, by the key of its limit (`lib/plan-limits.ts`); a measure the API does not give is left out. */
   used: Partial<Record<string, number>>
 }
 
@@ -109,7 +112,7 @@ export type VercelUsage = {
 type VercelDay = Partial<Record<string, number>>
 
 /**
- * The team's plan and what it used this month, from the 1st (UTC), as Vercel's usage API counts it (`VERCEL_TOKEN`, the token of
+ * The team's plan and what it used since its billing cycle began (Pro), or since the 1st, UTC (Hobby, which has none), as Vercel's usage API counts it (`VERCEL_TOKEN`, the token of
  * `server/vercel.ts`, scoped to the team). The billing records (`/v1/billing/charges`) have nothing for a Hobby team ("Costs not found"),
  * so the usage API is read: the edge requests, the data transfer (in and out), the invocations and the GB-hours of the functions.
  * Active CPU, Fast Origin Transfer and the image transformations are not in it: the page says so, with Vercel's own usage page.
@@ -120,18 +123,25 @@ export const loadVercelUsage = () => {
   return reading("vercel", async (): Promise<VercelUsage> => {
     const headers = { Authorization: `Bearer ${token}` }
     const to = new Date()
-    const from = new Date(Date.UTC(to.getUTCFullYear(), to.getUTCMonth(), 1))
-    const [team, usage] = await Promise.all([
-      fetch(`https://api.vercel.com/v2/teams/${VERCEL_TEAM}`, { headers, cache: "no-store", signal: AbortSignal.timeout(10_000) }),
-      fetch(`https://api.vercel.com/v2/usage?teamId=${VERCEL_TEAM}&type=requests&from=${from.toISOString()}&to=${to.toISOString()}`, { headers, cache: "no-store", signal: AbortSignal.timeout(20_000) }),
-    ])
+    const team = await fetch(`https://api.vercel.com/v2/teams/${VERCEL_TEAM}`, { headers, cache: "no-store", signal: AbortSignal.timeout(10_000) })
+    const billing = team.ok ? ((await team.json()) as { billing?: VercelBilling }).billing : undefined
+    const { start, end } = vercelWindow(billing, to)
+    const usage = await fetch(`https://api.vercel.com/v2/usage?teamId=${VERCEL_TEAM}&type=requests&from=${new Date(start).toISOString()}&to=${to.toISOString()}`, { headers, cache: "no-store", signal: AbortSignal.timeout(20_000) })
     if (!usage.ok) throw new Error(`Vercel answered ${usage.status}`)
-    const plan = team.ok ? (((await team.json()) as { billing?: { plan?: string } }).billing?.plan ?? null) : null
-    return { plan, used: vercelMonth(((await usage.json()) as { data?: VercelDay[] }).data ?? []) }
+    return { plan: billing?.plan ?? null, start, end, used: vercelMonth(((await usage.json()) as { data?: VercelDay[] }).data ?? []) }
   })
 }
 
-/** The days of Vercel's usage added up into the measures of its Hobby limits. */
+type VercelBilling = { plan?: string; period?: { start?: number; end?: number } | null }
+
+/** The window that Vercel counts over: the billing cycle of the Pro plan, else the month (UTC). */
+export function vercelWindow(billing: VercelBilling | undefined, now: Date): { start: number; end: number } {
+  const { start, end } = billing?.period ?? {}
+  if (billing?.plan === "pro" && start && end && start < now.getTime() && now.getTime() < end) return { start, end }
+  return { start: Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1), end: Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1) }
+}
+
+/** The days of Vercel's usage added up into the measures of its limits. */
 export function vercelMonth(days: VercelDay[]): VercelUsage["used"] {
   const sum = (...keys: string[]) => days.reduce((n, d) => n + keys.reduce((m, k) => m + (Number(d[k]) || 0), 0), 0)
   return {

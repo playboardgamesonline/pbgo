@@ -33,6 +33,26 @@ const MB = 1024 ** 2
 
 export const CHECKED_ON = "2026-12-13"
 
+const TB = 1024 ** 4
+
+/**
+ * Vercel's Pro plan, which the page shows instead of the Hobby one when the team's plan says so (read on 2026-12-30). Only these two have an allowance: the rest is billed by use, out of the credit of the plan.
+ * The counts start again with the billing cycle, not on the 1st.
+ */
+export const VERCEL_PRO: Service = {
+  key: "vercel",
+  name: "Vercel",
+  plan: "Pro",
+  next: "The next tier of the CDN, $20 a month for 10 million requests",
+  pricing: "https://vercel.com/docs/pricing",
+  dashboard: "https://vercel.com/playboardgamesonline/~/usage",
+  atLimit: "Nothing stops and the cycle costs no more: the next one starts on the next tier of the CDN. Builds and functions are billed by use, out of $20 of credit a month.",
+  limits: [
+    { key: "cdnRequests", label: "CDN requests", limit: 1_000_000, unit: "count", per: "month" },
+    { key: "fastDataTransfer", label: "Fast Data Transfer", limit: TB, unit: "bytes", per: "month" },
+  ],
+}
+
 export const SERVICES: Record<Service["key"], Service> = {
   vercel: {
     key: "vercel",

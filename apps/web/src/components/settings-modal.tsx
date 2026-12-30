@@ -1,6 +1,6 @@
 "use client"
 
-import Link from "next/link"
+import { HoverLink as Link } from "@/components/hover-link"
 import { usePathname, useRouter } from "next/navigation"
 import { useRef, type ReactNode } from "react"
 import { initialsOf, tagText } from "@pbgo/accounts"

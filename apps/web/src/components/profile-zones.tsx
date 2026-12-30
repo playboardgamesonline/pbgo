@@ -1,4 +1,4 @@
-import Link from "next/link"
+import { HoverLink as Link } from "@/components/hover-link"
 import type { GameFigures } from "@pbgo/accounts"
 import { CoverTile, type CoverTileProps } from "@pbgo/ui/platform/cover-tile"
 import { Podium, type PodiumEntry } from "@pbgo/ui/platform/podium"

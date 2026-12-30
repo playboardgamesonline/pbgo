@@ -76,6 +76,9 @@ export function buildOptions(config: AnalyticsConfig, accepted: boolean): Partia
       maskTextSelector: "title",
     },
 
+    // The events leave together every five seconds, the longest the SDK allows, rather than three: each batch is a request of the site (`/ingest`). What waits when the page closes is sent then.
+    request_queue_config: { flush_interval_ms: 5000 },
+
     before_send: beforeSend(config.appEnv),
   }
 }

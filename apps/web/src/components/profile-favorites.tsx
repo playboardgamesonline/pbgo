@@ -1,4 +1,4 @@
-import Link from "next/link"
+import { HoverLink as Link } from "@/components/hover-link"
 import { Card, CardContent } from "@pbgo/ui/platform/card"
 import { CoverTile, type CoverTileProps } from "@pbgo/ui/platform/cover-tile"
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@pbgo/ui/platform/hover-card"

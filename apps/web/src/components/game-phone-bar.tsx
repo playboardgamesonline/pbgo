@@ -1,6 +1,6 @@
 "use client"
 
-import Link from "next/link"
+import { HoverLink as Link } from "@/components/hover-link"
 import { ArrowLeft02Icon, BookOpen01Icon, ExternalLinkIcon, InformationCircleIcon, Login03Icon, Medal01Icon, MoreHorizontalIcon, Notification01Icon, Share03Icon, Store01Icon, Tick02Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
 import type { AgeRefusal } from "@pbgo/accounts"

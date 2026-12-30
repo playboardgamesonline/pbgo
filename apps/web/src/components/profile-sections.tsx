@@ -1,4 +1,4 @@
-import Link from "next/link"
+import { HoverLink as Link } from "@/components/hover-link"
 import { figuresOf, type ProfileDetails, type TimeFormat } from "@pbgo/accounts"
 import { getCatalog } from "@pbgo/catalog/server"
 import { Alert, AlertDescription } from "@pbgo/ui/platform/alert"
