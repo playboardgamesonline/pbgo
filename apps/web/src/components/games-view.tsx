@@ -20,12 +20,16 @@ import { HUB_TEXTS } from "@/lib/i18n/hub"
 import type { SiteLocale } from "@/lib/i18n/locales"
 import { getTrendingCatalog } from "@/lib/trending-catalog"
 
-/** How many shelves come before the spotlight, after the open tables. */
-const SHELVES_BEFORE_SPOTLIGHT = 2
+/** After how many shelves a game is put forward, once near the top and once further down, so that the rows never go on for long. */
+const FIRST_SPOTLIGHT = 2
+const SECOND_SPOTLIGHT = 6
+
+/** How many covers stand beside the offer to open a table. */
+const TABLE_COVERS = 3
 
 /**
  * The games of the catalog, as a streaming app shows its own: what just came out at the top, one game at a time (`GamesHero`), the ten with the most players lately, with their place (`TopGames`), then the shelves by kind of game, cut by what is
- * not a row of cards: the open tables (`GamesOpenTables`, read by the browser) and one game put forward, another each week (`GameSpotlight`). A shelf does not open on the games that the rows over it opened on (`varyShelves`). The whole list
+ * not a row of cards: the open tables (`GamesOpenTables`, read by the browser) and a game put forward, twice, others each week (`GameSpotlight`). A shelf does not open on the games that the rows over it opened on (`varyShelves`). The whole list
  * follows, the ones to play now first, then the ones to come, each group in the order of the catalog (docs/catalog.md). A search is written in the window of the navbar (`SiteSearch`) and its results take the place of all that; the menu over the cards (`SortGames`)
  * orders the list (Trending, the catalog's own order, A–Z or Newest), in the browser, on the index that the page sends with the cards (`GameSearch`), so the page stays
  * static and its HTML lists every game. The picks and the order are in the address, so a link opens the list as it was left; the text of the search is not.
@@ -46,9 +50,13 @@ export async function GamesView({ locale }: { locale: SiteLocale }) {
   const live = entries.filter((entry) => entry.live)
   const first = live.slice(0, ROW_IN_VIEW).map(({ slug }) => slug)
   const shelves = varyShelves(gameShelves(games), first)
-  const over = shelves.slice(0, SHELVES_BEFORE_SPOTLIGHT).flatMap((shelf) => shelf.games.slice(0, ROW_IN_VIEW).map(({ slug }) => slug))
-  const spotlight = spotlightGame(entries, [...hero.map(({ slug }) => slug), ...first, ...over], now)
+  const openers = (from: number, to: number) => shelves.slice(from, to).flatMap((shelf) => shelf.games.slice(0, ROW_IN_VIEW).map(({ slug }) => slug))
+  const top = hero.map(({ slug }) => slug)
+  const spotlight = spotlightGame(entries, [...top, ...first, ...openers(0, FIRST_SPOTLIGHT)], now)
+  // By then the page has shown every game: the second one is only kept from being the first, a game of the top or one that the row over it opens on
+  const second = spotlightGame(entries, [...top, ...(spotlight ? [spotlight.slug] : []), ...openers(SECOND_SPOTLIGHT - 1, SECOND_SPOTLIGHT)], now)
   const pickable = live.map(({ slug, game }) => ({ value: slug, label: game.name, cover: gameThumb(game) }))
+  const covers = live.slice(0, TABLE_COVERS).map(({ slug, game }) => ({ slug, ...gameThumb(game, 520) }))
 
   // The page keeps its whole height (the consent banner floats over it) and starts at the top of the window: the art of its top runs under the navbar
   return (
@@ -68,10 +76,12 @@ export async function GamesView({ locale }: { locale: SiteLocale }) {
 
           <BrowseRows>
             <TopGames games={games} players={recentPlayers} locale={locale} />
-            <GamesOpenTables games={pickable} />
-            <ShelfRows shelves={shelves.slice(0, SHELVES_BEFORE_SPOTLIGHT)} locale={locale} />
+            <GamesOpenTables games={pickable} covers={covers} />
+            <ShelfRows shelves={shelves.slice(0, FIRST_SPOTLIGHT)} locale={locale} />
             {spotlight && <GameSpotlight game={featuredGame(spotlight, locale)} locale={locale} />}
-            <ShelfRows shelves={shelves.slice(SHELVES_BEFORE_SPOTLIGHT)} locale={locale} />
+            <ShelfRows shelves={shelves.slice(FIRST_SPOTLIGHT, SECOND_SPOTLIGHT)} locale={locale} />
+            {second && shelves.length > SECOND_SPOTLIGHT && <GameSpotlight game={featuredGame(second, locale)} locale={locale} />}
+            <ShelfRows shelves={shelves.slice(SECOND_SPOTLIGHT)} locale={locale} />
           </BrowseRows>
 
           <section id="results" aria-label={t.games.title} className="w-full scroll-mt-navbar px-gutter pt-10 pb-section max-sm:[--gutter:1.5rem]">

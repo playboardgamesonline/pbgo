@@ -3,7 +3,7 @@ import { HoverLink as Link } from "@/components/hover-link"
 import { Button } from "@pbgo/ui/platform/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@pbgo/ui/platform/empty"
 import { GameCard, RankedGameCard } from "@pbgo/ui/platform/game-card"
-import { gameShelves, type Shelf } from "@pbgo/catalog/shelves"
+import { gameShelves, HOME_SHELVES, type Shelf } from "@pbgo/catalog/shelves"
 import { ScrollRow } from "@pbgo/ui/platform/scroll-row"
 import { Section, SectionAction } from "@pbgo/ui/platform/section"
 import { cn } from "@pbgo/ui/utils"
@@ -58,7 +58,7 @@ export function ShelfRows({ shelves, locale = "en", className }: { shelves: read
  * catalog says of each game (`gameShelves`), so that a game the Studio fills in finds its shelves by itself. A shelf with too few games is left out.
  */
 export function GameShelves({ games, locale = "en" }: { games: readonly SearchedGame[]; locale?: SiteLocale }) {
-  return <ShelfRows shelves={gameShelves(games)} locale={locale} className="pt-10" />
+  return <ShelfRows shelves={gameShelves(games, HOME_SHELVES)} locale={locale} className="pt-10" />
 }
 
 /** How many games the row of the most played ones holds. */

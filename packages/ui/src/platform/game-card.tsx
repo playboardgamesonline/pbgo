@@ -177,14 +177,14 @@ function GameCard({
 }
 
 /**
- * A card with its place in a ranking (`rank`, from 1): the figure, tall, stands at its left and runs under its edge. It is an item of a row, wider than a card alone by the room of the figure (`ScrollRow` with `ranked`), and the figure is said to a
+ * A card with its place in a ranking (`rank`, from 1): the figure, tall, stands at its left and runs under its edge. It is an item of a row (`ScrollRow` with `ranked`) where every card has the same width, the figure taking the room it needs beside it, and the figure is said to a
  * screen reader before the name of the game.
  */
 function RankedGameCard({ rank, className, ...props }: GameCardProps & { rank: number }) {
   return (
     <div data-slot="ranked-game-card" className="flex items-end">
-      <span className={cn("shrink-0 translate-y-3 font-heading text-9xl leading-none font-semibold text-foreground/25 tabular-nums select-none", rank > 9 ? "-me-5 tracking-tighter" : "-me-3")}>{rank}</span>
-      <GameCard className={cn("min-w-0 flex-1", className)} {...props} />
+      <span className={cn("-me-3 shrink-0 translate-y-2 font-heading text-9xl leading-none font-semibold text-foreground/25 tabular-nums select-none", rank > 9 && "tracking-tighter")}>{rank}</span>
+      <GameCard className={cn("w-56 shrink-0 sm:w-72", className)} {...props} />
     </div>
   )
 }

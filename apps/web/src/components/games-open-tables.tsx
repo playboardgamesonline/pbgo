@@ -27,18 +27,12 @@ const REFRESH = 20_000
 /** How many tables it shows at the most: a line of a wide window. The others are the page of the tables. */
 const SHOWN = 3
 
-/** How many covers the empty interlude fans out. */
-const FANNED = 5
-
-/** How the covers of the fan lean and drop, from its left to its right. */
-const FAN = ["-rotate-12 translate-y-4", "-rotate-6 translate-y-1", "z-10", "rotate-6 translate-y-1", "rotate-12 translate-y-4"]
-
 /**
  * The interlude of `/games` between two of its rows: the newest public tables that have a seat free, each as a wide tile (its game, how it counts, its speed, who sits at it and the seats taken) that leads to the table's page, where the visitor
- * sits down. The page is static, so the browser asks for them (`GET /api/hub/tables`) when it opens and again now and then while it is in view. While no table is open, which is what the server draws, the same band offers to open one
- * (`CreateTablePicker`) beside a fan of the covers of the most played games. Both are as tall (`min-h-72`, from `lg`), so that the rows under it do not move when the tables come.
+ * sits down. The page is static, so the browser asks for them (`GET /api/hub/tables`) when it opens and again now and then while it is in view. While no table is open, which is what the server draws, the same card offers to open one
+ * (`CreateTablePicker`) beside `covers`, the whole covers (4:3) of the most played games. Both are as tall (`min-h-72`, from `lg`), so that the rows under it do not move when the tables come.
  */
-export function GamesOpenTables({ games }: { games: readonly ComboboxOption[] }) {
+export function GamesOpenTables({ games, covers }: { games: readonly ComboboxOption[]; covers: readonly { slug: string; picture?: string; logo?: string }[] }) {
   const [tables, setTables] = useState<readonly HomeTable[]>([])
   const title = useHomeTexts().aside.openTables
   const words = useUiWords()
@@ -68,8 +62,8 @@ export function GamesOpenTables({ games }: { games: readonly ComboboxOption[] })
 
   const open = tables.filter((table) => table.joinable).slice(0, SHOWN)
   return (
-    <section aria-labelledby="games-tables" data-slot="games-tables" className="mb-section border-y bg-card">
-      <div className="flex min-h-72 flex-col justify-center gap-6 px-gutter py-10 max-sm:[--gutter:1.5rem]">
+    <section aria-labelledby="games-tables" data-slot="games-tables" className="px-gutter pb-section max-sm:[--gutter:1.5rem]">
+      <div className="flex min-h-72 flex-col justify-center gap-6 rounded-4xl bg-card p-6 ring-1 ring-foreground/10 md:p-10">
         {open.length > 0 ? (
           <>
             <div className="flex items-end justify-between gap-4">
@@ -115,8 +109,8 @@ export function GamesOpenTables({ games }: { games: readonly ComboboxOption[] })
             </ul>
           </>
         ) : (
-          <div className="flex items-center justify-between gap-10">
-            <div className="flex max-w-xl flex-col items-start gap-6">
+          <div className="grid items-center gap-8 md:grid-cols-[2fr_3fr] md:gap-12">
+            <div className="flex flex-col items-start gap-6">
               <div className="flex flex-col gap-2">
                 <h2 id="games-tables" className="font-heading text-3xl max-sm:text-2xl">
                   {t.openOne}
@@ -125,9 +119,9 @@ export function GamesOpenTables({ games }: { games: readonly ComboboxOption[] })
               </div>
               <CreateTablePicker games={games} />
             </div>
-            <div aria-hidden="true" className="flex shrink-0 -space-x-10 pe-6 max-md:hidden">
-              {games.slice(0, FANNED).map((game, index) => (
-                <CoverTile key={game.value} className={cn("aspect-3/4 h-44 w-auto shadow-float ring-1 ring-foreground/10", FAN[index])} {...game.cover} />
+            <div aria-hidden="true" className="grid grid-cols-3 gap-3 max-md:order-first md:gap-4">
+              {covers.map(({ slug, ...cover }) => (
+                <CoverTile key={slug} className="aspect-4/3 h-auto w-full rounded-2xl ring-1 ring-foreground/10" {...cover} />
               ))}
             </div>
           </div>

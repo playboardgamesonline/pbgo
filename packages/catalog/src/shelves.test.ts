@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { SHELF_MAX, SHELF_MIN, SHELF_PAGES, SHELVES, gameShelves, shelfGames, shelfHref, shelfOfQuery, shelfOfSlug, shelvesWithPages, varyShelves } from "./shelves"
+import { HOME_SHELVES, SHELF_MAX, SHELF_MIN, SHELF_PAGES, SHELVES, gameShelves, shelfGames, shelfHref, shelfOfQuery, shelfOfSlug, shelvesWithPages, varyShelves } from "./shelves"
 
 type Game = Parameters<typeof gameShelves>[0][number] & { slug: string }
 
@@ -11,7 +11,9 @@ function game(slug: string, over: Partial<Game> = {}): Game {
     order: null,
     addedAt: null,
     players: { min: 2, max: 4 },
+    duration: 45,
     complexity: 2,
+    age: 10,
     categories: [],
     ...over,
   }
@@ -54,6 +56,23 @@ describe("gameShelves", () => {
     ]
     expect(gameShelves(games).map((s) => s.id)).toEqual(["party", "coop", "bluff", "expert", "duo"])
   })
+
+  it("picks the narrower kinds from the duration, the age, the categories and the fewest players, after the ones of the home, which keeps its own", () => {
+    const four = (kind: string, over: Partial<Game>) => ["a", "b", "c", "d"].map((n) => game(`${kind}-${n}`, { players: { min: 3, max: 5 }, ...over }))
+    const games = [
+      ...four("quick", { duration: 20 }),
+      ...four("deduction", { categories: ["Deduction"] }),
+      ...four("kids", { age: 7 }),
+      ...four("takethat", { categories: ["Take that"] }),
+      ...four("tricks", { categories: ["Folds"] }),
+      ...four("solo", { players: { min: 1, max: 5 } }),
+      game("silent", { players: null, duration: null, age: null }),
+    ]
+    const shelves = gameShelves(games)
+    expect(shelves.map((shelf) => shelf.id)).toEqual(["quick", "deduction", "kids", "takethat", "tricks", "solo"])
+    for (const { id, games: found } of shelves) expect(found.map((one) => one.slug)).toEqual(["a", "b", "c", "d"].map((n) => `${id}-${n}`))
+    expect(gameShelves(games, HOME_SHELVES)).toEqual([])
+  })
 })
 
 describe("the pages of the shelves", () => {
@@ -90,6 +109,8 @@ describe("shelfOfQuery", () => {
     expect(shelfOfQuery("2 players")?.slug).toBe("two-player")
     expect(shelfOfQuery("Hidden roles")?.slug).toBe("bluff")
     expect(shelfOfQuery("expert game")?.slug).toBe("expert")
+    expect(shelfOfQuery("Trick-taking games")?.slug).toBe("trick-taking")
+    expect(shelfOfQuery("solo")?.slug).toBe("solo")
   })
 
   it("finds none for any other search", () => {

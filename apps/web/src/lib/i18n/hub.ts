@@ -172,6 +172,36 @@ const en: HubTexts = {
       title: "Two-player board games to play online",
       description: "Board and card games for two, the ones made for a duel first, then the ones that play just as well at two. Play them free in your browser.",
     },
+    quick: {
+      heading: "Quick games",
+      title: "Quick board games to play online",
+      description: "Games that are over in 20 minutes or less: one between two meetings, or 3 in a row. Play them free in your browser with your friends.",
+    },
+    deduction: {
+      heading: "Deduction games",
+      title: "Deduction games to play online",
+      description: "Clues, crossed-out options and a flash of insight: games where the one who works it out first wins. Play them free in your browser with your friends.",
+    },
+    kids: {
+      heading: "Games to play with children",
+      title: "Board games to play online with children",
+      description: "Simple rules and short turns, from 7 years old or younger, for children and adults at the same table. Play them free in your browser.",
+    },
+    takethat: {
+      heading: "Dirty tricks",
+      title: "Take that games to play online",
+      description: "Steal, sabotage, betray: games where the best move is the one that ruins someone else's. Play them free in your browser with your friends.",
+    },
+    tricks: {
+      heading: "Trick-taking games",
+      title: "Trick-taking card games to play online",
+      description: "Follow the suit, trump, take the trick or dodge it: the great family of trick-taking card games. Play them free in your browser with your friends.",
+    },
+    solo: {
+      heading: "Games to play solo",
+      title: "Board games to play solo online",
+      description: "Board and card games that also play with a single player, for the evenings when nobody is around. Play them free in your browser.",
+    },
   },
   card: {
     soon: "Coming soon",
@@ -273,6 +303,36 @@ const fr: HubTexts = {
       heading: "Jeux à deux",
       title: "Jeux de société à deux à jouer en ligne",
       description: "Des jeux de société et de cartes pour deux, ceux pensés pour le duel d'abord, puis ceux qui tournent aussi bien à deux. Gratuits dans ton navigateur.",
+    },
+    quick: {
+      heading: "Parties rapides",
+      title: "Jeux de société rapides à jouer en ligne",
+      description: "Des jeux pliés en 20 minutes ou moins : une partie entre deux rendez-vous, ou 3 d'affilée. Gratuits dans ton navigateur, avec tes amis.",
+    },
+    deduction: {
+      heading: "Jeux de déduction",
+      title: "Jeux de déduction à jouer en ligne",
+      description: "Des indices, des pistes à éliminer et le bon éclair au bon moment : des jeux où comprendre avant les autres fait gagner. Gratuits dans ton navigateur.",
+    },
+    kids: {
+      heading: "À jouer avec des enfants",
+      title: "Jeux de société à jouer en ligne avec des enfants",
+      description: "Des règles simples et des tours courts, dès 7 ans ou moins, pour des enfants et des adultes à la même table. Gratuits dans ton navigateur.",
+    },
+    takethat: {
+      heading: "Coups bas",
+      title: "Jeux de coups bas à jouer en ligne",
+      description: "Voler, saboter, trahir : des jeux où le meilleur coup est celui qui gâche celui des autres. Gratuits dans ton navigateur, avec tes amis.",
+    },
+    tricks: {
+      heading: "Jeux de plis",
+      title: "Jeux de plis à jouer en ligne",
+      description: "Suivre la couleur, couper, prendre le pli ou l'éviter : la grande famille des jeux de cartes à plis. Gratuits dans ton navigateur, avec tes amis.",
+    },
+    solo: {
+      heading: "À jouer en solo",
+      title: "Jeux de société à jouer en solo en ligne",
+      description: "Des jeux de société et de cartes qui se jouent aussi à un seul joueur, pour les soirs où personne n'est là. Gratuits dans ton navigateur.",
     },
   },
   card: {
@@ -398,6 +458,36 @@ const es: HubTexts = {
       title: "Juegos de mesa para dos para jugar en línea",
       description: "Juegos de mesa y de cartas para dos: primero los pensados para el duelo, luego los que funcionan igual de bien a dos. Gratis en tu navegador.",
     },
+    quick: {
+      heading: "Partidas rápidas",
+      title: "Juegos de mesa rápidos para jugar en línea",
+      description: "Juegos que se acaban en 20 minutos o menos: una partida entre dos citas, o tres seguidas. Gratis en tu navegador, con tus amigos.",
+    },
+    deduction: {
+      heading: "Juegos de deducción",
+      title: "Juegos de deducción para jugar en línea",
+      description: "Pistas, opciones que descartar y la idea justa en el momento justo: juegos en los que gana quien lo entiende antes. Gratis en tu navegador.",
+    },
+    kids: {
+      heading: "Para jugar con niños",
+      title: "Juegos de mesa para jugar en línea con niños",
+      description: "Reglas sencillas y turnos cortos, a partir de 7 años o menos, para niños y adultos en la misma mesa. Gratis en tu navegador.",
+    },
+    takethat: {
+      heading: "Juego sucio",
+      title: "Juegos de ataque directo para jugar en línea",
+      description: "Robar, sabotear, traicionar: juegos en los que la mejor jugada es la que arruina la de otro. Gratis en tu navegador, con tus amigos.",
+    },
+    tricks: {
+      heading: "Juegos de bazas",
+      title: "Juegos de bazas para jugar en línea",
+      description: "Seguir el palo, fallar, ganar la baza o evitarla: la gran familia de los juegos de cartas de bazas. Gratis en tu navegador, con tus amigos.",
+    },
+    solo: {
+      heading: "Para jugar en solitario",
+      title: "Juegos de mesa en solitario para jugar en línea",
+      description: "Juegos de mesa y de cartas que también admiten un solo jugador, para las noches en que no hay nadie más. Gratis en tu navegador.",
+    },
   },
   card: {
     soon: "Próximamente",
@@ -522,6 +612,36 @@ const de: HubTexts = {
       title: "Brettspiele für zwei online spielen",
       description: "Brett- und Kartenspiele für zwei: zuerst die fürs Duell gemachten, dann die, die zu zweit genauso gut funktionieren. Kostenlos im Browser.",
     },
+    quick: {
+      heading: "Schnelle Spiele",
+      title: "Schnelle Brettspiele online spielen",
+      description: "Spiele, die in 20 Minuten oder weniger vorbei sind: eine Partie zwischendurch oder drei hintereinander. Kostenlos im Browser, mit deinen Freunden.",
+    },
+    deduction: {
+      heading: "Deduktionsspiele",
+      title: "Deduktionsspiele online spielen",
+      description: "Hinweise, Ausschlussverfahren und der richtige Geistesblitz: Spiele, in denen gewinnt, wer es zuerst durchschaut. Kostenlos im Browser.",
+    },
+    kids: {
+      heading: "Spiele mit Kindern",
+      title: "Brettspiele online mit Kindern spielen",
+      description: "Einfache Regeln und kurze Züge, ab 7 Jahren oder jünger, für Kinder und Erwachsene am selben Tisch. Kostenlos im Browser.",
+    },
+    takethat: {
+      heading: "Fiese Spiele",
+      title: "Ärgerspiele online spielen",
+      description: "Stehlen, sabotieren, verraten: Spiele, in denen der beste Zug der ist, der einem anderen den Plan verdirbt. Kostenlos im Browser, mit deinen Freunden.",
+    },
+    tricks: {
+      heading: "Stichspiele",
+      title: "Stichspiele online spielen",
+      description: "Farbe bedienen, trumpfen, den Stich machen oder vermeiden: die große Familie der Stichspiele. Kostenlos im Browser, mit deinen Freunden.",
+    },
+    solo: {
+      heading: "Solospiele",
+      title: "Brettspiele online allein spielen",
+      description: "Brett- und Kartenspiele, die auch allein funktionieren, für Abende, an denen sonst niemand da ist. Kostenlos im Browser.",
+    },
   },
   card: {
     soon: "Demnächst",
@@ -614,6 +734,12 @@ const zh: HubTexts = {
     bluff: { heading: "诈唬与隐藏身份", title: "在线玩诈唬和隐藏身份游戏", description: "说谎、怀疑、揭穿：诈唬、背叛和隐藏身份的游戏，看透对手就是一切。在浏览器里免费畅玩。" },
     expert: { heading: "硬核游戏", title: "在线玩硬核策略桌游", description: "为喜欢规划的玩家准备的深度游戏：更多选择、更多策略、更长的夜晚。与朋友在浏览器里免费畅玩。" },
     duo: { heading: "双人游戏", title: "在线玩双人桌游", description: "双人桌游和卡牌游戏：先是专为对决设计的，再是两人玩同样精彩的。在浏览器里免费畅玩。" },
+    quick: { heading: "快速游戏", title: "在线玩快节奏桌游", description: "20 分钟以内就能结束的游戏：忙里偷闲来一局，或者连玩三局。与朋友在浏览器里免费畅玩。" },
+    deduction: { heading: "推理游戏", title: "在线玩推理桌游", description: "线索、排除法和灵光一现：谁先想明白，谁就赢。在浏览器里免费畅玩。" },
+    kids: { heading: "和孩子一起玩", title: "和孩子在线玩的桌游", description: "规则简单、回合短，7 岁或更小就能玩，大人小孩同桌同乐。在浏览器里免费畅玩。" },
+    takethat: { heading: "互相使坏", title: "在线玩互相攻击的桌游", description: "偷牌、破坏、背叛：最妙的一手，就是毁掉别人的那一手。与朋友在浏览器里免费畅玩。" },
+    tricks: { heading: "吃墩游戏", title: "在线玩吃墩卡牌游戏", description: "跟花色、出将牌、赢下一墩或躲开它：吃墩卡牌游戏的大家族。与朋友在浏览器里免费畅玩。" },
+    solo: { heading: "单人游戏", title: "在线玩单人桌游", description: "一个人也能玩的桌游和卡牌游戏，适合没人陪的夜晚。在浏览器里免费畅玩。" },
   },
   card: {
     soon: "即将推出",
@@ -729,6 +855,36 @@ const ja: HubTexts = {
       heading: "2人用ゲーム",
       title: "オンラインで遊べる2人用ボードゲーム",
       description: "2人で遊べるボードゲームとカードゲーム。まずは対戦用に作られたもの、次に2人でも同じくらい楽しめるもの。ブラウザで無料で遊べます。",
+    },
+    quick: {
+      heading: "短時間で遊べるゲーム",
+      title: "オンラインで遊べる短時間ボードゲーム",
+      description: "20分以内で終わるゲーム。すきま時間に1回、または続けて3回。友だちとブラウザで無料で遊べます。",
+    },
+    deduction: {
+      heading: "推理ゲーム",
+      title: "オンラインで遊べる推理ゲーム",
+      description: "手がかりを集め、可能性を消し、ひらめく。先に見抜いた人が勝つゲームです。ブラウザで無料で遊べます。",
+    },
+    kids: {
+      heading: "子どもと遊べるゲーム",
+      title: "子どもとオンラインで遊べるボードゲーム",
+      description: "ルールは簡単で手番は短く、7歳以下から遊べます。子どもも大人も同じテーブルで。ブラウザで無料で遊べます。",
+    },
+    takethat: {
+      heading: "妨害ゲーム",
+      title: "オンラインで遊べる妨害系ゲーム",
+      description: "奪い、邪魔し、裏切る。最高の一手は、誰かの一手を台無しにする一手です。友だちとブラウザで無料で遊べます。",
+    },
+    tricks: {
+      heading: "トリックテイキング",
+      title: "オンラインで遊べるトリックテイキングゲーム",
+      description: "スートに従い、切り札を出し、トリックを取るか避けるか。トリックテイキングのカードゲームが揃っています。友だちとブラウザで無料で遊べます。",
+    },
+    solo: {
+      heading: "1人で遊べるゲーム",
+      title: "オンラインで1人で遊べるボードゲーム",
+      description: "1人でも遊べるボードゲームとカードゲーム。相手がいない夜に。ブラウザで無料で遊べます。",
     },
   },
   card: {
@@ -858,6 +1014,36 @@ const ru: HubTexts = {
       title: "Настольные игры на двоих онлайн",
       description: "Настольные и карточные игры на двоих: сначала созданные для дуэли, затем те, что вдвоём играются не хуже. Бесплатно в браузере.",
     },
+    quick: {
+      heading: "Быстрые игры",
+      title: "Быстрые настольные игры онлайн",
+      description: "Игры на 20 минут или меньше: одна партия между делами или три подряд. Бесплатно в браузере с друзьями.",
+    },
+    deduction: {
+      heading: "Игры на дедукцию",
+      title: "Игры на дедукцию онлайн",
+      description: "Подсказки, отброшенные версии и вовремя пришедшая догадка: побеждает тот, кто разгадает первым. Бесплатно в браузере.",
+    },
+    kids: {
+      heading: "Игры с детьми",
+      title: "Настольные игры онлайн с детьми",
+      description: "Простые правила и короткие ходы, с 7 лет или младше, для детей и взрослых за одним столом. Бесплатно в браузере.",
+    },
+    takethat: {
+      heading: "Подставы",
+      title: "Игры с подставами онлайн",
+      description: "Красть, вредить, предавать: игры, где лучший ход портит чужой. Бесплатно в браузере с друзьями.",
+    },
+    tricks: {
+      heading: "Игры на взятки",
+      title: "Карточные игры на взятки онлайн",
+      description: "Ходить в масть, бить козырем, брать взятку или избегать её: большая семья карточных игр на взятки. Бесплатно в браузере с друзьями.",
+    },
+    solo: {
+      heading: "Игры для одного",
+      title: "Настольные игры для одного онлайн",
+      description: "Настольные и карточные игры, в которые можно играть и одному, для вечеров без компании. Бесплатно в браузере.",
+    },
   },
   card: {
     soon: "Скоро",
@@ -976,6 +1162,36 @@ const ar: HubTexts = {
       heading: "ألعاب لشخصين",
       title: "ألعاب طاولة لشخصين عبر الإنترنت",
       description: "ألعاب طاولة وورق لشخصين: أولًا المصممة للمبارزة، ثم التي تُلعب بالمتعة نفسها بين اثنين. مجانًا في متصفحك.",
+    },
+    quick: {
+      heading: "ألعاب سريعة",
+      title: "ألعاب طاولة سريعة عبر الإنترنت",
+      description: "ألعاب تنتهي في 20 دقيقة أو أقل: جولة بين موعدين، أو ثلاث جولات متتالية. مجانًا في متصفحك مع أصدقائك.",
+    },
+    deduction: {
+      heading: "ألعاب الاستنتاج",
+      title: "ألعاب الاستنتاج عبر الإنترنت",
+      description: "أدلة واحتمالات تُستبعد وفكرة تلمع في وقتها: ألعاب يفوز فيها من يفهم أولًا. مجانًا في متصفحك.",
+    },
+    kids: {
+      heading: "ألعاب مع الأطفال",
+      title: "ألعاب طاولة للعب مع الأطفال عبر الإنترنت",
+      description: "قواعد بسيطة وأدوار قصيرة، من عمر 7 سنوات أو أقل، للأطفال والكبار حول الطاولة نفسها. مجانًا في متصفحك.",
+    },
+    takethat: {
+      heading: "ضربات ماكرة",
+      title: "ألعاب المواجهة المباشرة عبر الإنترنت",
+      description: "اسرق، خرّب، اغدر: ألعاب أفضل حركة فيها هي التي تفسد حركة غيرك. مجانًا في متصفحك مع أصدقائك.",
+    },
+    tricks: {
+      heading: "ألعاب الأكلات",
+      title: "ألعاب ورق الأكلات عبر الإنترنت",
+      description: "اتبع النقش، اقطع بالحكم، خذ الأكلة أو تجنّبها: العائلة الكبيرة لألعاب الأكلات. مجانًا في متصفحك مع أصدقائك.",
+    },
+    solo: {
+      heading: "ألعاب فردية",
+      title: "ألعاب طاولة للاعب واحد عبر الإنترنت",
+      description: "ألعاب طاولة وورق يمكن لعبها منفردًا أيضًا، للأمسيات التي لا يكون فيها أحد. مجانًا في متصفحك.",
     },
   },
   card: {
@@ -1097,6 +1313,36 @@ const bn: HubTexts = {
       title: "অনলাইনে দুজনের বোর্ড গেম",
       description: "দুজনের জন্য বোর্ড আর কার্ড গেম: আগে দ্বৈরথের জন্য বানানোগুলো, তারপর যেগুলো দুজনেও সমান মজার। ব্রাউজারে বিনামূল্যে খেলো।",
     },
+    quick: {
+      heading: "ঝটপট গেম",
+      title: "অনলাইনে ঝটপট খেলার বোর্ড গেম",
+      description: "20 মিনিট বা তার কমে শেষ হওয়া গেম: কাজের ফাঁকে একটা, কিংবা পরপর তিনটা। বন্ধুদের সঙ্গে ব্রাউজারে বিনামূল্যে খেলো।",
+    },
+    deduction: {
+      heading: "অনুমানের গেম",
+      title: "অনলাইনে অনুমানের গেম",
+      description: "সূত্র, বাদ দেওয়া সম্ভাবনা আর ঠিক সময়ে মাথায় আসা বুদ্ধি: যে আগে বোঝে সে-ই জেতে। ব্রাউজারে বিনামূল্যে খেলো।",
+    },
+    kids: {
+      heading: "বাচ্চাদের সঙ্গে খেলার গেম",
+      title: "বাচ্চাদের সঙ্গে অনলাইনে খেলার বোর্ড গেম",
+      description: "সহজ নিয়ম আর ছোট দান, 7 বছর বা তার কম বয়স থেকে, একই টেবিলে ছোট-বড় সবাই। ব্রাউজারে বিনামূল্যে খেলো।",
+    },
+    takethat: {
+      heading: "শয়তানি চাল",
+      title: "অনলাইনে সরাসরি আক্রমণের গেম",
+      description: "চুরি করো, বাধা দাও, বিশ্বাসঘাতকতা করো: এমন গেম যেখানে সেরা চাল অন্যের চাল নষ্ট করে। বন্ধুদের সঙ্গে ব্রাউজারে বিনামূল্যে খেলো।",
+    },
+    tricks: {
+      heading: "ট্রিক নেওয়ার গেম",
+      title: "অনলাইনে ট্রিক নেওয়ার তাসের গেম",
+      description: "রঙ মেলাও, তুরুপ মারো, ট্রিক নাও বা এড়াও: ট্রিক নেওয়ার তাসের গেমের বড় পরিবার। বন্ধুদের সঙ্গে ব্রাউজারে বিনামূল্যে খেলো।",
+    },
+    solo: {
+      heading: "একা খেলার গেম",
+      title: "অনলাইনে একা খেলার বোর্ড গেম",
+      description: "একজনেও খেলা যায় এমন বোর্ড আর কার্ড গেম, যে সন্ধ্যায় সঙ্গে কেউ নেই তার জন্য। ব্রাউজারে বিনামূল্যে খেলো।",
+    },
   },
   card: {
     soon: "শিগগির আসছে",
@@ -1216,6 +1462,36 @@ const hi: HubTexts = {
       heading: "दो खिलाड़ियों वाले गेम",
       title: "ऑनलाइन दो खिलाड़ियों वाले बोर्ड गेम",
       description: "दो लोगों के लिए बोर्ड और कार्ड गेम: पहले मुक़ाबले के लिए बने गेम, फिर वे जो दो लोगों में भी उतने ही अच्छे चलते हैं। ब्राउज़र में मुफ़्त खेलें।",
+    },
+    quick: {
+      heading: "झटपट गेम",
+      title: "ऑनलाइन झटपट खेले जाने वाले बोर्ड गेम",
+      description: "20 मिनट या उससे कम में ख़त्म होने वाले गेम: काम के बीच एक, या लगातार तीन। दोस्तों के साथ ब्राउज़र में मुफ़्त खेलें।",
+    },
+    deduction: {
+      heading: "अनुमान वाले गेम",
+      title: "ऑनलाइन अनुमान वाले गेम",
+      description: "सुराग़, हटाई गई संभावनाएँ और सही समय पर आई सूझ: जो पहले समझे वही जीते। ब्राउज़र में मुफ़्त खेलें।",
+    },
+    kids: {
+      heading: "बच्चों के साथ खेलने के गेम",
+      title: "बच्चों के साथ ऑनलाइन खेलने के बोर्ड गेम",
+      description: "आसान नियम और छोटी बारियाँ, 7 साल या उससे कम उम्र से, बच्चे और बड़े एक ही टेबल पर। ब्राउज़र में मुफ़्त खेलें।",
+    },
+    takethat: {
+      heading: "शरारती चालें",
+      title: "ऑनलाइन सीधे हमले वाले गेम",
+      description: "चुराएँ, बिगाड़ें, धोखा दें: ऐसे गेम जिनमें सबसे अच्छी चाल वही है जो दूसरे की चाल बिगाड़े। दोस्तों के साथ ब्राउज़र में मुफ़्त खेलें।",
+    },
+    tricks: {
+      heading: "ट्रिक वाले गेम",
+      title: "ऑनलाइन ट्रिक वाले ताश के गेम",
+      description: "रंग का पत्ता चलें, तुरुप लगाएँ, ट्रिक जीतें या उससे बचें: ट्रिक वाले ताश के गेम का बड़ा परिवार। दोस्तों के साथ ब्राउज़र में मुफ़्त खेलें।",
+    },
+    solo: {
+      heading: "अकेले खेलने के गेम",
+      title: "ऑनलाइन अकेले खेलने के बोर्ड गेम",
+      description: "बोर्ड और कार्ड गेम जो एक खिलाड़ी के साथ भी चलते हैं, उन शामों के लिए जब कोई साथ न हो। ब्राउज़र में मुफ़्त खेलें।",
     },
   },
   card: {
@@ -1341,6 +1617,36 @@ const pt: HubTexts = {
       title: "Jogos de tabuleiro para dois para jogar online",
       description: "Jogos de tabuleiro e de cartas para dois: primeiro os feitos para o duelo, depois os que funcionam igualmente bem a dois. Grátis no navegador.",
     },
+    quick: {
+      heading: "Partidas rápidas",
+      title: "Jogos de tabuleiro rápidos para jogar online",
+      description: "Jogos que acabam em 20 minutos ou menos: uma partida entre dois compromissos, ou três seguidas. Grátis no navegador, com seus amigos.",
+    },
+    deduction: {
+      heading: "Jogos de dedução",
+      title: "Jogos de dedução para jogar online",
+      description: "Pistas, opções descartadas e o estalo na hora certa: jogos em que ganha quem entende primeiro. Grátis no navegador.",
+    },
+    kids: {
+      heading: "Para jogar com crianças",
+      title: "Jogos de tabuleiro para jogar online com crianças",
+      description: "Regras simples e rodadas curtas, a partir de 7 anos ou menos, para crianças e adultos na mesma mesa. Grátis no navegador.",
+    },
+    takethat: {
+      heading: "Jogo sujo",
+      title: "Jogos de ataque direto para jogar online",
+      description: "Roubar, sabotar, trair: jogos em que a melhor jogada é a que estraga a do outro. Grátis no navegador, com seus amigos.",
+    },
+    tricks: {
+      heading: "Jogos de vazas",
+      title: "Jogos de vazas para jogar online",
+      description: "Seguir o naipe, cortar, levar a vaza ou fugir dela: a grande família dos jogos de cartas de vazas. Grátis no navegador, com seus amigos.",
+    },
+    solo: {
+      heading: "Para jogar sozinho",
+      title: "Jogos de tabuleiro para jogar sozinho online",
+      description: "Jogos de tabuleiro e de cartas que também funcionam com um só jogador, para as noites sem companhia. Grátis no navegador.",
+    },
   },
   card: {
     soon: "Em breve",
@@ -1455,6 +1761,36 @@ const ko: HubTexts = {
       heading: "2인 게임",
       title: "온라인으로 즐기는 2인 보드게임",
       description: "둘이서 즐기는 보드게임과 카드게임: 먼저 대결용으로 만든 게임, 그다음 둘이서도 똑같이 재미있는 게임. 브라우저에서 무료로 즐기세요.",
+    },
+    quick: {
+      heading: "빠르게 즐기는 게임",
+      title: "온라인으로 빠르게 즐기는 보드게임",
+      description: "20분 안에 끝나는 게임: 틈틈이 한 판, 아니면 연달아 세 판. 친구들과 브라우저에서 무료로 즐기세요.",
+    },
+    deduction: {
+      heading: "추리 게임",
+      title: "온라인으로 즐기는 추리 게임",
+      description: "단서를 모으고, 가능성을 지우고, 번뜩 떠올리는 게임: 먼저 알아내는 사람이 이겨요. 브라우저에서 무료로 즐기세요.",
+    },
+    kids: {
+      heading: "아이와 함께하는 게임",
+      title: "아이와 온라인으로 즐기는 보드게임",
+      description: "쉬운 규칙과 짧은 턴, 7세 이하부터 아이와 어른이 한 테이블에서 즐겨요. 브라우저에서 무료로 즐기세요.",
+    },
+    takethat: {
+      heading: "견제 게임",
+      title: "온라인으로 즐기는 견제 게임",
+      description: "훔치고, 방해하고, 배신하는 게임: 최고의 한 수는 남의 한 수를 망치는 수예요. 친구들과 브라우저에서 무료로 즐기세요.",
+    },
+    tricks: {
+      heading: "트릭테이킹 게임",
+      title: "온라인으로 즐기는 트릭테이킹 카드게임",
+      description: "무늬를 따르고, 으뜸패를 내고, 트릭을 따거나 피하는 카드게임의 대가족. 친구들과 브라우저에서 무료로 즐기세요.",
+    },
+    solo: {
+      heading: "혼자 즐기는 게임",
+      title: "온라인으로 혼자 즐기는 보드게임",
+      description: "혼자서도 할 수 있는 보드게임과 카드게임, 함께할 사람이 없는 저녁에. 브라우저에서 무료로 즐기세요.",
     },
   },
   card: {
