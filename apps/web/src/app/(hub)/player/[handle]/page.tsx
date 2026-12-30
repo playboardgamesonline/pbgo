@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
-import Link from "next/link"
+import { HoverLink as Link } from "@/components/hover-link"
 import { UserAdd01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { parseProfileSegment, profilePath, profileSourceOf } from "@pbgo/accounts"

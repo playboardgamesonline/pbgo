@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import Link from "next/link"
+import { HoverLink as Link } from "@/components/hover-link"
 import { REOPEN_PATH, hasMailbox, maskEmail } from "@pbgo/accounts"
 import { ACCOUNT_DELETION_GRACE_DAYS } from "@pbgo/core/lib/retention"
 import { Alert, AlertDescription } from "@pbgo/ui/platform/alert"

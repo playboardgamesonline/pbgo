@@ -1,6 +1,6 @@
 import { ExternalLinkIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
-import Link from "next/link"
+import { HoverLink as Link } from "@/components/hover-link"
 import { Wordmark } from "@pbgo/ui/platform/wordmark"
 import { cn } from "@pbgo/ui/utils"
 import { FooterCall } from "@/components/install-app"

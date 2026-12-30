@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { ApiClientError } from "./api"
 import { useApi, useGameSlug } from "./binding-context"
 import type { PublicGame } from "./game-types"
-import { pacedPoll } from "./paced-poll"
+import { pacedPoll, type PacedPoll } from "./paced-poll"
 import { subscribeToGame } from "./realtime"
 import { isBehind, pingMatters, sameTable } from "./table-sync"
 
@@ -19,6 +19,8 @@ export function useLiveGame(code: string) {
   const [goneAt, setGoneAt] = useState<number | null>(null)
   // The table shown, for what is worked out outside of a render: whether a ping or a poll brings anything (`table-sync`)
   const shown = useRef<PublicGame | null>(null)
+
+  const polling = useRef<PacedPoll | null>(null)
 
   const apply = useCallback((p: PublicGame) => {
     if (isBehind(shown.current, p) || sameTable(shown.current, p)) return
@@ -41,14 +43,22 @@ export function useLiveGame(code: string) {
   }, [api, code, apply])
 
   useEffect(() => {
-    void Promise.resolve().then(reload)
-    const poll = pacedPoll(() => void reload())
+    // Every ping of a new move is read at once, never held back: the others see a card go where it was played as soon as they can. Only the poll waits, since a table that was just read has nothing to add
+    const read = () => {
+      poll.restart()
+      void reload()
+    }
+    const poll = pacedPoll(read)
+    polling.current = poll
+    void Promise.resolve().then(read)
     // The channel may open, or open again after a cut, once the table was read: what was said in between was said to nobody here
     const stop = subscribeToGame(slug, code, {
-      onUpdate: (v) => pingMatters(shown.current, v) && void reload(),
+      onUpdate: (v) => {
+        if (pingMatters(shown.current, v)) read()
+      },
       onOpen: () => {
         poll.setOpen(true)
-        void reload()
+        read()
       },
       onCut: () => poll.setOpen(false),
     })
@@ -58,7 +68,7 @@ export function useLiveGame(code: string) {
       // Several of these come together when a page comes back
       if (document.hidden || performance.now() - backAt < 1000) return
       backAt = performance.now()
-      void reload()
+      read()
     }
     const targets = [
       [window, "focus"],
@@ -73,6 +83,10 @@ export function useLiveGame(code: string) {
       for (const [target, event] of targets) target.removeEventListener(event, back)
     }
   }, [slug, code, reload])
+
+  // After the poll was made, and from what is shown: a rematch that this player began themselves comes with their own answer, not with a read
+  const atRest = error !== null || game?.status === "over"
+  useEffect(() => polling.current?.setAtRest(atRest), [atRest, slug, code])
 
   return { game, receivedAt, error, goneAt, apply, reload }
 }

@@ -1,4 +1,4 @@
-import Link from "next/link"
+import { HoverLink as Link } from "@/components/hover-link"
 import { LEGAL_PAGES } from "@/lib/legal-pages"
 import { CHROME_TEXTS } from "@/lib/i18n/chrome"
 import { hrefIn, type SiteLocale } from "@/lib/i18n/locales"

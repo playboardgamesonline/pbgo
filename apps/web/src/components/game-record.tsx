@@ -1,4 +1,4 @@
-import Link from "next/link"
+import { HoverLink as Link } from "@/components/hover-link"
 import { ordinal, profilePath, tagText, type PlayedGame, type TimeFormat } from "@pbgo/accounts"
 import { initials } from "@pbgo/ui/friends"
 import { Avatar, AvatarFallback, AvatarImage } from "@pbgo/ui/platform/avatar"

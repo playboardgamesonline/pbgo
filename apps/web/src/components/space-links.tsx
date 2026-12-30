@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import Link from "next/link"
+import { HoverLink as Link } from "@/components/hover-link"
 import { Download04Icon, InformationCircleIcon, SparklesIcon } from "@hugeicons/core-free-icons"
 import { InstallAppDialog, useInstallApp } from "@/components/install-app"
 import { SPACE_ROW, SpaceRowContent, SpaceRows } from "@/components/space-rows"

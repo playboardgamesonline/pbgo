@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { PRESENCE_WINDOW_MS, SEEN_WRITE_EVERY_MS } from "../server/takeover"
-import { pacedPoll, POLL_ALONE_MS, POLL_WITH_CHANNEL_MS } from "./paced-poll"
+import { pacedPoll, POLL_ALONE_MS, POLL_AT_REST_MS, POLL_WITH_CHANNEL_MS } from "./paced-poll"
 
 describe("pacedPoll", () => {
   beforeEach(() => void vi.useFakeTimers())
@@ -34,6 +34,43 @@ describe("pacedPoll", () => {
     vi.advanceTimersByTime(1)
     expect(read).toHaveBeenCalledTimes(1)
     poll.stop()
+  })
+
+  it("waits its whole time again after a read that something else asked for", () => {
+    const read = vi.fn()
+    const poll = pacedPoll(read)
+    poll.setOpen(true)
+    vi.advanceTimersByTime(POLL_WITH_CHANNEL_MS - 1)
+    poll.restart()
+    vi.advanceTimersByTime(POLL_WITH_CHANNEL_MS - 1)
+    expect(read).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(1)
+    expect(read).toHaveBeenCalledTimes(1)
+    poll.stop()
+  })
+
+  it("hardly reads a table at rest, and takes its pace back when a new game begins", () => {
+    const read = vi.fn()
+    const poll = pacedPoll(read)
+    poll.setOpen(true)
+    poll.setAtRest(true)
+    vi.advanceTimersByTime(POLL_AT_REST_MS)
+    expect(read).toHaveBeenCalledTimes(1)
+    poll.setAtRest(false)
+    vi.advanceTimersByTime(POLL_WITH_CHANNEL_MS)
+    expect(read).toHaveBeenCalledTimes(2)
+    poll.stop()
+  })
+
+  it("stays stopped whatever it is told afterwards", () => {
+    const read = vi.fn()
+    const poll = pacedPoll(read)
+    poll.stop()
+    poll.restart()
+    poll.setOpen(true)
+    poll.setAtRest(true)
+    vi.advanceTimersByTime(POLL_AT_REST_MS * 2)
+    expect(read).not.toHaveBeenCalled()
   })
 
   it("reads nothing once it is stopped", () => {

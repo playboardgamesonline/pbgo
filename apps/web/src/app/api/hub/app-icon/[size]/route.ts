@@ -14,5 +14,5 @@ export async function GET(_request: Request, { params }: RouteContext<"/api/hub/
   const { size } = await params
   if (!(SIZES as readonly string[]).includes(size)) return new Response(null, { status: 404 })
   const png = await mailLogoPng(Number(size))
-  return new Response(new Uint8Array(png), { headers: { "Content-Type": "image/png", "Cache-Control": "public, max-age=86400, s-maxage=31536000, immutable" } })
+  return new Response(new Uint8Array(png), { headers: { "Content-Type": "image/png", "Cache-Control": "public, max-age=2592000, s-maxage=31536000, immutable" } })
 }

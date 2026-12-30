@@ -13,5 +13,5 @@ export async function GET(_request: Request, { params }: { params: Promise<{ ava
   if (!isAvatar(avatar)) return new Response(null, { status: 404 })
   const picture = await readFile(path.join(process.cwd(), "src/avatars", `${avatar}.webp`))
   // The board of a game draws it on a canvas, from a preview of the site too
-  return new Response(new Uint8Array(picture), { headers: { "Content-Type": "image/webp", "Cache-Control": "public, max-age=86400, s-maxage=31536000", "Access-Control-Allow-Origin": "*" } })
+  return new Response(new Uint8Array(picture), { headers: { "Content-Type": "image/webp", "Cache-Control": "public, max-age=2592000, s-maxage=31536000", "Access-Control-Allow-Origin": "*" } })
 }

@@ -1,4 +1,4 @@
-import Link from "next/link"
+import { HoverLink as Link } from "@/components/hover-link"
 import { indexEntry } from "@pbgo/catalog/filter"
 import { serializeJsonLd, siteJsonLd } from "@pbgo/catalog/seo"
 import { getArticles } from "@pbgo/catalog/server"
