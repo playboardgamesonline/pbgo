@@ -71,17 +71,18 @@ export function body(game: GameSeo, { badge = false, tablesComing = false, disab
   const play = `<button data-slot="button" type="button" ${disabled || playDisabled ? 'disabled=""' : ""} aria-haspopup="menu" aria-expanded="false" class="[&amp;&gt;svg]:size-4"><svg viewBox="0 0 24 24"><path d="M1 1"></path></svg>Play<svg viewBox="0 0 24 24"><path d="M2 2"></path></svg></button>`
   const create =
     disabled || noCreateLink
-    ? `<button data-slot="button" data-variant="outline" disabled=""><svg viewBox="0 0 24 24"></svg>Create<span class="sr-only"> a table</span></button>`
-    : `<a href="#create-a-game" data-cta="create_table" data-cta-game="${game.slug}" data-slot="button"><svg viewBox="0 0 24 24"></svg>Create<span class="sr-only"> a table</span></a>`
+    ? `<button data-slot="button" data-variant="outline" disabled=""><svg viewBox="0 0 24 24"></svg>Create a table</button>`
+    : `<a href="#create-a-game" data-cta="create_table" data-cta-game="${game.slug}" data-slot="button"><svg viewBox="0 0 24 24"></svg>Create a table</a>`
   return [
     `<nav><a href="/games">Games</a><a href="/tables">Tables</a><a href="/tournaments">Tournaments</a><a href="/about">About</a></nav>`,
     `<a href="/games" aria-label="Back to all games" class="sm:hidden"><svg viewBox="0 0 24 24"></svg>Back</a>`,
     `<h1><img src="https://cdn.sanity.io/images/p/production/logo.webp" alt="Play ${attr(game.name)} online"/></h1>`,
     `<ul class="flex">${badge ? '<li><span data-slot="badge" data-variant="outline">Coming soon</span></li>' : ""}<li>2–8 players</li><li>30 min</li></ul>`,
     game.description ? `<p lang="en">${attr(game.description.text)}</p>` : "",
-    `<div>${play}${create}</div>`,
+    `<div>${play}</div>`,
     `<section aria-label="Play ${attr(game.name)}"><div data-slot="empty-title">${tablesComing ? "Coming soon" : "No table to join yet"}</div>`,
     tablesComing ? `<div data-slot="empty-description">${tablesComingText(attr(game.name))} here.</div>` : `<a href="#create-a-game">Open a table</a>`,
+    create,
     `</section>`,
     `<section><h2>Tournaments</h2></section>`,
     similarSoon ? `<a data-slot="game-card" href="/game/6-nimmt"><span data-slot="badge" class="absolute">Coming soon</span></a>` : "",
