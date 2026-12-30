@@ -135,6 +135,7 @@ export const hi: PlatformWords = {
     desktopOnly: "यह गेम कंप्यूटर पर खेला जाता है: विंडो बड़ी करें या चौड़ी स्क्रीन से आएँ।",
     fullscreenOffer: "फ़ुल स्क्रीन",
     installAppHint: "फ़ुल स्क्रीन में खेलने के लिए: शेयर दबाएँ, फिर “होम स्क्रीन में जोड़ें”।",
+    turnPhone: "खेलने के लिए फ़ोन को आड़ा घुमाएँ।",
     fullscreenLater: "बाद में",
     defeatTitle: "हार",
     shareHeadlineDefeat: "{points} अंक · हार",

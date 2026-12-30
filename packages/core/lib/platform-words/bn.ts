@@ -135,6 +135,7 @@ export const bn: PlatformWords = {
     desktopOnly: "এই গেম কম্পিউটারে খেলা হয়: উইন্ডো বড় করুন বা চওড়া স্ক্রিন থেকে আসুন।",
     fullscreenOffer: "পূর্ণ স্ক্রিন",
     installAppHint: "পূর্ণ স্ক্রিনে খেলতে: শেয়ার চাপুন, তারপর “হোম স্ক্রিনে যোগ করুন”।",
+    turnPhone: "খেলতে ফোনটি আড়াআড়ি ঘোরান।",
     fullscreenLater: "পরে",
     defeatTitle: "পরাজয়",
     shareHeadlineDefeat: "{points} পয়েন্ট · পরাজয়",

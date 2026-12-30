@@ -103,6 +103,7 @@ export const UI_TEXTS = [
   { key: "desktopOnly", group: "game", title: "Desktop only message", fr: "Ce jeu se joue sur ordinateur : agrandissez la fenêtre ou revenez depuis un écran plus large." },
   { key: "fullscreenOffer", group: "game", title: "Phone: the button that puts the game full screen", fr: "Plein écran" },
   { key: "installAppHint", group: "game", title: "iPhone: how to play with no browser bar (add the site to the home screen)", fr: "Pour jouer en plein écran : touche Partager, puis « Sur l’écran d’accueil »." },
+  { key: "turnPhone", group: "game", title: "iPhone held upright, on the start screen: turn the phone", fr: "Tournez votre téléphone pour jouer." },
   { key: "fullscreenLater", group: "game", title: "Phone: closes the full screen offer", fr: "Plus tard" },
   { key: "creditsAdaptation", group: "home", title: "Footer: adaptation", fr: "Adaptation en ligne non officielle et gratuite de" },
   { key: "creditsBy", group: "home", title: "Footer: “a game by”", fr: "un jeu de" },

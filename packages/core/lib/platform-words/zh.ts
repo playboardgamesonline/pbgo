@@ -134,6 +134,7 @@ export const zh: PlatformWords = {
     desktopOnly: "这个游戏需要在电脑上玩：请放大窗口，或换用更宽的屏幕。",
     fullscreenOffer: "全屏",
     installAppHint: "全屏游戏：点按“分享”，然后选择“添加到主屏幕”。",
+    turnPhone: "请将手机横过来玩。",
     fullscreenLater: "稍后",
     defeatTitle: "失败",
     shareHeadlineDefeat: "{points} 分 · 失败",
