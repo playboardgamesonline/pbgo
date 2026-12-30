@@ -13,7 +13,7 @@ import { useSiteLocale } from "@/lib/i18n/site-locale"
 const optionsIn = (locale: SiteLocale) =>
   SPOKEN_LANGUAGES.map(({ id, name }) => {
     const label = spokenLanguageName(id, locale)
-    return { value: id, label, leading: <LanguageFlag language={id} />, ...(name === label ? {} : { description: name }) }
+    return { value: id, label, leading: <LanguageFlag language={id} allForms />, ...(name === label ? {} : { description: name }) }
   })
 
 /**

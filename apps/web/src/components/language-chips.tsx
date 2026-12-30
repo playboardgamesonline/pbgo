@@ -15,7 +15,7 @@ export function LanguageChips({ languages, locale = "en", className }: { languag
       {codes.map((code) => (
         <li key={code}>
           <Badge variant="secondary" className="ph-mask h-auto gap-2 rounded-2xl border-0 bg-card p-3 text-sm leading-4">
-            <LanguageFlag language={code} />
+            <LanguageFlag language={code} allForms />
             {spokenLanguageName(code, locale)}
           </Badge>
         </li>
