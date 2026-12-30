@@ -35,7 +35,7 @@ const TABS = [
   { id: "tournaments", href: "/tournaments", group: "play" },
   { id: "profile", href: "/me/profile", group: "member" },
   { id: "career", href: "/career", group: "member" },
-  { id: "whatsNew", href: "/changelog", group: "about" },
+  { id: "whatsNew", href: "/news", group: "about" },
   { id: "about", href: "/about", group: "about" },
   { id: "pricing", href: "/pricing", group: "about" },
 ] as const
@@ -90,7 +90,7 @@ function currentOf(pathname: string): SiteCurrent | null {
   if (pathname === "/docs") return "docs"
   if (pathname === "/legal" || pathname === "/privacy" || pathname === "/terms") return "legal"
   if (isGamePage(pathname) || isShelfPage(pathname)) return "games"
-  if (pathname === "/news" || pathname.startsWith("/news/")) return "whatsNew"
+  if (pathname === "/news" || pathname.startsWith("/news/") || pathname === "/changelog") return "whatsNew"
   return SITE_TABS.find((tab) => tab.href === pathname)?.id ?? null
 }
 

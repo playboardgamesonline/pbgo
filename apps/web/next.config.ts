@@ -63,7 +63,7 @@ const nextConfig: NextConfig = {
       { source: `/:game(${SLUGS})/admin`, destination: "/gamemaster/:game/identity", permanent: true },
       { source: `/:game(${SLUGS})/admin/:path+`, destination: "/gamemaster/:game/:path+", permanent: true },
       // What's New was a page of the navbar and is now a section of About
-      { source: "/whats-new", destination: "/changelog", permanent: true },
+      { source: "/whats-new", destination: "/news", permanent: true },
       // The privacy policy and the terms are at /privacy and /terms (2026-12-17), and the cookie policy is a section of the privacy policy: their addresses under /legal lead there
       { source: "/legal/privacy", destination: "/privacy", permanent: false },
       { source: "/legal/terms", destination: "/terms", permanent: false },
