@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { gameScores, happyOf, scoreOf, surveyScore, type SurveyAnswer, type SurveyAsked } from "./survey-scores"
 
-const answer = (game: string | null, rating: number): SurveyAnswer => ({ survey: game ? "session-rating" : "platform", game, rating, comment: null, at: 0 })
+const answer = (game: string | null, rating: number): SurveyAnswer => ({ survey: game ? "session-rating" : "platform", game, rating, comment: null, at: 0, table: null, who: null })
 const answers = [answer("trio", 1), answer("hanabi", 3), answer("hanabi", 5), answer(null, 4)]
 const asked: SurveyAsked[] = [
   { survey: "session-rating", game: "trio", asked: 30 },
@@ -30,5 +30,6 @@ describe("the scores of the surveys", () => {
       ["trio", 1, 1],
       ["skyjo", 0, null],
     ])
+    expect(gameScores(answers, asked)[0]!.list.map((a) => a.rating)).toEqual([3, 5])
   })
 })

@@ -457,7 +457,7 @@ export async function loadFunnels(hours: number): Promise<FunnelResult[]> {
 
 export type SurveyRows = { answers: SurveyAnswer[]; asked: SurveyAsked[] }
 
-/** Every answer to the site's surveys since they began (December 2026), and how many times each came up: too few for a period. An answer is sent twice (the mark, then the whole), under one submission. */
+/** Every answer to the site's surveys since they began (December 2026), and how many times each came up: too few for a period. An answer is sent twice (the mark, then the whole), under one submission; its name is that of the person PostHog knows, so only of somebody who accepted the cookies. */
 export async function loadSurveys(): Promise<SurveyRows> {
   const nameOf = new Map(Object.entries(SURVEYS).map(([name, s]) => [s.id as string, name as SurveyName]))
   const ids = [...nameOf.keys()].map((id) => `'${id}'`).join(", ")
@@ -465,15 +465,15 @@ export async function loadSurveys(): Promise<SurveyRows> {
   const ttl = 5 * 60_000
   const [sent, shown] = await Promise.all([
     hogql(
-      `select survey, game, argMax(mark, at), max(words), toUnixTimestamp(max(at)) from (select properties.$survey_id as survey, properties.game as game, properties.$survey_submission_id as submission, properties.rating as mark, ${comment} as words, timestamp as at from events where event = 'survey sent' and properties.$survey_id in (${ids}) and {filters}) group by survey, game, submission order by max(at) desc limit 20000`,
+      `select survey, game, argMax(mark, at), max(words), toUnixTimestamp(max(at)), argMax(players, at), argMax(ranked, at), argMax(member, at), argMax(username, at), argMax(account, at) from (select properties.$survey_id as survey, properties.game as game, properties.$survey_submission_id as submission, properties.rating as mark, properties.players as players, toString(properties.ranked) as ranked, toString(properties.member) as member, person.properties.username as username, person.properties.member_id as account, ${comment} as words, timestamp as at from events where event = 'survey sent' and properties.$survey_id in (${ids}) and {filters}) group by survey, game, submission order by max(at) desc limit 20000`,
       ttl,
     ),
     hogql(`select properties.$survey_id, properties.game, count() from events where event = 'survey shown' and properties.$survey_id in (${ids}) and {filters} group by 1, 2 limit 1000`, ttl),
   ])
   return {
-    answers: sent.flatMap(([id, game, rating, words, at]) => {
+    answers: sent.flatMap(([id, game, rating, words, at, players, ranked, member, username, account]) => {
       const survey = nameOf.get(String(id))
-      return survey ? [{ survey, game: str(game), rating: num(rating), comment: str(words), at: num(at) * 1000 }] : []
+      return survey ? [{ survey, game: str(game), rating: num(rating), comment: str(words), at: num(at) * 1000, table: survey === "session-rating" ? { players: num(players), ranked: ranked === "true", member: member === "true" } : null, who: str(username) ? { name: str(username)!, memberId: str(account) } : null }] : []
     }),
     asked: shown.flatMap(([id, game, n]) => {
       const survey = nameOf.get(String(id))

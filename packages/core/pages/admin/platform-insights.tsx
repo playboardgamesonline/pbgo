@@ -1,5 +1,8 @@
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@pbgo/ui/platform/card"
 import { cn } from "@pbgo/ui/utils"
+import Link from "next/link"
+import { ArrowDown01Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@pbgo/ui/platform/table"
 import { Fill } from "../../components/admin/motion"
 import { Funnel } from "../../components/admin/figures"
@@ -8,8 +11,9 @@ import { RecapList } from "../../components/admin/recap-list"
 import { compareGames, exploreOf, newMembersOf, type RecapGame, type SearchOf } from "../../lib/game-compare"
 import type { Rows } from "../../lib/gamemaster-analytics"
 import { duration, type Period, percent } from "../../lib/gamemaster-stats"
+import { GAMEMASTER_PATH } from "../../lib/admin-nav"
 import { countryName } from "../../lib/local-hours"
-import { FEW_ANSWERS, gameScores, happyOf, type Score, surveyScore } from "../../lib/survey-scores"
+import { FEW_ANSWERS, gameScores, happyOf, type Score, type SurveyAnswer, surveyScore } from "../../lib/survey-scores"
 import type { EntryPage, FunnelResult, GameSignals, Insights, SurveyRows } from "../../server/posthog"
 import { failed, GameName, NUM, Section, Unavailable } from "./platform"
 
@@ -273,11 +277,113 @@ const WHEN = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", 
 const MOOD_FILL = ["bg-mood-1", "bg-mood-2", "bg-mood-3", "bg-mood-4", "bg-mood-5"] as const
 const MOOD_TEXT = ["text-mood-1", "text-mood-2", "text-mood-3", "text-mood-4", "text-mood-5"] as const
 /** How many of the latest answers are listed. */
-const LATEST_ANSWERS = 12
+const LATEST_ANSWERS = 6
+
+/** How many gave each mark, a bar each. */
+function Spread({ score }: { score: Score }) {
+  const max = Math.max(1, ...score.marks)
+  return (
+    <ul className="flex flex-col gap-2 text-sm">
+      {[5, 4, 3, 2, 1].map((mark) => (
+        <li key={mark} className="flex items-center gap-3 tabular-nums">
+          <span className="w-3 text-right text-muted-foreground">{mark}</span>
+          <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
+            <Fill className={cn("h-full rounded-full", MOOD_FILL[mark - 1])} percent={(score.marks[mark - 1]! / max) * 100} />
+          </span>
+          <span className="w-6 text-right">{NUM.format(score.marks[mark - 1]!)}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** Who answered: a member leads to their profile. */
+function VoterName({ who }: { who: SurveyAnswer["who"] }) {
+  if (!who) return <span className="text-muted-foreground" title="This person did not accept the cookies, so PostHog does not know who they are">Unknown</span>
+  if (!who.memberId) return <span className="truncate">{who.name}</span>
+  return (
+    <Link href={`${GAMEMASTER_PATH}/players/${encodeURIComponent(who.memberId)}`} prefetch={false} className="truncate underline-offset-4 hover:underline">
+      {who.name}
+    </Link>
+  )
+}
+
+/** Answers, each with who gave it, its mark, its time, its comment and the table it was given after. `names` writes the game of each one. */
+function Answers({ answers, names }: { answers: readonly SurveyAnswer[]; names?: Map<string, string> }) {
+  return (
+    <ul className="flex flex-col divide-y">
+      {answers.map((a, i) => {
+        const table = a.table && [a.table.players ? `${a.table.players} players` : null, a.table.ranked ? "ranked" : null, a.table.member ? "member" : "guest"].filter(Boolean).join(", ")
+        return (
+          <li key={`${a.at}-${i}`} className="flex flex-col gap-1.5 py-3 text-sm first:pt-0 last:pb-0">
+            <div className="flex items-center justify-between gap-3">
+              <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+                {names && (a.game ? <GameName slug={a.game} names={names} /> : <span>The platform</span>)}
+                <VoterName who={a.who} />
+                {table && <span className="text-xs text-muted-foreground">{table}</span>}
+              </span>
+              <span className="flex shrink-0 items-baseline gap-3 tabular-nums">
+                <span className="text-xs text-muted-foreground">{WHEN.format(a.at)}</span>
+                <span className={cn("font-medium", MOOD_TEXT[a.rating - 1])}>{a.rating} / 5</span>
+              </span>
+            </div>
+            {a.comment && <p className="break-words whitespace-pre-line text-muted-foreground">{a.comment}</p>}
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+/** One game: its mean and its marks on a line, which opens on their spread and on every answer. */
+function GameMarks({ score, names }: { score: ReturnType<typeof gameScores>[number]; names: Map<string, string> }) {
+  const line = "flex items-center gap-4 py-3 text-sm"
+  const head = (
+    <>
+      <span className="min-w-0 flex-1">
+        <GameName slug={score.game} names={names} />
+      </span>
+      <span className="hidden h-1.5 w-40 gap-0.5 overflow-hidden rounded-full bg-muted sm:flex" aria-hidden="true">
+        {score.marks.map((n, i) => n > 0 && <Fill key={i} className={cn("h-full", MOOD_FILL[i])} percent={(n / score.answers) * 100} />)}
+      </span>
+      <span className="w-24 text-right text-xs text-muted-foreground tabular-nums" title="Answers, of the times the question came up">
+        {NUM.format(score.answers)} of {NUM.format(score.asked)}
+      </span>
+      <span className={cn("w-8 text-right font-medium tabular-nums", score.answers < FEW_ANSWERS && "text-muted-foreground")}>{score.mean === null ? "—" : MEAN.format(score.mean)}</span>
+    </>
+  )
+  if (score.answers === 0)
+    return (
+      <li className={line}>
+        {head}
+        <span className="size-4 shrink-0" />
+      </li>
+    )
+  return (
+    <li>
+      <details className="group">
+        <summary className={cn(line, "cursor-pointer list-none rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden")}>
+          {head}
+          <HugeiconsIcon icon={ArrowDown01Icon} strokeWidth={2} className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
+        </summary>
+        <div className="grid gap-6 pt-2 pb-5 md:grid-cols-3">
+          <div className="flex flex-col gap-4">
+            <Spread score={score} />
+            <p className="text-sm text-muted-foreground">
+              <span className="text-foreground tabular-nums">{percent(happyOf(score), score.answers)}%</span> gave a 4 or a 5.
+            </p>
+          </div>
+          <div className="md:col-span-2">
+            <Answers answers={score.list} />
+          </div>
+        </div>
+      </details>
+    </li>
+  )
+}
 
 /** The mean of a survey, how many answered and how many gave each mark. */
 function ScoreCard({ title, description, score }: { title: string; description: string; score: Score }) {
-  const max = Math.max(1, ...score.marks)
   return (
     <Card>
       <CardHeader>
@@ -299,17 +405,7 @@ function ScoreCard({ title, description, score }: { title: string; description: 
           <Empty>Nobody answered yet.</Empty>
         ) : (
           <>
-            <ul className="flex flex-col gap-2 text-sm">
-              {[5, 4, 3, 2, 1].map((mark) => (
-                <li key={mark} className="flex items-center gap-3 tabular-nums">
-                  <span className="w-3 text-right text-muted-foreground">{mark}</span>
-                  <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-                    <Fill className={cn("h-full rounded-full", MOOD_FILL[mark - 1])} percent={(score.marks[mark - 1]! / max) * 100} />
-                  </span>
-                  <span className="w-6 text-right">{NUM.format(score.marks[mark - 1]!)}</span>
-                </li>
-              ))}
-            </ul>
+            <Spread score={score} />
             <p className="text-sm text-muted-foreground">
               <span className="text-foreground tabular-nums">{percent(happyOf(score), score.answers)}%</span> gave a 4 or a 5.
             </p>
@@ -323,7 +419,7 @@ function ScoreCard({ title, description, score }: { title: string; description: 
 /** What the players answered to the site's surveys, since they began: the marks of the games, the mark of the platform and the latest answers with their comments. */
 export function SurveysSection({ surveys, names }: { surveys: Read<SurveyRows>; names: Map<string, string> }) {
   if (surveys === null) return null
-  const description = "The marks from 1 to 5 the site asks for now and then, since the surveys began in December 2026, whatever the period. An answer does not say who gave it."
+  const description = "The marks from 1 to 5 the site asks for now and then, since the surveys began in December 2026, whatever the period. A name is known only for somebody who accepted the cookies."
   if (failed(surveys))
     return (
       <Section title="What players say" description={description}>
@@ -338,68 +434,30 @@ export function SurveysSection({ surveys, names }: { surveys: Read<SurveyRows>; 
         <ScoreCard title="After a game" description="How much did you enjoy this game?" score={surveyScore("session-rating", answers, asked)} />
         <ScoreCard title="The platform" description="Members only: how do you like Play Board Games Online so far?" score={surveyScore("platform", answers, asked)} />
       </div>
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>Marks by game</CardTitle>
-            <CardDescription>A mean of fewer than {FEW_ANSWERS} answers is in grey</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {games.length === 0 ? (
-              <Empty>No game was rated.</Empty>
-            ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Game</TableHead>
-                    <TableHead className="text-right">Mark</TableHead>
-                    <TableHead className="text-right">Answers</TableHead>
-                    <TableHead className="text-right">Asked</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {games.map((g) => (
-                    <TableRow key={g.game}>
-                      <TableCell>
-                        <GameName slug={g.game} names={names} />
-                      </TableCell>
-                      <TableCell className={cn("text-right tabular-nums", g.answers < FEW_ANSWERS && "text-muted-foreground")}>{g.mean === null ? "—" : MEAN.format(g.mean)}</TableCell>
-                      <TableCell className="text-right tabular-nums">{NUM.format(g.answers)}</TableCell>
-                      <TableCell className="text-right text-muted-foreground tabular-nums">{NUM.format(g.asked)}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            )}
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>Latest answers</CardTitle>
-            <CardDescription>With the comment when one was written, Paris time</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {answers.length === 0 ? (
-              <Empty>Nobody answered yet.</Empty>
-            ) : (
-              <ul className="flex flex-col divide-y">
-                {answers.slice(0, LATEST_ANSWERS).map((a, i) => (
-                  <li key={`${a.at}-${i}`} className="flex flex-col gap-1.5 py-3 text-sm first:pt-0 last:pb-0">
-                    <div className="flex items-center justify-between gap-3">
-                      {a.game ? <GameName slug={a.game} names={names} /> : <span>The platform</span>}
-                      <span className="flex shrink-0 items-baseline gap-3 tabular-nums">
-                        <span className="text-xs text-muted-foreground">{WHEN.format(a.at)}</span>
-                        <span className={cn("font-medium", MOOD_TEXT[a.rating - 1])}>{a.rating} / 5</span>
-                      </span>
-                    </div>
-                    {a.comment && <p className="break-words whitespace-pre-line text-muted-foreground">{a.comment}</p>}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+      <Card>
+        <CardHeader>
+          <CardTitle>Marks by game</CardTitle>
+          <CardDescription>Press a game to read all its answers. A mean of fewer than {FEW_ANSWERS} is in grey.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {games.length === 0 ? (
+            <Empty>No game was rated.</Empty>
+          ) : (
+            <ul className="flex flex-col divide-y">
+              {games.map((g) => (
+                <GameMarks key={g.game} score={g} names={names} />
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle>Latest answers</CardTitle>
+          <CardDescription>With the comment when one was written, Paris time</CardDescription>
+        </CardHeader>
+        <CardContent>{answers.length === 0 ? <Empty>Nobody answered yet.</Empty> : <Answers answers={answers.slice(0, LATEST_ANSWERS)} names={names} />}</CardContent>
+      </Card>
     </Section>
   )
 }

@@ -1,12 +1,16 @@
 import type { SurveyName } from "@pbgo/analytics"
 
 /**
- * What the site's two surveys say (`@pbgo/analytics`: the rating of a game at its end, and how a member likes the platform), for the gamemaster's dashboard. An answer is one submission, whatever the number of times it was sent, and it
- * names nobody. Pure: the rows come from PostHog (`loadSurveys`).
+ * What the site's two surveys say (`@pbgo/analytics`: the rating of a game at its end, and how a member likes the platform), for the gamemaster's dashboard. An answer is one submission, whatever the number of times it was sent. Its
+ * event names nobody: who gave it is the person PostHog knows, only when they accepted the cookies. Pure: the rows come from PostHog (`loadSurveys`).
  */
 
 /** One answer: its mark, the comment when one was written, and when it was given (ms). `game` is null for the platform's survey. */
-export type SurveyAnswer = { survey: SurveyName; game: string | null; rating: number; comment: string | null; at: number }
+export type SurveyAnswer = { survey: SurveyName; game: string | null; rating: number; comment: string | null; at: number; table: AnswerTable | null; who: Voter | null }
+/** Who answered: their name (`Alex#0042`, or the nickname of a guest) and, for a member, their account. Null for somebody who did not accept the cookies. */
+export type Voter = { name: string; memberId: string | null }
+/** The table a game was rated after: its players, whether it was ranked, and whether the one who answered has an account. */
+export type AnswerTable = { players: number; ranked: boolean; member: boolean }
 /** How many times a survey came up, for each game. */
 export type SurveyAsked = { survey: SurveyName; game: string | null; asked: number }
 
@@ -46,11 +50,14 @@ export const surveyScore = (survey: SurveyName, answers: readonly SurveyAnswer[]
     asked.filter((a) => a.survey === survey).reduce((n, a) => n + a.asked, 0),
   )
 
-/** The games that were rated or asked about: the ones with the most answers first, then the most asked. */
-export function gameScores(answers: readonly SurveyAnswer[], asked: readonly SurveyAsked[]): (Score & { game: string })[] {
+/** The games that were rated or asked about, each with its answers (`list`, in the order given): the ones with the most answers first, then the most asked. */
+export function gameScores(answers: readonly SurveyAnswer[], asked: readonly SurveyAsked[]): (Score & { game: string; list: SurveyAnswer[] })[] {
   const of = <T extends { survey: SurveyName; game: string | null }>(rows: readonly T[], game: string) => rows.filter((r) => r.survey === "session-rating" && r.game === game)
   const games = new Set([...answers, ...asked].flatMap((r) => (r.survey === "session-rating" && r.game ? [r.game] : [])))
   return [...games]
-    .map((game) => ({ game, ...scoreOf(of(answers, game), of(asked, game).reduce((n, a) => n + a.asked, 0)) }))
+    .map((game) => {
+      const list = of(answers, game)
+      return { game, list, ...scoreOf(list, of(asked, game).reduce((n, a) => n + a.asked, 0)) }
+    })
     .sort((a, b) => b.answers - a.answers || b.asked - a.asked || a.game.localeCompare(b.game))
 }
