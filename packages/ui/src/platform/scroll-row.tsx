@@ -4,6 +4,7 @@ import * as React from "react"
 import { ArrowLeft01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { prefersReducedMotion } from "../reduced-motion"
+import { cn } from "../utils"
 import { Button } from "./button"
 
 // A single row of cards that scrolls sideways, under a title: the games related to a game, at the foot of its page. The cards keep one width (18rem, 16rem on a phone), so that the next one is always half in view and says that there is
@@ -18,9 +19,11 @@ type ScrollRowProps = Omit<React.ComponentProps<"section">, "title" | "aria-labe
   action?: React.ReactNode
   /** What a screen reader hears for the two buttons, in the page's language: "Scroll <title> back" and "… forward" by default. */
   scrollLabels?: { back: string; forward: string }
+  /** The row holds cards with their place in a ranking (`RankedGameCard`): each is wider, by the room of its figure. */
+  ranked?: boolean
 }
 
-function ScrollRow({ title, action, scrollLabels, className, children, ...props }: ScrollRowProps) {
+function ScrollRow({ title, action, scrollLabels, ranked = false, className, children, ...props }: ScrollRowProps) {
   const headingId = React.useId()
   const track = React.useRef<HTMLDivElement>(null)
   const [edges, setEdges] = React.useState({ start: true, end: true })
@@ -79,7 +82,10 @@ function ScrollRow({ title, action, scrollLabels, className, children, ...props 
         ref={track}
         onScroll={measure}
         data-slot="scroll-row-track"
-        className="-mx-gutter -my-2 flex snap-x snap-mandatory scroll-px-gutter gap-4 overflow-x-auto px-gutter py-2 [scrollbar-width:none] *:w-60 *:shrink-0 *:snap-start max-sm:gap-3 sm:*:w-72 [&::-webkit-scrollbar]:hidden"
+        className={cn(
+          "-mx-gutter -my-2 flex snap-x snap-mandatory scroll-px-gutter gap-4 overflow-x-auto px-gutter py-2 [scrollbar-width:none] *:shrink-0 *:snap-start max-sm:gap-3 [&::-webkit-scrollbar]:hidden",
+          ranked ? "*:w-72 sm:*:w-88" : "*:w-60 sm:*:w-72"
+        )}
       >
         {children}
       </div>

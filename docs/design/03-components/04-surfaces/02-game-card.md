@@ -25,6 +25,10 @@ The `soon` variant is the tile of a game that is not playable yet: built the sam
 game-card-a-game-to-come
 ```
 
+## In a ranking
+
+`RankedGameCard` is the card with its place (`rank`) in a tall figure at its left, for a `ScrollRow` that is `ranked`. `activity` writes how much the game is played on a line of its own under the facts ("12 players in 30 days"), already worded.
+
 ## The picture alone
 
 `GameCardVisual` is the picture of a card on its own: a picture that fills the frame, a logo on the plain frame, or nothing.

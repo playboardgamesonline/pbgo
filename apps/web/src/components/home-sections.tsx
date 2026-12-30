@@ -2,66 +2,79 @@ import { HoverLink as Link } from "@/components/hover-link"
 
 import { Button } from "@pbgo/ui/platform/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@pbgo/ui/platform/empty"
-import { GameCard } from "@pbgo/ui/platform/game-card"
-import { gameShelves } from "@pbgo/catalog/shelves"
+import { GameCard, RankedGameCard } from "@pbgo/ui/platform/game-card"
+import { gameShelves, type Shelf } from "@pbgo/catalog/shelves"
 import { ScrollRow } from "@pbgo/ui/platform/scroll-row"
 import { Section, SectionAction } from "@pbgo/ui/platform/section"
+import { cn } from "@pbgo/ui/utils"
 import type { SearchedGame } from "@/components/game-search"
+import { topGames } from "@/lib/games-page"
+import { GAMES_PAGE_TEXTS } from "@/lib/i18n/games-page"
 import { HUB_TEXTS } from "@/lib/i18n/hub"
 import { hrefIn, type SiteLocale } from "@/lib/i18n/locales"
 
 // The sections of the home under its search bar, in the order of the page. They are server components: the HTML of the home carries them. None
 // has a visible title, what it shows says what it is; each has an `sr-only` heading, so a screen reader still gets the outline of the page.
 
-/**
- * The shelves, the first thing under the search of the home: rows that scroll sideways, each with its title, for a kind of player or of evening (what was added lately, quick games, party games, games for two, for five,
- * cooperative games, bluff and hidden roles, expert games), picked from what the catalog says of each game (`gameShelves`), so that a game the Studio fills in finds its shelves by itself. A shelf with too few games is left out.
- * "This week" is counted from the moment the page is rendered.
- */
-export function GameShelves({ games, locale = "en" }: { games: readonly SearchedGame[]; locale?: SiteLocale }) {
+/** One shelf: a row that scrolls sideways, with its title and the way to its own page. */
+export function ShelfRow({ shelf, locale = "en" }: { shelf: Shelf<SearchedGame>; locale?: SiteLocale }) {
   const t = HUB_TEXTS[locale]
-  const shelves = gameShelves(games).map((shelf) => ({ ...shelf, title: t.shelves[shelf.id].heading }))
+  const title = t.shelves[shelf.id].heading
+  return (
+    <ScrollRow
+      title={title}
+      scrollLabels={{ back: t.scroll.back(title), forward: t.scroll.forward(title) }}
+      data-shelf={shelf.id}
+      action={
+        <Button asChild variant="ghost" size="sm">
+          <Link href={hrefIn(shelf.href, locale)} aria-label={t.home.seeAllOf(title)}>
+            {t.home.seeAll}
+          </Link>
+        </Button>
+      }
+    >
+      {/* `data-game` only on the live games: analytics counts the games opened from the home */}
+      {shelf.games.map(({ slug, live, props }) => (
+        <GameCard key={slug} {...props} data-game={live ? slug : undefined} />
+      ))}
+    </ScrollRow>
+  )
+}
+
+/** Shelves one under the other, in a section of their own: what stands between two interludes of `/games`. */
+export function ShelfRows({ shelves, locale = "en", className }: { shelves: readonly Shelf<SearchedGame>[]; locale?: SiteLocale; className?: string }) {
   if (shelves.length === 0) return null
   return (
-    <Section aria-label={t.home.gamesByKind} className="gap-12 pt-10">
+    <Section aria-label={HUB_TEXTS[locale].home.gamesByKind} className={cn("gap-12", className)}>
       {shelves.map((shelf) => (
-        <ScrollRow
-          key={shelf.id}
-          title={shelf.title}
-          scrollLabels={{ back: t.scroll.back(shelf.title), forward: t.scroll.forward(shelf.title) }}
-          data-shelf={shelf.id}
-          action={
-            <Button asChild variant="ghost" size="sm">
-              <Link href={hrefIn(shelf.href, locale)} aria-label={t.home.seeAllOf(shelf.title)}>
-                {t.home.seeAll}
-              </Link>
-            </Button>
-          }
-        >
-          {/* `data-game` only on the live games: analytics counts the games opened from the home */}
-          {shelf.games.map(({ slug, live, props }) => (
-            <GameCard key={slug} {...props} data-game={live ? slug : undefined} />
-          ))}
-        </ScrollRow>
+        <ShelfRow key={shelf.id} shelf={shelf} locale={locale} />
       ))}
     </Section>
   )
 }
 
-/** How many games the row of the most popular ones holds. */
-export const POPULAR_COUNT = 10
+/**
+ * The shelves, the first thing under the search of the home: rows that scroll sideways, each with its title, for a kind of player or of evening (party games, cooperative games, bluff and hidden roles, expert games, games for two), picked from what the
+ * catalog says of each game (`gameShelves`), so that a game the Studio fills in finds its shelves by itself. A shelf with too few games is left out.
+ */
+export function GameShelves({ games, locale = "en" }: { games: readonly SearchedGame[]; locale?: SiteLocale }) {
+  return <ShelfRows shelves={gameShelves(games)} locale={locale} className="pt-10" />
+}
 
-/** The most popular games, in the order of the catalog (its hotness, `order` in the Studio: what Trending sorts by), the live ones first: the first row of `/games`, over the shelves, under the word of that order. */
-export function PopularGames({ games, locale = "en" }: { games: readonly SearchedGame[]; locale?: SiteLocale }) {
+/** How many games the row of the most played ones holds. */
+export const TOP_COUNT = 10
+
+/** The live games that the most people played in the last 30 days (`players`, by slug: `topGames`), each with its place in a tall figure and that number (a game that has none says nothing): the first row of `/games`. */
+export function TopGames({ games, players, locale = "en" }: { games: readonly SearchedGame[]; players: Readonly<Record<string, number>>; locale?: SiteLocale }) {
   const t = HUB_TEXTS[locale]
-  const popular = games.slice(0, POPULAR_COUNT)
-  if (popular.length === 0) return null
-  const title = t.sort.trending
+  const top = topGames(games, players, TOP_COUNT)
+  if (top.length === 0) return null
+  const title = GAMES_PAGE_TEXTS[locale].top
   return (
-    <Section aria-label={title} className="pt-6 pb-0">
-      <ScrollRow title={title} scrollLabels={{ back: t.scroll.back(title), forward: t.scroll.forward(title) }} data-shelf="popular">
-        {popular.map(({ slug, live, props }) => (
-          <GameCard key={slug} {...props} data-game={live ? slug : undefined} />
+    <Section aria-label={title} className="pt-8">
+      <ScrollRow ranked title={title} scrollLabels={{ back: t.scroll.back(title), forward: t.scroll.forward(title) }} data-shelf="popular">
+        {top.map(({ slug, props }, index) => (
+          <RankedGameCard key={slug} rank={index + 1} {...props} activity={players[slug] ? GAMES_PAGE_TEXTS[locale].players(players[slug]) : undefined} data-game={slug} />
         ))}
       </ScrollRow>
     </Section>
