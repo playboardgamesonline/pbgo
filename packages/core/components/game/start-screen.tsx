@@ -2,7 +2,6 @@
 
 import { Cancel01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
-import { motion, type Variants } from "motion/react"
 import type { ReactNode } from "react"
 import { Avatar, AvatarFallback, AvatarImage } from "@pbgo/ui/platform/avatar"
 import { Badge } from "@pbgo/ui/platform/badge"
@@ -11,9 +10,7 @@ import { Item, ItemActions, ItemContent, ItemMedia, ItemTitle } from "@pbgo/ui/p
 import { Logo as PlatformLogo } from "@pbgo/ui/platform/logo"
 import { Progress } from "@pbgo/ui/platform/progress"
 import { Spinner } from "@pbgo/ui/platform/spinner"
-import { cn } from "@pbgo/ui/utils"
 import { useBinding } from "../../lib/binding-context"
-import { type Opening, openingOf } from "../../lib/opening"
 import type { LoadingRow } from "../../lib/ready-curtain"
 import { useSiteSettings } from "../settings-provider"
 import { useText } from "../skin-provider"
@@ -34,7 +31,6 @@ export function StartScreen({
   rowWords,
   onKick,
   children,
-  backdrop = true,
 }: {
   title: string
   subtitle?: ReactNode
@@ -54,38 +50,34 @@ export function StartScreen({
   onKick?: (id: string) => void
   /** What goes under the title and its line: a button */
   children?: ReactNode
-  /** The screen's own black (default true). The start screen of a table draws its black as a layer of its own, which opens onto the board (`OPENING`) */
-  backdrop?: boolean
 }) {
   const t = useText()
-  // Read as the screen is drawn: what the debug panel moved applies to the next opening
-  const { words: WORDS_OUT, mark: MARK_OUT } = outOf(openingOf())
   return (
-    <div className={cn("platform flex h-dvh flex-col overflow-y-auto font-sans text-foreground", backdrop && "bg-background")}>
-      <motion.header className="px-gutter pt-6 short:pt-3" variants={WORDS_OUT}>
+    <div className="platform flex h-dvh flex-col overflow-y-auto bg-background font-sans text-foreground">
+      <header className="px-gutter pt-6 short:pt-3">
         <PlatformLogo className="h-7" />
-      </motion.header>
+      </header>
       <main className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center justify-center gap-8 px-gutter py-10 short:gap-3 short:py-2">
-        <motion.div variants={MARK_OUT}>
+        <div>
           <GameMark />
-        </motion.div>
-        <motion.div role="status" aria-live="polite" className="flex flex-col items-center gap-2 text-center" variants={WORDS_OUT}>
+        </div>
+        <div role="status" aria-live="polite" className="flex flex-col items-center gap-2 text-center">
           {busy && <Spinner className="size-6" />}
           <h1 className="text-2xl sm:text-3xl short:text-xl">{title}</h1>
           {subtitle && <p className="text-muted-foreground">{subtitle}</p>}
-        </motion.div>
-        {children && <motion.div variants={WORDS_OUT}>{children}</motion.div>}
+        </div>
+        {children && <div>{children}</div>}
         {progress !== null && (
-          <motion.section aria-label={t("loading")} className="flex w-full flex-col gap-3" variants={WORDS_OUT}>
+          <section aria-label={t("loading")} className="flex w-full flex-col gap-3">
             <Progress value={Math.round(progress * 100)} />
             <div className="flex items-center justify-between gap-4 text-sm text-muted-foreground tabular-nums">
               <span>{caption}</span>
               {seconds !== null && <span>{seconds} s</span>}
             </div>
-          </motion.section>
+          </section>
         )}
         {rows && rows.length > 0 && (
-          <motion.ul className="flex w-full flex-col gap-2" variants={WORDS_OUT}>
+          <ul className="flex w-full flex-col gap-2">
             {rows.map((row) => (
               <li key={row.id}>
                 <Item size="sm">
@@ -122,22 +114,11 @@ export function StartScreen({
                 </Item>
               </li>
             ))}
-          </motion.ul>
+          </ul>
         )}
       </main>
     </div>
   )
-}
-
-/**
- * How the parts of the screen leave when it opens onto the board (the `gone` variant, which the start screen of a table sets as its exit): the words at once, the logo last, a little larger. Elsewhere the screen has no exit and these say
- * nothing.
- */
-function outOf(o: Opening): { words: Variants; mark: Variants } {
-  return {
-    words: { gone: { opacity: 0, transition: { delay: o.words.delay, duration: o.words.duration, ease: "easeOut" } } },
-    mark: { gone: { opacity: 0, scale: o.mark.scale, transition: { delay: o.mark.delay, duration: o.mark.duration, ease: [0.32, 0.72, 0, 1] } } },
-  }
 }
 
 /** The game's logo, as it is (art is the only colour of the platform), or its name when the Studio has no logo. */

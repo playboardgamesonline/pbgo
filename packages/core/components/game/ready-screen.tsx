@@ -4,7 +4,6 @@ import { AnimatePresence, MotionConfig, motion } from "motion/react"
 import { enterFullscreen, fullscreenOffer, isIPhone } from "../../lib/fullscreen"
 import { SmartphoneIcon } from "lucide-react"
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
-import { EASE_STANDARD } from "@pbgo/ui/motion"
 import { Button } from "@pbgo/ui/platform/button"
 import { Spinner } from "@pbgo/ui/platform/spinner"
 import { ApiClientError } from "../../lib/api"
@@ -12,7 +11,7 @@ import type { BoardProps } from "../../lib/binding"
 import { useApi, useBinding } from "../../lib/binding-context"
 import type { PublicGame } from "../../lib/game-types"
 import { checkWords, collectiveProgress, type CurtainState, curtainState, type LoadingRow, loadingRows, READY_LOAD_GRACE_MS, secondsLeft } from "../../lib/ready-curtain"
-import { openingLength, openingOf } from "../../lib/opening"
+import { OPENING_FADE } from "../../lib/opening"
 import { useDeadline } from "../../lib/use-deadline"
 import { SANDBOX_CODE } from "../../lib/sandbox"
 import { type LoadingProgress, openLoading } from "../../lib/realtime"
@@ -164,7 +163,6 @@ export function BoardEntry({
   const { desktopOnly } = useSkin()
   const state = curtainState({ status: game.status, confirmed, marked, loaded })
   const lifted = state === "lifted"
-  const opening = openingOf()
   const rows = useMemo(() => loadingRows({ players: game.players, ready: game.ready, reported: others, meId, own }), [game.players, game.ready, others, meId, own])
   const line = useMemo(() => ({ onUpdate, receivedAt }), [onUpdate, receivedAt])
   if (!Game) return null
@@ -188,41 +186,33 @@ export function BoardEntry({
             <motion.div
               key="start-screen"
               // Over the board and its HUD, below the wall of the narrow screens and the cookie banner. It covers the whole window, as the board does, so that none of the board shows under the banner, which floats over the screen and takes no room from it.
-              // It leaves as the opening of the game (`OPENING`): the words go, the black opens onto the table and the logo goes last; the board plays its entrance and its deal under it from the same moment
+              // It leaves as the opening of the game (`OPENING_FADE`): in one piece, nothing of it moving; the board plays its entrance and its deal under it from the same moment
               className="fixed inset-x-0 top-0 z-[45] h-dvh"
-              exit="gone"
-              variants={{ gone: { pointerEvents: "none", transition: { duration: openingLength(opening) } } }}
+              exit={{ opacity: 0, pointerEvents: "none", transition: { duration: OPENING_FADE, ease: "easeInOut" } }}
             >
-              <motion.div
-                aria-hidden
-                className="platform absolute inset-0 bg-background"
-                variants={{ gone: { opacity: 0, transition: { delay: opening.veil.delay, duration: opening.veil.duration, ease: EASE_STANDARD } } }}
-              />
-              <div className="relative">
-                {starting ? (
-                  <CheckScreen
-                    state={state}
-                    onConfirm={() => {
-                      setConfirmed(true)
-                      phoneFullscreen(desktopOnly)
-                    }}
-                    progress={collectiveProgress(rows)}
-                    caption={t("readyCount", { ready, count: rows.length })}
-                    seconds={left}
-                    rows={rows}
-                    onCancel={onCancel}
-                    onKick={
-                      onKick &&
-                      ((id) => {
-                        const player = game.players.find((candidate) => candidate.id === id)
-                        if (player) onKick(player)
-                      })
-                    }
-                  />
-                ) : (
-                  <StartScreen title={t("loadingTable")} progress={own} caption={`${Math.round(own * 100)}%`} backdrop={false} />
-                )}
-              </div>
+              {starting ? (
+                <CheckScreen
+                  state={state}
+                  onConfirm={() => {
+                    setConfirmed(true)
+                    phoneFullscreen(desktopOnly)
+                  }}
+                  progress={collectiveProgress(rows)}
+                  caption={t("readyCount", { ready, count: rows.length })}
+                  seconds={left}
+                  rows={rows}
+                  onCancel={onCancel}
+                  onKick={
+                    onKick &&
+                    ((id) => {
+                      const player = game.players.find((candidate) => candidate.id === id)
+                      if (player) onKick(player)
+                    })
+                  }
+                />
+              ) : (
+                <StartScreen title={t("loadingTable")} progress={own} caption={`${Math.round(own * 100)}%`} />
+              )}
             </motion.div>
           )}
         </AnimatePresence>
@@ -258,7 +248,7 @@ function CheckScreen({
   const words = checkWords(state, useWords())
   const pressed = state !== "confirm"
   return (
-    <StartScreen title={words.title} subtitle={words.subtitle} progress={progress} caption={caption} seconds={seconds} rows={rows} onKick={onKick} backdrop={false}>
+    <StartScreen title={words.title} subtitle={words.subtitle} progress={progress} caption={caption} seconds={seconds} rows={rows} onKick={onKick}>
       <div className="flex flex-col items-center gap-2 short:flex-row">
         <Button size="xl" className="min-w-64" autoFocus disabled={pressed} onClick={onConfirm}>
           {pressed && <Spinner data-icon="inline-start" />}
