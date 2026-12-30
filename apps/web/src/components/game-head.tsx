@@ -19,7 +19,7 @@ import { RulesButton } from "./rules-button"
 
 // The head of a game's page, the first thing a visitor sees: the game's own background across the whole width of the page, from the very top (the navbar is over it), the art fading into the page under the text, from the left, where the text is, and at the foot, where the page goes on
 // (the one place where game art is dimmed: a logo is otherwise drawn straight on its background). On it, in a column at the left as tall as the head, which is 92% of the screen, and 80% of it from `lg` (taller when its text needs more; the cookie banner floats over it and takes no room), everything at its foot, with the room that keeps the top of the next section showing under the head (the way back to the games' list is the navbar's from `sm`, an island at the left of its main block; on a phone it is a round button at the top left, with the favourite and the menu of the game at the top right: `GamePhoneBar`, `GamePhoneRow`): the game's logo in place of its name (the name, written, for a game
-// that has no logo; either way the heading reads "Play <name> online" to a screen reader and to a search engine, `playTitle`), the figures of the game on one line (the players, how long, how complex, from what age, after "Coming soon" for a game that is not live, or "Beta" for a live game when its registry entry says `beta` (`isBetaGame`)), and close under them how much a live game has been played since it opened, small ("175 games played by 62 players", `played`; none while nobody has finished one), then the description, then the categories as chips that lead to the games' list showing that category, and, last, a row of controls: the three
+// that has no logo; either way the heading reads "Play <name> online" to a screen reader and to a search engine, `playTitle`), the figures of the game on one line (the players, how long, how complex, from what age, after "Coming soon" for a game that is not live, or "Beta" for a live game when its registry entry says `beta` (`isBetaGame`)), and close under them how much a live game has been played since it opened, small, in a black pill ("175 games", "62 players", `played`; none while nobody has finished one), then the description, then the categories as chips that lead to the games' list showing that category, and, last, a row of controls: the three
 // controls, all 48px high, "Play", with a play icon and an arrow, which unrolls Normal and Ranked and sits the visitor at a table of the game in the kind picked, and becomes a counter with a cross while the search lasts (`PlayButton`); "Create a table", in outline, which leads to the space that opens a lobby, beside the tables or, under `lg`, in a sheet (`CreateLink`); and, as a picto, the rules (`RulesButton`: a link
 // to the rulebook, or a menu of languages that a press opens) and, for a member, the mark that makes the game a favourite (`GameFavoriteButton`). On a phone the head has none of them: the bar at the top of the page has Play, whose menu has the custom game, or the bell of a game to come, and the menu of the game has the rules and the mark. What the signed-in visitor has done in the game is not in the head: it is the cards under it, the first section of the page (`GamePlayerBar`).
 // Under the buttons come the credits of the game, quiet (`GameCredits`). A game that is not live has, in place of "Play" and "Create a table", one button that asks to be told when it is live (`GameAlertButton`, the same alert as the button of the space under the head), and keeps the rules.
@@ -106,7 +106,7 @@ export function GameHead({ slug, name, live, description, players, duration, com
           </h1>
 
           {(figures.length > 0 || !live || beta || played) && (
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-4">
               {(figures.length > 0 || !live || beta) && (
                 // The text sits straight on the art, which the fades leave bright: white at an opacity, not the grey of the page's secondary text
                 <ul className="flex flex-wrap items-center gap-x-5 gap-y-2 text-foreground/90">
@@ -128,7 +128,13 @@ export function GameHead({ slug, name, live, description, players, duration, com
                   ))}
                 </ul>
               )}
-              {played && <p className="text-sm text-foreground/75">{t.played(played.games, played.players)}</p>}
+              {played && (
+                // On the page's black, which stands out on any art
+                <p data-slot="game-played" className="flex w-fit items-center gap-4 rounded-full bg-background px-4 py-1.5 text-sm font-medium">
+                  <span>{t.played.games(played.games)}</span>
+                  <span>{t.played.players(played.players)}</span>
+                </p>
+              )}
             </div>
           )}
 
