@@ -29,6 +29,8 @@ export const texts = createTexts(
     word("pileDown", "A pile going down, in a sentence ({top})"),
     word("signalLeave", "A mark · leave the pile alone, spoken"),
     word("signalSmall", "A mark · no big step, spoken"),
+    word("markLeave", "A mark · leave this pile alone, one or two words"),
+    word("markSmall", "A mark · no big step, one or two words"),
     word("promptBegin", "Ticker · who begins, spoken"),
     word("promptPlay", "Ticker · the cards still to lay, spoken ({count})"),
     word("promptPlayOne", "Ticker · one card still to lay, spoken"),

@@ -114,7 +114,7 @@ scene-card-states
 
 ### A game's own look
 
-The settings of the states are the table's, for every game: the kit's one motion ([Motion](36-motion.md)). A game never sets its own lift, spring, growth or shine. `CardLook` gives the cards drawn inside it the body and the landing of the platform's cards (`CARD_BODY`, `CARD_MOTION`), and, rarely, a look of the light that is not a motion (Hanabi's light hugs its cards closer: `bloomSpread`).
+The settings of the states are the table's, for every game: the kit's one motion ([Motion](36-motion.md)). A game never sets its own lift, spring, growth or shine. `CardLook` gives the cards drawn inside it the body and the landing of the platform's cards (`CARD_BODY`, `CARD_MOTION`), and, rarely, a look of the light that is not a motion (Hanabi's light hugs its cards closer: `bloomSpread`). A body with an `edge` draws the edge of the cards in that colour: The Game, whose cards are black to their borders, gives a white one, so that the cards of its draw pile are told apart.
 
 ```tsx
 <CardLook body={CARD_BODY} motion={CARD_MOTION}>

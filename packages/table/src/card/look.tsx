@@ -36,6 +36,8 @@ export type CardMotion = {
 export type CardBody = {
   /** The thickness of a card, as a share of its width, over `CARD_SETTINGS.thickness` */
   thickness?: number
+  /** The colour of its edge, drawn round the card. Without one no edge is drawn, and the cards of a pile are told apart by their faces alone: a light one is for the cards that are dark to their borders */
+  edge?: string
 }
 
 /** The body of the cards of the platform's tables: thick enough for their edge to be seen */

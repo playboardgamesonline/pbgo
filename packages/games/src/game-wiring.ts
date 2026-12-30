@@ -44,7 +44,7 @@ export const GOES_WITHOUT: Record<string, Record<string, string>> = {
   trio: { rest: "a game is one deal", "round-pack": "a game is one deal", length: "a game is one deal", "take-back": "every move tells something" },
   "love-letter": { "take-back": "every move tells something" },
   timebomb: { rest: "a round gives nothing to count: the wires left are dealt again", "turn-picture": "its line of the turn is figures alone", length: "the wires cut end it, in four rounds at the most", "take-back": "every move tells something" },
-  "the-game": { rest: "a game is one deal", "round-pack": "a game is one deal", length: "a game is one deal" },
+  "the-game": { motif: "the owner took the pattern of its cloth off (2026-12-30): the cloth is plain", rest: "a game is one deal", "round-pack": "a game is one deal", length: "a game is one deal" },
   "the-mind": { "your-turn": "nobody has a turn: a card is played when its player feels it is time", motif: "its cloth is plain, under a night sky that drifts (`sky` of its ambience)", "take-back": "every move tells something" },
   skull: { "round-pack": "the discs go back to the hands of their players" },
   skyjo: { moments: "nobody can act on another player's cards" },

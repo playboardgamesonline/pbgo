@@ -13,6 +13,10 @@ The engine is what every game shares: the engine kit (`@pbgo/engine-kit`), the t
 
 When one goes up, the ones after it go back to 0. A pull request that changes the kit moves the number and adds what it brought at the top of the list below; a test keeps the two together (`version.test.ts`).
 
+## v0.12.0.0
+
+- **A coloured edge for the cards**: `edge` of the body of a `CardLook` draws the edge of every card in one colour, so that the cards of a pile are told apart when their faces are dark to their borders. A game that gives none looks as before ([Cards](02-components/04-cards.md)).
+
 ## v0.11.0.0
 
 - **A break as long as what it shows**: `countSeconds` of the `rounds` of a flow can be worked out from the state, and `readSeconds` is a game's own time to read a round, none when its board shows the next one by itself ([The flow of a move](01-the-game/15-the-flow.md)).

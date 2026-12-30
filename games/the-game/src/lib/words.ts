@@ -25,6 +25,8 @@ export const WORD_FIELDS = [
   "pileDown",
   "signalLeave",
   "signalSmall",
+  "markLeave",
+  "markSmall",
   "promptBegin",
   "promptPlay",
   "promptPlayOne",

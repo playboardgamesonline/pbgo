@@ -22,6 +22,8 @@ export const BOARD_WORDS: { key: string; en: string; fr: string; es: string; de:
   { key: "pileDown", en: "the pile going down, at {top}", fr: "la pile qui descend, à {top}", es: "el montón descendente, en {top}", de: "absteigender Stapel, bei {top}" },
   { key: "signalLeave", en: "Leave this pile alone", fr: "Ne jouez pas sur cette pile", es: "Dejad este montón", de: "Diesen Stapel lassen" },
   { key: "signalSmall", en: "No big step on this pile", fr: "Pas de grand saut sur cette pile", es: "Sin saltos grandes en este montón", de: "Kein großer Sprung auf diesem Stapel" },
+  { key: "markLeave", en: "Not here", fr: "Pas ici", es: "Aquí no", de: "Nicht hier" },
+  { key: "markSmall", en: "Small step", fr: "Petit écart", es: "Paso corto", de: "Kleiner Schritt" },
   { key: "promptBegin", en: "Agree on who begins", fr: "Décidez qui commence", es: "Decidid quién empieza", de: "Einigt euch, wer beginnt" },
   { key: "promptPlay", en: "Lay at least {count} cards", fr: "Pose au moins {count} cartes", es: "Coloca al menos {count} cartas", de: "Lege mindestens {count} Karten" },
   { key: "promptPlayOne", en: "Lay at least one card", fr: "Pose au moins une carte", es: "Coloca al menos una carta", de: "Lege mindestens eine Karte" },

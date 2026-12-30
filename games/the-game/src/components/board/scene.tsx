@@ -1,7 +1,6 @@
 "use client"
 
 import { type PlayerView, PILES, playableOn, type Signal, SIGNALS, START, valueOf } from "@the-game/engine"
-import { useGame } from "@pbgo/core/components/game/context"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
 import { useSkin } from "@pbgo/core/components/skin-provider"
 import {
@@ -23,7 +22,6 @@ import {
   Hotspot,
   hotspotOf,
   NO_TOUCH,
-  Picture,
   Pile,
   PlayerSeat,
   PointsPop,
@@ -31,7 +29,6 @@ import {
   ScreenHand,
   screenHandLayout,
   type ScreenHandView,
-  Stamp,
   Table,
   TABLE_VIGNETTE,
   type Touch,
@@ -41,21 +38,19 @@ import {
   useLettering,
   useSettings,
   useUnplayable,
-  tableMotif,
-  useMatPicture,
   useViewport,
   Zone,
   type ZoneCard,
-  ZoneGlow,
 } from "@pbgo/table"
 import { lightOf } from "@pbgo/table/table-lights"
 import { useDeferredValue, useMemo, useState } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
 import { fill } from "../../lib/words"
 import { cameraFor } from "./camera"
-import { DECK, deckPose, HAND_SETTINGS, heldFrom, heldLayout, heldShadowOf, LAYOUT_FIELDS, LAYOUT_SETTINGS, lines, markSpot, MIDDLE, pileBox, pilePose, plateSettingsOf, startPose } from "./layout"
+import { DECK, DECK_LOOK, deckPose, HAND_SETTINGS, heldFrom, heldLayout, heldShadowOf, LAYOUT_FIELDS, LAYOUT_SETTINGS, lines, MIDDLE, pileBox, pilePose, plateSettingsOf, startPose } from "./layout"
 import { PACE_FIELDS, PACE_SETTINGS, type Timeline } from "./pacing"
-import { CARD_SIZE, signalFace, useFaces } from "./textures"
+import { RowAsks, RowLight } from "./rows"
+import { CARD_SIZE, useFaces } from "./textures"
 
 export type BoardAction = { type: "start" } | { type: "play"; card: number; pile: number } | { type: "endTurn" } | { type: "signal"; pile: number; signal: Signal | null }
 
@@ -88,7 +83,6 @@ function World({ view, catalog, onAction, sending, timeline, playing, held }: Sc
   useSettings("Hand", HAND_SETTINGS, SCREEN_HAND_FIELDS, { order: 4 })
   const { words } = catalog
   const { playerColors } = useSkin()
-  const { nickname } = useGame<PlayerView>()
   const { accent } = useSiteSettings().theme
   const lettering = useLettering()
   const { face, start, back } = useFaces(catalog)
@@ -131,7 +125,7 @@ function World({ view, catalog, onAction, sending, timeline, playing, held }: Sc
       ...base,
       onPress: () => setPicked((now) => (now === card ? null : card)),
       ariaLabel: fill(words.pick, { value: valueOf(card) }),
-      ...drag({ key: card, local: screen.local, scale: MIDDLE.pile.scale, dropOn: goes.map(dropId), onDragStart: () => setPicked(card), onDrop: (target) => lay(card, Number(String(target).slice(-1))) }),
+      ...drag({ key: card, local: screen.local, scale: MIDDLE.scale, dropOn: goes.map(dropId), onDragStart: () => setPicked(card), onDrop: (target) => lay(card, Number(String(target).slice(-1))) }),
     }
   }
 
@@ -151,19 +145,22 @@ function World({ view, catalog, onAction, sending, timeline, playing, held }: Sc
         )
       })}
 
+      {/* No edge in the hand: its cards are seen from the front, one a hair over the other */}
       {meId && (
-        <ScreenHand settings={HAND_SETTINGS}>
-          {(screen) => (
-            <>
-              <Zone layout={screenHandLayout(hand.length, screen, CARD_SIZE, HAND_SETTINGS, hovered === null ? -1 : hand.indexOf(hovered))} size={CARD_SIZE} cards={hand.map((card) => handCard(card, screen))} enter={screen.local(deck)} stagger={0.09} />
-              {view.me?.canEnd && <HandAction view={screen} count={hand.length} card={CARD_SIZE} hand={HAND_SETTINGS} tone="primary" icon={DONE} label={words.endTurn} disabled={!myTurn} onPress={() => onAction({ type: "endTurn" })} />}
-            </>
-          )}
-        </ScreenHand>
+        <CardLook body={CARD_BODY} motion={CARD_MOTION}>
+          <ScreenHand settings={HAND_SETTINGS}>
+            {(screen) => (
+              <>
+                <Zone layout={screenHandLayout(hand.length, screen, CARD_SIZE, HAND_SETTINGS, hovered === null ? -1 : hand.indexOf(hovered))} size={CARD_SIZE} cards={hand.map((card) => handCard(card, screen))} enter={screen.local(deck)} stagger={0.09} />
+                {view.me?.canEnd && <HandAction view={screen} count={hand.length} card={CARD_SIZE} hand={HAND_SETTINGS} tone="primary" icon={DONE} label={words.endTurn} disabled={!myTurn} onPress={() => onAction({ type: "endTurn" })} />}
+              </>
+            )}
+          </ScreenHand>
+        </CardLook>
       )}
 
       {/* The back of a card has a way up: the top one is turned to be read by the viewer */}
-      <Pile frame={DECK} count={view.deck} size={CARD_SIZE} back={back} scale={MIDDLE.pile.scale} top={{ front: back }} label={view.phase !== "start"} />
+      <Pile frame={DECK} count={view.deck} size={CARD_SIZE} back={back} scale={MIDDLE.scale} {...DECK_LOOK} top={{ front: back }} label={view.phase !== "start"} />
 
       {/* The four start cards, then the pile of each row: its top card and the one it covers, so that a card lands on another */}
       <Zone layout={PILES.map((_, pile) => startPose(pile))} size={CARD_SIZE} cards={PILES.map((way, pile): ZoneCard => ({ key: `start-${pile}`, front: start(way), back }))} />
@@ -192,10 +189,7 @@ function World({ view, catalog, onAction, sending, timeline, playing, held }: Sc
         const lit = dropLit(dragState, dropId(pile), takes ? effectiveState("interactive", touch) : undefined)
         const mine = view.players.find(({ id }) => id === meId)?.signals[pile] ?? null
         const next = nextSignal(mine)
-        const asked = view.players.flatMap(({ id, signals }) => (signals[pile] ? [{ id, signal: signals[pile] }] : []))
-        // The mark one may lay is shown on every pile, faint, so that a player knows they can: a phone has no pointer to find it with
-        const preview = canMark && mine === null
-        const marks = [...asked, ...(preview ? [{ id: meId!, signal: SIGNALS[0] as Signal, faint: true }] : [])]
+        const asked = SIGNALS.map((signal) => ({ signal, colors: view.players.filter(({ signals }) => signals[pile] === signal).map(({ id }) => colorOf(id)) })).filter(({ colors }) => colors.length > 0)
         // Ten back, the one move that gives the table room: it is seen on the pile it happened to
         const jump = playing && timeline.jump?.pile === pile ? timeline.jump : null
         const middle = { x: area.at.x, z: area.at.z }
@@ -204,7 +198,7 @@ function World({ view, catalog, onAction, sending, timeline, playing, held }: Sc
           <group key={pile}>
             <Burst play={jump ? timeline.v : 0} at={middle} size={1} color={accent} delay={jump?.at ?? 0} />
             <PointsPop play={jump ? timeline.v : 0} text={way === "up" ? "−10" : "+10"} at={middle} height={0.9} delay={jump?.at ?? 0} />
-            {lit && <ZoneGlow size={{ width: area.width, depth: area.depth }} frame={area.at} state={lit} />}
+            {lit && <RowLight pile={pile} lift={lit !== "interactive"} />}
             {(takes || canMark) && (
               <Hotspot
                 {...area}
@@ -213,26 +207,19 @@ function World({ view, catalog, onAction, sending, timeline, playing, held }: Sc
                 onTouch={(now) => setTouches((all) => ({ ...all, [pile]: now }))}
               />
             )}
-            {marks.map((mark, i) => {
-              const { x, z } = markSpot(pile, i, marks.length)
-              const faint = "faint" in mark
-              return (
-                <group key={`${mark.id}-${mark.signal}-${faint}`} position={[x, 0.06 + i * 0.002, z]} name={nickname(mark.id)}>
-                  <Stamp entering={!faint}>
-                    <Picture texture={signalFace(mark.signal, colorOf(mark.id))} width={MIDDLE.marks.size} order={20 + i} opacity={faint ? (touch.hovered || touch.focused ? 0.75 : 0.3) : 1} />
-                  </Stamp>
-                </group>
-              )
-            })}
+            <RowAsks pile={pile} asked={asked} offered={canMark && mine === null} lit={touch.hovered || touch.focused} words={{ leave: words.markLeave, small: words.markSmall }} />
           </group>
         )
       })}
 
       {/* Before the first turn: whoever wants to begins */}
-      {free && view.phase === "start" && <FloorButton at={{ x: 0, z: MIDDLE.begin.z }} width={MIDDLE.begin.width} depth={MIDDLE.begin.depth} label={words.begin} labelHeight={0.27} onPress={() => onAction({ type: "start" })} />}
+      {free && view.phase === "start" && <FloorButton at={{ x: DECK.x, z: MIDDLE.begin.z }} width={MIDDLE.begin.width} depth={MIDDLE.begin.depth} label={words.begin} labelHeight={0.34} onPress={() => onAction({ type: "start" })} />}
     </>
   )
 }
+
+/** The cards of the game are black to their borders: a white edge, a pixel thin (the owner, 2026-12-30), tells one from the next in the draw pile and where they overlap */
+const BODY = { ...CARD_BODY, thickness: 0.01, edge: "#f4f1ea" }
 
 /** The light of the table: a fire at the right of the viewer, its embers over the table */
 const LIGHT = lightOf({ place: "hearth", color: "#ff9a55", strength: 0.4, shade: 0.3, x: 11, z: 8, count: 60 })
@@ -243,11 +230,10 @@ export function Scene(props: SceneProps) {
   const seated = props.view.me !== null
   const camera = useMemo(() => cameraFor(players, viewport, seated), [players, viewport, seated])
   const { theme } = useSiteSettings()
-  const picture = useMatPicture(props.catalog.motif)
-  const surface = useMemo(() => gameCloth(theme.surface, tableMotif(picture)), [theme.surface, picture])
+  const surface = useMemo(() => gameCloth(theme.surface), [theme.surface])
   return (
     <Table camera={camera} surface={surface} vignette={TABLE_VIGNETTE} ambience={LIGHT} held={props.held} onLoaded={props.onLoaded}>
-      <CardLook body={CARD_BODY} motion={CARD_MOTION}>
+      <CardLook body={BODY} motion={CARD_MOTION}>
         <World {...props} />
       </CardLook>
     </Table>
