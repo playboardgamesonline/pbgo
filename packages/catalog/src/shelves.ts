@@ -4,8 +4,11 @@ import { DEFAULT_SORT, type GameIndex, sortGames, words } from "./filter"
 // its weight on BoardGameGeek and its categories), so that a game the Studio fills in lands on its shelves by itself.
 // They are pure: the page gives the games and draws what comes back.
 
-/** The shelves, in the order of the page: the party games first, then cooperative, bluff and hidden roles, expert and two-player games (the owner's pick, 2026-12-05). */
-export const SHELVES = ["party", "coop", "bluff", "expert", "duo"] as const
+/** The shelves of the home, in the order of the page: the party games first, then cooperative, bluff and hidden roles, expert and two-player games (the owner's pick, 2026-12-05). */
+export const HOME_SHELVES = ["party", "coop", "bluff", "expert", "duo"] as const
+
+/** Every shelf, as `/games` stacks them: the ones of the home, then narrower and narrower kinds of games (the owner, 2026-12-30). */
+export const SHELVES = [...HOME_SHELVES, "quick", "deduction", "kids", "takethat", "tricks", "solo"] as const
 export type ShelfId = (typeof SHELVES)[number]
 
 export type Shelf<T> = {
@@ -30,6 +33,12 @@ export const EXPERT_WEIGHT = 2.2
 /** A party game seats this many or more, and weighs no more than `PARTY_WEIGHT` (or says no weight): light, and for a big table. */
 export const PARTY_PLAYERS = 6
 export const PARTY_WEIGHT = 1.8
+
+/** A quick game lasts this many minutes or less. */
+export const QUICK_MINUTES = 20
+
+/** A game to play with children asks for this age or less: most light games say 8, so a game that says less was made with younger ones in mind. */
+export const KIDS_AGE = 7
 
 /**
  * The page of a shelf (`/games/<slug>`): every game of the shelf, not the first `SHELF_MAX`, under a heading and a few words, for a visitor who searches for a kind of game
@@ -74,6 +83,48 @@ export const SHELF_PAGES: Record<ShelfId, ShelfPage> = {
     title: "Two-player board games to play online",
     description: "Board and card games for two, the ones made for a duel first, then the ones that play just as well at two. Play them free in your browser.",
   },
+  quick: {
+    id: "quick",
+    slug: "quick",
+    heading: "Quick games",
+    title: "Quick board games to play online",
+    description: "Games that are over in 20 minutes or less: one between two meetings, or 3 in a row. Play them free in your browser with your friends.",
+  },
+  deduction: {
+    id: "deduction",
+    slug: "deduction",
+    heading: "Deduction games",
+    title: "Deduction games to play online",
+    description: "Clues, crossed-out options and a flash of insight: games where the one who works it out first wins. Play them free in your browser with your friends.",
+  },
+  kids: {
+    id: "kids",
+    slug: "kids",
+    heading: "Games to play with children",
+    title: "Board games to play online with children",
+    description: "Simple rules and short turns, from 7 years old or younger, for children and adults at the same table. Play them free in your browser.",
+  },
+  takethat: {
+    id: "takethat",
+    slug: "take-that",
+    heading: "Dirty tricks",
+    title: "Take that games to play online",
+    description: "Steal, sabotage, betray: games where the best move is the one that ruins someone else's. Play them free in your browser with your friends.",
+  },
+  tricks: {
+    id: "tricks",
+    slug: "trick-taking",
+    heading: "Trick-taking games",
+    title: "Trick-taking card games to play online",
+    description: "Follow the suit, trump, take the trick or dodge it: the great family of trick-taking card games. Play them free in your browser with your friends.",
+  },
+  solo: {
+    id: "solo",
+    slug: "solo",
+    heading: "Games to play solo",
+    title: "Board games to play solo online",
+    description: "Board and card games that also play with a single player, for the evenings when nobody is around. Play them free in your browser.",
+  },
 }
 
 /** The shelf whose page has this slug, if one has. */
@@ -88,8 +139,11 @@ export function shelfHref(id: ShelfId): string {
 
 const COOP = ["Cooperation", "Semi-cooperation"]
 const BLUFF = ["Hidden role", "Betrayal", "Bluff", "Bluffing"]
+const DEDUCTION = ["Deduction"]
+const TAKE_THAT = ["Take that", "Betrayal"]
+const TRICKS = ["Folds"]
 
-type ShelfGame = Pick<GameIndex, "name" | "addedAt" | "live" | "order" | "players" | "complexity" | "categories">
+type ShelfGame = Pick<GameIndex, "name" | "addedAt" | "live" | "order" | "players" | "duration" | "complexity" | "age" | "categories">
 
 /**
  * Every game of one shelf, in the order of the catalog (Trending: the live games first, then the games to come, each by the Studio's `order`), the two-player shelf putting the games made for
@@ -112,19 +166,31 @@ export function shelfGames<T extends ShelfGame>(games: readonly T[], id: ShelfId
       const duoToo = trending.filter((game) => !duoOnly.includes(game) && game.players !== null && game.players.min <= 2 && game.players.max !== null && game.players.max <= 4)
       return [...duoOnly, ...duoToo]
     }
+    case "quick":
+      return trending.filter((game) => game.duration !== null && game.duration <= QUICK_MINUTES)
+    case "deduction":
+      return trending.filter((game) => has(game, DEDUCTION))
+    case "kids":
+      return trending.filter((game) => game.age !== null && game.age <= KIDS_AGE)
+    case "takethat":
+      return trending.filter((game) => has(game, TAKE_THAT))
+    case "tricks":
+      return trending.filter((game) => has(game, TRICKS))
+    case "solo":
+      return trending.filter((game) => game.players?.min === 1)
   }
 }
 
-/** The shelves whose page is worth having: the ones with `SHELF_MIN` games or more, like the rows of the home. The others answer 404 and are not in the sitemap. */
+/** The shelves whose page is worth having: the ones with `SHELF_MIN` games or more, like the rows. The others answer 404 and are not in the sitemap. */
 export function shelvesWithPages<T extends ShelfGame>(games: readonly T[]): ShelfPage[] {
   return SHELVES.filter((id) => shelfGames(games, id).length >= SHELF_MIN).map((id) => SHELF_PAGES[id])
 }
 
 /**
- * The shelves of the games, in the order of `SHELVES`, each cut to `SHELF_MAX` and left out with fewer than `SHELF_MIN` (`shelfGames`), each with the address of its own page.
+ * The shelves of the games, `ids` in their order (all of them, or `HOME_SHELVES`), each cut to `SHELF_MAX` and left out with fewer than `SHELF_MIN` (`shelfGames`), each with the address of its own page.
  */
-export function gameShelves<T extends ShelfGame>(games: readonly T[]): Shelf<T>[] {
-  return SHELVES.map((id): Shelf<T> => ({ id, title: SHELF_PAGES[id].heading, href: shelfHref(id), games: shelfGames(games, id) }))
+export function gameShelves<T extends ShelfGame>(games: readonly T[], ids: readonly ShelfId[] = SHELVES): Shelf<T>[] {
+  return ids.map((id): Shelf<T> => ({ id, title: SHELF_PAGES[id].heading, href: shelfHref(id), games: shelfGames(games, id) }))
     .filter((shelf) => shelf.games.length >= SHELF_MIN)
     .map((shelf) => ({ ...shelf, games: shelf.games.slice(0, SHELF_MAX) }))
 }
@@ -136,6 +202,12 @@ const SHELF_QUERIES: Record<ShelfId, readonly string[]> = {
   bluff: ["bluff", "bluffing", "hidden role", "hidden roles", "bluff and hidden roles"],
   expert: ["expert"],
   duo: ["two player", "two players", "2 player", "2 players", "duo"],
+  quick: ["quick", "short", "fast"],
+  deduction: ["deduction"],
+  kids: ["kids", "children", "for kids", "for children", "with children"],
+  takethat: ["take that", "dirty tricks"],
+  tricks: ["trick taking", "tricks"],
+  solo: ["solo", "solitaire", "one player", "1 player", "single player"],
 }
 
 /**

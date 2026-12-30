@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useState, type KeyboardEvent, type MouseEvent } from "react"
 import { useRouter } from "next/navigation"
-import { ChessKnightIcon, HandshakeIcon, MaskIcon, PartyPopperIcon, UserMultipleIcon } from "@hugeicons/core-free-icons"
+import { BalloonIcon, ChessKnightIcon, HandshakeIcon, MaskIcon, PartyPopperIcon, Search01Icon, SpadesIcon, Sword01Icon, Timer01Icon, UserIcon, UserMultipleIcon } from "@hugeicons/core-free-icons"
 import { AnimatePresence } from "motion/react"
 
 import { suggestCredits } from "@pbgo/catalog/credits"
@@ -31,7 +31,7 @@ const FIRST_GAMES = 6
 /** From how many letters a text suggests names beside the games: a single one starts too many. */
 const NAMES_FROM = 2
 
-const SHELF_ICONS = { party: PartyPopperIcon, coop: HandshakeIcon, bluff: MaskIcon, expert: ChessKnightIcon, duo: UserMultipleIcon } satisfies Record<ShelfId, unknown>
+const SHELF_ICONS = { party: PartyPopperIcon, coop: HandshakeIcon, bluff: MaskIcon, expert: ChessKnightIcon, duo: UserMultipleIcon, quick: Timer01Icon, deduction: Search01Icon, kids: BalloonIcon, takethat: Sword01Icon, tricks: SpadesIcon, solo: UserIcon } satisfies Record<ShelfId, unknown>
 
 /**
  * The search of the hub, in a window over any of its pages: the navbar mounts it once, and its button, ⌘K (Ctrl K) or the field of a phone opens it. It finds the games of the whole catalog by their name, the people credited on them and their publishers, and its filters
