@@ -1,0 +1,18 @@
+/* The game's styles: core's shared styles (theme tokens, admin preset), then the game's own tokens and fonts. */
+@import "@pbgo/core/styles/game.css";
+@source ".";
+
+/* The lettering of the rulebook: ArmyChalk, the font of its titles (Heath Kane, Anonymous Fonts, 1997, freeware), is the display font of the game's Sanity settings; Overpass is for the text (SIL Open Font License), drawn from the same road signs as Interstate, whose web licence is sold. ArmyChalk has no accented letter: those come from League Gothic (SIL Open Font License), as bold and as narrow, which stands behind it (`--font-title-rest`). */
+@font-face {
+  font-family: "The Mind Accents";
+  font-weight: 100 900;
+  font-display: swap;
+  size-adjust: 112%;
+  src: url("@fontsource/league-gothic/files/league-gothic-latin-400-normal.woff2") format("woff2");
+}
+
+:root {
+  --font-body: "Overpass Variable", system-ui, sans-serif;
+  --font-title-rest: "The Mind Accents", var(--font-body);
+  --font-title: var(--font-title-rest);
+}

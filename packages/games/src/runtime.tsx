@@ -33,6 +33,8 @@ const RUNTIMES: Record<GameSlug, Runtime> = {
   "pili-pili": dynamic(() => import("@pbgo-game/pili-pili/runtime")),
   skull: dynamic(() => import("@pbgo-game/skull/runtime")),
   schadenfreude: dynamic(() => import("@pbgo-game/schadenfreude/runtime")),
+  "the-game": dynamic(() => import("@pbgo-game/the-game/runtime")),
+  "the-mind": dynamic(() => import("@pbgo-game/the-mind/runtime")),
 }
 
 /** Wraps the pages of a game with its runtime. The `[game]` layout has already answered 404 for unknown slugs. */

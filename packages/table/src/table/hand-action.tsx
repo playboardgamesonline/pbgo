@@ -1,5 +1,6 @@
 "use client"
 
+import type { Texture } from "three"
 import { usePlayHeld } from "@pbgo/core/lib/round-moment"
 import type { CardSize } from "../card/geometry"
 import { FloorButton, type FloorButtonProps } from "../floor/floor-button"
@@ -20,6 +21,16 @@ export type HandActionProps = Omit<FloorButtonProps, "at" | "width" | "depth" | 
   settings?: HandActionSettings
   /** An icon in place of the words (`TABLE_ICONS`, or path data of a 24 by 24 grid): the button is then a quiet round `IconButton`, and `label` is only what a screen reader says */
   icon?: readonly string[]
+  /** A picture of the game in place of the icon, in its own colours; `icon` stands for it until it is loaded */
+  picture?: Texture | null
+  /** A short word in place of the icon, over the same faint disc (`IconButton`); `label` stays what a screen reader says */
+  word?: string
+  /** With an icon, a picture or a word: its faint disc is white rather than dark */
+  pale?: boolean
+  /** With an icon, a picture or a word: it breathes, for something that waits for the viewer */
+  lit?: boolean
+  /** With an icon or a picture: how many round buttons stand between this one and the hand, for buttons side by side */
+  beside?: number
 }
 
 /**
@@ -27,7 +38,7 @@ export type HandActionProps = Omit<FloorButtonProps, "at" | "width" | "depth" | 
  * table for what lies on it. It is a `FloorButton` stood up to face the camera, with everything a floor button has: the tone of the game's theme, the lift under the pointer, the keyboard stand-in. Several stack upward with `index`. Drawn inside the children of a
  * `ScreenHand`. Like everything a player acts with, it is not there while nobody may play (`usePlayHeld`: the table opens, puts a round away or deals the next one).
  */
-export function HandAction({ view, count, card, hand = SCREEN_HAND_SETTINGS, index = 0, settings = HAND_ACTION_SETTINGS, icon, ...button }: HandActionProps) {
+export function HandAction({ view, count, card, hand = SCREEN_HAND_SETTINGS, index = 0, settings = HAND_ACTION_SETTINGS, icon, picture, word, pale, lit, beside = 0, ...button }: HandActionProps) {
   const held = usePlayHeld()
   if (held) return null
   const place = handActionPlace(index, count, view, card, hand, settings)
@@ -35,8 +46,8 @@ export function HandAction({ view, count, card, hand = SCREEN_HAND_SETTINGS, ind
     // A round button as tall as a little more than a button with words, standing where that one starts, beside the last card
     const size = place.depth * 1.5
     return (
-      <group position={[place.x - place.width / 2 + size / 2, place.y + (size - place.depth) / 2, place.z]} rotation-x={Math.PI / 2}>
-        <IconButton at={{ x: 0, z: 0 }} size={size} icon={icon} ariaLabel={button.ariaLabel ?? button.label} onPress={button.onPress} disabled={button.disabled} tone={button.tone} />
+      <group position={[place.x - place.width / 2 + size / 2 + beside * size * (1 + settings.apart), place.y + (size - place.depth) / 2, place.z]} rotation-x={Math.PI / 2}>
+        <IconButton at={{ x: 0, z: 0 }} size={size} icon={icon} picture={picture} word={word} pale={pale} ariaLabel={button.ariaLabel ?? button.label} onPress={button.onPress} disabled={button.disabled} tone={button.tone} lit={lit} />
       </group>
     )
   }

@@ -25,9 +25,10 @@ import { useTurnHeld } from "./turn-held"
  * in the dock's look). A score that several players have together (`view.sharedScores`: the whole table in a game played on one side, or a team) is written once, larger, at the right of their rows, which a thin brace holds together (`scoreGroups`).
  * A score stands 2rem at least from the longest name (1.5rem on a phone), so that the two are read as two columns.
  * A large table stands in two columns, three at the most (`playerColumns`), filled one after the other in seat order: the score then goes under the name and the crown on the picture, so that a column is as narrow as its names.
+ * `turns` is false in a game that has none, where anybody may play at any time (`GameHud`): no row has a crown and none fades but for a player who is away.
  * The air between two rows is the padding of the rows, so that the pointer never crosses a gap between them; and a little air is left at the right of the section.
  */
-export function TablePlayers({ className }: { className?: string }) {
+export function TablePlayers({ className, turns = true }: { className?: string; turns?: boolean }) {
   const t = useText()
   const { game, view } = useGame()
   const titleId = useId()
@@ -46,7 +47,7 @@ export function TablePlayers({ className }: { className?: string }) {
             <div className={cn("flex min-w-0 items-stretch snug:gap-2", columns > 1 ? "gap-1.5" : "gap-2.5", !group.shared && "col-span-full")}>
               <ul aria-labelledby={titleId} className={columns > 1 ? "grid min-w-0 flex-1 grid-flow-col gap-x-3 short:gap-x-2" : "flex min-w-0 flex-1 flex-col"} style={columns > 1 ? { gridTemplateRows: `repeat(${Math.ceil(group.players.length / columns)}, auto)`, gridAutoColumns: "auto" } : undefined}>
                 {group.players.map((player) => (
-                  <PlayerRow key={player.id} player={player} score={scores.get(player.id)} compact={columns > 1} />
+                  <PlayerRow key={player.id} player={player} score={scores.get(player.id)} compact={columns > 1} turns={turns} />
                 ))}
               </ul>
               {group.shared && <span aria-hidden className="my-2 w-1.5 shrink-0 rounded-r-md border-y border-r border-foreground/40" />}
@@ -70,13 +71,13 @@ function SharedScoreValue({ score, of }: { score: number; of?: number }) {
 }
 
 /** One player of the list: their seat label, the crown while they play, and their own score when they have one. `compact` is the row of a list in columns: the score under the name, the crown on the picture */
-function PlayerRow({ player, score, compact }: { player: PublicGame["players"][number]; score?: number; compact: boolean }) {
+function PlayerRow({ player, score, compact, turns }: { player: PublicGame["players"][number]; score?: number; compact: boolean; turns: boolean }) {
   const t = useText()
   const { game, color } = useGame()
   const seat = useSeatTheme()
   const motionMode = useMotion()
   const held = useTurnHeld()
-  const anyWaiting = game.status !== "over" && !held && game.waitingFor.length > 0
+  const anyWaiting = turns && game.status !== "over" && !held && game.waitingFor.length > 0
   const away = !game.present.includes(player.id)
   const me = player.id === game.meId
   const plays = anyWaiting && game.waitingFor.includes(player.id)

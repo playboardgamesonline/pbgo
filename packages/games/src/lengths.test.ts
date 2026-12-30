@@ -17,6 +17,7 @@ const GOALS: Record<string, Record<number, [number, number, number]>> = {
   "pili-pili": { 2: [4, 6, 6], 8: [4, 6, 6] },
   omens: { 4: [1, 2, 2], 6: [1, 2, 2] },
   skull: { 3: [1, 2, 2], 6: [1, 2, 2] },
+  "the-mind": { 2: [6, 12, 12], 3: [5, 10, 10], 4: [4, 8, 8] },
   schadenfreude: { 3: [20, 30, 40], 5: [20, 30, 40] },
 }
 

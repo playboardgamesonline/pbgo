@@ -41,6 +41,7 @@ A table is never flat: with no `ambience` it has the lamp of the house (`HOUSE_L
 | `lamp` | A lamp hung low over the middle, still: a clean pool of light, for a table whose material is what there is to see | Nothing |
 | `blinds` | The low sun through the slats of a blind | Dust |
 | `snow` | A pale sky through branches | Snow |
+| `trance` | Nowhere: a soft glow that drifts slowly over a cloth that is a night sky (`sky`: clouds of two colours that slide over each other, small stars) | Stars that twinkle, small bubbles that rise |
 
 A game takes a place as it is, or with settings of its own: `{ ...AMBIENCES.window, color: "#ffd0a0" }`. The lights of the live games are kept in one list, `TABLE_LOOKS` (`@pbgo/table/table-lights`), by its slug: its board lays it (`<Table ambience={tableLight("odin")}>`) and the lab starts from it. A game that is not live gives its own with `lightOf({ place: "hearth", strength: 0.3 })`, from the same file.
 
@@ -48,7 +49,7 @@ A game takes a place as it is, or with settings of its own: `{ ...AMBIENCES.wind
 
 | Setting | What it is |
 | --- | --- |
-| `light` | What the light passes through: `none`, `window`, `leaves`, `lantern`, `hearth`, `canopy`, `palm`, `bamboo`, `cherry`, `nopal`, `roses`, `blinds` |
+| `light` | What the light passes through: `none`, `window`, `leaves`, `lantern`, `hearth`, `canopy`, `palm`, `bamboo`, `cherry`, `nopal`, `roses`, `blinds`, `halo` |
 | `color`, `strength` | The colour of the light, and how much brighter the cloth is in it (at 1, twice as bright) |
 | `shade` | How much darker the cloth is than its own colour out of the light, 0 to 1. The cards are not darkened |
 | `cards` | How much the light lies on the cards too, 0 to 1 |
@@ -56,7 +57,7 @@ A game takes a place as it is, or with settings of its own: `{ ...AMBIENCES.wind
 | `blur` | How far out of focus it is, in 256ths of its size: 0 draws the panes and the leaves, 8 leaves only where the light and the shade are |
 | `sway`, `speed` | How much it moves, and how fast: 1 is the kit's own |
 | `rays` | The beams of the light in the air, which fan out from the near right of the table and drift slowly, 0 to 1 |
-| `motes`, `count`, `glow`, `moteSize`, `moteColor` | What floats (`none`, `dust`, `embers`, `fireflies`, `snow`, `petals`), how many, how bright, how big, and its colour |
+| `motes`, `count`, `glow`, `moteSize`, `moteColor` | What floats (`none`, `dust`, `embers`, `fireflies`, `snow`, `petals`, `stars`), how many, how bright, how big, and its colour |
 
 ## How it is drawn
 

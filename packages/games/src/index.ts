@@ -36,6 +36,8 @@ const LOADERS: Record<GameSlug, () => Promise<ServerBinding>> = {
   "pili-pili": () => import("@pbgo-game/pili-pili/server"),
   skull: () => import("@pbgo-game/skull/server"),
   schadenfreude: () => import("@pbgo-game/schadenfreude/server"),
+  "the-game": () => import("@pbgo-game/the-game/server"),
+  "the-mind": () => import("@pbgo-game/the-mind/server"),
 }
 
 const modules = new Map<string, Promise<GameModule>>()

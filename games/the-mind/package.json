@@ -1,0 +1,54 @@
+{
+  "name": "@pbgo-game/the-mind",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The Mind: binding of the game for apps/web (engine, board, site constants), served at /the-mind.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./ui": "./src/ui.tsx",
+    "./server": "./src/server.ts",
+    "./runtime": "./src/runtime.tsx",
+    "./styles.css": "./src/styles.css"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p content",
+    "dev:studio": "pnpm --filter the-mind-studio dev",
+    "deploy:studio": "pnpm --filter the-mind-studio run deploy",
+    "content:seed": "node --disable-warning=ExperimentalWarning content/seed.ts"
+  },
+  "dependencies": {
+    "@fontsource-variable/overpass": "catalog:",
+    "@fontsource/league-gothic": "catalog:",
+    "@pbgo/core": "workspace:*",
+    "@pbgo/studio-kit": "workspace:*",
+    "@pbgo/table": "workspace:*",
+    "@pbgo/ui": "workspace:*",
+    "@react-three/fiber": "catalog:",
+    "@the-mind/engine": "workspace:*",
+    "maath": "catalog:",
+    "server-only": "catalog:",
+    "sonner": "catalog:",
+    "three": "catalog:"
+  },
+  "peerDependencies": {
+    "next": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:"
+  },
+  "devDependencies": {
+    "@pbgo/content-kit": "workspace:*",
+    "@pbgo/engine-kit": "workspace:*",
+    "@pbgo/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@types/three": "catalog:",
+    "next": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}
