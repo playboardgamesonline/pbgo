@@ -41,7 +41,7 @@ export function LanguageLinks({ className }: { className?: string }) {
         <DropdownMenuContent side="top" align="end" className="min-w-52">
           {SITE_LOCALES.map((other) => (
             <DropdownMenuItem key={other} onSelect={() => choose(other)} aria-current={other === locale ? "true" : undefined}>
-              <LanguageFlag language={other} />
+              <LanguageFlag language={other} allForms />
               <span lang={other} dir={directionOf(other)}>
                 {LOCALE_NAMES[other]}
               </span>
