@@ -1,10 +1,11 @@
 "use client"
 
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react"
-import { ArrowDown01Icon, Cancel01Icon, DiceIcon, PlayIcon, TrophyIcon } from "@hugeicons/core-free-icons"
+import { ArrowDown01Icon, Cancel01Icon, DiceIcon, PlayIcon, SlidersHorizontalIcon, TrophyIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
 import type { AgeRefusal } from "@pbgo/accounts"
 import { useAccount } from "@pbgo/accounts/client"
+import { trackClient } from "@pbgo/analytics/client"
 import { SEARCH_HASH } from "@pbgo/core/lib/site-url"
 import { DropdownMenuItem } from "@pbgo/ui/platform/dropdown-menu"
 import { MorphMenu } from "@pbgo/ui/platform/morph-menu"
@@ -12,12 +13,14 @@ import { NavbarMainAction } from "@pbgo/ui/platform/navbar"
 import { QueueButton, QueueTimer } from "@pbgo/ui/platform/queue"
 import type { QueueCriteria, QueueMode } from "@pbgo/ui/queue"
 import { useUiWords } from "@pbgo/ui/platform/ui-words"
+import { PLAY_ZONE_MODES, type PlayZoneMode } from "@pbgo/ui/play-zone"
+import { useGoCreate } from "@/lib/create-table"
 import { leaveQueue, startSearch, useQueue, useQueueSeconds } from "@/lib/matchmaking"
 import { useAgeGate } from "./age-gate"
 import { PlaySheet, type PlaySetup } from "./play-sheet"
 import { useSitDown } from "./sit-down"
 
-// The one button of a game's page that makes the visitor look for a table of that game, "Play", with a play icon at its left and an arrow at its right. A press unrolls the two kinds of table, Normal and Ranked, each with a line that says what it is, and the one picked starts the search: it sits the visitor
+// The one button of a game's page that makes the visitor look for a table of that game, "Play", with a play icon at its left and an arrow at its right. A press unrolls the three kinds of play, Normal, Ranked and Custom, each with a line that says what it is. Custom brings the visitor to the space where they open a table of their own, or to their lobby when they sit at one (`useGoCreate`). Normal and Ranked start the search: it sits the visitor
 // at a table of the game, a public lobby that waits or one they open (`startSearch` of `lib/matchmaking.ts`, where the search is kept for every page of the hub), and the button becomes a counter of the time they wait with a cross that stops it (`QueueButton`). A visitor looks for tables through one
 // search at a time: the button counts when that search has this game among its games, whichever page and kind began it (the signed-in home searches several games at once), and on any other search the button starts a search of this game, in place of the first. The social panel shows the same wait
 // and says which kind it is. Normal is for anybody; a ranked table is for members, and the server says so to a guest, who is offered the way to sign in, with no nickname asked for it. A game for adults (PLT-125) asks the visitor first: `refusal` is what the page knows of the visitor's age for this game
@@ -25,17 +28,15 @@ import { useSitDown } from "./sit-down"
 // table sits down under a nickname that is asked once. A game that cannot be played yet has the button disabled.
 // On a phone the button is the large one of the bar at the foot of the page (`setup`): a press opens a sheet with the three kinds of play and what each lets the visitor choose (`PlaySheet`), and the search starts once the sheet has left.
 
-/** The kinds of table, in the order the menu has them. */
-const KINDS: readonly QueueMode[] = ["normal", "ranked"]
-
-const ICONS: Record<QueueMode, IconSvgElement> = { normal: DiceIcon, ranked: TrophyIcon }
+const ICONS: Record<PlayZoneMode, IconSvgElement> = { normal: DiceIcon, ranked: TrophyIcon, custom: SlidersHorizontalIcon }
 
 export function PlayButton({ slug, name, disabled, refusal = null, label = "Play", setup }: { slug: string; name: string; disabled?: boolean; refusal?: AgeRefusal | null; label?: string; /** The button of the bar at the foot of the page on a phone (`GameFootBar`), with what its sheet offers (`PlaySheet`): its icon and its word on white, and the time waited with a cross while it searches */ setup?: PlaySetup }) {
   const words = useUiWords()
   // The kind picked in the menu
-  const picked = useRef<QueueMode | null>(null)
+  const picked = useRef<PlayZoneMode | null>(null)
   const [open, setOpen] = useState(false)
   const queue = useQueue()
+  const goCreate = useGoCreate(slug)
   const account = useAccount()
   const { guard, demand, fail, dialog: ageDialog } = useAgeGate()
   const { sitDown, dialog: nicknameDialog } = useSitDown(slug, account.status === "signed-in")
@@ -62,11 +63,14 @@ export function PlayButton({ slug, name, disabled, refusal = null, label = "Play
     onArrival()
   }, [disabled, account.status])
 
-  // The search starts once the menu is the button again, since it is the button that becomes the counter
+  // The search starts once the menu is the button again, since it is the button that becomes the counter, and the page goes to the tables once the focus is back on the button, which would hold it there
   const closed = () => {
     const mode = picked.current
     picked.current = null
-    if (mode) void search(mode)
+    if (mode === "custom") {
+      trackClient("game_page_clicked", { game: slug, target: "create_table" })
+      goCreate()
+    } else if (mode) void search(mode)
   }
 
   const close = useCallback(() => setOpen(false), [])
@@ -98,7 +102,7 @@ export function PlayButton({ slug, name, disabled, refusal = null, label = "Play
         searching={waiting !== null}
         seconds={seconds}
         disabled={disabled}
-        // A press opens the menu: it is the item picked that starts the search
+        // A press opens the menu: it is the item picked that starts the search or leads to the tables
         onSearch={() => {}}
         onCancel={leaveQueue}
         around={(button) => (
@@ -122,17 +126,17 @@ export function PlayButton({ slug, name, disabled, refusal = null, label = "Play
   )
 }
 
-/** The two kinds of table, a row each. */
-function KindItems({ onPick }: { onPick: (mode: QueueMode) => void }) {
+/** The three kinds of play, a row each, in the order of the switch of the home. */
+function KindItems({ onPick }: { onPick: (mode: PlayZoneMode) => void }) {
   const words = useUiWords()
-  return KINDS.map((kind) => (
+  return PLAY_ZONE_MODES.map((kind) => (
     <DropdownMenuItem key={kind} onSelect={() => onPick(kind)} className="items-start py-2.5">
-      <KindRow icon={ICONS[kind]} name={words.modes[kind]} hint={words.modeHints[kind]} />
+      <KindRow icon={ICONS[kind]} name={kind === "custom" ? words.play.custom : words.modes[kind]} hint={words.modeHints[kind]} />
     </DropdownMenuItem>
   ))
 }
 
-/** A kind of table in the menu: its icon, its name and a line that says what it is. */
+/** A kind of play in the menu: its icon, its name and a line that says what it is. */
 function KindRow({ icon, name, hint }: { icon: IconSvgElement; name: string; hint: string }) {
   return (
     <>
