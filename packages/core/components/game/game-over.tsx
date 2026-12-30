@@ -3,6 +3,7 @@
 import type { PlayerResult } from "@pbgo/engine-kit"
 import { useEffect, useMemo, useState, type CSSProperties } from "react"
 import { toast } from "sonner"
+import { trackClient } from "@pbgo/analytics/client"
 import { CREST_COLOURS } from "@pbgo/ui/crest-colours"
 import { CROWN_SRC, TurnCrown } from "@pbgo/ui/game/turn-crown"
 import { RankEmblem } from "@pbgo/ui/platform/rank-emblem"
@@ -107,6 +108,12 @@ export function GameOver({
   // The dark of that table: the ground of the card and of the picture to share, so that both are of one colour with the table
   const [dark, setDark] = useState<string | null>(null)
   const over = !!results
+  // Each player who sees the end is counted: the server's `game_finished` names the last one to move alone
+  const seated = !!me
+  const seats = game.players.length
+  useEffect(() => {
+    if (over && seated) trackClient("game_end_seen", { game: SLUG, players: seats })
+  }, [over, seated, seats, SLUG])
   useEffect(() => {
     if (!captureTable || !over) return
     let timer = 0

@@ -59,8 +59,12 @@ describe("the key figures", () => {
     expect(o.gamesFinished.previous).toBe(1)
     expect(o.gamesFinished.series.reduce((a, b) => a + b)).toBe(3)
   })
-  it("counts a member once and every guest seat", () => {
+  it("counts a member once and every guest seat with no name", () => {
     expect(o.players.value).toBe(3 + 4)
+  })
+  it("counts a guest once by their nickname", () => {
+    const two = [1, 2].map((h) => ({ ...rows.results[0]!, finishedAt: new Date(NOW - h * H).toISOString(), endReason: "finished", seats: [null, null], who: ["guest:zoe", "guest:max"] }))
+    expect(overviewOf({ ...rows, results: two }, day, NOW).players.value).toBe(2)
   })
   it("adds the time of each player", () => {
     expect(o.playerHours.value).toBeCloseTo((600 * 3 + 1200 * 2 + 1800 * 4) / 3600)

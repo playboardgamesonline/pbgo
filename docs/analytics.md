@@ -31,6 +31,7 @@ Every property is a boolean, a count or a word of a closed list; `game` is a slu
 | `player_joined` | server, player id | game, seat, players, visibility | How full do tables get, public or private? |
 | `game_started` | server, player id | game, players, options, visibility, group | How many tables begin, public or private? How many groups play, and which come back? |
 | `game_finished` | server, player id | game, group, duration_s, players, moves_count | How long do games last, how many end, how many games does a group play? |
+| `game_end_seen` | browser | game, players | Do the players of a visit reach the end screen? One per player seated, where `game_finished` names only the player whose move ended the game |
 | `game_left`, `rematch_started`, `chat_message_sent` | server, player id | game, phase (starting, playing, paused, over) or kind | Where do players leave (the ready check, a game in progress, the end screen's Continue), do they play again, is the chat used? |
 | `game_paused`, `game_resumed` | server, player id (none for a game that everybody walked away from) | game, players, by (player, deserted); absent, paused_hours | Are games paused, by a player or because everybody left, and how many are taken up again, after how long? |
 | `takeover_vote_started`, `takeover_completed`, `turn_auto_played` | server, player id | game | How often is somebody played for? |
@@ -94,7 +95,9 @@ Do it on a preview, then on production. Filter on `env`.
 4. Sign in with a provider and out: `signed_in` (server), `signed_out`.
 5. Look at the properties of every event above: no nickname, address, text or table code; no `$ip`. The recordings keep what the first section says.
 
-Funnels worth building (dashboards are PLT-18):
+The funnels of the gamemaster and of the PostHog dashboard "Funnels" are `packages/core/lib/posthog-funnels.ts`: a visit (`$session_id`), never a person, since a guest is another player id in each game, and for those that start with a page only the visits that accepted the cookies, the ones whose server events carry the visit. A board is `/<slug>/game/:code`, with its code: `/fr/game/<slug>` is a page of the hub.
+
+Other funnels worth building (dashboards are PLT-18):
 1. Sign-up to first table: `auth_started` (flow signup), `signup_code_sent`, `signed_in` (new_account), `game_created` or `player_joined`. Whole only for visitors who accepted: the stored id is what ties the browser's steps to the player id at the table.
 2. A table: `game_created`, `game_started`, `game_finished`. `game_finished` is sent for the player whose move ended the game, so the steps share a person only when it is the host.
 3. A public table: `public_table_clicked`, `player_joined` (visibility public), `game_started` (visibility public).

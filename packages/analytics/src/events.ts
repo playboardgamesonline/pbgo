@@ -144,6 +144,8 @@ export type ClientEvents = {
   launch_notice_opened: { game: string }
   launch_notice_closed: { game: string }
   rules_opened: { game: string }
+  /** The end screen of a finished game came up for one of its players. `game_finished` names only the player whose move ended the game: this one is sent by each of them, so that a visit can be followed to the end of a game. */
+  game_end_seen: { game: string; players: number }
   /**
    * A visitor pressed a button that installs the platform's web app (the footer's call, the account menu's row): the system the button was named for and how this browser installs it (`prompt`: its own
    * window opened; otherwise ours, with the steps). With `app_installed` it says how many presses end in an install where the browser tells.
