@@ -22,7 +22,7 @@ const GOALS: Record<string, Record<number, [number, number, number]>> = {
 }
 
 /** The live games that end by themselves (a pack, a tower of cards) and have one length */
-const ONE_LENGTH = ["courtisans", "hanabi", "trio"]
+const ONE_LENGTH = ["courtisans", "hanabi", "trio", "the-game"]
 
 const engineOf = async (slug: string) => ((await import(`../../../games/${slug}/packages/engine/src/index.ts`)) as { GAME: AnyGameDefinition }).GAME
 

@@ -139,10 +139,10 @@ describe("when the platform's Sanity project answers", () => {
   it("gives every game the games it is linked to, whichever side of the link the Studio has, and a live game's game counts as well", async () => {
     const live = LIVE[0]
     if (!live) throw new Error("no live game")
-    const { catalog } = await catalogOf([sanityGame(live.slug, { name: "Live", related: ["the-mind"] }), sanityGame("the-mind", { name: "The Mind" }), sanityGame("bang", { name: "Bang", related: [live.slug] })])
+    const { catalog } = await catalogOf([sanityGame(live.slug, { name: "Live", related: ["azul"] }), sanityGame("azul", { name: "Azul" }), sanityGame("bang", { name: "Bang", related: [live.slug] })])
     const related = Object.fromEntries(catalog.entries.map((entry) => [entry.slug, entry.related]))
-    expect(related[live.slug]).toEqual(["bang", "the-mind"])
-    expect(related["the-mind"]).toEqual([live.slug])
+    expect(related[live.slug]).toEqual(["azul", "bang"])
+    expect(related["azul"]).toEqual([live.slug])
     expect(related.bang).toEqual([live.slug])
   })
 
