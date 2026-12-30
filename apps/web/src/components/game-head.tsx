@@ -130,8 +130,9 @@ export function GameHead({ slug, name, live, description, players, duration, com
               )}
               {played && (
                 // On the page's black, which stands out on any art
-                <p data-slot="game-played" className="flex w-fit items-center gap-4 rounded-full bg-background px-4 py-1.5 text-sm font-medium">
+                <p data-slot="game-played" className="flex w-fit items-center gap-3 rounded-full bg-background px-4 py-1.5 text-sm font-medium">
                   <span>{t.played.games(played.games)}</span>
+                  <span aria-hidden="true" className="h-3.5 w-px bg-foreground/30" />
                   <span>{t.played.players(played.players)}</span>
                 </p>
               )}
