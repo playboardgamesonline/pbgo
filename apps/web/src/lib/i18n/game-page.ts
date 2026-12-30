@@ -8,6 +8,8 @@ export type GamePageTexts = {
   backLabel: string
   comingSoon: string
   beta: string
+  /** How much the game has been played since it opened, under its figures, as two short labels side by side: "175 games", "62 players". */
+  played: { games: (count: number) => string; players: (count: number) => string }
   categories: string
   create: string
   /** Said after `create` to a screen reader: "Create a table". */
@@ -76,11 +78,15 @@ export type GamePageTexts = {
   boardEmptyDescription: string
 }
 
+/** A count as a language groups its thousands, in the digits the other counts of the page have ("1,240", "1 240"). */
+const number = (locale: SiteLocale, count: number) => count.toLocaleString(`${locale}-u-nu-latn`)
+
 const en: GamePageTexts = {
   back: "Back",
   backLabel: "Back to all games",
   comingSoon: "Coming soon",
   beta: "Beta",
+  played: { games: (count) => `${number("en", count)} ${count === 1 ? "game" : "games"}`, players: (count) => `${number("en", count)} ${count === 1 ? "player" : "players"}` },
   categories: "Categories",
   create: "Create",
   createRest: " a table",
@@ -151,6 +157,7 @@ const fr: GamePageTexts = {
   backLabel: "Retour à tous les jeux",
   comingSoon: "Bientôt disponible",
   beta: "Bêta",
+  played: { games: (count) => `${number("fr", count)} ${count < 2 ? "partie" : "parties"}`, players: (count) => `${number("fr", count)} ${count < 2 ? "joueur" : "joueurs"}` },
   categories: "Catégories",
   create: "Créer",
   createRest: " une table",
@@ -221,6 +228,7 @@ const es: GamePageTexts = {
   backLabel: "Volver a todos los juegos",
   comingSoon: "Próximamente",
   beta: "Beta",
+  played: { games: (count) => `${number("es", count)} ${count === 1 ? "partida" : "partidas"}`, players: (count) => `${number("es", count)} ${count === 1 ? "jugador" : "jugadores"}` },
   categories: "Categorías",
   create: "Crear",
   createRest: " una mesa",
@@ -291,6 +299,7 @@ const de: GamePageTexts = {
   backLabel: "Zurück zu allen Spielen",
   comingSoon: "Demnächst",
   beta: "Beta",
+  played: { games: (count) => `${number("de", count)} ${count === 1 ? "Partie" : "Partien"}`, players: (count) => `${number("de", count)} Spieler` },
   categories: "Kategorien",
   create: "Erstellen",
   createRest: ": einen Tisch",
@@ -361,6 +370,7 @@ const zh: GamePageTexts = {
   backLabel: "返回全部游戏",
   comingSoon: "即将推出",
   beta: "测试版",
+  played: { games: (count) => `${number("zh", count)} 局`, players: (count) => `${number("zh", count)} 名玩家` },
   categories: "类别",
   create: "创建",
   createRest: "牌桌",
@@ -431,6 +441,7 @@ const ja: GamePageTexts = {
   backLabel: "すべてのゲームに戻る",
   comingSoon: "近日公開",
   beta: "ベータ",
+  played: { games: (count) => `${number("ja", count)}プレイ`, players: (count) => `${number("ja", count)}人` },
   categories: "カテゴリー",
   create: "作成",
   createRest: "（テーブル）",
@@ -501,6 +512,7 @@ const ru: GamePageTexts = {
   backLabel: "Назад ко всем играм",
   comingSoon: "Скоро",
   beta: "Бета",
+  played: { games: (count) => `${number("ru", count)} ${plural("ru", count, { one: "партия", few: "партии", many: "партий", other: "партии" })}`, players: (count) => `${number("ru", count)} ${plural("ru", count, { one: "игрок", few: "игрока", many: "игроков", other: "игрока" })}` },
   categories: "Категории",
   create: "Создать",
   createRest: " стол",
@@ -571,6 +583,7 @@ const ar: GamePageTexts = {
   backLabel: "العودة إلى كل الألعاب",
   comingSoon: "قريبًا",
   beta: "تجريبي",
+  played: { games: (count) => `${number("ar", count)} ${plural("ar", count, { few: "مباريات", other: "مباراة" })}`, players: (count) => `${number("ar", count)} ${plural("ar", count, { few: "لاعبين", many: "لاعبًا", other: "لاعب" })}` },
   categories: "الفئات",
   create: "إنشاء",
   createRest: " طاولة",
@@ -641,6 +654,7 @@ const bn: GamePageTexts = {
   backLabel: "সব গেমে ফিরে যাও",
   comingSoon: "শীঘ্রই আসছে",
   beta: "বেটা",
+  played: { games: (count) => `${number("bn", count)}টি খেলা`, players: (count) => `${number("bn", count)} জন খেলোয়াড়` },
   categories: "বিভাগ",
   create: "তৈরি করো",
   createRest: " একটি টেবিল",
@@ -711,6 +725,7 @@ const hi: GamePageTexts = {
   backLabel: "सभी खेलों पर वापस",
   comingSoon: "जल्द आ रहा है",
   beta: "बीटा",
+  played: { games: (count) => `${number("hi", count)} खेल`, players: (count) => `${number("hi", count)} खिलाड़ी` },
   categories: "श्रेणियाँ",
   create: "बनाओ",
   createRest: " एक टेबल",
@@ -781,6 +796,7 @@ const pt: GamePageTexts = {
   backLabel: "Voltar a todos os jogos",
   comingSoon: "Em breve",
   beta: "Beta",
+  played: { games: (count) => `${number("pt", count)} ${count === 1 ? "partida" : "partidas"}`, players: (count) => `${number("pt", count)} ${count === 1 ? "jogador" : "jogadores"}` },
   categories: "Categorias",
   create: "Criar",
   createRest: " uma mesa",
@@ -851,6 +867,7 @@ const ko: GamePageTexts = {
   backLabel: "모든 게임으로 돌아가기",
   comingSoon: "출시 예정",
   beta: "베타",
+  played: { games: (count) => `${number("ko", count)}판`, players: (count) => `${number("ko", count)}명` },
   categories: "카테고리",
   create: "만들기",
   createRest: " (테이블)",
