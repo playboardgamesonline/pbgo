@@ -1,44 +1,77 @@
 import { indexEntry } from "@pbgo/catalog/filter"
-import { BrowseRows } from "@/components/browse-rows"
+import { gameShelves, ROW_IN_VIEW, varyShelves } from "@pbgo/catalog/shelves"
+import { GAMES, isBetaGame, recentLaunches } from "@pbgo/games/registry"
+import { BrowseRows, SearchedHead } from "@/components/browse-rows"
 import { GameList, ResultsHeading } from "@/components/game-list"
 import { GameSearch } from "@/components/game-search"
+import { GameSpotlight } from "@/components/game-spotlight"
+import { GamesHero } from "@/components/games-hero"
 import { GamesOpenTables } from "@/components/games-open-tables"
-import { GameShelves, PopularGames } from "@/components/home-sections"
+import { ShelfRows, TopGames } from "@/components/home-sections"
 import { ListPageHeader } from "@/components/list-page-header"
 import { PageSearchField } from "@/components/site-search-buttons"
 import { SiteFooter } from "@/components/site-footer"
 import { SortGames } from "@/components/sort-games"
 import { catalogCardProps } from "@/lib/game-card-props"
+import { gameThumb } from "@/lib/game-thumb"
+import { featuredGame, heroGames, NEW_GAMES_DAYS, spotlightGame } from "@/lib/games-page"
+import { GAMES_PAGE_TEXTS } from "@/lib/i18n/games-page"
 import { HUB_TEXTS } from "@/lib/i18n/hub"
 import type { SiteLocale } from "@/lib/i18n/locales"
 import { getTrendingCatalog } from "@/lib/trending-catalog"
 
+/** How many shelves come before the spotlight, after the open tables. */
+const SHELVES_BEFORE_SPOTLIGHT = 2
+
 /**
- * Every game of the catalog in one list, the ones to play now first, then the ones to come, each group in the order of the Studio, its hotness (docs/catalog.md): the list
- * the home used to be. A search is written in the window of the navbar (`SiteSearch`) and its results take the place of the page; the menu over the cards (`SortGames`)
+ * The games of the catalog, as a streaming app shows its own: what just came out at the top, one game at a time (`GamesHero`), the ten with the most players lately, with their place (`TopGames`), then the shelves by kind of game, cut by what is
+ * not a row of cards: the open tables (`GamesOpenTables`, read by the browser) and one game put forward, another each week (`GameSpotlight`). A shelf does not open on the games that the rows over it opened on (`varyShelves`). The whole list
+ * follows, the ones to play now first, then the ones to come, each group in the order of the catalog (docs/catalog.md). A search is written in the window of the navbar (`SiteSearch`) and its results take the place of all that; the menu over the cards (`SortGames`)
  * orders the list (Trending, the catalog's own order, A–Z or Newest), in the browser, on the index that the page sends with the cards (`GameSearch`), so the page stays
  * static and its HTML lists every game. The picks and the order are in the address, so a link opens the list as it was left; the text of the search is not.
- * The home links here from its "Popular games" ("See all"). Until the visitor searches or picks a filter, rows come first, like a streaming app's: the open tables (`GamesOpenTables`, read by the browser), the most popular games (`PopularGames`), then
- * a row for each kind of game (`GameShelves`), each scrolling sideways; the whole list follows them.
  */
 export async function GamesView({ locale }: { locale: SiteLocale }) {
   const t = HUB_TEXTS[locale]
-  const { entries } = await getTrendingCatalog()
+  const { entries, recentPlayers } = await getTrendingCatalog()
   const games = entries.map((entry) => ({ ...indexEntry(entry), props: catalogCardProps(entry, locale) }))
+  const now = new Date()
 
-  // The page keeps its whole height (the consent banner floats over it) and starts at the top of the window: the backdrop of its header runs under the navbar
+  const day = new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", timeZone: "UTC" })
+  const hero = heroGames(entries, recentLaunches(now, GAMES, NEW_GAMES_DAYS)).map(({ entry, launchedAt }) => ({
+    ...featuredGame(entry, locale),
+    badge: launchedAt && `${GAMES_PAGE_TEXTS[locale].isNew} · ${day.format(new Date(`${launchedAt}T00:00:00Z`))}`,
+    beta: isBetaGame(entry.slug) ? t.card.beta : null,
+  }))
+
+  const live = entries.filter((entry) => entry.live)
+  const first = live.slice(0, ROW_IN_VIEW).map(({ slug }) => slug)
+  const shelves = varyShelves(gameShelves(games), first)
+  const over = shelves.slice(0, SHELVES_BEFORE_SPOTLIGHT).flatMap((shelf) => shelf.games.slice(0, ROW_IN_VIEW).map(({ slug }) => slug))
+  const spotlight = spotlightGame(entries, [...hero.map(({ slug }) => slug), ...first, ...over], now)
+  const pickable = live.map(({ slug, game }) => ({ value: slug, label: game.name, cover: gameThumb(game) }))
+
+  // The page keeps its whole height (the consent banner floats over it) and starts at the top of the window: the art of its top runs under the navbar
   return (
     <GameSearch games={games}>
       <div className="flex min-h-svh flex-col">
         <main className="flex-1">
-          <ListPageHeader title={t.games.title} tab phoneHead="none" />
+          <BrowseRows>
+            <h1 className="sr-only">{t.games.title}</h1>
+            {hero.length > 0 ? <GamesHero games={hero} /> : <div className="h-navbar" />}
+            {/* The room over the field of the search, which only a phone with no tab bar has */}
+            <div className="h-6 md:hidden [html[data-tab-bar]_&]:hidden" />
+          </BrowseRows>
+          <SearchedHead>
+            <ListPageHeader title={t.games.title} tab phoneHead="none" />
+          </SearchedHead>
           <PageSearchField />
 
-          {/* Like a streaming app's shelves: the most popular games first, then a row for each kind of game, each scrolling sideways past the edges; a search or a filter leaves its results alone */}
           <BrowseRows>
-            <GamesOpenTables />
-            <PopularGames games={games} locale={locale} />
-            <GameShelves games={games} locale={locale} />
+            <TopGames games={games} players={recentPlayers} locale={locale} />
+            <GamesOpenTables games={pickable} />
+            <ShelfRows shelves={shelves.slice(0, SHELVES_BEFORE_SPOTLIGHT)} locale={locale} />
+            {spotlight && <GameSpotlight game={featuredGame(spotlight, locale)} locale={locale} />}
+            <ShelfRows shelves={shelves.slice(SHELVES_BEFORE_SPOTLIGHT)} locale={locale} />
           </BrowseRows>
 
           <section id="results" aria-label={t.games.title} className="w-full scroll-mt-navbar px-gutter pt-10 pb-section max-sm:[--gutter:1.5rem]">

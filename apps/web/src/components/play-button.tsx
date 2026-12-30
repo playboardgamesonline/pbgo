@@ -7,20 +7,21 @@ import type { AgeRefusal } from "@pbgo/accounts"
 import { useAccount } from "@pbgo/accounts/client"
 import { trackClient } from "@pbgo/analytics/client"
 import { SEARCH_HASH } from "@pbgo/core/lib/site-url"
-import { DropdownMenuItem } from "@pbgo/ui/platform/dropdown-menu"
-import { MorphMenu } from "@pbgo/ui/platform/morph-menu"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@pbgo/ui/platform/dropdown-menu"
 import { NavbarMainAction } from "@pbgo/ui/platform/navbar"
 import { QueueButton, QueueTimer } from "@pbgo/ui/platform/queue"
 import type { QueueCriteria, QueueMode } from "@pbgo/ui/queue"
 import { useUiWords } from "@pbgo/ui/platform/ui-words"
 import { PLAY_ZONE_MODES, type PlayZoneMode } from "@pbgo/ui/play-zone"
-import { useGoCreate } from "@/lib/create-table"
+import { showLobby } from "@/lib/create-table"
+import { OPEN_TO_ANYONE } from "@pbgo/core/lib/table-settings"
 import { leaveQueue, startSearch, useQueue, useQueueSeconds } from "@/lib/matchmaking"
 import { useAgeGate } from "./age-gate"
+import { useOpenTable } from "./open-table"
 import { PlaySheet, type PlaySetup } from "./play-sheet"
 import { useSitDown } from "./sit-down"
 
-// The one button of a game's page that makes the visitor look for a table of that game, "Play", with a play icon at its left and an arrow at its right. A press unrolls the three kinds of play, Normal, Ranked and Custom, each with a line that says what it is. Custom brings the visitor to the space where they open a table of their own, or to their lobby when they sit at one (`useGoCreate`). Normal and Ranked start the search: it sits the visitor
+// The one button of a game's page that makes the visitor look for a table of that game, "Play", with a play icon at its left and an arrow at its right. A press unrolls the three kinds of play, Normal, Ranked and Custom, each with a line that says what it is. Custom opens a table of the visitor's own at once, as a table is by default (`useOpenTable`), and the page scrolls to its lobby, where they invite and set it; a visitor who sits at a table already is led to their lobby. Normal and Ranked start the search: it sits the visitor
 // at a table of the game, a public lobby that waits or one they open (`startSearch` of `lib/matchmaking.ts`, where the search is kept for every page of the hub), and the button becomes a counter of the time they wait with a cross that stops it (`QueueButton`). A visitor looks for tables through one
 // search at a time: the button counts when that search has this game among its games, whichever page and kind began it (the signed-in home searches several games at once), and on any other search the button starts a search of this game, in place of the first. The social panel shows the same wait
 // and says which kind it is. Normal is for anybody; a ranked table is for members, and the server says so to a guest, who is offered the way to sign in, with no nickname asked for it. A game for adults (PLT-125) asks the visitor first: `refusal` is what the page knows of the visitor's age for this game
@@ -30,16 +31,16 @@ import { useSitDown } from "./sit-down"
 
 const ICONS: Record<PlayZoneMode, IconSvgElement> = { normal: DiceIcon, ranked: TrophyIcon, custom: SlidersHorizontalIcon }
 
-export function PlayButton({ slug, name, disabled, refusal = null, label = "Play", setup }: { slug: string; name: string; disabled?: boolean; refusal?: AgeRefusal | null; label?: string; /** The button of the bar at the foot of the page on a phone (`GameFootBar`), with what its sheet offers (`PlaySheet`): its icon and its word on white, and the time waited with a cross while it searches */ setup?: PlaySetup }) {
+export function PlayButton({ slug, name, disabled, refusal = null, label = "Play", setup, bar = false }: { slug: string; name: string; disabled?: boolean; refusal?: AgeRefusal | null; label?: string; /** What the game is played with and whether the visitor sits at a table of it: what Custom opens a table with, and what the sheet of a phone offers (`PlaySheet`) */ setup: PlaySetup; /** The button of the bar at the foot of the page on a phone (`GameFootBar`), which opens the sheet: its icon and its word on white, and the time waited with a cross while it searches */ bar?: boolean }) {
   const words = useUiWords()
   // The kind picked in the menu
   const picked = useRef<PlayZoneMode | null>(null)
   const [open, setOpen] = useState(false)
   const queue = useQueue()
-  const goCreate = useGoCreate(slug)
   const account = useAccount()
   const { guard, demand, fail, dialog: ageDialog } = useAgeGate()
   const { sitDown, dialog: nicknameDialog } = useSitDown(slug, account.status === "signed-in")
+  const { ask, opening, dialogs: tableDialogs } = useOpenTable(slug, account.status === "signed-in", setup)
   const waiting = queue?.games.some((game) => game.slug === slug) ? queue : null
   const seconds = useQueueSeconds(waiting)
 
@@ -63,19 +64,33 @@ export function PlayButton({ slug, name, disabled, refusal = null, label = "Play
     onArrival()
   }, [disabled, account.status])
 
-  // The search starts once the menu is the button again, since it is the button that becomes the counter, and the page goes to the tables once the focus is back on the button, which would hold it there
+  // The lobby of the table that Custom opened is the visitor's once the page has been asked again: the page scrolls to it then, when it is drawn
+  const { seated } = setup
+  const toLobby = useRef(false)
+  useEffect(() => {
+    if (!seated || !toLobby.current) return
+    toLobby.current = false
+    showLobby()
+  }, [seated])
+
+  async function openTable() {
+    trackClient("game_page_clicked", { game: slug, target: "create_table" })
+    if (seated) return showLobby()
+    toLobby.current = true
+    if (!(await ask({ slug, access: OPEN_TO_ANYONE, seats: null, settings: null }))) toLobby.current = false
+  }
+
+  // The search starts once the menu has left, since it is the button that becomes the counter, and the page goes to the lobby once the focus is back on the button, which would hold it there
   const closed = () => {
     const mode = picked.current
     picked.current = null
-    if (mode === "custom") {
-      trackClient("game_page_clicked", { game: slug, target: "create_table" })
-      goCreate()
-    } else if (mode) void search(mode)
+    if (mode === "custom") void openTable()
+    else if (mode) void search(mode)
   }
 
   const close = useCallback(() => setOpen(false), [])
 
-  if (setup) {
+  if (bar) {
     return (
       <>
         {waiting ? (
@@ -101,19 +116,22 @@ export function PlayButton({ slug, name, disabled, refusal = null, label = "Play
       <QueueButton
         searching={waiting !== null}
         seconds={seconds}
-        disabled={disabled}
-        // A press opens the menu: it is the item picked that starts the search or leads to the tables
+        disabled={disabled || opening}
+        // A press opens the menu: it is the item picked that starts the search or opens the table
         onSearch={() => {}}
         onCancel={leaveQueue}
         around={(button) => (
-          // The button itself turns into the menu, as wide as it is where it takes the width of a phone
-          <MorphMenu trigger={button} onClosed={closed} className="w-(--radix-dropdown-menu-trigger-width) min-w-80">
-            <KindItems
-              onPick={(mode) => {
-                picked.current = mode
-              }}
-            />
-          </MorphMenu>
+          // The menu drops under the button, which stays: it is there on the press, with the quick fade of every menu
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>{button}</DropdownMenuTrigger>
+            <DropdownMenuContent sideOffset={8} className="min-w-80" onCloseAutoFocus={closed}>
+              <KindItems
+                onPick={(mode) => {
+                  picked.current = mode
+                }}
+              />
+            </DropdownMenuContent>
+          </DropdownMenu>
         )}
       >
         <HugeiconsIcon icon={PlayIcon} strokeWidth={2} data-icon="inline-start" aria-hidden="true" />
@@ -122,6 +140,7 @@ export function PlayButton({ slug, name, disabled, refusal = null, label = "Play
       </QueueButton>
       {ageDialog}
       {nicknameDialog}
+      {tableDialogs}
     </>
   )
 }
