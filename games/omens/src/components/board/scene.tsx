@@ -60,6 +60,9 @@ import { PACE_FIELDS, PACE_SETTINGS, type Reveal, type Shown, type Timeline, typ
 import { CARD_SIZE, useFaces } from "./textures"
 import { type Choice, type ClientAction, type Goal, layCard, NO_CHOICE, type Step } from "./turn"
 
+/** The hand of a player who can be chosen shines strongly (the owner, 2026-12-31), to be seen on the dark table, since no zone is drawn under it. Only the hands: a stronger light of the theme would make the crisp line of a zone fat and blurred */
+const HELD_LIGHT = { interactiveBloom: 0.75, hoverBloom: 1, pressedBloom: 1, selectedBloom: 1, bloomOpacity: 1.4, bloomSpread: 0.16 }
+
 export type SceneProps = {
   /** The pictures of the game, from its Sanity project */
   catalog: ClientCatalog
@@ -272,7 +275,7 @@ function World({ hand: handSettings, catalog, view, shown, onAction, busy, step,
         const status = fate ? (fate.wins ? words.winsBout : fill(words.discarded, { cards: fate.by.map((card) => cardWords(card, words).name).join(", ") })) : undefined
         const wins = view.standings.find(({ playerId }) => playerId === player.id)?.score ?? 0
         const taking = litOf(`take:${player.id}`)
-        // a player who can be chosen is lit by the cards they hold and by their name, never by a zone on the table (the owner, 2026-12-31)
+        // a player who can be chosen is lit by the cards they hold, never by their name nor a zone on the table (the owner, 2026-12-31); the name is lit only where there is no card to light
         const chosen = litOf(`player:${player.id}`) ?? litOf(`pick:${player.id}`)
         // while the end of a bout is read, the card that wins it is lit and the others that go are dark
         const state: CardState | undefined = fate ? (fate.wins ? "selected" : "disabled") : taking
@@ -286,24 +289,26 @@ function World({ hand: handSettings, catalog, view, shown, onAction, busy, step,
               settings={plates}
               {...(status ? { status } : {})}
               font={lettering.display}
-              nameStyle={{ weight: lettering.weight, ...(chosen ? { bloom: theme.accent } : {}) }}
+              nameStyle={{ weight: lettering.weight, ...(chosen && countOf(player.id) < 1 ? { bloom: theme.accent } : {}) }}
               lineStyle={{ weight: lettering.weight }}
               trailing={<Picture texture={faces.team(symbolOf(player.team, count), wins > 0)} width={team.size} at={{ x: team.gap + team.size / 2 }} />}
               trailingWidth={team.width}
             />
             <Zone frame={line.seat} layout={[frontPose(line, chairs)]} size={CARD_SIZE} cards={front ? [cardOf(front, state ? { state } : { onPress: () => setFocus((now) => (now === front ? null : front)) })] : []} />
             {!viewer && (
-              <HeldHand
-                count={countOf(player.id)}
-                frame={line.seat}
-                layout={(n) => heldLayout(n, line.seat, chairs)}
-                size={CARD_SIZE}
-                back={faces.back}
-                enter={entering ?? enterOf(player.id)}
-                stagger={entering ? undefined : 0}
-                shadow={heldShadowOf(chairs)}
-                {...(chosen ? { state: chosen } : {})}
-              />
+              <CardLook states={HELD_LIGHT} body={CARD_BODY} motion={CARD_MOTION}>
+                <HeldHand
+                  count={countOf(player.id)}
+                  frame={line.seat}
+                  layout={(n) => heldLayout(n, line.seat, chairs)}
+                  size={CARD_SIZE}
+                  back={faces.back}
+                  enter={entering ?? enterOf(player.id)}
+                  stagger={entering ? undefined : 0}
+                  shadow={heldShadowOf(chairs)}
+                  {...(chosen ? { state: chosen } : {})}
+                />
+              </CardLook>
             )}
           </group>
         )

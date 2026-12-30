@@ -26,9 +26,9 @@ export const HAND_MAX = 6
  * `discard` is where the pile of the discarded cards lies: at the viewer's right, since in the middle it kept their name far from the table (the owner, 2026-12-30). `viewer` is where the viewer's own line starts, as near the middle as the cards allow, and `foot` where the camera holds the front of the table: further, so that the players at the sides stay clear of the viewer's hand
  */
 export const RINGS: Record<number, { x: number; z: number; card: number; discard: Place; viewer: number; foot: number }> = {
-  4: { x: 5.5, z: 3.8, card: 1.05, discard: { x: 2.9, z: -0.95 }, viewer: 0.65, foot: 2.65 },
-  5: { x: 6, z: 4.4, card: 1.08, discard: { x: 2.9, z: -0.6 }, viewer: 1, foot: 4 },
-  6: { x: 6, z: 5, card: 1.05, discard: { x: 3.2, z: 0 }, viewer: 1.6, foot: 4.6 },
+  4: { x: 5.5, z: 3.8, card: 0.85, discard: { x: 2.9, z: -0.95 }, viewer: 0.65, foot: 2.65 },
+  5: { x: 6, z: 4.4, card: 0.88, discard: { x: 2.9, z: -0.6 }, viewer: 1, foot: 4 },
+  6: { x: 6, z: 5, card: 0.88, discard: { x: 3.2, z: 0 }, viewer: 1.6, foot: 4.6 },
   7: { x: 8, z: 8, card: 1, discard: { x: 0, z: -1.2 }, viewer: 4.5, foot: 4.5 },
 }
 
