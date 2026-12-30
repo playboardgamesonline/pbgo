@@ -17,7 +17,7 @@ import { useApi } from "@pbgo/core/lib/binding-context"
 import type { PublicGame } from "@pbgo/core/lib/game-types"
 import { seatsOf } from "@pbgo/core/lib/seat-avatar"
 import { useMotion } from "@pbgo/core/lib/use-motion"
-import { type GameEvent, GOAL, type PlayerView } from "@skull/engine"
+import { GOAL, type GameEvent, type PlayerView } from "@skull/engine"
 import dynamic from "next/dynamic"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { toast } from "sonner"
@@ -131,8 +131,8 @@ function Board({ data, onUpdate, onLeave, held = false, deadlineAt = null, onLoa
     previous.current = { stage, turn }
     if (ended) {
       if (before?.stage === "over" || !winner) return
-      const byChallenges = view.players.find(({ id }) => id === winner)!.wins === GOAL
-      announce(fill(words.victory, { name: nickname(winner) }), meId && winner !== meId ? "defeat" : "victory", { subtitle: byChallenges ? words.victoryChallenges : words.victoryLast, ...(winner === meId ? { sound: "victory" as const } : {}), seats: seatsFor([winner]), replace: ["round", "turn"] })
+      const byChallenges = view.players.find(({ id }) => id === winner)!.wins === view.goal
+      announce(fill(words.victory, { name: nickname(winner) }), meId && winner !== meId ? "defeat" : "victory", { subtitle: byChallenges ? (view.goal === GOAL ? words.victoryChallenges : words.won) : words.victoryLast, ...(winner === meId ? { sound: "victory" as const } : {}), seats: seatsFor([winner]), replace: ["round", "turn"] })
       return
     }
     // One short fixed phrase for each moment, never one picked at random among several

@@ -13,10 +13,13 @@ export const open = (state: State): Ctx => openStep<State, GameEvent>(state)
 /** Where each seat stands on the track */
 export const totalsOf = (s: Pick<State, "scores" | "seats">): number[] => trackOf(s.scores, s.seats.length).at(-1) ?? s.seats.map(() => 0)
 
+/** The total that a player may reach and not pass: that of the speed of the table, or the rulebook's */
+export const targetOf = (s: Pick<State, "goal">): number => s.goal ?? TARGET
+
 /** The round going on has been scored: the table is between two rounds, or the game is over */
 export const isScored = (s: Pick<State, "scores" | "round">): boolean => s.scores.length === s.round
 
-export const isOver = (s: State): boolean => isScored(s) && totalsOf(s).some(isBusted)
+export const isOver = (s: State): boolean => isScored(s) && totalsOf(s).some((total) => isBusted(total, targetOf(s)))
 
 /** The table is between two rounds */
 export const isBetween = (s: State): boolean => isScored(s) && !isOver(s)
@@ -40,9 +43,9 @@ export function lastTaken(s: State): { seat: number; kept: CardId[] } | null {
 /** The winners of a finished game, in seat order: one player, or everybody when nobody wins (every total that counts is shared), which the platform counts as a draw */
 export function winnersOf(s: State): string[] {
   if (!isOver(s)) return []
-  const winner = winnerOf(totalsOf(s))
+  const winner = winnerOf(totalsOf(s), targetOf(s))
   return winner === null ? [...s.seats] : [playerAt(s.seats, winner)]
 }
 
-/** How far the game has come, from 0 to 100: the highest total over the 40 that end it */
-export const progress = (s: State): number => (isOver(s) ? 100 : Math.min(99, Math.round((Math.max(...totalsOf(s)) / TARGET) * 100)))
+/** How far the game has come, from 0 to 100: the highest total over the target that ends it */
+export const progress = (s: State): number => (isOver(s) ? 100 : Math.min(99, Math.round((Math.max(...totalsOf(s)) / targetOf(s)) * 100)))

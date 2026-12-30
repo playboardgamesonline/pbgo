@@ -11,7 +11,7 @@ export function takeBack(before: State, action: Action, after: State): boolean {
 }
 ```
 
-`GAME.takeBack(before, action, after)` answers whether the move that led from `before` to `after` can be undone. A game that leaves it out has none.
+`GAME.takeBack(before, action, after)` answers whether the move that led from `before` to `after` can be undone. A game that leaves it out has none, and says why in `GOES_WITHOUT` ([What every game does](../04-build-a-game/11-what-every-game-does.md)).
 
 A move can be taken back when it told nobody anything that its player did not know before making it. It cannot when it:
 
@@ -27,6 +27,9 @@ A move can be taken back when it told nobody anything that its player did not kn
 | Flip 7: With a Vengeance | Stay, discard, steal, swap, give a card |
 | Odin | Play, pass |
 | Pili Pili | Bet, play a card, outside the hidden missions |
+| Présages | Every choice made with cards that everybody sees, while the round goes on |
+| Schadenfreude | Play a card, until the round is counted |
+| Skull | Lay a disc, bid, pass |
 | Skull King | Play a card |
 | Skyjo | Take the discard, put a card over a face-up one, discard |
 

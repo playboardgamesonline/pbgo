@@ -252,9 +252,9 @@ const CHECKS = [
     (g) => {
       if (!g.board) return ["warn", "no board to read"]
       const { missing, stale } = readWiring(ROOT, g.slug)
-      if (missing.length) return ["fail", `the screen leaves out what every game does: ${missing.map(({ what }) => what).join("; ")}. The model is template/src/components/game/game.tsx; a game with no use for one says why in packages/games/src/game-wiring.ts (a private game, in its own wiring.json)`]
+      if (missing.length) return ["fail", `the game leaves out what every game does: ${missing.map(({ what }) => what).join("; ")}. The models are template/src/components/game/game.tsx and template/packages/engine/src/demo/game.ts; a game with no use for one says why in packages/games/src/game-wiring.ts (a private game, in its own wiring.json)`]
       if (stale.length) return ["warn", `exceptions that are no longer true, to take out: ${list(stale)}`]
-      return ["ok", "light, motif, moments, history, pauses, the line of the turn: what every game does is there"]
+      return ["ok", "light, motif, moments, history, pauses, the line of the turn, the length, the undo: what every game does is there"]
     },
   ],
   [

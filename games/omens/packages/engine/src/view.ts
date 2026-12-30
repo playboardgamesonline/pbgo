@@ -1,5 +1,5 @@
 import { seatOf } from "@pbgo/engine-kit"
-import { choosable, faceOf, frontOf, idOf, isOver, nextDealerOf, targetsOf, winsOf } from "./machine"
+import { choosable, faceOf, frontOf, goalOf, idOf, isOver, nextDealerOf, targetsOf, winsOf } from "./machine"
 import { results } from "./results"
 import type { PlayerView, PublicPhase, State } from "./types"
 
@@ -48,6 +48,7 @@ export function playerView(s: State, viewer: string | null): PlayerView {
     sharedScores: teams.map((players, team) => ({ players, score: wins[team]! })),
     teams,
     round: s.round,
+    goal: goalOf(s),
     bout: s.bout,
     starter: idOf(s, s.starter),
     table: s.table.map(({ seat, card }) => ({ player: idOf(s, seat), card: faceOf(s, card) })),

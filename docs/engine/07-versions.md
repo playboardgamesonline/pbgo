@@ -13,6 +13,11 @@ The engine is what every game shares: the engine kit (`@pbgo/engine-kit`), the t
 
 When one goes up, the ones after it go back to 0. A pull request that changes the kit moves the number and adds what it brought at the top of the list below; a test keeps the two together (`version.test.ts`).
 
+## v0.9.0.1
+
+- **The length and the undo, checked**: a game whose definition has no `goalFor` or no `takeBack` fails the test of the boards and `pnpm check:game`, unless it says why ([What every game does](04-build-a-game/11-what-every-game-does.md)).
+- **The template** has both, with their tests.
+
 ## v0.9.0.0
 
 - **The length of a game**: a game says what ends it at a short, a usual and a full length, `goalFor`, and a table plays the one of its speed ([Parameters](01-the-game/07-parameters.md#speed)).

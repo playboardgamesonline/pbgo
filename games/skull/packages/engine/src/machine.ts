@@ -8,6 +8,9 @@ export const open = (state: State): Ctx => openStep<State, GameEvent>(state)
 export const seatsOf = (state: State): string[] => state.players.map(({ id }) => id)
 export const isOver = (state: State): boolean => state.stage.kind === "over"
 
+/** The challenges that win this game: those of the speed of the table, or the rulebook's */
+export const goalOf = (state: Pick<State, "goal">): number => state.goal ?? GOAL
+
 /** Every disc a player still owns */
 export const discsOf = (player: PlayerState): number[] => [...player.hand, ...player.stack]
 export const isOut = (player: PlayerState): boolean => discsOf(player).length === 0
@@ -65,9 +68,9 @@ export function movesOf(state: State, seat: number): Moves | null {
   }
 }
 
-/** How far the game has come: the nearest of its two ends, a second challenge won or one player left */
+/** How far the game has come: the nearest of its two ends, the last challenge to win or one player left */
 export function progress(state: State): number {
   if (isOver(state)) return 100
   const lost = state.players.length * DISCS_EACH - state.players.reduce((n, player) => n + discsOf(player).length, 0)
-  return 100 * Math.max(Math.max(...state.players.map(({ wins }) => wins)) / GOAL, lost / ((state.players.length - 1) * DISCS_EACH))
+  return 100 * Math.max(Math.max(...state.players.map(({ wins }) => wins)) / goalOf(state), lost / ((state.players.length - 1) * DISCS_EACH))
 }

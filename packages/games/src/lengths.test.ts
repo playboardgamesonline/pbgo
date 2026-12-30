@@ -2,7 +2,7 @@ import { type AnyGameDefinition, createRng, deadlineOf, playStepFor, setupOf, st
 import { describe, expect, it } from "vitest"
 import { GAMES } from "./registry"
 
-// How long each live game is at each speed of a table (`GAME.goalFor`): a fast table has a short game, one of the usual speed the platform's usual length, and a slow one or one with no timer the whole game of the rulebook.
+// How long each game is at each speed of a table (`GAME.goalFor`): a fast table has a short game, one of the usual speed the platform's usual length, and a slow one or one with no timer the whole game of the rulebook.
 const LENGTHS: GameLength[] = ["short", "usual", "full"]
 
 /** What ends each game, short / usual / full, by number of players */
@@ -15,6 +15,9 @@ const GOALS: Record<string, Record<number, [number, number, number]>> = {
   "love-letter": { 2: [3, 6, 6], 3: [3, 5, 5], 4: [2, 4, 4], 6: [2, 3, 3] },
   dnup: { 2: [1, 2, 2], 3: [3, 4, 4], 5: [3, 4, 4] },
   "pili-pili": { 2: [4, 6, 6], 8: [4, 6, 6] },
+  omens: { 4: [1, 2, 2], 6: [1, 2, 2] },
+  skull: { 3: [1, 2, 2], 6: [1, 2, 2] },
+  schadenfreude: { 3: [20, 30, 40], 5: [20, 30, 40] },
 }
 
 /** The live games that end by themselves (a pack, a tower of cards) and have one length */

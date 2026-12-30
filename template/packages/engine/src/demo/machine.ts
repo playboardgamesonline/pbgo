@@ -1,4 +1,5 @@
 import { type StepContext, openStep, pendingSubmissions, startTimer } from "@pbgo/engine-kit"
+import { ROUNDS } from "./options"
 import { type Card, CARD_COLORS, type GameEvent, MAX_VALUE, type State } from "./types"
 
 /** What every rule is written with: the copy of the state a step works on, and the questions asked of a state. */
@@ -15,6 +16,9 @@ export const seatsOf = (state: State): string[] => state.players.map((player) =>
 
 export const isOver = (state: State): boolean => state.phase === "over"
 
+/** The rounds of this game: those of the speed of its table, or the rulebook's */
+export const roundsOf = (state: State): number => state.goal ?? ROUNDS
+
 /** The cards dealt to each player: the option, or what the deck holds for them all */
 export const handSizeOf = (state: State): number => Math.min(state.options.handSize, Math.floor(DECK.length / state.players.length))
 
@@ -29,7 +33,7 @@ export function waitingFor(state: State): string[] {
 export function progress(state: State): number {
   const size = handSizeOf(state)
   const inHand = state.players.reduce((n, j) => n + j.hand.length, 0)
-  return ((state.round - 1 + 1 - inHand / (size * state.players.length)) / state.options.rounds) * 100
+  return ((state.round - 1 + 1 - inHand / (size * state.players.length)) / roundsOf(state)) * 100
 }
 
 /** What a step is, for the clock: while it stays the same the clock runs on, and when it changes the clock of the new step starts (a bid in the simultaneous step does not start the clock of the others, a card played does) */

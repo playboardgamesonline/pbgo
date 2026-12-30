@@ -37,7 +37,9 @@ Read the game's rules spec, `docs/games/<slug>/rules.md`, when `game-rules-spec`
 5. **Time.** Whether a step has a clock ([Timers](../../../docs/engine/02-components/20-timers.md)). Default: none; a clock is the game's own option when it has one.
 6. **The end.** Who wins, ties, a table that wins or loses together, how the game ends for each player ([Results](../../../docs/engine/01-the-game/06-victory.md)). Default: the booklet's.
 7. **Where the booklet is silent.** List each case with the reading you propose and where it comes from. A reading that comes from a third-party rules site is not the booklet's: say so. Default: the usual reading, marked "to validate". Never decide one in silence.
-8. **Options and aids.** Which rules the lobby may switch. Default: none, and no aid (a risk helper, a hint) until the game is playable and the owner asks.
+8. **The length.** What ends the game at a fast, a usual and a slow table ([Speed](../../../docs/engine/01-the-game/07-parameters.md#speed)). Default: the booklet's at a slow one, about three quarters of it at the usual speed, half at a fast one; one length for a game that is a single deal.
+9. **What can be undone.** The moves that tell nobody anything ([Taking a move back](../../../docs/engine/01-the-game/13-taking-a-move-back.md)). Default: every move that shows, draws and deals nothing.
+10. **Options and aids.** Which rules the lobby may switch. Default: none, and no aid (a risk helper, a hint) until the game is playable and the owner asks.
 
 Then write the plan in the game's `CLAUDE.md`, replacing what the template left there, and give it to the owner. Wait for the ok: **no code in `packages/engine/src` before it.** The plan holds:
 
@@ -53,7 +55,7 @@ Each slice is a branch (named after the issue, `gam-<n>-<slug>-<topic>`) and a p
 
 1. **The skeleton.** Types, `setup`, `waitingFor`, one turn, `results`, and `autoPlayFor` that finishes a game, so that a whole game is played by the engine itself, even with reduced rules. The contract suite is green from this first slice and stays green.
 2. **The rules, one part each.** A file and its test, with the page of the booklet in the test. The order of the files is in [Writing the engine](../../../docs/engine/04-build-a-game/03-writing-the-engine.md).
-3. **The cases left open**, once the owner has validated them, the options and the debug commands.
+3. **The cases left open**, once the owner has validated them, `goalFor`, `takeBack`, the options and the debug commands.
 
 ## 4. The rules that are easy to break
 
@@ -70,6 +72,7 @@ The layers, with a model file for each, are in [Testing the engine](../../../doc
 
 - **The contract suite from the first slice.** `conformanceProblems(GAME, { errorCodes, secretsFor })` of `@pbgo/engine-kit/testing` plays the engine the way the server does. While the binding does not exist, run it from a test file in the engine package; the binding takes it over in `engine-board` (moved, not copied: it plays whole games and takes about 15 s). `secretsFor` lists what a viewer must never see: write it with care, since it is what proves the views keep their secrets.
 - **A simulation** that plays whole games with random legal moves at every table size and checks the invariants of the rules after every move, and writes the expected score again from the names of the faces.
+- **The moves that can be undone** (`take-back.test.ts`, the template's is the model), and the length at each speed.
 - **Refusals by code**, the order of keys, a state frozen with `deepFreeze`, and absent players with `playFor`.
 
 `pnpm --filter @<slug>/engine test` and `typecheck` run the engine's tests.

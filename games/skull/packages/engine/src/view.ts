@@ -1,4 +1,4 @@
-import { discOf, discsOf, flippedOf, isOut, isOver, movesOf, onTable, typeOf } from "./machine"
+import { discOf, discsOf, flippedOf, goalOf, isOut, isOver, movesOf, onTable, typeOf } from "./machine"
 import { results } from "./results"
 import type { PlayerState, PlayerView, State } from "./types"
 
@@ -20,6 +20,7 @@ export function playerView(state: State, playerId: string | null): PlayerView {
   return {
     stage: stage.kind,
     round: state.round,
+    goal: goalOf(state),
     first: players[state.first]!.id,
     me: me
       ? {
