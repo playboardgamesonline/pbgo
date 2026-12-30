@@ -1,5 +1,7 @@
 "use client"
 
+import { HugeiconsIcon } from "@hugeicons/react"
+import { Cancel01Icon } from "@hugeicons/core-free-icons"
 import { AnimatePresence, motion } from "motion/react"
 import type { ReactNode } from "react"
 import { cn } from "@pbgo/ui/utils"
@@ -28,6 +30,8 @@ export type BetMomentProps = {
   label: string
   /** A small figure beside the row, in the game's words or a figure alone (the total bet so far) */
   context?: ReactNode
+  /** The viewer may pass in place of betting: a cross after the numbers, behind a thin line. `label` is the game's word ("Pass"), read to a screen reader and shown under a pointer that rests on it */
+  pass?: { label: string; onPress: () => void }
   /** The sentence larger and lower, for a table that has the room for it at every number of players: its camera then keeps `betRoom(height, true)` */
   airy?: boolean
   className?: string
@@ -50,14 +54,23 @@ const slide = (mode: Motion) => ({
   exit: { opacity: 0, y: -travel(mode, BET_MOMENT.rise), transition: { duration: fade(mode, BET_MOMENT.leave), ease: BET_MOMENT.curve } },
 })
 
+/** A round button of the row: a soft disc of the table's ink that lights in the game's accent */
+const ROUND = cn(
+  "grid size-14 shrink-0 place-items-center rounded-full bg-foreground/12 font-display text-2xl leading-none font-semibold text-foreground tabular-nums backdrop-blur-sm outline-none short:size-11 short:text-xl",
+  "transition-[background-color,color,scale,opacity] duration-150 ease-standard motion-reduce:transition-none",
+  "enabled:hover:bg-primary enabled:hover:text-primary-foreground enabled:active:scale-90 focus-visible:ring-2 focus-visible:ring-ring",
+)
+const OFF = "cursor-default opacity-30"
+
 /**
  * A bet, drawn: the sentence that says what is asked, then the row of its numbers, one round button with no border per number, in the game's display font, on a soft disc of the table's ink that lights in the game's accent under the pointer and when pressed. A number the rules forbid stays in its place, off, so
  * that the row reads the same at every turn. Pure: no position and no clock, so that the docs draw the same thing.
  */
-export function BetMomentView({ values, allowed, onPick, disabled = false, airy = false, prompt, label, context, motion: mode, className }: BetMomentProps & { motion: Motion }) {
+export function BetMomentView({ values, allowed, onPick, disabled = false, airy = false, prompt, label, context, pass, motion: mode, className }: BetMomentProps & { motion: Motion }) {
   const open = allowed ? new Set(allowed) : null
   return (
     <motion.div
+      data-hud="bet"
       {...slide(mode)}
       className={cn("flex flex-col items-center gap-3 short:gap-1.5", className)}
     >
@@ -72,17 +85,20 @@ export function BetMomentView({ values, allowed, onPick, disabled = false, airy 
               disabled={off}
               aria-label={`${label} ${value}`}
               onClick={() => onPick(value)}
-              className={cn(
-                "grid size-14 shrink-0 place-items-center rounded-full bg-foreground/12 font-display text-2xl leading-none font-semibold text-foreground tabular-nums backdrop-blur-sm outline-none short:size-11 short:text-xl",
-                "transition-[background-color,color,scale,opacity] duration-150 ease-standard motion-reduce:transition-none",
-                "enabled:hover:bg-primary enabled:hover:text-primary-foreground enabled:active:scale-90 focus-visible:ring-2 focus-visible:ring-ring",
-                off && "cursor-default opacity-30",
-              )}
+              className={cn(ROUND, off && OFF)}
             >
               {value}
             </button>
           )
         })}
+        {pass && (
+          <div className="flex items-center gap-[inherit]">
+            {values.length > 0 && <span aria-hidden className="mx-1.5 h-8 w-px bg-foreground/30 short:mx-1 short:h-6" />}
+            <button type="button" disabled={disabled} aria-label={pass.label} title={pass.label} onClick={pass.onPress} className={cn(ROUND, disabled && OFF)}>
+              <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2.5} className="size-[45%]" />
+            </button>
+          </div>
+        )}
         {context !== undefined && context !== null && <span className="ml-2 font-display text-lg font-semibold text-foreground/70 tabular-nums table-ink short:text-base">{context}</span>}
       </div>
     </motion.div>

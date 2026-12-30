@@ -14,6 +14,8 @@ bet-moment
 - The buttons are round and have no border: a soft disc of the table's ink, the number in the game's display font. Under the pointer and when pressed it lights in the game's accent (`primary`); the keyboard's focus is a ring.
 - A number the rules forbid now (the total of the last bettor, a mission's rule) stays in its place, off (`allowed`): the row reads the same at every turn, and the viewer sees which number they may not say. It is not left out.
 - `context` is an optional small figure beside the row (the total bet so far).
+- `pass` is a cross at the right of the numbers, behind a thin line, for a game where the viewer may pass in place of betting (Skull): `{ label, onPress }`, pressed once.
+- The button that takes a move back stands under the row while it is there (`TakeBack`).
 - While a move is on its way (`disabled`), nothing can be pressed.
 
 ## When it shows

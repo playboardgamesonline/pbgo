@@ -19,7 +19,6 @@ import {
   dropLit,
   effectiveState,
   gameCloth,
-  HandAction,
   HeldHand,
   Hotspot,
   hotspotOf,
@@ -55,7 +54,7 @@ import type { ClientCatalog } from "../../lib/catalog"
 import { discName } from "../../lib/disc-name"
 import { fill, type Vocabulary } from "../../lib/words"
 import { cameraFor } from "./camera"
-import { DISC, discardPose, discPose, HAND_SETTINGS, heldFrom, heldLayout, heldShadowOf, LAYOUT_FIELDS, LAYOUT_SETTINGS, type Line, lines, MAT, matSpot, MIDDLE, PASS_SETTINGS, plateSettingsOf } from "./layout"
+import { DISC, discardPose, discPose, HAND_SETTINGS, heldFrom, heldLayout, heldShadowOf, LAYOUT_FIELDS, LAYOUT_SETTINGS, type Line, lines, MAT, matSpot, MIDDLE, plateSettingsOf } from "./layout"
 import { PACE_FIELDS, PACE_SETTINGS, type Timeline } from "./pacing"
 import { MAT_MODEL, usePictures } from "./textures"
 
@@ -67,6 +66,8 @@ export type SceneProps = {
   onAction: (action: BoardAction) => void
   /** A move is on its way to the server: nothing can be pressed until the answer comes */
   sending: boolean
+  /** The disc laid or given up by the move on its way */
+  sent: number | null
   /** What the last move did and when, from the log (`timelineOf`) */
   timeline: Timeline
   /** The last move is one this board watched come, and it is still playing out (`useMoveClock`) */
@@ -130,7 +131,7 @@ function statusOf(player: PlayerView["players"][number], view: PlayerView, words
   return view.bid?.playerId === player.id ? fill(words.statusBid, { count: view.bid.amount }) : undefined
 }
 
-function World({ view, catalog, onAction, sending, timeline, playing, busy, held }: SceneProps) {
+function World({ view, catalog, onAction, sending, sent, timeline, playing, busy, held }: SceneProps) {
   const pictures = usePictures(catalog)
   useSettings("Layout", LAYOUT_SETTINGS, LAYOUT_FIELDS, { order: 1 })
   useSettings("Pace", PACE_SETTINGS, PACE_FIELDS, { order: 2 })
@@ -159,10 +160,15 @@ function World({ view, catalog, onAction, sending, timeline, playing, busy, held
   const [heldRound, setHeldRound] = useState(0)
   if (meId !== null && holdsAll(meId) && heldRound !== view.round) setHeldRound(view.round)
 
-  // The disc of the hand picked, until the mat or the discard is pressed; a pick that can no longer be laid is dropped
+  // The disc of the hand picked, dragged or waiting for the middle to be pressed; a pick that can no longer be laid is dropped
   const mine = view.me ? [...view.me.hand, ...view.me.stack] : []
   const lost = losing === meId ? (view.me?.lost ?? null) : null
-  const hand = meId !== null && holdsAll(meId) ? mine.filter(({ id }) => id !== lost?.id).sort((a, b) => Number(a.type === "skull") - Number(b.type === "skull")) : (view.me?.hand ?? [])
+  // The disc on its way to the server is where it was sent already, and comes back to the hand if the move is refused
+  const leaving = mine.find(({ id }) => id === sent)
+  const laying = leaving && view.stage !== "discard" ? leaving : undefined
+  const dropped = lost ?? (leaving && view.stage === "discard" ? leaving : null)
+  const heldDiscs = meId !== null && holdsAll(meId) ? mine.filter(({ id }) => id !== lost?.id).sort((a, b) => Number(a.type === "skull") - Number(b.type === "skull")) : (view.me?.hand ?? [])
+  const hand = heldDiscs.filter(({ id }) => id !== leaving?.id)
   const discarding = !!settled?.discard
   const picking = !!moves?.place || discarding
   const [picked, setPicked] = useState<number | null>(null)
@@ -208,7 +214,8 @@ function World({ view, catalog, onAction, sending, timeline, playing, busy, held
     return {
       ...base,
       state: id === choice ? "selected" : "interactive",
-      onPress: () => setPicked(id === choice ? null : id),
+      // A press lays the disc at once; the one to give up is picked first, then sent to the middle, since it never comes back
+      onPress: () => (discarding ? setPicked(id === choice ? null : id) : place(id)),
       ...drag({ key: id, local: screen.local, scale: 1, dropOn: [discarding ? DISCARD_DROP : MAT_DROP], onDragStart: () => setPicked(id), onDrop: () => (discarding ? discard(id) : place(id)) }),
     }
   }
@@ -221,10 +228,10 @@ function World({ view, catalog, onAction, sending, timeline, playing, busy, held
         const viewer = player.id === meId
         const back = pictures.disc(seat, "back")
         const won = player.id === winner
-        const stack = holdsAll(player.id) ? [] : player.stack
+        const stack = holdsAll(player.id) ? [] : viewer && laying && !player.stack.some(({ id }) => id === laying.id) ? [...player.stack, { id: laying.id, type: null }] : player.stack
         const flowered = player.wins > (won && !turned ? 1 : 0)
         const up = stack.filter(({ type }) => type !== null).length
-        const mine = new Map(viewer ? view.me!.stack.map(({ id, type }) => [id, type]) : [])
+        const known = new Map(viewer ? mine.map(({ id, type }) => [id, type]) : [])
         const arriving = playing && !viewer && timeline.placed.has(player.id) ? heldFrom(line.seat, player.inHand + 1) : undefined
         return (
           <group key={player.id}>
@@ -244,8 +251,8 @@ function World({ view, catalog, onAction, sending, timeline, playing, busy, held
               layout={stack.map((_, at) => discPose(line, at, stack.length, up))}
               size={DISC}
               cards={stack.map(({ id, type }, at) => {
-                const known = type ?? mine.get(id)
-                return { key: id, id, front: known ? pictures.disc(seat, known) : back, back, shadow: false, ...(type === "skull" ? { state: "selected" as const } : {}), ...(arriving && at === stack.length - 1 ? { from: arriving } : {}) }
+                const face = type ?? known.get(id)
+                return { key: id, id, front: face ? pictures.disc(seat, face) : back, back, shadow: false, ...(type === "skull" ? { state: "selected" as const } : {}), ...(arriving && at === stack.length - 1 ? { from: arriving } : {}) }
               })}
             />
             {!viewer && <HeldHand count={holdsAll(player.id) ? player.discs : player.inHand} frame={line.seat} layout={(n) => heldLayout(n, line.seat)} size={DISC} back={back} {...(dealing || holdsAll(player.id) ? { enter: fromMat(line), stagger: 0.05 } : {})} shadow={heldShadowOf()} />}
@@ -269,13 +276,13 @@ function World({ view, catalog, onAction, sending, timeline, playing, busy, held
 
       {/* The challenger turned their own skull over: the disc they pick goes to the middle, face down */}
       {discarding && <DiscardZone lit={dropLit(dragState, DISCARD_DROP, undefined)} press={chosen ? { label: fill(words.loseDisc, { disc: discName(words, chosen.type) }), onPress: () => discard(chosen.id) } : null} />}
-      {losing && view.stage === "between" && (
+      {losing && (view.stage === "between" || dropped) && (
         <Zone
           layout={[discardPose()]}
           size={DISC}
           cards={[
-            lost
-              ? { key: lost.id, id: lost.id, front: pictures.disc(mySeat, lost.type), back: pictures.disc(mySeat, "back") }
+            dropped
+              ? { key: dropped.id, id: dropped.id, front: pictures.disc(mySeat, dropped.type), back: pictures.disc(mySeat, "back") }
               : { key: "lost", front: pictures.disc(ids.indexOf(losing), "back"), back: pictures.disc(ids.indexOf(losing), "back"), ...(playing ? { from: heldFrom(placed.get(losing)!.seat, view.players.find(({ id }) => id === losing)!.discs + 1) } : {}) },
           ]}
         />
@@ -284,10 +291,7 @@ function World({ view, catalog, onAction, sending, timeline, playing, busy, held
       {myLine && (
         <ScreenHand settings={HAND_SETTINGS}>
           {(screen) => (
-            <>
-              <Zone layout={screenHandLayout(hand.length, screen, DISC, HAND_SETTINGS, hand.findIndex(({ id }) => id === choice))} size={DISC} {...(dealing && heldRound !== view.round - 1 ? { enter: screen.local(fromMat(myLine)), stagger: 0.06 } : {})} cards={hand.map((disc) => handDisc(disc, screen))} />
-              {moves?.pass && <HandAction view={screen} count={Math.max(1, hand.length)} card={DISC} hand={HAND_SETTINGS} settings={PASS_SETTINGS} tone="neutral" icon={TABLE_ICONS.pass} label={words.pass} onPress={() => onAction({ type: "pass" })} />}
-            </>
+            <Zone layout={screenHandLayout(hand.length, screen, DISC, HAND_SETTINGS, hand.findIndex(({ id }) => id === choice))} size={DISC} {...(dealing && heldRound !== view.round - 1 ? { enter: screen.local(fromMat(myLine)), stagger: 0.06 } : {})} cards={hand.map((disc) => handDisc(disc, screen))} />
           )}
         </ScreenHand>
       )}
