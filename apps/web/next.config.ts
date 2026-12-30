@@ -109,7 +109,11 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     // The gamemaster is never indexed. `/gamemaster/:path*` also matches `/gamemaster` itself.
-    return [{ source: "/gamemaster/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] }]
+    return [
+      { source: "/gamemaster/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
+      // A browser asks for the icon again at each page without this; a new icon has a new address (`?v=`)
+      { source: "/favicon.ico", headers: [{ key: "Cache-Control", value: "public, max-age=604800" }] },
+    ]
   },
 }
 

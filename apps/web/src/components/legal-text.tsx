@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import Link from "next/link"
+import { HoverLink as Link } from "@/components/hover-link"
 import { ConsentLink } from "@pbgo/analytics/client"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@pbgo/ui/platform/table"
 import { localizedPath } from "@/lib/i18n/locales"

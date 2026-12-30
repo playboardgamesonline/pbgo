@@ -117,7 +117,6 @@ From `template/packages/engine/src/demo/game.ts`, options that name no text:
 
 ```ts
 export const DEMO_OPTIONS: OptionDefinitions = {
-  rounds: { type: "number", defaultValue: 3, min: 1, max: 5 },
   handSize: { type: "number", defaultValue: 5, min: 3, max: 8 },
   inverse: { type: "boolean", defaultValue: false },
   bids: { type: "boolean", defaultValue: true },
@@ -131,7 +130,7 @@ The speed of a table is the `pace` of the lobby's settings. It is a setting of t
 - The host picks the speed in the settings of the lobby, which draw `SPEEDS` (`PACES` without the pace that leaves days for a turn) as a segmented toggle. Everyone else sees the same toggle, which cannot be pressed, at the pace the table says; a read-only table with the pace that leaves days says it in words.
 - The pace is kept in the component only: `TableCreator` starts the settings of a new table at the usual pace, `OwnLobby` passes a change to `engineOptionsOf`, which drops it, and `createApi` has no call that carries it. `tableOfRow` reads a table of `games` at the usual pace, so the usual one is back when the table opens and when the page is reloaded.
 - The speed says how long the game is (`lengthOf` in `packages/core/lib/table-settings.ts`): `short` for a fast table, `usual` for the usual speed, `full`, the game of the rulebook, for a slow table and one with no timer. A ranked table has the usual speed.
-- A game with several lengths has `goalFor(length, players)` in its `GAME`: the points, the rounds or the tokens that end it. `newGame` hands the answer to `setup` as `goal`, the engine keeps it in its state (`keptGoal`), and its view gives the board the number to show. A state with no `goal` is played by the rulebook. A game with no `goalFor` has one length.
+- A game with several lengths has `goalFor(length, players)` in its `GAME`: the points, the rounds or the tokens that end it. `newGame` hands the answer to `setup` as `goal`, the engine keeps it in its state (`keptGoal`), and its view gives the board the number to show. A state with no `goal` is played by the rulebook. A game with no `goalFor` has one length, and says why in `GOES_WITHOUT` ([What every game does](../04-build-a-game/11-what-every-game-does.md)). The model is `ROUNDS` and `goalFor` of the template (`options.ts`).
 - A pace sets no clock: the length of a clock is the game's own, an option like the template's `turnSeconds` ([Timers](../02-components/20-timers.md#in-the-engine)).
 
 | Game | Fast | Usual | Slow, no timer |
@@ -146,5 +145,8 @@ The speed of a table is the `pace` of the lobby's settings. It is a setting of t
 | dnup, 2 players | 1 round | 2 | 2 |
 | dnup, 3 to 5 players | 3 tokens | 4 | 4 |
 | Pili Pili | 4 Pilis | 6 | 6 |
+| Présages | 1 round | 2 | 2 |
+| Skull | 1 challenge | 2 | 2 |
+| Schadenfreude | 20 points | 30 | 40 |
 
 - The only delay core measures on a turn is `turnTimeout`. It is the same at every table of a game, whatever the pace, and it only lets the others vote to play for an absent player ([Absent players](03-turns.md#absent-players-in-core)).

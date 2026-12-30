@@ -55,7 +55,8 @@ describe("absent players", () => {
 
     // Then the turns, a round after another, until the end of the game
     const { table: end, takeovers } = finishAlone(playing)
-    const { rounds, handSize } = end.state.options
+    const { handSize } = end.state.options
+    const { rounds } = GAME.view(end.state, null)
     expect(end.state.phase).toBe("over")
     expect(end.state.players.every((player) => player.pointsPerRound.length === rounds)).toBe(true)
     // everybody played every card of every round, the absent players through the takeover
@@ -71,7 +72,8 @@ describe("absent players", () => {
     const table = openTable({ bids: false })
     expect(table.state.phase).toBe("playing")
     const { table: end, takeovers } = finishAlone(table)
-    const { rounds, handSize } = end.state.options
+    const { handSize } = end.state.options
+    const { rounds } = GAME.view(end.state, null)
     expect(end.state.phase).toBe("over")
     expect(takeovers).toEqual({ alice: rounds * handSize, bob: rounds * handSize })
   })

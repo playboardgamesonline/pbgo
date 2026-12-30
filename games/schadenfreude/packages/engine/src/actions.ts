@@ -1,9 +1,9 @@
 import { EngineError, type SentAction, noteEvent, playerAt, seatAtTable } from "@pbgo/engine-kit"
 import type { CardId } from "./catalogue"
-import { type Ctx, cardsOf } from "./machine"
+import { type Ctx, cardsOf, isScored } from "./machine"
 import { endRound } from "./round"
 import { collect, ledOf, playable, shareOf } from "./trick"
-import type { Action } from "./types"
+import type { Action, State } from "./types"
 
 /** What a player does. Everything is checked before anything changes. */
 
@@ -38,3 +38,6 @@ function endTrick(ctx: Ctx): void {
 export function perform(ctx: Ctx, action: SentAction<Action["type"]>): void {
   play(ctx, seatAtTable(ctx.s.seats, action.playerId), action.card)
 }
+
+/** A card played is public and shows nothing else, the trick it ends included: it may come back until the round is counted */
+export const takeBack = (_before: State, _action: Action, after: State): boolean => !isScored(after)

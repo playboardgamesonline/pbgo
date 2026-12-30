@@ -1,5 +1,5 @@
 import { submittedFlags } from "@pbgo/engine-kit"
-import { isOver } from "./machine"
+import { isOver, roundsOf } from "./machine"
 import { results } from "./results"
 import type { PlayerView, State } from "./types"
 
@@ -11,6 +11,7 @@ export function playerView(state: State, playerId: string | null): PlayerView {
     phase: state.phase,
     options: state.options,
     round: state.round,
+    rounds: roundsOf(state),
     // my own bid is mine to see, the others' stay hidden until the step is over
     me: me ? { id: me.id, hand: me.hand, bid: state.bids[me.id] ?? null } : null,
     players: state.players.map((j) => ({

@@ -13,6 +13,7 @@ One line per rule, each linking to the page that owns it. A line that is not tru
 - `clientActions` is typed against the `Action` union ([What clientActions controls](../01-the-game/05-actions.md#what-clientactions-controls)).
 - The error codes are the shared ones and the game's own, in one list ([Errors](../01-the-game/05-actions.md#errors)).
 - `setup` refuses a table it cannot play ([Starting a game](../01-the-game/01-how-a-game-runs.md#starting-a-game)).
+- `goalFor` gives the length of the game at each speed of a table, the slow one being the rulebook's ([Speed](../01-the-game/07-parameters.md#speed)), and `takeBack` the moves that can be undone ([Taking a move back](../01-the-game/13-taking-a-move-back.md)). A game with no use for one says why in `GOES_WITHOUT`.
 - The engine holds no text: its options and the lines of its score name keys, and their words are written in the game's Sanity ([The words of options and scores](../01-the-game/07-parameters.md#the-words-of-options-and-scores)).
 
 ## What players see and who the game waits for
@@ -28,6 +29,7 @@ One line per rule, each linking to the page that owns it. A line that is not tru
 ## The tests
 
 - Every layer has its file, and `pnpm --filter @<slug>/engine test` and `typecheck` pass ([Testing the engine](07-testing.md)).
+- `take-back.test.ts` checks every move that can be undone against what its player had seen ([Testing the rule](../01-the-game/13-taking-a-move-back.md#testing-the-rule)).
 - `src/takeover.test.ts` is adapted to the new engine ([Testing turns](07-testing.md#testing-turns)).
 - `src/conformance.test.ts` passes, with the `secretsFor` of the game ([The conformance test](07-testing.md#the-conformance-test)).
 - `pnpm check:game <slug> --stage engine --tests` exits 0 ([How far a game has got](01-steps.md#how-far-a-game-has-got)).

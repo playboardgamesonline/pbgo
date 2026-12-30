@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState, useSyncExternalStore, type ComponentProps } from "react"
-import Link from "next/link"
+import { HoverLink as Link } from "@/components/hover-link"
 import { ArrowRight01Icon, SparklesIcon, UserMultipleIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { AvatarCount } from "@pbgo/ui/platform/avatar"

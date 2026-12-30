@@ -1,7 +1,7 @@
 "use client"
 
 import { createContext, useContext, useState, type MouseEvent, type ReactNode } from "react"
-import Link from "next/link"
+import { HoverLink as Link } from "@/components/hover-link"
 import { usePathname, useRouter } from "next/navigation"
 import { Settings02Icon, UserMultipleIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"

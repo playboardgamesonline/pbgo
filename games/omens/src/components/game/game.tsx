@@ -1,6 +1,6 @@
 "use client"
 
-import type { OmensEvent, PlayerView } from "@omens/engine"
+import { type OmensEvent, type PlayerView, ROUNDS_TO_WIN } from "@omens/engine"
 import dynamic from "next/dynamic"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { toast } from "sonner"
@@ -152,7 +152,7 @@ function Board({ data, onUpdate, onLeave, held = false, deadlineAt = null, onLoa
       return
     }
     if (!before ? opening : before.phase === "over") {
-      const team = view.me ? fill(words.teamOf, { team: teamName(view.me.team), names: view.teams[view.me.team]!.map(nickname).join(", ") }) : words.target
+      const team = view.me ? fill(words.teamOf, { team: teamName(view.me.team), names: view.teams[view.me.team]!.map(nickname).join(", ") }) : view.goal === ROUNDS_TO_WIN ? words.target : undefined
       announce(words.start, "start", { subtitle: team })
     }
     if (myTurn && before?.turn !== turn) announce(words.yourTurn, "turn", { sound: "turn", replace: ["turn"], seats: everybody([meId]) })

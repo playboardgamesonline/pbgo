@@ -5,8 +5,8 @@ Skull by Hervé Marly, illustrated by Tom Vuarchex (Space Cowboys, 2nd edition, 
 `pnpm dev`, then `/skull/preview/play?players=4` (no account, no database). `scenario=` takes a command of `packages/engine/src/debug.ts`: `placed`, `bidding`, `challenge`, `ownSkull`, `matchPoint`, `over`.
 
 ## Engine (`packages/engine`)
-- One round: everybody lays a disc (`place`), then in turn a player adds a disc or bids (`turn`), the others raise or pass (`bid`), the highest bidder turns discs over, their own first (`challenge`), and the table reads how it ended (`between`, a timer of the engine). Two challenges won, or being the last one in, wins.
-- `round.ts` ends a challenge and a round, `machine.ts` says what each player may do (`movesOf`), `view.ts` hides the discs: a covered disc has no type, and the disc a challenger loses is told to them alone.
+- One round: everybody lays a disc (`place`), then in turn a player adds a disc or bids (`turn`), the others raise or pass (`bid`), the highest bidder turns discs over, their own first (`challenge`), and the table reads how it ended (`between`, a timer of the engine). Two challenges won (one at a fast table, `goalFor`), or being the last one in, wins.
+- `round.ts` ends a challenge and a round. A disc laid, a bid and a pass can be undone (`takeBack`). `machine.ts` says what each player may do (`movesOf`), `view.ts` hides the discs: a covered disc has no type, and the disc a challenger loses is told to them alone.
 - Readings where the booklet leaves a choice: the first disc is laid by everybody at once; a bid of every disc on the table begins the challenge at once; the first player of the game is drawn; a player out by another's skull leaves the next round to the owner of that skull.
 - Not coded: the "Last Chance" disc.
 

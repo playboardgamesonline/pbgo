@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import Link from "next/link"
+import { HoverLink as Link } from "@/components/hover-link"
 import { figuresOf, initialsOf, levelProgress, profilePath, type GameTotals, type Level } from "@pbgo/accounts"
 import type { MemberCareer } from "@pbgo/core/server/standings"
 import { Avatar, AvatarFallback, AvatarImage } from "@pbgo/ui/platform/avatar"

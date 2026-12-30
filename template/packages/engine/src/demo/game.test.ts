@@ -39,7 +39,7 @@ describe("La Plus Haute", () => {
     for (let seed = 0; seed < 30; seed++) {
       const n = 2 + (seed % 5)
       const rounds = 1 + (seed % 3)
-      const ended = playOn(demo, demo.setup({ players: players(n), options: { rounds, handSize: 4, bids: false }, seed }))
+      const ended = playOn(demo, demo.setup({ players: players(n), goal: rounds, options: { handSize: 4, bids: false }, seed }))
       expect(ended.phase).toBe("over")
       expect(ended.players.every((j) => j.pointsPerRound.length === rounds)).toBe(true)
       const view = demo.view(ended, "j0")
@@ -54,7 +54,7 @@ describe("La Plus Haute", () => {
       expect(def, key).not.toHaveProperty("label")
       expect(def, key).not.toHaveProperty("help")
     }
-    const ended = playOn(demo, demo.setup({ players: players(3), options: { rounds: 3, handSize: 4, bids: false }, seed: 5 }))
+    const ended = playOn(demo, demo.setup({ players: players(3), goal: 3, options: { handSize: 4, bids: false }, seed: 5 }))
     const lines = demo.view(ended, "j0").results!.players.flatMap((j) => j.detail)
     expect(lines).toHaveLength(9)
     for (const line of lines) {
@@ -92,7 +92,7 @@ describe("secret bids", () => {
     expect(off.phase).toBe("playing")
     expect(off.bids).toEqual({})
 
-    let next = demo.setup({ players: players(3), options: { rounds: 2, handSize: 3 }, seed: 7 })
+    let next = demo.setup({ players: players(3), goal: 2, options: { handSize: 3 }, seed: 7 })
     for (const j of next.players) next = bid(next, j.id, 0)
     next = playOn(demo, next, 9)
     expect(next.round).toBe(2)
@@ -144,12 +144,12 @@ describe("secret bids", () => {
   it("adds a point to every exact bid at the end of the round", () => {
     for (let seed = 0; seed < 10; seed++) {
       const n = 2 + (seed % 4)
-      const options = { rounds: 1, handSize: 4 }
+      const options = { handSize: 4 }
       // same deal, same cards played: the tricks each player wins do not depend on the bids
-      const reference = playOn(demo, demo.setup({ players: players(n), options: { ...options, bids: false }, seed }))
+      const reference = playOn(demo, demo.setup({ players: players(n), goal: 1, options: { ...options, bids: false }, seed }))
       const tricks = reference.players.map((j) => j.pointsPerRound[0]!)
 
-      let e = demo.setup({ players: players(n), options, seed })
+      let e = demo.setup({ players: players(n), goal: 1, options, seed })
       const exact = e.players.map((_, i) => i % 2 === 0)
       const size = e.players[0]!.hand.length
       e.players.forEach((j, i) => {
@@ -207,7 +207,7 @@ describe("secret bids", () => {
     for (let seed = 0; seed < 30; seed++) {
       const n = 2 + (seed % 5)
       const rounds = 1 + (seed % 3)
-      const ended = playOn(demo, demo.setup({ players: players(n), options: { rounds, handSize: 4 }, seed }))
+      const ended = playOn(demo, demo.setup({ players: players(n), goal: rounds, options: { handSize: 4 }, seed }))
       expect(ended.phase).toBe("over")
       expect(ended.players.every((j) => j.pointsPerRound.length === rounds)).toBe(true)
       const tricks = rounds * Math.min(4, Math.floor(40 / n))
@@ -232,7 +232,7 @@ describe("what the game says happened", () => {
   })
 
   it("says each card played, then the trick it completes, and the new round when the last trick ends one", () => {
-    let e = demo.setup({ players: players(2), options: { bids: false, rounds: 2, handSize: 3 }, seed: 5 })
+    let e = demo.setup({ players: players(2), goal: 2, options: { bids: false, handSize: 3 }, seed: 5 })
     const said: string[] = []
     while (e.phase !== "over") {
       const j = e.players[e.activePlayer]!
@@ -272,7 +272,7 @@ describe("what the game says happened", () => {
 describe("how far the game has come", () => {
   it("goes from 0 to 100 with the cards played, never back, and is 100 once the game is over", () => {
     for (const bids of [true, false]) {
-      let e = demo.setup({ players: players(3), options: { bids, rounds: 3, handSize: 4 }, seed: 12 })
+      let e = demo.setup({ players: players(3), goal: 3, options: { bids, handSize: 4 }, seed: 12 })
       expect(demo.progress!(e)).toBe(0)
       let previous = 0
       while (e.phase !== "over") {
@@ -286,9 +286,18 @@ describe("how far the game has come", () => {
   })
 
   it("is halfway through a game of two rounds when the first is played", () => {
-    let e = demo.setup({ players: players(2), options: { bids: false, rounds: 2, handSize: 3 }, seed: 5 })
+    let e = demo.setup({ players: players(2), goal: 2, options: { bids: false, handSize: 3 }, seed: 5 })
     while (e.round === 1) e = playFor(demo, e, waitingPlayers(demo, e)[0]!)
     expect(Math.round(demo.progress!(e))).toBe(50)
+  })
+})
+
+describe("the length of a game", () => {
+  it("is that of the speed of the table, and the rulebook's with no goal", () => {
+    expect((["short", "usual", "full"] as const).map((length) => demo.goalFor!(length, 3))).toEqual([2, 3, 5])
+    const roundsPlayed = (goal?: number) => playOn(demo, demo.setup({ players: players(3), ...(goal === undefined ? {} : { goal }), options: {}, seed: 5 })).round
+    expect([roundsPlayed(2), roundsPlayed(3), roundsPlayed()]).toEqual([2, 3, 5])
+    expect(demo.view(demo.setup({ players: players(3), goal: 2, options: {}, seed: 5 }), null).rounds).toBe(2)
   })
 })
 
@@ -296,7 +305,7 @@ describe("the break between two rounds", () => {
   const T0 = 1_700_000_000_000
   /** The last card of the first round, played at a time */
   const ended = (turnSeconds = 0) => {
-    let e = beginOf(demo, demo.setup({ players: players(2), options: { bids: false, rounds: 2, handSize: 3, turnSeconds }, seed: 5 }), T0)
+    let e = beginOf(demo, demo.setup({ players: players(2), goal: 2, options: { bids: false, handSize: 3, turnSeconds }, seed: 5 }), T0)
     while (e.phase === "playing") {
       const j = e.players[e.activePlayer]!
       e = demo.apply(e, { type: "playCard", playerId: j.id, cardId: j.hand[0]!.id, at: T0 })
@@ -329,7 +338,7 @@ describe("the break between two rounds", () => {
 describe("the turn timer", () => {
   const SECONDS = 10
   const T0 = 1_700_000_000_000
-  const table = (options: Record<string, number | boolean> = {}, seed = 6) => beginOf(demo, demo.setup({ players: players(3), options: { turnSeconds: SECONDS, ...options }, seed }), T0)
+  const table = (options: Record<string, number | boolean> = {}, seed = 6, goal?: number) => beginOf(demo, demo.setup({ players: players(3), ...(goal === undefined ? {} : { goal }), options: { turnSeconds: SECONDS, ...options }, seed }), T0)
   const timeout = (at: number): Action => ({ ...systemAction("timeout", at) }) as Action
 
   it("is off unless the table asks for it: no clock, no deadline, nothing in the view", () => {
@@ -426,7 +435,7 @@ describe("the turn timer", () => {
   })
 
   it("plays a table that nobody looked at for a long time to its end, one deadline after the other, and has no clock then", () => {
-    const state = table({ rounds: 1, handSize: 3 })
+    const state = table({ handSize: 3 }, 6, 1)
     const settled = settleDeadlines(demo, state, T0 + 24 * 3600 * 1000)
     expect(settled.state.phase).toBe("over")
     expect(settled.state.timer).toBeNull()
@@ -437,7 +446,7 @@ describe("the turn timer", () => {
   })
 
   it("is the same game whenever the table is settled: the deadlines are played at their own times", () => {
-    const state = table({ rounds: 1, handSize: 3 })
+    const state = table({ handSize: 3 }, 6, 1)
     const late = settleDeadlines(demo, state, T0 + 24 * 3600 * 1000).state
     let along = state
     for (const now of [T0 + 5_000, T0 + 10_000, T0 + 10_001, T0 + 37_000, T0 + 40_000, T0 + 24 * 3600 * 1000]) along = settleDeadlines(demo, along, now).state

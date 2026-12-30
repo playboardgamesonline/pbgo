@@ -38,7 +38,7 @@ export function trackSpaces(box: TableBox, seat = 0): Space[] {
   return [start, ...PRINTED].map(([x, y]) => ({ x: box.minX + x * scale, z: box.minZ + y * scale, yaw: 0 }))
 }
 
-/** The space of a total: its own up to 40, the last one beyond */
+/** The space of a total: its own up to the 40 printed on the track, whatever the target of the table, the last one beyond */
 export const spaceOf = (total: number) => Math.min(Math.max(0, total), TARGET + 1)
 
 /** Which of the markers that share its space each marker is, in seat order, and how many they are. A start is not shared */

@@ -1,7 +1,7 @@
 "use client"
 
 import { useSyncExternalStore } from "react"
-import Link from "next/link"
+import { HoverLink as Link } from "@/components/hover-link"
 import { Button } from "@pbgo/ui/platform/button"
 import { hrefIn, localeOfPath, type SiteLocale } from "@/lib/i18n/locales"
 import { NOT_FOUND_TEXTS } from "@/lib/i18n/not-found"

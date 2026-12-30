@@ -1,8 +1,9 @@
 import { type GameDefinition, startTimer, systemAction } from "@pbgo/engine-kit"
+import { takeBack } from "./actions"
 import { debugCommands } from "./debug"
 import { FLOW } from "./flow"
 import { isOver, progress } from "./machine"
-import { DEMO_OPTIONS } from "./options"
+import { DEMO_OPTIONS, goalFor } from "./options"
 import { MAX_PLAYERS, MIN_PLAYERS, setupStep } from "./setup"
 import { type Action, type GameEvent, type PlayerView, type State, TIMEOUT } from "./types"
 import { playerView } from "./view"
@@ -22,10 +23,14 @@ export const demo: GameDefinition<State, Action, PlayerView, undefined, GameEven
   minPlayers: MIN_PLAYERS,
   maxPlayers: MAX_PLAYERS,
   options: DEMO_OPTIONS,
+  // What ends the game, by the speed of the table
+  goalFor,
   // The lines of the score of the end screen; their words are `score.<key>` in the game's Sanity
   scoreLines: ["round"],
   setup: (args) => setupStep(args).state,
   setupStep,
+  // What a player may take back for a few seconds at a normal table: never a move that told anybody something
+  takeBack,
   view: playerView,
   progress,
   begin,

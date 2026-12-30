@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import Link from "next/link"
+import { HoverLink as Link } from "@/components/hover-link"
 import { notFound } from "next/navigation"
 import { playLine } from "@pbgo/catalog/seo"
 import { SHARE_PICTURES, sharePath, sharePicturePath } from "@pbgo/core/lib/share-page"

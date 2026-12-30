@@ -23,7 +23,7 @@ export function startRound(ctx: Ctx, leader?: number): void {
   noteEvent(ctx, { type: "deal", round: s.round, leader: playerAt(s.seats, s.leader) })
 }
 
-/** Every hand is empty: each pile is counted, and the game is over once a total is beyond 40 */
+/** Every hand is empty: each pile is counted, and the game is over once a total is beyond the target */
 export function endRound(ctx: Ctx): void {
   const { s } = ctx
   const points = s.piles.map(pileValue)

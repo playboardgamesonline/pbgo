@@ -191,10 +191,13 @@ export function winsOf(s: Pick<State, "teams" | "sheet">): number[] {
   return wins
 }
 
-export const isOver = (s: State): boolean => winsOf(s).some((wins) => wins >= ROUNDS_TO_WIN)
+/** The rounds that win this game: those of the speed of the table, or the rulebook's. */
+export const goalOf = (s: Pick<State, "goal">): number => s.goal ?? ROUNDS_TO_WIN
+
+export const isOver = (s: State): boolean => winsOf(s).some((wins) => wins >= goalOf(s))
 
 export function winnersOf(s: State): string[] {
-  const team = winsOf(s).findIndex((wins) => wins >= ROUNDS_TO_WIN)
+  const team = winsOf(s).findIndex((wins) => wins >= goalOf(s))
   return team < 0 ? [] : s.seats.filter((_, seat) => s.teams[seat] === team)
 }
 
@@ -211,8 +214,8 @@ export function waitingFor(s: State): string[] {
 /** How far the game has come, from 0 to 100: the rounds of the leading team, and in the round how few cards the closest player has. */
 export function progress(s: State): number {
   if (isOver(s)) return 100
-  const rounds = Math.max(...winsOf(s)) / ROUNDS_TO_WIN
+  const rounds = Math.max(...winsOf(s)) / goalOf(s)
   if (s.stage.kind === "scored") return Math.floor(100 * rounds)
   const held = Math.min(...s.hands.map((hand, seat) => hand.length + (frontOf(s, seat) ? 1 : 0)))
-  return Math.floor(100 * (rounds + Math.max(0, 5 - held) / 5 / ROUNDS_TO_WIN))
+  return Math.floor(100 * (rounds + Math.max(0, 5 - held) / 5 / goalOf(s)))
 }

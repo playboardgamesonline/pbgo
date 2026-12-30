@@ -2,7 +2,7 @@ import { type CardId, cardOf } from "./catalogue"
 
 /** The points: pure functions, never of a state. */
 
-/** A player may reach this total, and is out of the game beyond it */
+/** A player may reach this total, and is out of the game beyond it: the rulebook's, which a table plays with no `goal` of its own */
 export const TARGET = 40
 
 /** What a pile is worth: the sum of its values */
@@ -14,8 +14,8 @@ export function trackOf(scores: readonly (readonly number[])[], seats: number): 
   return scores.map((points) => (totals = totals.map((total, seat) => Math.max(0, total + points[seat]!))))
 }
 
-/** Somebody went beyond 40: the game ends with the round */
-export const isBusted = (total: number): boolean => total > TARGET
+/** Somebody went beyond the target: the game ends with the round */
+export const isBusted = (total: number, target: number = TARGET): boolean => total > target
 
 /** The seat that alone holds the best total among `seats`, those that share a total being passed over for the next one. Null when every total is shared */
 function aloneAt(totals: readonly number[], seats: readonly number[], best: (...values: number[]) => number): number | null {
@@ -24,11 +24,11 @@ function aloneAt(totals: readonly number[], seats: readonly number[], best: (...
 }
 
 /**
- * The seat that wins: the highest total that is not beyond 40, or simply the highest when everybody is beyond it. Players tied for the highest are eliminated, and the next one below them wins. Null when nobody wins: every total that counts is shared.
+ * The seat that wins: the highest total that is not beyond the target, or simply the highest when everybody is beyond it. Players tied for the highest are eliminated, and the next one below them wins. Null when nobody wins: every total that counts is shared.
  */
-export function winnerOf(totals: readonly number[]): number | null {
+export function winnerOf(totals: readonly number[], target: number = TARGET): number | null {
   const seats = totals.map((_, seat) => seat)
-  const inside = seats.filter((seat) => !isBusted(totals[seat]!))
+  const inside = seats.filter((seat) => !isBusted(totals[seat]!, target))
   return aloneAt(totals, inside.length === 0 ? seats : inside, Math.max)
 }
 

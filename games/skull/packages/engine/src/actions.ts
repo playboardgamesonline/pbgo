@@ -1,7 +1,7 @@
 import { type SentAction, cleanChoice, cleanNumber, nextSeat, noteEvent, refusal, seatOf } from "@pbgo/engine-kit"
-import { type Ctx, discOf, discsOf, flippedOf, isOut, movesOf, onTable, seatsOf, typeOf } from "./machine"
+import { type Ctx, discOf, discsOf, flippedOf, goalOf, isOut, movesOf, onTable, seatsOf, typeOf } from "./machine"
 import { lastOneStanding, removeDisc, win } from "./round"
-import { type Action, GOAL } from "./types"
+import type { Action, State } from "./types"
 
 /** The next player clockwise who is still in the game and, once the bidding is open, has not passed */
 const after = ({ s }: Ctx, seat: number): number => nextSeat(s.players.length, seat, (each) => isOut(s.players[each]!) || s.players[each]!.passed)!
@@ -52,7 +52,7 @@ function flip(ctx: Ctx, seat: number, owner: number): void {
   if (flippedOf(s) < s.stage.bid) return
   challenger.wins += 1
   noteEvent(ctx, { type: "won", playerId: challenger.id, wins: challenger.wins })
-  if (challenger.wins === GOAL) win(ctx, seat)
+  if (challenger.wins === goalOf(s)) win(ctx, seat)
   else s.stage = { kind: "between", challenger: seat, won: true, lost: null, next: seat }
 }
 
@@ -111,3 +111,6 @@ export function perform(ctx: Ctx, action: SentAction<Action["type"]>): void {
     }
   }
 }
+
+/** A disc laid face down, a number named and a pass tell nothing that their player did not know. A disc turned over, a disc lost and who starts are final */
+export const takeBack = (_before: State, action: Action, _after: State): boolean => action.type === "place" || action.type === "bid" || action.type === "pass"

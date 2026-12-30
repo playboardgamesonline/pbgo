@@ -1,4 +1,4 @@
-import Link from "next/link"
+import { HoverLink as Link } from "@/components/hover-link"
 import { type Article, type Block, gamesOfArticle, inLanguage, type NewsGame, type NewsSection, readingMinutesOf, summaryOfArticle, textBlocks } from "@pbgo/catalog/articles"
 import { serializeJsonLd } from "@pbgo/catalog/seo"
 import { ArticleBody } from "@pbgo/core/components/article-body"

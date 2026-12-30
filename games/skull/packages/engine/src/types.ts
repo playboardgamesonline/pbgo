@@ -43,6 +43,8 @@ export type Stage =
   | { kind: "over"; winner: number }
 
 export type State = {
+  /** The challenges to win, from the speed of the table (`goalFor`). Absent for a table set up with none: the rulebook's */
+  goal?: number
   /** The stream of the game: who starts, the discs taken at random, the ids. Secret */
   rng: RngPosition
   /** `ids[disc]` is the id held by a disc of the catalogue: four a seat, the skull first. Issued again every round. Secret */
@@ -98,6 +100,8 @@ export type Moves = {
 export type PlayerView = {
   stage: Stage["kind"]
   round: number
+  /** The challenges to win */
+  goal: number
   first: string
   /** `lost` is the disc a challenger has just lost, which they alone know */
   me: { id: string; hand: Disc[]; stack: Disc[]; lost: Disc | null } | null
