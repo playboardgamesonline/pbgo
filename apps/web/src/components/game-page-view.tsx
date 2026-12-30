@@ -26,6 +26,7 @@ import { expansionOption, languageOptions } from "@/lib/game-activity-props"
 import { getGamePage } from "@/lib/game-page"
 import { GAME_PAGE_TEXTS } from "@/lib/i18n/game-page"
 import { HUB_TEXTS } from "@/lib/i18n/hub"
+import { getPlayCount } from "@/lib/play-counts"
 import { boardHref } from "@/lib/table-door"
 import { SITE_URL } from "@/site"
 
@@ -58,7 +59,7 @@ export async function GamePageView({ slug, code = null, locale = "en" }: { slug:
   const seatsMax = playerRange(game.minPlayers, game.maxPlayers).max
   // A table can be opened where the game can be played: a live game, and, outside production, any game that has an engine (the template, a game under construction), as for its API
   const live = game.live || (process.env.VERCEL_ENV !== "production" && (await getPlayableGame(game.slug)) !== null)
-  const [tables, seatedTable, standings, stats, history, tournaments, offered, ages, played, providers, openGames] = await Promise.all([
+  const [tables, seatedTable, standings, stats, history, tournaments, offered, ages, played, providers, openGames, playCount] = await Promise.all([
     getTables(game.slug, seatsMax),
     // Only a game that can be played has tables: the others have none, whoever asks
     live ? getViewerTable(game.slug, seatsMax, table) : null,
@@ -75,6 +76,8 @@ export async function GamePageView({ slug, code = null, locale = "en" }: { slug:
     accountOffer(account),
     // A guest is known by the cookie of this game alone, so its page is where they are told of a game they have not finished; a member is told on every page (`PresenceBeat`)
     live && !account ? readGuestOpenGames(game.slug) : [],
+    // How much the game has been played since it opened, for its head: a game to come has nothing to tell
+    game.live ? getPlayCount(game.slug) : null,
   ])
   // A visitor whose table is in its ready check, or who follows the link of the game they play, is taken to its board. One who opens the page of the game while a game of theirs is not finished is told of it and chooses (`ResumePrompt`)
   if (seatedTable?.status === "playing" && (seatedTable.starting || seatedTable.code === table)) redirect(boardHref(game.slug, seatedTable.code))
@@ -134,6 +137,7 @@ export async function GamePageView({ slug, code = null, locale = "en" }: { slug:
         menu={menu}
         ageRefusal={ages.game?.refusal ?? null}
         signedIn={account !== null}
+        played={playCount}
       />
 
       <main className="mx-auto w-full max-w-page flex-1 px-gutter py-8 md:py-12">
