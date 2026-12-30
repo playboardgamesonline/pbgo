@@ -25,6 +25,8 @@ export const PACE_SETTINGS = {
   cardPlayed: PACE.card,
   /** The called king is played: its player is the partner */
   partnerKnown: 0.6,
+  handfulShown: 1.2,
+  slamSaid: 0.6,
   /** A trick won: it stays whole in the middle this long before the next thing of the same move */
   trickWon: 1.2,
   /** A round is scored: the points go under the names */
@@ -46,6 +48,8 @@ export const PACE_FIELDS: Record<keyof typeof PACE_SETTINGS, Field> = {
   discarded: ["cards put aside (s)", 0, 3, 0.05],
   cardPlayed: ["card played (s)", 0, 3, 0.05],
   partnerKnown: ["partner known (s)", 0, 2, 0.05],
+  handfulShown: ["poignée shown (s)", 0, 3, 0.05],
+  slamSaid: ["chelem said (s)", 0, 2, 0.05],
   trickWon: ["trick won, held (s)", 0, 4, 0.05],
   roundScored: ["round scored (s)", 0, 3, 0.05],
   linger: ["trick won, kept once the next is led (s)", 0, 2, 0.05],

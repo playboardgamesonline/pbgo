@@ -73,9 +73,13 @@ describe("Tarot", () => {
     const allowed = discardable(s.players[1]!.hand, 6)
     if (king) expect(() => tarot.apply(s, { type: "discard", playerId: "p1", cardIds: [king.id, ...allowed.slice(0, 5).map((c) => c.id)] })).toThrow("INVALID_DISCARD")
     s = tarot.apply(s, { type: "discard", playerId: "p1", cardIds: allowed.slice(0, 6).map((c) => c.id) })
-    expect(s.phase).toBe("playing")
+    // the taker is asked about a chelem before the first trick
+    expect(s.phase).toBe("slam")
     expect(s.aside).toHaveLength(6)
     expect(s.players[1]!.hand).toHaveLength(18)
+    expect(s.activePlayer).toBe(1)
+    s = tarot.apply(s, { type: "slam", playerId: "p1", announce: false } as never)
+    expect(s.phase).toBe("playing")
     expect(s.activePlayer).toBe(0)
   })
 
@@ -88,7 +92,8 @@ describe("Tarot", () => {
     s = say(s, "p1", "gardeSans")
     s = say(s, "p2", "pass")
     s = say(s, "p0", "pass")
-    expect(s.phase).toBe("playing")
+    // the taker is asked about a chelem before the first trick
+    expect(s.phase).toBe("slam")
     expect(s.aside).toHaveLength(6)
     expect(s.players[1]!.hand).toHaveLength(24)
     expect(tarot.view(s, "p1").chien.cards).toBeNull()
@@ -153,8 +158,8 @@ describe("Tarot", () => {
     t = play(t, "p1", "clubs-3")
     t = play(t, "p2", "clubs-5")
     t = play(t, "p3", "clubs-7")
-    // (25 + 55) × 2 + 10 × 2 = 180 from each defender
-    expect(t.players.map((p) => p.scores[0])).toEqual([540, -180, -180, -180])
+    // (25 + 55) × 2 + 10 × 2 = 180, and 200 for a chelem made unannounced (p0 won every trick): 380 from each defender
+    expect(t.players.map((p) => p.scores[0])).toEqual([1140, -380, -380, -380])
     expect(t.round).toBe(2)
   })
 
@@ -213,6 +218,91 @@ describe("Tarot", () => {
     expect(tarot.debug!.turn!(s).lastTrick).not.toBeNull()
     expect(tarot.debug!.round!(s).round).toBe(2)
     expect(tarot.debug!.over!(s).phase).toBe("over")
+  })
+})
+
+describe("the poignée and the chelem", () => {
+  const trumps = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => `trump-${from + i}`)
+  const show = (s: State, playerId: string, cardIds: string[]) => tarot.apply(s, { type: "handful", playerId, cardIds } as never)
+
+  it("lets a player show 10, 13 or 15 trumps at 4 before their first card, once, and shows them to all", () => {
+    const s = table([[...trumps(1, 10), "clubs-2"], ["clubs-3", "clubs-4"], ["clubs-5", "clubs-6"], ["clubs-7", "clubs-8"]])
+    expect(tarot.view(s, "p0").me!.handfuls).toEqual(["simple"])
+    expect(() => show(s, "p0", trumps(1, 9))).toThrow("INVALID_HANDFUL")
+    expect(() => show(s, "p0", [...trumps(1, 9), "clubs-2"])).toThrow("INVALID_HANDFUL")
+    const t = show(s, "p0", trumps(1, 10))
+    expect(tarot.view(t, "p1").handfuls).toEqual([{ playerId: "p0", level: "simple", cards: trumps(1, 10).map(card) }])
+    expect(tarot.view(t, "p0").me!.handfuls).toEqual([])
+    expect(() => show(t, "p0", trumps(1, 10))).toThrow()
+    // once a card is played, it is too late
+    const u = play(t, "p0", "trump-10")
+    expect(() => show({ ...u, activePlayer: 0 }, "p0", trumps(1, 9))).toThrow()
+  })
+
+  it("takes the excuse for a trump only when all the player's trumps are shown", () => {
+    const s = table([[...trumps(1, 10), "excuse"], ["clubs-3", "clubs-4"], ["clubs-5", "clubs-6"], ["clubs-7", "clubs-8"]])
+    expect(() => show(s, "p0", [...trumps(1, 9), "excuse"])).toThrow("INVALID_HANDFUL")
+    const t = table([[...trumps(1, 9), "excuse", "clubs-2"], ["clubs-3", "clubs-4"], ["clubs-5", "clubs-6"], ["clubs-7", "clubs-8"]])
+    expect(show(t, "p0", [...trumps(1, 9), "excuse"]).handfuls).toHaveLength(1)
+  })
+
+  it("gives the poignée to the side that wins the round, whoever showed it, and never multiplies it", () => {
+    // p1, a defender, shows a simple poignée; p0 makes its garde: the 20 points go to p0's side, from each defender
+    const hands = [["trump-21", "trump-1"], [...trumps(2, 11)], ["clubs-4", "clubs-5"], ["clubs-6", "clubs-7"]]
+    const rest = FULL_DECK.filter((c) => !hands.flat().includes(c.id))
+    const s0 = table(hands, { activePlayer: 1 })
+    const start = { ...s0, players: s0.players.map((p, i) => ({ ...p, taken: i === 0 ? rest : [] })) }
+    const round = (shown: boolean) => {
+      let t = shown ? show(start, "p1", trumps(2, 11)) : start
+      // p1 keeps two of its trumps, so that the round is two tricks long
+      t = { ...t, players: t.players.map((p, i) => (i === 1 ? { ...p, hand: [card("trump-2"), card("trump-3")] } : p)) }
+      for (const [who, id] of [["p1", "trump-2"], ["p2", "clubs-4"], ["p3", "clubs-6"], ["p0", "trump-21"], ["p0", "trump-1"], ["p1", "trump-3"], ["p2", "clubs-5"], ["p3", "clubs-7"]] as const) t = play(t, who, id)
+      return t.players.map((p) => p.scores[0]!)
+    }
+    const plain = round(false)
+    const withHandful = round(true)
+    expect(withHandful[0]! - plain[0]!).toBe(60)
+    expect(withHandful[1]! - plain[1]!).toBe(-20)
+  })
+
+  it("asks the taker about a chelem before the first trick; announced, the taker leads it, and it is worth 400 made, 200 lost missed", () => {
+    let s = tarot.setup({ players: players(4), options: {}, seed: 3 })
+    s = tarot.debug!.taken!(s)
+    while (s.phase !== "slam") s = playFor(tarot, s, waitingPlayers(tarot, s)[0]!)
+    expect(waitingPlayers(tarot, s)).toEqual([s.players[s.taker!]!.id])
+    const announced = tarot.apply(s, { type: "slam", playerId: s.players[s.taker!]!.id, announce: true } as never)
+    expect(announced.phase).toBe("playing")
+    expect(announced.activePlayer).toBe(s.taker)
+    expect(tarot.view(announced, "p0").slamBy).toBe(s.players[s.taker!]!.id)
+    const quiet = tarot.apply(s, { type: "slam", playerId: s.players[s.taker!]!.id, announce: false } as never)
+    expect(quiet.activePlayer).toBe((s.dealer + 1) % 4)
+    // played to the end, an announced chelem the absent players cannot make costs 200 more than the same round unannounced
+    const end = (t: State) => {
+      let u = t
+      while (u.players[0]!.scores.length === 0) u = playFor(tarot, u, waitingPlayers(tarot, u)[0]!)
+      return u.players[u.taker ?? s.taker!]!.scores[0]!
+    }
+    expect(end(announced)).toBeLessThan(end(quiet))
+  })
+
+  it("lets a side that won every trick take the last with the excuse it leads", () => {
+    const s = table([["excuse", "trump-5"], ["clubs-3", "clubs-4"], ["clubs-5", "clubs-6"], ["clubs-7", "clubs-8"]], { slam: 0 })
+    let t = play(s, "p0", "trump-5")
+    t = play(t, "p1", "clubs-3")
+    t = play(t, "p2", "clubs-5")
+    t = play(t, "p3", "clubs-7")
+    t = play(t, "p0", "excuse")
+    t = play(t, "p1", "clubs-4")
+    t = play(t, "p2", "clubs-6")
+    t = play(t, "p3", "clubs-8")
+    expect(t.lastTrick!.winnerId).toBe("p0")
+  })
+
+  it("leaves the poignée and the chelem out when their options are off", () => {
+    let s = tarot.setup({ players: players(4), options: { handful: false, slam: false }, seed: 3 })
+    s = tarot.debug!.playing!(s)
+    expect(s.phase).toBe("playing")
+    expect(tarot.view(s, s.players[s.activePlayer]!.id).me!.handfuls).toEqual([])
   })
 })
 

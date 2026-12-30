@@ -1,8 +1,8 @@
 import { EngineError, type SentAction, noteEvent, refusal, seatAtTable } from "@pbgo/engine-kit"
 import { type Ctx, clocked, halvesOf, isBout, isOver, NEEDED, seatsOf } from "./machine"
-import { afterContract, redeal, startPlay } from "./round"
+import { afterContract, redeal, startPlay, startTricks } from "./round"
 import { refusalOf, winningPlay } from "./rules"
-import { type Action, type Card, CONTRACTS, type Contract, KING, MULTIPLIER } from "./types"
+import { type Action, type Card, CONTRACTS, type Contract, HANDFUL_BONUS, HANDFUL_LEVELS, HANDFUL_SIZES, type HandfulLevel, KING, MULTIPLIER, SLAM_BONUS } from "./types"
 
 const isContract = (value: unknown): value is Contract => typeof value === "string" && (CONTRACTS as readonly string[]).includes(value)
 
@@ -79,6 +79,48 @@ export function discard(ctx: Ctx, seat: number, cardIds: unknown): void {
   startPlay(ctx)
 }
 
+/** The taker says, before the first trick, whether they announce a chelem: when they do, they lead it */
+export function slam(ctx: Ctx, seat: number, announce: unknown): void {
+  const { s } = ctx
+  if (seat !== s.activePlayer) throw new EngineError("NOT_YOUR_TURN")
+  if (typeof announce !== "boolean") throw new EngineError("INVALID_ACTION")
+  noteEvent(ctx, { type: "slamSaid", playerId: s.players[seat]!.id, announced: announce })
+  startTricks(ctx, announce)
+}
+
+const isTrumpLike = (card: Card) => card.suit === "trump" || card.suit === "excuse"
+
+/** The poignées a player may still show: before their first card, once a round, the levels their trumps reach (the excuse counts as one trump) */
+export function handfulsOf(s: Ctx["s"], seat: number): HandfulLevel[] {
+  if (!s.options.handful || s.phase !== "playing" || s.tricksPlayed > 0 || seat !== s.activePlayer) return []
+  if ((s.handfuls ?? []).some((shown) => shown.seat === seat)) return []
+  const held = s.players[seat]!.hand.filter(isTrumpLike).length
+  const sizes = HANDFUL_SIZES[s.players.length]!
+  return HANDFUL_LEVELS.filter((_, i) => held >= sizes[i]!)
+}
+
+/**
+ * A player shows a poignée on their first turn, before their card: exactly 10, 13 or 15 trumps at 4 players (13, 15, 18 at 3; 8, 10, 13 at 5). The excuse may stand for a trump, but only when the player holds no other
+ * trump: shown with it, the poignée says that all their trumps are on the table. It is worth 20, 30 or 40 to the side that wins the round
+ */
+export function handful(ctx: Ctx, seat: number, cardIds: unknown): void {
+  const { s } = ctx
+  if (seat !== s.activePlayer) throw new EngineError("NOT_YOUR_TURN")
+  const levels = handfulsOf(s, seat)
+  if (levels.length === 0) throw new EngineError("INVALID_ACTION")
+  const hand = s.players[seat]!.hand
+  if (!Array.isArray(cardIds) || new Set(cardIds).size !== cardIds.length) throw new EngineError("INVALID_HANDFUL")
+  const cards = cardIds.map((id) => hand.find((card) => card.id === id))
+  if (cards.some((card) => !card || !isTrumpLike(card))) throw new EngineError("INVALID_HANDFUL")
+  const level = HANDFUL_LEVELS[HANDFUL_SIZES[s.players.length]!.indexOf(cardIds.length)]
+  if (!level || !levels.includes(level)) throw new EngineError("INVALID_HANDFUL")
+  const shown = cards as Card[]
+  const hidden = hand.filter((card) => card.suit === "trump" && !cardIds.includes(card.id))
+  if (shown.some((card) => card.suit === "excuse") && hidden.length > 0) throw new EngineError("INVALID_HANDFUL")
+  s.handfuls = [...(s.handfuls ?? []), { seat, level, cards: shown }]
+  noteEvent(ctx, { type: "handfulShown", playerId: s.players[seat]!.id, level, cards: shown })
+}
+
 export function playCard(ctx: Ctx, seat: number, cardId: unknown): void {
   const { s } = ctx
   if (seat !== s.activePlayer) throw new EngineError("NOT_YOUR_TURN")
@@ -107,9 +149,13 @@ export function playCard(ctx: Ctx, seat: number, cardId: unknown): void {
 function endTrick(ctx: Ctx): void {
   const { s } = ctx
   const ids = seatsOf(s)
-  const { playerId: winnerId } = winningPlay(s.trick)
-  const winner = ids.indexOf(winnerId)
   const last = s.players.every((player) => player.hand.length === 0)
+  const winners = s.winners ?? []
+  const leader = ids.indexOf(s.trick[0]!.playerId)
+  // a side that won every trick and leads the excuse in the last one takes it with the excuse: the chelem is not lost for want of a card
+  const excuseTakesLast = last && s.trick[0]!.card.suit === "excuse" && winners.length === s.tricksPlayed && winners.every((seat) => withTaker(s, seat) === withTaker(s, leader))
+  const winnerId = excuseTakesLast ? s.trick[0]!.playerId : winningPlay(s.trick).playerId
+  const winner = ids.indexOf(winnerId)
   for (const played of s.trick) {
     const owner = ids.indexOf(played.playerId)
     // the excuse stays with its player's side, but at the last trick, where it goes to the winner
@@ -119,6 +165,13 @@ function endTrick(ctx: Ctx): void {
     } else s.players[winner]!.taken.push(played.card)
   }
   if (last && s.trick.some((played) => played.card.id === "trump-1")) s.petitAuBout = winner
+  // in a chelem whose last trick the excuse took, the petit is au bout in the trick before
+  const before = s.lastTrick
+  if (excuseTakesLast && before?.cards.some((played) => played.card.id === "trump-1")) {
+    const seat = ids.indexOf(before.winnerId)
+    if (withTaker(s, seat) === withTaker(s, winner)) s.petitAuBout = seat
+  }
+  s.winners = [...winners, winner]
   s.lastTrick = { cards: s.trick, winnerId }
   s.trick = []
   s.tricksPlayed += 1
@@ -148,7 +201,14 @@ function endRound(ctx: Ctx): void {
   const made = points >= needed
   const multiplier = MULTIPLIER[contract]
   const petitAuBout = s.petitAuBout === null ? 0 : (withTaker(s, s.petitAuBout) ? 10 : -10) * multiplier
-  const share = (made ? 1 : -1) * (25 + Math.round(Math.abs(points - needed))) * multiplier + petitAuBout
+  // the poignées go to the side that wins the round, whoever showed them; neither they nor the chelem are multiplied by the contract
+  const handfulPoints = (s.handfuls ?? []).reduce((sum, shown) => sum + HANDFUL_BONUS[shown.level], 0) * (made ? 1 : -1)
+  const winners = s.winners ?? []
+  const takerTricks = winners.filter((seat) => withTaker(s, seat)).length
+  const allTaker = winners.length > 0 && takerTricks === winners.length
+  const allDefence = winners.length > 0 && takerTricks === 0
+  const slamPoints = s.slam != null ? (allTaker ? SLAM_BONUS.announced : SLAM_BONUS.missed) : allTaker ? SLAM_BONUS.unannounced : allDefence ? -SLAM_BONUS.unannounced : 0
+  const share = (made ? 1 : -1) * (25 + Math.round(Math.abs(points - needed))) * multiplier + petitAuBout + handfulPoints + slamPoints
   const defenders = s.players.filter((_, seat) => !withTaker(s, seat)).length
   const scores = s.players.map((_, seat) => {
     if (!withTaker(s, seat)) return -share
@@ -165,6 +225,8 @@ function endRound(ctx: Ctx): void {
     needed,
     bouts,
     petitAuBout,
+    handful: handfulPoints,
+    slam: slamPoints,
     made,
     scores,
   })
@@ -178,8 +240,8 @@ function endRound(ctx: Ctx): void {
 
 export function perform(ctx: Ctx, action: SentAction<Action["type"]>): void {
   const { s } = ctx
-  const phase = { bid: "bidding", call: "calling", discard: "discarding", playCard: "playing" }[action.type as "bid"]
-  if (s.phase !== phase) throw refusal(action.type === "playCard" ? "play a card" : action.type)
+  const phase = { bid: "bidding", call: "calling", discard: "discarding", slam: "slam", handful: "playing", playCard: "playing" }[action.type as "bid"]
+  if (s.phase !== phase) throw refusal(action.type === "playCard" ? "play a card" : action.type === "handful" ? "show a poignée" : action.type)
   const seat = seatAtTable(seatsOf(s), action.playerId)
   clocked(ctx, action.at, () => {
     switch (action.type) {
@@ -189,6 +251,10 @@ export function perform(ctx: Ctx, action: SentAction<Action["type"]>): void {
         return call(ctx, seat, action.cardId)
       case "discard":
         return discard(ctx, seat, action.cardIds)
+      case "slam":
+        return slam(ctx, seat, action.announce)
+      case "handful":
+        return handful(ctx, seat, action.cardIds)
       case "playCard":
         return playCard(ctx, seat, action.cardId)
     }

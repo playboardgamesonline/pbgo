@@ -28,6 +28,9 @@ export function deal(ctx: Ctx, round: number): void {
   s.tricksPlayed = 0
   s.excuse = null
   s.petitAuBout = null
+  s.handfuls = []
+  s.slam = null
+  s.winners = []
   s.activePlayer = (s.dealer + 1) % n
   noteEvent(ctx, { type: "newRound", round, dealerId: s.players[s.dealer]!.id })
 }
@@ -40,11 +43,24 @@ export function redeal(ctx: Ctx): void {
   deal(ctx, s.round)
 }
 
-/** The first trick is led by the player after the dealer */
+/** The first trick is led by the player after the dealer; before it, the taker says whether they announce a chelem, when the option is on */
 export function startPlay(ctx: Ctx): void {
   const { s } = ctx
+  if (s.options.slam && s.taker !== null) {
+    s.phase = "slam"
+    s.activePlayer = s.taker
+    return
+  }
   s.phase = "playing"
   s.activePlayer = (s.dealer + 1) % s.players.length
+}
+
+/** The taker announced a chelem or not: the first trick starts, led by the taker when they announced one */
+export function startTricks(ctx: Ctx, announced: boolean): void {
+  const { s } = ctx
+  s.slam = announced ? s.taker : null
+  s.phase = "playing"
+  s.activePlayer = announced ? s.taker! : (s.dealer + 1) % s.players.length
 }
 
 /** The contract is known (and the king called at 5 players): the taker of a petite or a garde takes the chien, shown to all; a garde sans or contre leaves it aside, unseen */

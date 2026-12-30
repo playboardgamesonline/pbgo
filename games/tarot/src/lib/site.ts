@@ -13,4 +13,4 @@ export const CONTACT = "hey@playboardgamesonline.app"
  * The codes of the game's own refusals: the ones the engine throws that are not shared by every game (`SHARED_ERROR_CODES` of `@pbgo/engine-kit`, which the platform words: not your turn,
  * unknown card, wrong phase…). Their messages are written in Sanity (Gamemaster › Copy › Errors). `error-codes.test.ts` keeps this list and the engine in step.
  */
-export const ERROR_CODES = ["INVALID_BID", "INVALID_CALL", "INVALID_DISCARD", "MUST_FOLLOW_SUIT", "MUST_OVERTRUMP", "MUST_TRUMP"]
+export const ERROR_CODES = ["INVALID_BID", "INVALID_CALL", "INVALID_DISCARD", "INVALID_HANDFUL", "MUST_FOLLOW_SUIT", "MUST_OVERTRUMP", "MUST_TRUMP"]

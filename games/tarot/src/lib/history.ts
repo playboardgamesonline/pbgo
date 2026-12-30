@@ -23,6 +23,10 @@ export function sentenceOf(event: GameEvent, words: ClientCatalog["words"]): str
       return words.eventPartner
     case "trickWon":
       return words.eventTrick
+    case "slamSaid":
+      return event.announced ? words.eventSlam : null
+    case "handfulShown":
+      return fill(words.eventHandful, { count: event.cards.length })
     case "roundScored":
       return fill(words.eventScored, { points: event.points, needed: event.needed })
   }

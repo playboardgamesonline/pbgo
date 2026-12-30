@@ -1,4 +1,4 @@
-import { callable, discardable, openContracts } from "./actions"
+import { callable, discardable, handfulsOf, openContracts } from "./actions"
 import { isOver, totalOf } from "./machine"
 import { results } from "./results"
 import { legalCards } from "./rules"
@@ -29,6 +29,7 @@ export function playerView(state: State, playerId: string | null): PlayerView {
           playable: state.phase === "playing" && active ? legalCards(state, seat).map((card) => card.id) : [],
           discardable: state.phase === "discarding" && active ? discardable(me.hand, state.chien.length).map((card) => card.id) : [],
           callable: state.phase === "calling" && active ? callable(state, seat) : [],
+          handfuls: active ? handfulsOf(state, seat) : [],
         }
       : null,
     players: state.players.map((player, i) => ({
@@ -39,6 +40,8 @@ export function playerView(state: State, playerId: string | null): PlayerView {
       scores: player.scores,
       tricks: player.taken.length,
     })),
+    handfuls: (state.handfuls ?? []).map((shown) => ({ playerId: state.players[shown.seat]!.id, level: shown.level, cards: shown.cards })),
+    slamBy: state.slam == null ? null : state.players[state.slam]!.id,
     activePlayerId: isOver(state) || state.phase === "between" ? null : (state.players[state.activePlayer]?.id ?? null),
     trick: state.trick,
     lastTrick: state.lastTrick,

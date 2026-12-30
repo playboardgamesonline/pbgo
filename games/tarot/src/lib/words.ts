@@ -60,6 +60,20 @@ export const WORD_FIELDS = [
   "momentCut",
   "momentOver",
   "momentCalled",
+  "slamTitle",
+  "slamYes",
+  "slamNo",
+  "slam",
+  "slamAnnounced",
+  "eventSlam",
+  "handfulTitle",
+  "handfulSimple",
+  "handfulDouble",
+  "handfulTriple",
+  "handfulNone",
+  "handful",
+  "handfulShown",
+  "eventHandful",
 ] as const
 
 export type WordField = (typeof WORD_FIELDS)[number]

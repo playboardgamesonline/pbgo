@@ -33,6 +33,9 @@ export function setupStep({ players, options, seed = randomSeed() }: SetupArgs):
     tricksPlayed: 0,
     excuse: null,
     petitAuBout: null,
+    handfuls: [],
+    slam: null,
+    winners: [],
     timer: null,
   })
   deal(ctx, 1)

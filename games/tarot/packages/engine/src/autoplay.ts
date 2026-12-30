@@ -1,5 +1,5 @@
 import { EngineError } from "@pbgo/engine-kit"
-import { bid, call, callable, discard, discardable, openContracts, playCard } from "./actions"
+import { bid, call, callable, discard, discardable, openContracts, playCard, slam } from "./actions"
 import { type Ctx, clocked, halvesOf, isBout, seatsOf, waitingFor } from "./machine"
 import { legalCards } from "./rules"
 import type { Card, Contract } from "./types"
@@ -11,7 +11,7 @@ function strength(hand: readonly Card[]): number {
 
 const weakest = (cards: readonly Card[]) => [...cards].sort((a, b) => halvesOf(a) - halvesOf(b) || a.rank - b.rank || a.id.localeCompare(b.id))[0]!
 
-/** The move of an absent player, deterministic: bids on a strong hand (the last to speak takes a petite rather than deal again), calls the first king it can, puts its weakest cards aside, plays its weakest card (the excuse last) */
+/** The move of an absent player, deterministic: bids on a strong hand (the last to speak takes a petite rather than deal again), calls the first king it can, puts its weakest cards aside, announces no chelem and shows no poignée, plays its weakest card (the excuse last) */
 function play(ctx: Ctx, playerId: string): void {
   const { s } = ctx
   const seat = seatsOf(s).indexOf(playerId)
@@ -35,6 +35,9 @@ function play(ctx: Ctx, playerId: string): void {
         pool.slice(0, s.chien.length).map((card) => card.id),
       )
     }
+    case "slam":
+      // an absent taker never announces a chelem
+      return slam(ctx, seat, false)
     case "playing": {
       const legal = legalCards(s, seat)
       const plain = legal.filter((card) => card.suit !== "excuse")

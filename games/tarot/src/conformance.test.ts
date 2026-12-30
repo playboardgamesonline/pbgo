@@ -10,7 +10,8 @@ const secretsFor = (state: State, viewer: string | null) => {
   if (justDealt) return []
   // every string the trick and the last trick hold, quoted as JSON: a set, so a check costs nothing on a whole game of 78 cards
   const played = new Set(JSON.stringify([state.trick, state.lastTrick]).match(/"(?:[^"\\]|\\.)*"/g) ?? [])
-  const shown = new Set([...(state.phase === "discarding" ? state.chien.map((card) => card.id) : []), ...(state.called ? [state.called] : [])])
+  // a poignée is shown to the whole table
+  const shown = new Set([...(state.phase === "discarding" ? state.chien.map((card) => card.id) : []), ...(state.called ? [state.called] : []), ...(state.handfuls ?? []).flatMap((each) => each.cards.map((card) => card.id))])
   const takerId = state.taker === null ? null : state.players[state.taker]!.id
   // the kings the taker may call at 5 are the ones they do not hold: they know them, not who holds them
   if (state.phase === "calling" && viewer === takerId) for (const id of callable(state, state.taker!)) shown.add(id)

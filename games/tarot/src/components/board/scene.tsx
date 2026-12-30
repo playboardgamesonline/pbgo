@@ -1,6 +1,6 @@
 "use client"
 
-import { type Card, type Contract, type PlayerView, sortHand } from "@tarot/engine"
+import { type Card, type Contract, type HandfulLevel, type PlayerView, sortHand } from "@tarot/engine"
 import { askChoice } from "@pbgo/core/components/game/prompt"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
 import {
@@ -59,7 +59,13 @@ const TRICK_DROP = "trick"
 /** The zone of the chien, where the taker lets go of the cards they put aside */
 const ASIDE_DROP = "aside"
 
-export type TarotMove = { type: "playCard"; cardId: string } | { type: "bid"; said: Contract | "pass" } | { type: "call"; cardId: string } | { type: "discard"; cardIds: string[] }
+export type TarotMove =
+  | { type: "playCard"; cardId: string }
+  | { type: "bid"; said: Contract | "pass" }
+  | { type: "call"; cardId: string }
+  | { type: "discard"; cardIds: string[] }
+  | { type: "slam"; announce: boolean }
+  | { type: "handful"; cardIds: string[] }
 
 export type SceneProps = {
   view: PlayerView
@@ -90,7 +96,10 @@ export type SceneProps = {
 function statusOf(player: PlayerView["players"][number], view: PlayerView, words: ClientCatalog["words"]): string | undefined {
   if (view.phase === "over") return undefined
   if (view.phase === "bidding") return player.said === null ? undefined : player.said === "pass" ? words.passed : contractName(words, player.said)
-  if (player.id === view.takerId && view.contract) return fill(words.taker, { contract: contractName(words, view.contract) })
+  if (player.id === view.takerId && view.contract) {
+    const taker = fill(words.taker, { contract: contractName(words, view.contract) })
+    return view.slamBy === player.id ? `${taker} · ${words.slam}` : taker
+  }
   if (player.id === view.partnerId) return words.partner
   return undefined
 }
@@ -110,6 +119,37 @@ async function askCall(view: PlayerView, catalog: ClientCatalog): Promise<TarotM
   if (options.length === 0) return null
   const answer = await askChoice<string>({ title: words.callTitle, options, instant: true })
   return answer === null ? null : { type: "call", cardId: answer }
+}
+
+/** The window of the chelem, before the first trick: the taker announces one or not. Closing it says no */
+async function askSlam(catalog: ClientCatalog): Promise<TarotMove> {
+  const { words } = catalog
+  const answer = await askChoice<string>({ title: words.slamTitle, options: [{ value: "no", label: words.slamNo }, { value: "yes", label: words.slamYes }], instant: true })
+  return { type: "slam", announce: answer === "yes" }
+}
+
+/** How many trumps each poignée shows at a table of `players` (FFT) */
+const HANDFUL_COUNTS: Record<number, Record<HandfulLevel, number>> = { 3: { simple: 13, double: 15, triple: 18 }, 4: { simple: 10, double: 13, triple: 15 }, 5: { simple: 8, double: 10, triple: 13 } }
+
+/** The trumps a poignée of `count` shows: the lowest trumps first, so that the high ones stay unseen; the excuse only when the trumps are too few, which shows them all */
+export function handfulCards(hand: readonly Card[], count: number): string[] {
+  const trumps = hand.filter((card) => card.suit === "trump").sort((a, b) => a.rank - b.rank)
+  if (trumps.length >= count) return trumps.slice(0, count).map((card) => card.id)
+  const excuse = hand.find((card) => card.suit === "excuse")
+  return trumps.length + 1 === count && excuse ? [...trumps.map((card) => card.id), excuse.id] : []
+}
+
+/** The window of the poignée, on the viewer's first turn when their trumps reach one: the levels they may show, or nothing. Closing it shows nothing */
+async function askHandful(view: PlayerView, catalog: ClientCatalog): Promise<TarotMove | null> {
+  const { words } = catalog
+  const counts = HANDFUL_COUNTS[view.players.length]!
+  const levels = view.me?.handfuls ?? []
+  const label = { simple: words.handfulSimple, double: words.handfulDouble, triple: words.handfulTriple }
+  const options = [...levels.map((level) => ({ value: level as string, label: fill(label[level], { count: counts[level] }) })), { value: "none", label: words.handfulNone }]
+  const answer = await askChoice<string>({ title: words.handfulTitle, options, instant: true })
+  if (answer === null || answer === "none") return null
+  const cardIds = handfulCards(view.me!.hand, counts[answer as HandfulLevel])
+  return cardIds.length > 0 ? { type: "handful", cardIds } : null
 }
 
 function World({ view, catalog, pointsText, onAction, sending, timeline: told, playing, busy: moving, deadlineAt, held: onStartScreen }: SceneProps) {
@@ -143,10 +183,13 @@ function World({ view, catalog, pointsText, onAction, sending, timeline: told, p
   const bidding = myStep && view.phase === "bidding"
   const calling = myStep && view.phase === "calling"
   const discarding = myStep && view.phase === "discarding"
-  const askKey = bidding || calling ? `${view.phase}:${view.round}:${view.dealerId}:${view.contract}` : null
+  const slamming = myStep && view.phase === "slam"
+  const showing = myStep && view.phase === "playing" && (view.me?.handfuls.length ?? 0) > 0
+  const askKey = bidding || calling || slamming || showing ? `${view.phase}:${view.round}:${view.dealerId}:${view.contract}:${showing}` : null
   const asked = useRef<string | null>(null)
   const ask = () => {
-    void (calling ? askCall(view, catalog) : askBid(view, catalog)).then((move) => move && onAction(move))
+    const move = calling ? askCall(view, catalog) : slamming ? askSlam(catalog) : showing ? askHandful(view, catalog) : askBid(view, catalog)
+    void move.then((sent) => sent && onAction(sent))
   }
   useEffect(() => {
     if (askKey === null || asked.current === askKey) return

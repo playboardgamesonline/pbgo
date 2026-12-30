@@ -18,12 +18,13 @@ const PLAYERS = [
   { id: "dave", nickname: "Dave" },
 ]
 
-/** What a human does on this board when the game waits for them: bids the lowest contract left (or passes), puts aside the first cards they may, or plays the first card they may play. */
+/** What a human does on this board when the game waits for them: bids the lowest contract left (or passes), puts aside the first cards they may, announces no chelem, or plays the first card they may play. */
 function humanMove(state: State, playerId: string): Action {
   const view = GAME.view(state, playerId)
   if (view.phase === "bidding") return { type: "bid", playerId, said: view.contracts[0] ?? "pass" }
   if (view.phase === "calling") return { type: "call", playerId, cardId: view.me!.callable[0]! }
   if (view.phase === "discarding") return { type: "discard", playerId, cardIds: view.me!.discardable.slice(0, view.chien.count) }
+  if (view.phase === "slam") return { type: "slam", playerId, announce: false }
   return { type: "playCard", playerId, cardId: view.me!.playable[0]! }
 }
 

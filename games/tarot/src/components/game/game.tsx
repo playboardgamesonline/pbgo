@@ -98,6 +98,8 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, deadlineAt = null, d
           ? words.callTitle
           : view.phase === "discarding"
             ? fill(words.discard, { count: view.chien.count })
+            : view.phase === "slam"
+              ? words.slamTitle
             : led && led !== "excuse"
               ? fill(words.followSuit, { suit: suitName(words, led) })
               : words.playCard
@@ -133,10 +135,16 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, deadlineAt = null, d
     for (const { event } of fresh) {
       if (event.type === "bid" && event.said !== "pass") announce(fill(words.contract, { player: nameOf(event.playerId), contract: contractName(words, event.said) }), "round", { seats: seatsFor([event.playerId]), replace: ["round"] })
       else if (event.type === "redeal") announce(words.redeal, "round")
+      else if (event.type === "slamSaid" && event.announced) announce(fill(words.slamAnnounced, { player: nameOf(event.playerId) }), "round", { seats: seatsFor([event.playerId]) })
+      else if (event.type === "handfulShown")
+        announce(fill(words.handfulShown, { player: nameOf(event.playerId), count: event.cards.length }), "round", {
+          subtitle: event.cards.map((card) => (card.suit === "excuse" ? words.excuse : String(card.rank))).join(" · "),
+          seats: seatsFor([event.playerId]),
+        })
       else if (event.type === "partnerKnown") announce(fill(words.partnerKnown, { player: nameOf(event.playerId) }), "round", { seats: seatsFor([event.playerId]) })
       else if (event.type === "roundScored")
         announce(event.made ? words.made : words.failed, "round", {
-          subtitle: [fill(words.roundPoints, { points: event.points, needed: event.needed }), event.petitAuBout !== 0 ? words.petitAuBout : null].filter(Boolean).join(" · "),
+          subtitle: [fill(words.roundPoints, { points: event.points, needed: event.needed }), event.petitAuBout !== 0 ? words.petitAuBout : null, event.handful ? words.handful : null, event.slam ? words.slam : null].filter(Boolean).join(" · "),
           seats: seatsFor([event.takerId, ...(event.partnerId ? [event.partnerId] : [])]),
         })
     }
