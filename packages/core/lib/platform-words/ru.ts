@@ -135,6 +135,7 @@ export const ru: PlatformWords = {
     desktopOnly: "В эту игру играют на компьютере: увеличь окно или зайди с экрана пошире.",
     fullscreenOffer: "Во весь экран",
     installAppHint: "Чтобы играть во весь экран: нажмите «Поделиться», затем «На экран „Домой“».",
+    turnPhone: "Поверните телефон, чтобы играть.",
     fullscreenLater: "Позже",
     defeatTitle: "Поражение",
     shareHeadlineDefeat: "{points} очков · Поражение",

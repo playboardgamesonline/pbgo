@@ -134,6 +134,7 @@ export const ja: PlatformWords = {
     desktopOnly: "このゲームはパソコンで遊びます。ウィンドウを広げるか、もっと広い画面で開いてください。",
     fullscreenOffer: "全画面",
     installAppHint: "全画面で遊ぶには：共有をタップし、「ホーム画面に追加」を選んでください。",
+    turnPhone: "スマートフォンを横向きにして遊んでください。",
     fullscreenLater: "あとで",
     defeatTitle: "敗北",
     shareHeadlineDefeat: "{points} 点 · 敗北",

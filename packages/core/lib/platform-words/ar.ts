@@ -135,6 +135,7 @@ export const ar: PlatformWords = {
     desktopOnly: "تُلعب هذه اللعبة على الحاسوب: كبّر النافذة أو عد من شاشة أعرض.",
     fullscreenOffer: "ملء الشاشة",
     installAppHint: "للعب بملء الشاشة: اضغط على مشاركة، ثم «إضافة إلى الشاشة الرئيسية».",
+    turnPhone: "أدر هاتفك أفقيًا للعب.",
     fullscreenLater: "لاحقًا",
     defeatTitle: "خسارة",
     shareHeadlineDefeat: "{points} نقطة · خسارة",

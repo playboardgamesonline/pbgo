@@ -1,8 +1,9 @@
 "use client"
 
 import { AnimatePresence, MotionConfig, motion } from "motion/react"
-import { enterFullscreen, fullscreenOffer } from "../../lib/fullscreen"
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { enterFullscreen, fullscreenOffer, isIPhone } from "../../lib/fullscreen"
+import { SmartphoneIcon } from "lucide-react"
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
 import { EASE_STANDARD } from "@pbgo/ui/motion"
 import { Button } from "@pbgo/ui/platform/button"
 import { Spinner } from "@pbgo/ui/platform/spinner"
@@ -269,10 +270,30 @@ function CheckScreen({
           </Button>
         )}
       </div>
+      <TurnPhone />
     </StartScreen>
   )
 }
 
+/**
+ * Under the button, on an iPhone held upright: turn the phone. The board is drawn sideways there (`lib/phone-turn`) and no browser of an iPhone can hold the screen sideways, so the player is told before the game begins. The line goes when the phone is turned.
+ */
+function TurnPhone() {
+  const t = useText()
+  const { desktopOnly } = useSkin()
+  const iPhone = useSyncExternalStore(
+    () => () => {},
+    () => isIPhone(navigator.userAgent),
+    () => false,
+  )
+  if (desktopOnly || !iPhone) return null
+  return (
+    <p className="mt-4 flex items-center justify-center gap-2 text-center text-sm text-muted-foreground landscape:hidden">
+      <SmartphoneIcon aria-hidden className="size-4 shrink-0 rotate-90" strokeWidth={2} />
+      {t("turnPhone")}
+    </p>
+  )
+}
 
 /**
  * On a phone, in a game that phones may play, the press of "I'm here" puts the page full screen and holds it sideways where the browser can (Android; an iPhone's Safari cannot: its board is drawn turned while the phone stays upright,

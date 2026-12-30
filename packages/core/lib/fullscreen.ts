@@ -36,3 +36,6 @@ export async function enterFullscreen(doc: Document = document): Promise<boolean
   await orientation.lock?.("landscape").catch(() => undefined)
   return true
 }
+
+/** The browser is an iPhone's, whatever its name (Chrome and the others say it too). An iPad is not one: it is large enough to play as it is held */
+export const isIPhone = (userAgent: string) => /\biPhone\b/.test(userAgent)

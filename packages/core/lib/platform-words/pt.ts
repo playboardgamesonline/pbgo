@@ -135,6 +135,7 @@ export const pt: PlatformWords = {
     desktopOnly: "Este jogo é jogado no computador: aumente a janela ou volte de uma tela maior.",
     fullscreenOffer: "Tela cheia",
     installAppHint: "Para jogar em tela cheia: toque em Compartilhar e depois em “Adicionar à Tela de Início”.",
+    turnPhone: "Vire o celular de lado para jogar.",
     fullscreenLater: "Depois",
     defeatTitle: "Derrota",
     shareHeadlineDefeat: "{points} pontos · Derrota",

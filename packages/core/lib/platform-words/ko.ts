@@ -134,6 +134,7 @@ export const ko: PlatformWords = {
     desktopOnly: "이 게임은 컴퓨터에서 해요. 창을 키우거나 더 넓은 화면에서 다시 와 주세요.",
     fullscreenOffer: "전체 화면",
     installAppHint: "전체 화면으로 플레이하려면: 공유를 누른 다음 ‘홈 화면에 추가’를 선택하세요.",
+    turnPhone: "휴대폰을 가로로 돌려서 플레이하세요.",
     fullscreenLater: "나중에",
     defeatTitle: "패배",
     shareHeadlineDefeat: "{points}점 · 패배",
