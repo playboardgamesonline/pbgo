@@ -11,8 +11,8 @@ export type SeatSpot = Required<Spot>
 /** The width and height of a card, in world units: the faces are 500 by 861 */
 export const CARD = { width: 1.2, height: (1.2 * 861) / 500 }
 
-/** The tilt of the camera from the vertical, in degrees (`CAMERA` of `camera.ts` stands at it) */
-export const VIEW_TILT = 46
+/** The tilt of the camera from the vertical, in degrees (`CAMERA` of `camera.ts` stands at it): higher over the table than the other games (46), on the owner's word (2026-12-31) */
+export const VIEW_TILT = 34
 
 /** The fewest and the most players of the game */
 export const PLAYERS: [number, number] = [4, 6]
@@ -26,10 +26,10 @@ export const HAND_MAX = 6
  * `discard` is where the pile of the discarded cards lies: at the viewer's right, since in the middle it kept their name far from the table (the owner, 2026-12-30). `viewer` is where the viewer's own line starts, as near the middle as the cards allow, and `foot` where the camera holds the front of the table: further, so that the players at the sides stay clear of the viewer's hand
  */
 export const RINGS: Record<number, { x: number; z: number; card: number; discard: Place; viewer: number; foot: number }> = {
-  4: { x: 5.5, z: 3.8, card: 1.45, discard: { x: 2.6, z: -1.2 }, viewer: 0.6, foot: 0.6 },
-  5: { x: 6, z: 6.8, card: 1.45, discard: { x: 2.4, z: 0 }, viewer: 1.3, foot: 3.4 },
-  6: { x: 6, z: 6.8, card: 1.3, discard: { x: 4.7, z: 3.1 }, viewer: 2, foot: 4.5 },
-  7: { x: 8, z: 8, card: 1.15, discard: { x: 0, z: -1.2 }, viewer: 4.5, foot: 4.5 },
+  4: { x: 5.5, z: 3.8, card: 1.05, discard: { x: 2.9, z: -0.95 }, viewer: 0.65, foot: 2.65 },
+  5: { x: 6, z: 4.4, card: 1.08, discard: { x: 2.9, z: -0.6 }, viewer: 1, foot: 4 },
+  6: { x: 6, z: 5, card: 1.05, discard: { x: 3.2, z: 0 }, viewer: 1.6, foot: 4.6 },
+  7: { x: 8, z: 8, card: 1, discard: { x: 0, z: -1.2 }, viewer: 4.5, foot: 4.5 },
 }
 
 /** The knobs of the layout, edited by the Layout folder of the debug panel (`scene.tsx` binds them with `useSettings`; the panel never runs in production) */
@@ -72,11 +72,11 @@ export function seats(ids: readonly string[], meId: string | null): Map<string, 
   return new Map(ids.map((id, i): [string, SeatSpot] => [id, i === viewer ? ring[i]! : { ...ring[i]!, z: ring[i]!.z + LAYOUT_SETTINGS.ringZ }]))
 }
 
-/** The settings of the hands the others hold: the kit's, at the size of this table, the reach of the shadow with them */
+/** The settings of the hands the others hold: the kit's, at the size of this table, the reach of the shadow with them, and leaning back toward the camera, which stands high, so that it sees their backs and not their edges */
 const heldSettings = (chairs: number): typeof HELD_FAN_SETTINGS => {
   const scale = cardScaleOf(chairs)
   const share = scale / HELD_FAN_SETTINGS.scale
-  return { ...HELD_FAN_SETTINGS, scale, shadowBase: HELD_FAN_SETTINGS.shadowBase * share, shadowPerCard: HELD_FAN_SETTINGS.shadowPerCard * share }
+  return { ...HELD_FAN_SETTINGS, lean: 0.3, sideLean: 0.4, scale, shadowBase: HELD_FAN_SETTINGS.shadowBase * share, shadowPerCard: HELD_FAN_SETTINGS.shadowPerCard * share }
 }
 
 /** The slots of the cards another player holds, a small fan of backs that stands, in the frame of their seat */

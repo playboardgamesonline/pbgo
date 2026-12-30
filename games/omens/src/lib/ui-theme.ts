@@ -20,6 +20,11 @@ export const UI_THEME: UiTheme = {
     ring: "var(--foreground)",
     font: "var(--font-title)",
   },
+  // a card that can be chosen shines enough to be seen on the dark table: the hand of a player is what is pressed to choose them, with no zone on the table (the owner, 2026-12-31)
+  card: {
+    interactive: { color: "accent", strength: 2.2 },
+    hover: { color: "accent", strength: 2.2 },
+  },
   gameOver: {
     surface: "color-mix(in oklab, var(--surface) 62%, black)",
     border: "color-mix(in oklab, var(--foreground) 16%, transparent)",

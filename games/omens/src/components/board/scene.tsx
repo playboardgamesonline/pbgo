@@ -215,6 +215,8 @@ function World({ hand: handSettings, catalog, view, shown, onAction, busy, step,
     player: (id: string) => ({ frame: placed.get(id)!.seat as Spot, box: padBox(personBox(placed.get(id)!, countOf(id), chairs), [PAD, PAD, PAD, PAD]) }),
     discard: () => ({ frame: WORLD as Spot, box: padBox(discardBox(chairs), [PAD, PAD, PAD, PAD]) }),
   }
+  /** Whether a pad is a player themselves, their name and the cards they hold, and not a place on the table */
+  const onPerson = (id: string) => id.startsWith("player:") || id.startsWith("pick:")
   type Pad = { id: string; frame: Spot; box: TableBox; label: string; selected?: boolean; onPress: () => void }
   const pads: Pad[] = goals.map((goal) => {
     const card = cardStep!.card!
@@ -270,6 +272,8 @@ function World({ hand: handSettings, catalog, view, shown, onAction, busy, step,
         const status = fate ? (fate.wins ? words.winsBout : fill(words.discarded, { cards: fate.by.map((card) => cardWords(card, words).name).join(", ") })) : undefined
         const wins = view.standings.find(({ playerId }) => playerId === player.id)?.score ?? 0
         const taking = litOf(`take:${player.id}`)
+        // a player who can be chosen is lit by the cards they hold and by their name, never by a zone on the table (the owner, 2026-12-31)
+        const chosen = litOf(`player:${player.id}`) ?? litOf(`pick:${player.id}`)
         // while the end of a bout is read, the card that wins it is lit and the others that go are dark
         const state: CardState | undefined = fate ? (fate.wins ? "selected" : "disabled") : taking
         return (
@@ -282,7 +286,7 @@ function World({ hand: handSettings, catalog, view, shown, onAction, busy, step,
               settings={plates}
               {...(status ? { status } : {})}
               font={lettering.display}
-              nameStyle={{ weight: lettering.weight }}
+              nameStyle={{ weight: lettering.weight, ...(chosen ? { bloom: theme.accent } : {}) }}
               lineStyle={{ weight: lettering.weight }}
               trailing={<Picture texture={faces.team(symbolOf(player.team, count), wins > 0)} width={team.size} at={{ x: team.gap + team.size / 2 }} />}
               trailingWidth={team.width}
@@ -298,6 +302,7 @@ function World({ hand: handSettings, catalog, view, shown, onAction, busy, step,
                 enter={entering ?? enterOf(player.id)}
                 stagger={entering ? undefined : 0}
                 shadow={heldShadowOf(chairs)}
+                {...(chosen ? { state: chosen } : {})}
               />
             )}
           </group>
@@ -337,7 +342,7 @@ function World({ hand: handSettings, catalog, view, shown, onAction, busy, step,
         const area = hotspotOf({ frame, box })
         return (
           <group key={id}>
-            <ZoneGlow size={{ width: area.width, depth: area.depth }} frame={area.at} state={litOf(id)!} />
+            {!onPerson(id) && <ZoneGlow size={{ width: area.width, depth: area.depth }} frame={area.at} state={litOf(id)!} />}
             <Hotspot {...area} ariaLabel={label} onPress={onPress} onTouch={(touch) => setTouches((now) => ({ ...now, [id]: touch }))} />
           </group>
         )
