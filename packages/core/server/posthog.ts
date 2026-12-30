@@ -2,9 +2,11 @@ import "server-only"
 import type { LocalRow } from "../lib/local-hours"
 import { type DirectoryPlayer, mergeDirectory } from "../lib/player-directory"
 import { CONFIG } from "@pbgo/analytics/config"
+import { SURVEYS, type SurveyName } from "@pbgo/analytics"
 import { gameOfPath } from "../lib/gamemaster-stats"
 import type { SearchOf } from "../lib/game-compare"
 import { BOARD_PATH, FOLLOWED, type FunnelDef, funnelQuery, FUNNELS } from "../lib/posthog-funnels"
+import type { SurveyAnswer, SurveyAsked } from "../lib/survey-scores"
 import { type BoardSession, type RunFinish, type RunStart } from "../lib/table-runs"
 
 /**
@@ -451,4 +453,31 @@ export async function loadFunnels(hours: number): Promise<FunnelResult[]> {
       return { def, steps: def.steps.map((s, i) => ({ label: s.label, count: num(rows[i]?.count), medianS: nullable(rows[i]?.median_conversion_time) })) }
     }),
   )
+}
+
+export type SurveyRows = { answers: SurveyAnswer[]; asked: SurveyAsked[] }
+
+/** Every answer to the site's surveys since they began (December 2026), and how many times each came up: too few for a period. An answer is sent twice (the mark, then the whole), under one submission. */
+export async function loadSurveys(): Promise<SurveyRows> {
+  const nameOf = new Map(Object.entries(SURVEYS).map(([name, s]) => [s.id as string, name as SurveyName]))
+  const ids = [...nameOf.keys()].map((id) => `'${id}'`).join(", ")
+  const comment = `coalesce(${Object.values(SURVEYS).map((s) => `properties.\`$survey_response_${s.comment.id}\``).join(", ")})`
+  const ttl = 5 * 60_000
+  const [sent, shown] = await Promise.all([
+    hogql(
+      `select survey, game, argMax(mark, at), max(words), toUnixTimestamp(max(at)) from (select properties.$survey_id as survey, properties.game as game, properties.$survey_submission_id as submission, properties.rating as mark, ${comment} as words, timestamp as at from events where event = 'survey sent' and properties.$survey_id in (${ids}) and {filters}) group by survey, game, submission order by max(at) desc limit 20000`,
+      ttl,
+    ),
+    hogql(`select properties.$survey_id, properties.game, count() from events where event = 'survey shown' and properties.$survey_id in (${ids}) and {filters} group by 1, 2 limit 1000`, ttl),
+  ])
+  return {
+    answers: sent.flatMap(([id, game, rating, words, at]) => {
+      const survey = nameOf.get(String(id))
+      return survey ? [{ survey, game: str(game), rating: num(rating), comment: str(words), at: num(at) * 1000 }] : []
+    }),
+    asked: shown.flatMap(([id, game, n]) => {
+      const survey = nameOf.get(String(id))
+      return survey ? [{ survey, game: str(game), asked: num(n) }] : []
+    }),
+  }
 }

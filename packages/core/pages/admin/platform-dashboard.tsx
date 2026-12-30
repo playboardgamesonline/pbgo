@@ -31,11 +31,11 @@ import { duration, type Period, PERIODS, percent } from "../../lib/gamemaster-st
 import { type Inbox, loadInbox, loadNow, type Now } from "../../server/dashboard"
 import { headlineOf, type RecapGame } from "../../lib/game-compare"
 import { loadRecap, loadRows } from "../../server/dashboard-rows"
-import { type EntryPage, type FunnelResult, type GameSignals, type Insights, loadEntryPages, loadFunnels, loadGameSignals, loadInsights, loadLiveVisitors, loadLocalPlay, loadPostHogPeriod, loadTableRuns, posthogConfigured, type PostHogPeriod, type TableRunRows } from "../../server/posthog"
+import { type EntryPage, type FunnelResult, type GameSignals, type Insights, loadEntryPages, loadFunnels, loadGameSignals, loadInsights, loadLiveVisitors, loadLocalPlay, loadPostHogPeriod, loadSurveys, loadTableRuns, posthogConfigured, type PostHogPeriod, type SurveyRows, type TableRunRows } from "../../server/posthog"
 import { finishRate, replayUrl, runsByGame, runsOf, runTotals } from "../../lib/table-runs"
 import { type RunRow, TableRunsList } from "../../components/admin/table-runs-list"
 import { countryHoursOf, type CountryHours, localHeatmapOf, type LocalRow, peakLabel } from "../../lib/local-hours"
-import { COMPARE_DAYS, CompareSection, EntrySection, FunnelsSection, RecapSection, SearchHours } from "./platform-insights"
+import { COMPARE_DAYS, CompareSection, EntrySection, FunnelsSection, RecapSection, SearchHours, SurveysSection } from "./platform-insights"
 import { failed, GameName, InboxSection, NUM, PlatformFrame, POSTHOG_MISSING, Section, settle, Unavailable } from "./platform"
 
 /*
@@ -73,6 +73,8 @@ export type DashboardData = {
   signals: GameSignals | { error: string } | null
   funnels: FunnelResult[] | { error: string } | null
   entries: EntryPage[] | { error: string } | null
+  /** The answers to the surveys of the site since they began, whatever the period (PostHog) */
+  surveys: SurveyRows | { error: string } | null
 }
 
 /** `/gamemaster`: reads every source, each on its own (a source that fails is said in its place), then draws the dashboard. */
@@ -81,7 +83,7 @@ export async function DashboardPage({ games, period }: { games: readonly GameEnt
   const connected = posthogConfigured()
   const hourly = period.hours <= 24
   const buckets = bucketsOf(period, at.getTime()).length
-  const [rows, now, liveVisitors, insights, pages, inbox, localPlay, runs, recap, signals, funnels, entries] = await Promise.all([
+  const [rows, now, liveVisitors, insights, pages, inbox, localPlay, runs, recap, signals, funnels, entries, surveys] = await Promise.all([
     settle(() => loadRows(at)),
     settle(() => loadNow(at)),
     connected ? settle(loadLiveVisitors) : null,
@@ -102,8 +104,9 @@ export async function DashboardPage({ games, period }: { games: readonly GameEnt
     connected ? settle(() => loadGameSignals(COMPARE_DAYS)) : null,
     connected ? settle(() => loadFunnels(period.hours)) : null,
     connected ? settle(() => loadEntryPages(period.hours)) : null,
+    connected ? settle(loadSurveys) : null,
   ])
-  const data: DashboardData = { at: at.toISOString(), period, names: Object.fromEntries(games.map((g) => [g.slug, g.name])), rows, now, liveVisitors, insights, pages, inbox, localPlay, runs, recap, signals, funnels, entries }
+  const data: DashboardData = { at: at.toISOString(), period, names: Object.fromEntries(games.map((g) => [g.slug, g.name])), rows, now, liveVisitors, insights, pages, inbox, localPlay, runs, recap, signals, funnels, entries, surveys }
   return (
     <PlatformFrame games={games} page="dashboard" actions={<LiveRefresh at={data.at} everyMs={DASHBOARD_EVERY_MS} />}>
       <DashboardView data={data} posthog={connected} />
@@ -139,6 +142,7 @@ export function DashboardView({ data, posthog }: { data: DashboardData; posthog:
           )}
           <FunnelsSection funnels={data.funnels} rows={failed(data.rows) ? null : data.rows} at={at} period={period} />
           <RunsSection runs={data.runs ?? null} at={at} period={period} names={names} />
+          <SurveysSection surveys={data.surveys} names={names} />
           <AudienceSection ph={ph} wanted={data.pages && !failed(data.pages) ? data.pages.wanted : []} names={names} entries={data.entries} hours={data.signals && !failed(data.signals) ? data.signals.hours : null} />
           <Section title="Needs a look">
             <InboxSection inbox={data.inbox} ph={data.pages} names={names} />
