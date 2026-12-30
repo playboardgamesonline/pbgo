@@ -1,16 +1,17 @@
 import { isPronouns, pronounsLabel } from "@pbgo/accounts"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@pbgo/ui/platform/card"
+import { CountryExplorer } from "../../components/admin/country-explorer"
 import { DeviceIcon, SignInIcon, SourceIcon } from "../../components/admin/audience-icons"
 import { Donut } from "../../components/admin/donut"
 import { BarList } from "../../components/admin/figures"
 import { Flag, LanguageMark } from "../../components/admin/flag"
-import { Fill, PeriodContent, PeriodPicker, PeriodScope } from "../../components/admin/motion"
+import { Fill, PeriodContent } from "../../components/admin/motion"
 import { StatTile } from "../../components/admin/stat-tile"
 import { WorldMap } from "../../components/admin/world-map"
-import { type Count, DONUT_PARTS, type MembersAudience, membersAudience, type PlayersAudience, playersAudience, sourcesOf, topOf } from "../../lib/audience"
+import { type Count, type MembersAudience, membersAudience, type PlayersAudience, playersAudience, sourcesOf } from "../../lib/audience"
 import { GAMEMASTER_PATH } from "../../lib/admin-nav"
 import type { GameEntry } from "../../lib/binding"
-import { type Period, PERIODS, percent } from "../../lib/gamemaster-stats"
+import { type Period, percent } from "../../lib/gamemaster-stats"
 import { countryName } from "../../lib/local-hours"
 import { loadMembersAudience } from "../../server/audience"
 import { hiddenMembers } from "../../server/dashboard"
@@ -27,8 +28,6 @@ const languages = new Intl.DisplayNames("en", { type: "language" })
 const languageName = (code: string) => (code === "en" ? "English (US)" : code === "en-GB" ? "English (UK)" : (languages.of(code) ?? code))
 const SIGN_IN: Record<string, string> = { email: "E-mail address", google: "Google", discord: "Discord", steam: "Steam" }
 const FILLED: Record<MembersAudience["filled"][number]["key"], string> = { pronouns: "Pronouns", country: "Country", languages: "Languages spoken", favorites: "Favourite games", bio: "Bio" }
-/** The rows of the list beside the map, and of the lists that stand by themselves */
-const LIST = 10
 
 export async function AudiencePage({ games, period }: { games: readonly GameEntry[]; period: Period }) {
   const connected = posthogConfigured()
@@ -43,39 +42,35 @@ export async function AudiencePage({ games, period }: { games: readonly GameEntr
   const crowd = failed(members) ? null : membersAudience(members)
   const sources = sourcesOf(insights && !failed(insights) ? insights.sources : [])
   const names = new Map(games.map((g) => [g.slug, g.name]))
-  const base = `${GAMEMASTER_PATH}/audience`
   return (
-    <PlatformFrame games={games} page="audience">
-      <PeriodScope>
-        <div className="flex flex-col gap-8">
-          {!connected && <Unavailable title="PostHog is not connected" detail={POSTHOG_MISSING} />}
-          {directory && failed(directory) && <Unavailable title="PostHog could not be read: no countries and no sources of the players" detail={directory.error} />}
-          <Head players={players} members={crowd} />
-          {players && <PlayersSection players={players} />}
-          {failed(members) ? <Unavailable title="The database could not be read" detail={members.error} /> : crowd && <MembersSection members={crowd} />}
-          {insights && (
-            <Section
-              title="Visitors"
-              description="Everybody who opened the site, players or not, from PostHog"
-              actions={<PeriodPicker current={period.key} options={PERIODS.map((p) => ({ key: p.key, label: p.label, href: p.key === "30d" ? base : `${base}?period=${p.key}` }))} />}
-            >
-              <PeriodContent className="flex flex-col gap-4">
-                {failed(insights) ? (
-                  <Unavailable title="PostHog could not be read" detail={insights.error} />
-                ) : (
-                  <>
-                    <EntrySection entries={entries} countries={insights.countries} names={names} />
-                    <div className="grid gap-4 xl:grid-cols-2">
-                      <DonutCard title="Where visitors come from" description={`The first time, known for ${of(sources.known, insights.visitors.value)}, who accepted the cookies`} rows={sources.counts} icon={(k) => <SourceIcon source={k} />} empty="No visitor." source />
-                      <DonutCard title="What visitors use" description={`Kind of device, ${period.long.toLowerCase()}`} rows={insights.devices.map((r) => ({ key: r.label, people: r.people }))} icon={(k) => <DeviceIcon device={k} />} empty="No visitor." source />
-                    </div>
-                  </>
-                )}
-              </PeriodContent>
-            </Section>
-          )}
-        </div>
-      </PeriodScope>
+    <PlatformFrame games={games} page="audience" period={{ current: period.key, fallback: "30d" }}>
+      <div className="flex flex-col gap-8">
+        {!connected && <Unavailable title="PostHog is not connected" detail={POSTHOG_MISSING} />}
+        {directory && failed(directory) && <Unavailable title="PostHog could not be read: no countries and no sources of the players" detail={directory.error} />}
+        <Head players={players} members={crowd} />
+        {players && <PlayersSection players={players} />}
+        {failed(members) ? <Unavailable title="The database could not be read" detail={members.error} /> : crowd && <MembersSection members={crowd} />}
+        {insights && (
+          <Section
+            title="Visitors"
+            description={`Everybody who opened the site, players or not, ${period.long.toLowerCase()}, from PostHog`}
+          >
+            <PeriodContent className="flex flex-col gap-4">
+              {failed(insights) ? (
+                <Unavailable title="PostHog could not be read" detail={insights.error} />
+              ) : (
+                <>
+                  <EntrySection entries={entries} countries={insights.countries} names={names} />
+                  <div className="grid gap-4 xl:grid-cols-2">
+                    <DonutCard title="Where visitors come from" description={`The first time, known for ${of(sources.known, insights.visitors.value)}, who accepted the cookies`} rows={sources.counts} icon={(k) => <SourceIcon source={k} />} empty="No visitor." source />
+                    <DonutCard title="What visitors use" description={`Kind of device, ${period.long.toLowerCase()}`} rows={insights.devices.map((r) => ({ key: r.label, people: r.people }))} icon={(k) => <DeviceIcon device={k} />} empty="No visitor." source />
+                  </div>
+                </>
+              )}
+            </PeriodContent>
+          </Section>
+        )}
+      </div>
     </PlatformFrame>
   )
 }
@@ -101,12 +96,16 @@ function PlayersSection({ players }: { players: PlayersAudience }) {
       <Card>
         <CardHeader>
           <CardTitle>Where they are</CardTitle>
-          <CardDescription>Country of their latest visit, {known(players.countries.known)}</CardDescription>
+          <CardDescription>Country of their latest visit, {known(players.countries.known)}. Press one to see its players.</CardDescription>
           <Source />
         </CardHeader>
-        <CardContent className="grid items-center gap-x-10 gap-y-6 lg:grid-cols-3">
-          <WorldMap counts={players.countries.counts} className="lg:col-span-2" />
-          <CountryBars rows={players.countries.counts} empty="No country is known." />
+        <CardContent>
+          <CountryExplorer
+            className="grid items-center gap-x-10 gap-y-6 lg:grid-cols-3"
+            countries={players.countries.counts.map((c) => ({ code: c.key, name: countryName(c.key), people: c.people, flag: <Flag country={c.key} /> }))}
+            map={<WorldMap counts={players.countries.counts} href={playersIn} />}
+            list={<CountryBars rows={players.countries.counts} empty="No country is known." linked />}
+          />
         </CardContent>
       </Card>
       <div className="grid gap-4 xl:grid-cols-2">
@@ -146,7 +145,7 @@ function MembersSection({ members: m }: { members: MembersAudience }) {
             <CardDescription>{said(m.languages.known)}, one can speak several</CardDescription>
           </CardHeader>
           <CardContent>
-            <BarList rows={topOf(m.languages.counts, LIST).map((r) => ({ key: r.key, label: r.key === "other" ? "Others" : <Named icon={<LanguageMark language={r.key} />}>{languageName(r.key)}</Named>, value: r.people, rest: r.key === "other" }))} fill={BAR} empty="Nobody says theirs yet." shares={false} />
+            <BarList rows={m.languages.counts.map((r) => ({ key: r.key, label: <Named icon={<LanguageMark language={r.key} />}>{languageName(r.key)}</Named>, value: r.people }))} fill={BAR} empty="Nobody says theirs yet." shares={false} />
           </CardContent>
         </Card>
         <Card>
@@ -179,12 +178,15 @@ const Named = ({ icon, children }: { icon: React.ReactNode; children: React.Reac
   </span>
 )
 
-/** The countries with their flags, the most people first. */
-function CountryBars({ rows, empty }: { rows: readonly Count[]; empty: string }) {
-  return <BarList rows={topOf(rows, LIST).map((r) => ({ key: r.key, label: r.key === "other" ? "Other countries" : <Named icon={<Flag country={r.key} />}>{countryName(r.key)}</Named>, value: r.people, rest: r.key === "other" }))} fill={BAR} empty={empty} />
+/** Every country with its flag, the most people first; `linked` leads each one to its players. */
+function CountryBars({ rows, empty, linked = false }: { rows: readonly Count[]; empty: string; linked?: boolean }) {
+  return <BarList rows={rows.map((r) => ({ key: r.key, country: r.key, href: linked ? playersIn(r.key) : undefined, hrefLabel: `The players in ${countryName(r.key)}`, label: <Named icon={<Flag country={r.key} />}>{countryName(r.key)}</Named>, value: r.people }))} fill={BAR} empty={empty} />
 }
 
-/** How a whole is split: the largest parts and the others together. For counts where each person is in one part only. */
+/** The list of the players of a country, on the Players page */
+const playersIn = (code: string) => `${GAMEMASTER_PATH}/players?country=${encodeURIComponent(code)}`
+
+/** How a whole is split: every part of it. For counts where each person is in one part only. */
 function DonutCard({ title, description, rows, label = (key) => key, icon, empty, source = false }: { title: string; description: string; rows: readonly Count[]; label?: (key: string) => string; icon?: (key: string) => React.ReactNode; empty: string; source?: boolean }) {
   return (
     <Card>
@@ -194,7 +196,7 @@ function DonutCard({ title, description, rows, label = (key) => key, icon, empty
         {source && <Source />}
       </CardHeader>
       <CardContent className="flex flex-1 flex-col justify-center">
-        <Donut parts={topOf(rows, DONUT_PARTS + 1).map((r) => (r.key === "other" ? { key: r.key, label: "Others", value: r.people, rest: true } : { key: r.key, label: label(r.key), value: r.people, icon: icon?.(r.key) }))} empty={empty} />
+        <Donut parts={rows.map((r) => ({ key: r.key, label: label(r.key), value: r.people, icon: icon?.(r.key) }))} empty={empty} />
       </CardContent>
     </Card>
   )

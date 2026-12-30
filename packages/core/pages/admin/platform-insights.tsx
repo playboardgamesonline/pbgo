@@ -242,12 +242,12 @@ export function EntrySection({ entries, countries, names }: { entries: Read<Entr
             <CardDescription>People on a board, then visitors, by country</CardDescription>
             <Source />
           </CardHeader>
-          <CardContent>
+          <CardContent className="max-h-[36rem] overflow-y-auto">
             {countries.length === 0 ? (
               <Empty>No visitor.</Empty>
             ) : (
               <BarList
-                rows={countries.map((c) => ({ key: c.label, label: <Country code={c.label === "Unknown" ? null : c.label} />, value: c.playing, note: `${NUM.format(c.people)} visitors` }))}
+                rows={countries.map((c) => ({ key: c.label, label: <Country code={c.label === "Unknown" ? null : c.label} />, value: c.playing, note: `${NUM.format(c.people)} ${c.people === 1 ? "visitor" : "visitors"}` }))}
                 fill="bg-series-1/25"
                 empty="No visitor."
               />

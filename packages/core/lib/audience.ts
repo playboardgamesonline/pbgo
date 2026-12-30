@@ -40,20 +40,18 @@ export function countBy(values: Iterable<string | null>): { known: number; count
   return { known, counts: [...by].map(([key, people]) => ({ key, people })).sort((a, b) => b.people - a.people || a.key.localeCompare(b.key)) }
 }
 
-/** How many parts a donut tells apart by their hue (`Donut`, `--series-1` to `--series-5`): the others are put together. */
-export const DONUT_PARTS = 5
-
-/** The first `limit` counts, the others put together under `other`. */
-export function topOf(counts: readonly Count[], limit: number): Count[] {
-  if (counts.length <= limit) return [...counts]
-  return [...counts.slice(0, limit - 1), { key: "other", people: counts.slice(limit - 1).reduce((n, c) => n + c.people, 0) }]
-}
-
 const SITES: readonly [RegExp, string][] = [
   [/(^|\.)google\.[a-z.]+$|googlequicksearchbox$/, "Google"],
-  [/(^|\.)(bing|duckduckgo|ecosia|qwant)\.[a-z]+$|(^|\.)search\.yahoo\.com$/, "Other search engines"],
-  [/(^|\.)(chatgpt|openai|claude|perplexity)\.[a-z]+$|^gemini\.google\.com$/, "AI assistants"],
+  [/(^|\.)bing\.com$/, "Bing"],
+  [/(^|\.)duckduckgo\.com$/, "DuckDuckGo"],
+  [/(^|\.)ecosia\.org$/, "Ecosia"],
+  [/(^|\.)qwant\.com$/, "Qwant"],
+  [/(^|\.)search\.yahoo\.com$/, "Yahoo"],
+  [/(^|\.)(chatgpt|openai)\.com$/, "ChatGPT"],
+  [/(^|\.)claude\.ai$/, "Claude"],
+  [/(^|\.)perplexity\.ai$/, "Perplexity"],
   [/(^|\.)discord(app)?\.[a-z]+$/, "Discord"],
+  [/^teams\.|(^|\.)teams\.microsoft\.com$/, "Microsoft Teams"],
   [/(^|\.)instagram\.com$/, "Instagram"],
   [/(^|\.)(facebook|messenger)\.com$/, "Facebook"],
   [/(^|\.)(telegram\.org|t\.me)$/, "Telegram"],
@@ -70,7 +68,7 @@ export function sourceOf(domain: string | null): string | null {
   if (d === "$direct") return "Direct"
   if (/(^|\.)playboardgamesonline\.app$|^accounts\.google\.com$|(^|\.)steamcommunity\.com$/.test(d)) return null
   // The assistant of Google is no search
-  if (d === "gemini.google.com") return "AI assistants"
+  if (d === "gemini.google.com") return "Gemini"
   return SITES.find(([is]) => is.test(d))?.[1] ?? d.replace(/^www\./, "")
 }
 

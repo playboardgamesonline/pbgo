@@ -321,7 +321,7 @@ export async function LivePage({ games }: { games: readonly GameEntry[] }) {
   const names = new Map(games.map((g) => [g.slug, g.name]))
   return (
     <AdminShell games={switcherGames(games)} game={null} platformCounts={{ feedback }}>
-      <PageHeader title="Live" actions={"error" in live ? undefined : <LiveRefresh at={live.at} />} />
+      <PageHeader sticky title="Live" actions={"error" in live ? undefined : <LiveRefresh at={live.at} />} />
       {"error" in live ? (
         <Alert>
           <AlertTitle>Live figures unavailable</AlertTitle>

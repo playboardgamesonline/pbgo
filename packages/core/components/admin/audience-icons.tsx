@@ -9,7 +9,7 @@ const Mark = ({ icon }: { icon: Icon }) => <HugeiconsIcon icon={icon} strokeWidt
 const Brand = ({ brand }: { brand: BrandName }) => <BrandMark brand={brand} className="size-4" />
 
 const DEVICES: Record<string, Icon> = { Desktop: ComputerIcon, Mobile: SmartPhone01Icon, Tablet: Tablet01Icon }
-const SOURCES: Record<string, Icon> = { Direct: Link04Icon, "Other search engines": Search01Icon, "AI assistants": AiSearchIcon, Instagram: InstagramIcon, Facebook: Facebook01Icon, Telegram: TelegramIcon, Reddit: RedditIcon }
+const SOURCES: Record<string, Icon> = { Direct: Link04Icon, Bing: Search01Icon, DuckDuckGo: Search01Icon, Ecosia: Search01Icon, Qwant: Search01Icon, Yahoo: Search01Icon, ChatGPT: AiSearchIcon, Claude: AiSearchIcon, Gemini: AiSearchIcon, Perplexity: AiSearchIcon, Instagram: InstagramIcon, Facebook: Facebook01Icon, Telegram: TelegramIcon, Reddit: RedditIcon }
 
 /** The picture of a kind of device, as PostHog names it. */
 export const DeviceIcon = ({ device }: { device: string }) => <Mark icon={DEVICES[device] ?? Globe02Icon} />

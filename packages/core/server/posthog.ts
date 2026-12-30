@@ -318,7 +318,7 @@ export async function loadInsights(hours: number, bucketS: number, buckets: numb
       ttl,
     ),
     hogql(`select person.properties.$initial_referring_domain, uniq(person_id) from events where event = '$pageview' and ${now} and {filters} group by 1 order by 2 desc limit 200`, ttl),
-    hogql(`select properties.$geoip_country_code, uniq(person_id), uniqIf(person_id, ${BOARD_PATH}) from events where event = '$pageview' and ${now} and {filters} group by 1 order by 3 desc, 2 desc limit 10`, ttl),
+    hogql(`select properties.$geoip_country_code, uniq(person_id), uniqIf(person_id, ${BOARD_PATH}) from events where event = '$pageview' and ${now} and {filters} group by 1 order by 3 desc, 2 desc limit 300`, ttl),
     hogql(`select properties.$device_type, uniq(person_id) from events where event = '$pageview' and ${now} and {filters} group by 1 order by 2 desc`, ttl),
     hogql(`select event, count() from events where ${now} and event in (${ACTIONS.map((e) => `'${e}'`).join(", ")}) and {filters} group by event`, ttl),
     hogql(

@@ -6,10 +6,10 @@ import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle }
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@pbgo/ui/platform/table"
 import { cn } from "@pbgo/ui/utils"
 import { ActivityChart, ColumnChart, Sparkline } from "../../components/admin/charts"
-import { CountUp, Fill, type FigureFormat, PeriodContent, PeriodPicker, PeriodScope, Rise } from "../../components/admin/motion"
+import { CountUp, Fill, type FigureFormat, PeriodContent, Rise } from "../../components/admin/motion"
 import { Delta, RetentionTable, WeekHeatmap } from "../../components/admin/figures"
 import { LiveRefresh } from "../../components/admin/live-refresh"
-import { adminHref, GAMEMASTER_PATH } from "../../lib/admin-nav"
+import { adminHref } from "../../lib/admin-nav"
 import type { GameEntry } from "../../lib/binding"
 import {
   activityOf,
@@ -27,7 +27,7 @@ import {
   tableSizesOf,
   WEEKDAY_LABELS,
 } from "../../lib/gamemaster-analytics"
-import { duration, type Period, PERIODS, percent } from "../../lib/gamemaster-stats"
+import { duration, type Period, percent } from "../../lib/gamemaster-stats"
 import { type Inbox, loadInbox, loadNow, type Now } from "../../server/dashboard"
 import { headlineOf, type RecapGame } from "../../lib/game-compare"
 import { loadRecap, loadRows } from "../../server/dashboard-rows"
@@ -106,7 +106,7 @@ export async function DashboardPage({ games, period }: { games: readonly GameEnt
   ])
   const data: DashboardData = { at: at.toISOString(), period, names: Object.fromEntries(games.map((g) => [g.slug, g.name])), rows, now, liveVisitors, insights, pages, inbox, localPlay, runs, recap, signals, funnels, surveys }
   return (
-    <PlatformFrame games={games} page="dashboard" actions={<LiveRefresh at={data.at} everyMs={DASHBOARD_EVERY_MS} />}>
+    <PlatformFrame games={games} page="dashboard" period={{ current: period.key, fallback: "24h" }} actions={<LiveRefresh at={data.at} everyMs={DASHBOARD_EVERY_MS} />}>
       <DashboardView data={data} posthog={connected} />
     </PlatformFrame>
   )
@@ -119,35 +119,27 @@ export function DashboardView({ data, posthog }: { data: DashboardData; posthog:
   const ph = data.insights && !failed(data.insights) ? data.insights : null
   const phReason = data.insights === null ? "PostHog is not connected." : failed(data.insights) ? data.insights.error : ""
   return (
-    <PeriodScope>
-      <div className="flex flex-col gap-8">
-        {!posthog && <Unavailable title="PostHog is not connected" detail={POSTHOG_MISSING} />}
-        <Rise>
-          <NowStrip now={data.now} visitors={data.liveVisitors} />
-        </Rise>
-        <RecapSection recap={data.recap} names={names} />
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg" title={`A rolling window that ends now, each figure against the ${period.label} before it. Your own accounts are left out.`}>
-            {period.long}
-          </h2>
-          <PeriodPicker current={period.key} options={PERIODS.map((p) => ({ key: p.key, label: p.label, href: p.key === "24h" ? GAMEMASTER_PATH : `${GAMEMASTER_PATH}?period=${p.key}` }))} />
-        </div>
-        <PeriodContent className="flex flex-col gap-8">
-          {failed(data.rows) ? (
-            <Unavailable title="The database could not be read" detail={data.rows.error} />
-          ) : (
-            <PeriodSections rows={data.rows} at={at} period={period} names={names} ph={ph} phReason={phReason} pages={data.pages && !failed(data.pages) ? data.pages : null} now={failed(data.now) ? null : data.now} localPlay={data.localPlay && !failed(data.localPlay) ? data.localPlay : null} />
-          )}
-          <FunnelsSection funnels={data.funnels} rows={failed(data.rows) ? null : data.rows} at={at} period={period} />
-          <RunsSection runs={data.runs ?? null} at={at} period={period} names={names} />
-          <SurveysSection surveys={data.surveys} names={names} />
-          <SiteSection ph={ph} hours={data.signals && !failed(data.signals) ? data.signals.hours : null} />
-          <Section title="Needs a look">
-            <InboxSection inbox={data.inbox} ph={data.pages} names={names} />
-          </Section>
-        </PeriodContent>
-      </div>
-    </PeriodScope>
+    <div className="flex flex-col gap-8">
+      {!posthog && <Unavailable title="PostHog is not connected" detail={POSTHOG_MISSING} />}
+      <Rise>
+        <NowStrip now={data.now} visitors={data.liveVisitors} />
+      </Rise>
+      <RecapSection recap={data.recap} names={names} />
+      <PeriodContent className="flex flex-col gap-8">
+        {failed(data.rows) ? (
+          <Unavailable title="The database could not be read" detail={data.rows.error} />
+        ) : (
+          <PeriodSections rows={data.rows} at={at} period={period} names={names} ph={ph} phReason={phReason} pages={data.pages && !failed(data.pages) ? data.pages : null} now={failed(data.now) ? null : data.now} localPlay={data.localPlay && !failed(data.localPlay) ? data.localPlay : null} />
+        )}
+        <FunnelsSection funnels={data.funnels} rows={failed(data.rows) ? null : data.rows} at={at} period={period} />
+        <RunsSection runs={data.runs ?? null} at={at} period={period} names={names} />
+        <SurveysSection surveys={data.surveys} names={names} />
+        <SiteSection ph={ph} hours={data.signals && !failed(data.signals) ? data.signals.hours : null} />
+        <Section title="Needs a look">
+          <InboxSection inbox={data.inbox} ph={data.pages} names={names} />
+        </Section>
+      </PeriodContent>
+    </div>
   )
 }
 

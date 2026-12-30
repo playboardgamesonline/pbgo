@@ -1,19 +1,13 @@
 import { describe, expect, it } from "vitest"
-import { countBy, type MemberIn, membersAudience, playersAudience, signInOf, sourceOf, sourcesOf, topOf } from "./audience"
+import { countBy, type MemberIn, membersAudience, playersAudience, signInOf, sourceOf, sourcesOf } from "./audience"
 import type { DirectoryPlayer } from "./player-directory"
 
 const player = (over: Partial<DirectoryPlayer>): DirectoryPlayer => ({ id: "p", kind: "guest", name: "Ann", profileUrl: null, memberId: null, country: null, firstSeen: 0, lastSeen: 0, tables: 1, played: [], ...over })
 const member = (over: Partial<MemberIn> = {}): MemberIn => ({ pronouns: null, country: null, languages: [], bio: false, favorites: false, privateProfile: false, privateActivity: false, siteLanguage: null, signIn: ["email"], played: false, friends: 0, newsletter: false, ...over })
 
-describe("countBy and topOf", () => {
+describe("countBy", () => {
   it("counts what is known, the most first, and leaves the unknown out", () => {
     expect(countBy(["FR", null, "US", "FR"])).toEqual({ known: 3, counts: [{ key: "FR", people: 2 }, { key: "US", people: 1 }] })
-  })
-
-  it("puts what is past the limit together", () => {
-    const counts = [5, 3, 2, 1].map((people, i) => ({ key: `${i}`, people }))
-    expect(topOf(counts, 3)).toEqual([counts[0], counts[1], { key: "other", people: 3 }])
-    expect(topOf(counts, 4)).toEqual(counts)
   })
 })
 
@@ -22,9 +16,11 @@ describe("sourceOf", () => {
     ["www.google.com", "Google"],
     ["www.google.co.th", "Google"],
     ["com.google.android.googlequicksearchbox", "Google"],
-    ["gemini.google.com", "AI assistants"],
-    ["duckduckgo.com", "Other search engines"],
+    ["gemini.google.com", "Gemini"],
+    ["duckduckgo.com", "DuckDuckGo"],
+    ["chatgpt.com", "ChatGPT"],
     ["discord.com", "Discord"],
+    ["teams.public.onecdn.static.microsoft", "Microsoft Teams"],
     ["web.telegram.org", "Telegram"],
     ["$direct", "Direct"],
     ["www.example.org", "example.org"],

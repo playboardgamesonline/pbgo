@@ -3,17 +3,17 @@ import { Badge } from "@pbgo/ui/platform/badge"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@pbgo/ui/platform/card"
 import { cn } from "@pbgo/ui/utils"
 import { Donut } from "../../components/admin/donut"
-import { BarList, Delta, MiniBars } from "../../components/admin/figures"
+import { BarList, Delta } from "../../components/admin/figures"
 import { GameMark } from "../../components/admin/game-switcher"
+import { MiniBars } from "../../components/admin/mini-bars"
 import { ToneSign, ToneTile } from "../../components/admin/health"
-import { CountUp, Fill, PeriodContent, PeriodPicker, PeriodScope } from "../../components/admin/motion"
-import { adminHref, GAMEMASTER_PATH } from "../../lib/admin-nav"
+import { CountUp, Fill, PeriodContent } from "../../components/admin/motion"
+import { adminHref } from "../../lib/admin-nav"
 import type { GameEntry } from "../../lib/binding"
 import { type GameCompare, compareGames } from "../../lib/game-compare"
-import { DONUT_PARTS, topOf } from "../../lib/audience"
-import { change, type GameRow, gamesOf } from "../../lib/gamemaster-analytics"
+import { bucketsOf, change, type GameRow, gamesOf } from "../../lib/gamemaster-analytics"
 import { FEW_TABLES, issuesOf, LEFT_BAD, LEFT_WATCH, leftOverall, leftTone, MARK_BAD, MARK_GOOD, markTone } from "../../lib/game-health"
-import { duration, type Period, PERIODS, percent } from "../../lib/gamemaster-stats"
+import { duration, type Period, percent } from "../../lib/gamemaster-stats"
 import { FEW_ANSWERS, gameScores, type Score } from "../../lib/survey-scores"
 import { loadNow, type Now } from "../../server/dashboard"
 import { loadRows } from "../../server/dashboard-rows"
@@ -28,6 +28,8 @@ import { failed, NUM, PlatformFrame, POSTHOG_MISSING, Section, settle, Unavailab
  */
 
 const ONE = new Intl.NumberFormat("en-GB", { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+const HOUR = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit" })
+const DAY = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Paris", weekday: "short", day: "numeric", month: "short" })
 type Scores = ReadonlyMap<string, Score>
 /** A share of fewer people than this is written in grey: one person moves it by more than ten points. */
 const FEW = 10
@@ -51,46 +53,38 @@ export async function GamesPage({ games, period }: { games: readonly GameEntry[]
     connected ? settle(loadSurveys) : null,
   ])
   const names = new Map(games.map((g) => [g.slug, g.name]))
-  const base = `${GAMEMASTER_PATH}/games`
+  const hourly = period.hours <= 24
+  const labels = bucketsOf(period, at.getTime()).map((b) => (hourly ? `${HOUR.format(b.start)}–${HOUR.format(b.end)}` : DAY.format(b.end - 1)))
   const read = signals && !failed(signals) ? signals : null
   const played = failed(rows) ? [] : gamesOf(rows, period, at.getTime())
   const compared = failed(rows) ? [] : compareGames(rows.results, read, read?.search ?? null, at.getTime() - period.hours * 3600_000, at.getTime())
   const scores: Scores = new Map(surveys && !failed(surveys) ? gameScores(surveys.answers, surveys.asked).map((s) => [s.game, s]) : [])
   return (
-    <PlatformFrame games={games} page="games">
-      <PeriodScope>
-        <div className="flex flex-col gap-8">
-          {!connected && <Unavailable title="PostHog is not connected" detail={POSTHOG_MISSING} />}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="text-lg">{period.long}</h2>
-              <p className="text-sm text-muted-foreground">The most played first, each against the {period.label} before. A colour that rests on few tables or answers is faint.</p>
-            </div>
-            <PeriodPicker current={period.key} options={PERIODS.map((p) => ({ key: p.key, label: p.label, href: p.key === "30d" ? base : `${base}?period=${p.key}` }))} />
-          </div>
-          <PeriodContent className="flex flex-col gap-8">
-            {failed(rows) ? (
-              <Unavailable title="The database could not be read" detail={rows.error} />
-            ) : (
-              <>
-                <Overview rows={played} compared={compared} scores={scores} names={names} />
-                <GameCards games={games} rows={played} compared={compared} scores={scores} views={new Map(pages && !failed(pages) ? pages.gamePages.map((g) => [g.game, g.views]) : [])} now={failed(now) ? null : now} />
-                <CompareSection rows={rows} signals={signals} at={at.getTime()} names={names} days={period.hours / 24} scores={scores} />
-              </>
-            )}
-            {pages && failed(pages) && <Unavailable title="PostHog could not be read: no views of the pages and no games asked for" detail={pages.error} />}
-            {pages && !failed(pages) && (
-              <Section title="Games they want next" description="Asks for a game that is not playable yet, in the period">
-                <Card>
-                  <CardContent>
-                    <BarList rows={pages.wanted.slice(0, 12).map((w) => ({ key: w.game, label: <Game slug={w.game} names={names} />, value: w.count }))} fill="bg-series-1/25" empty="Nobody asked for a game to come." />
-                  </CardContent>
-                </Card>
-              </Section>
-            )}
-          </PeriodContent>
-        </div>
-      </PeriodScope>
+    <PlatformFrame games={games} page="games" period={{ current: period.key, fallback: "30d" }}>
+      <div className="flex flex-col gap-8">
+        {!connected && <Unavailable title="PostHog is not connected" detail={POSTHOG_MISSING} />}
+        <PeriodContent className="flex flex-col gap-8">
+          {failed(rows) ? (
+            <Unavailable title="The database could not be read" detail={rows.error} />
+          ) : (
+            <>
+              <Overview rows={played} compared={compared} scores={scores} names={names} />
+              <GameCards labels={labels} games={games} rows={played} compared={compared} scores={scores} views={new Map(pages && !failed(pages) ? pages.gamePages.map((g) => [g.game, g.views]) : [])} now={failed(now) ? null : now} />
+              <CompareSection rows={rows} signals={signals} at={at.getTime()} names={names} days={period.hours / 24} scores={scores} />
+            </>
+          )}
+          {pages && failed(pages) && <Unavailable title="PostHog could not be read: no views of the pages and no games asked for" detail={pages.error} />}
+          {pages && !failed(pages) && (
+            <Section title="Games they want next" description="Asks for a game that is not playable yet, in the period">
+              <Card>
+                <CardContent>
+                  <BarList rows={pages.wanted.map((w) => ({ key: w.game, label: <Game slug={w.game} names={names} />, value: w.count }))} fill="bg-series-1/25" empty="Nobody asked for a game to come." />
+                </CardContent>
+              </Card>
+            </Section>
+          )}
+        </PeriodContent>
+      </div>
     </PlatformFrame>
   )
 }
@@ -103,9 +97,6 @@ const Game = ({ slug, names }: { slug: string; names: ReadonlyMap<string, string
   </span>
 )
 
-/** How many of the figures that are not good are listed. */
-const ISSUES = 5
-
 /** Every game together: which ones are played, how many tables are left and how they are liked, then what is wrong. */
 function Overview({ rows, compared, scores, names }: { rows: GameRow[]; compared: GameCompare[]; scores: Scores; names: ReadonlyMap<string, string> }) {
   const left = leftOverall(compared)
@@ -113,36 +104,29 @@ function Overview({ rows, compared, scores, names }: { rows: GameRow[]; compared
   const answers = all.reduce((n, s) => n + s.answers, 0)
   const mean = answers ? all.reduce((n, s) => n + (s.mean ?? 0) * s.answers, 0) / answers : null
   const issues = issuesOf(compared, scores)
-  const parts = topOf(
-    rows.filter((r) => r.finished > 0).map((r) => ({ key: r.game, people: r.finished })),
-    DONUT_PARTS + 1,
-  )
+  const parts = rows.filter((r) => r.finished > 0)
   return (
     <div className="grid gap-4 lg:grid-cols-12">
-      <Card className="lg:col-span-5">
+      <Card className="lg:col-span-12">
         <CardHeader>
           <CardTitle>What is played</CardTitle>
-          <CardDescription>{NUM.format(rows.reduce((n, r) => n + r.finished, 0))} games played to their end</CardDescription>
+          <CardDescription>{NUM.format(parts.reduce((n, r) => n + r.finished, 0))} games played to their end. Press a game to see the shares without it.</CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-1 items-center">
-          <Donut
-            className="w-full"
-            parts={parts.map((p) => ({ key: p.key, label: p.key === "other" ? "Others" : gameTitle(p.key, names), value: p.people, rest: p.key === "other", icon: p.key === "other" ? undefined : <GameMark game={{ name: gameTitle(p.key, names), slug: p.key }} className="size-5" /> }))}
-            empty="No game was played."
-          />
+        <CardContent>
+          <Donut large parts={parts.map((r) => ({ key: r.game, label: gameTitle(r.game, names), value: r.finished, icon: <GameMark game={{ name: gameTitle(r.game, names), slug: r.game }} /> }))} empty="No game was played." />
         </CardContent>
       </Card>
-      <Card className="lg:col-span-3">
+      <Card className="lg:col-span-5">
         <CardHeader>
           <CardTitle>How it goes</CardTitle>
           <CardDescription>Every game together</CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-1 flex-col justify-between gap-3 nest-4xl/6 pt-0 pb-0">
+        <CardContent className="grid flex-1 grid-cols-2 items-center gap-3 nest-4xl/6 py-0">
           <ToneTile label="Left early" value={left.share === null ? "—" : `${left.share}%`} tone={leftTone(left.share)} faint={left.ended < FEW_TABLES} share={left.share ?? 0} note={`${NUM.format(left.left)} of ${NUM.format(left.ended)} tables`} title={LEFT_HINT} />
           <ToneTile label="Mark" value={mean === null ? "—" : `${ONE.format(mean)}/5`} tone={markTone(mean)} faint={answers < FEW_ANSWERS} share={((mean ?? 0) / 5) * 100} note={`${NUM.format(answers)} answers since the beginning`} title={MARK_HINT} />
         </CardContent>
       </Card>
-      <Card className="lg:col-span-4">
+      <Card className="lg:col-span-7">
         <CardHeader>
           <CardTitle>Needs a look</CardTitle>
           <CardDescription>
@@ -153,19 +137,20 @@ function Overview({ rows, compared, scores, names }: { rows: GameRow[]; compared
           {issues.length === 0 ? (
             <p className="py-6 text-center text-sm text-muted-foreground">Nothing is wrong.</p>
           ) : (
-            <ul className="flex flex-col divide-y text-sm">
-              {issues.slice(0, ISSUES).map((i) => (
-                <li key={`${i.game}-${i.kind}`} className="flex items-center gap-3 py-2 first:pt-0 last:pb-0">
-                  <span className="min-w-0 flex-1">
-                    <Game slug={i.game} names={names} />
-                  </span>
-                  <span className="shrink-0 tabular-nums" title={i.kind === "left" ? `Of ${i.of} tables` : `${i.of} answers`}>
-                    {i.kind === "left" ? `${i.value}% left early` : `Mark of ${ONE.format(i.value)}`}
-                  </span>
-                  <ToneSign tone={i.tone} />
+            <ul className="grid gap-x-8 gap-y-1 text-sm xl:grid-cols-2">
+              {issues.map((i) => (
+                <li key={`${i.game}-${i.kind}`}>
+                  <a href={`#${i.game}`} className="-mx-2 flex items-center gap-3 rounded-md px-2 py-1.5 transition-colors outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring">
+                    <span className="min-w-0 flex-1">
+                      <Game slug={i.game} names={names} />
+                    </span>
+                    <span className="shrink-0 tabular-nums" title={i.kind === "left" ? `Of ${i.of} tables` : `${i.of} answers`}>
+                      {i.kind === "left" ? `${i.value}% left` : `Mark ${ONE.format(i.value)}`}
+                    </span>
+                    <ToneSign tone={i.tone} />
+                  </a>
                 </li>
               ))}
-              {issues.length > ISSUES && <li className="pt-2 text-xs text-muted-foreground">And {issues.length - ISSUES} more, in colour below</li>}
             </ul>
           )}
         </CardContent>
@@ -177,7 +162,7 @@ function Overview({ rows, compared, scores, names }: { rows: GameRow[]; compared
 const LEFT_HINT = `Tables that began and were left before the end. Green up to ${LEFT_WATCH}%, gold up to ${LEFT_BAD}%, red over it.`
 const MARK_HINT = `What players give at the end of a game. Green from ${MARK_GOOD}, gold from ${MARK_BAD}, red under it.`
 
-function GameCards({ games, rows, compared, scores, views, now }: { games: readonly GameEntry[]; rows: GameRow[]; compared: GameCompare[]; scores: Scores; views: ReadonlyMap<string, number>; now: Now | null }) {
+function GameCards({ labels, games, rows, compared, scores, views, now }: { labels: string[]; games: readonly GameEntry[]; rows: GameRow[]; compared: GameCompare[]; scores: Scores; views: ReadonlyMap<string, number>; now: Now | null }) {
   const row = new Map(rows.map((r) => [r.game, r]))
   const compare = new Map(compared.map((c) => [c.game, c]))
   const shown = games
@@ -187,13 +172,13 @@ function GameCards({ games, rows, compared, scores, views, now }: { games: reado
   return (
     <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
       {shown.map(({ game, row }) => (
-        <GameCard key={game.slug} game={game} row={row} compare={compare.get(game.slug) ?? null} score={scores.get(game.slug) ?? null} views={views.get(game.slug) ?? null} now={now?.games[game.slug] ?? null} />
+        <GameCard key={game.slug} labels={labels} game={game} row={row} compare={compare.get(game.slug) ?? null} score={scores.get(game.slug) ?? null} views={views.get(game.slug) ?? null} now={now?.games[game.slug] ?? null} />
       ))}
     </div>
   )
 }
 
-function GameCard({ game, row, compare, score, views, now }: { game: GameEntry; row: GameRow | null; compare: GameCompare | null; score: Score | null; views: number | null; now: { playing: number; lobbies: number } | null }) {
+function GameCard({ labels, game, row, compare, score, views, now }: { labels: string[]; game: GameEntry; row: GameRow | null; compare: GameCompare | null; score: Score | null; views: number | null; now: { playing: number; lobbies: number } | null }) {
   const played = row?.finished ?? 0
   const players = compare?.players ?? 0
   const figures = [
@@ -212,7 +197,7 @@ function GameCard({ game, row, compare, score, views, now }: { game: GameEntry; 
     row && row.ranked > 0 && `${percent(row.ranked, played)}% ranked`,
   ].filter(Boolean)
   return (
-    <Card className="gap-4">
+    <Card id={game.slug} className="scroll-mt-24 gap-4 target:ring-2 target:ring-ring">
       <CardHeader>
         <CardTitle className="flex min-w-0 items-center gap-2.5">
           <GameMark game={game} />
@@ -240,7 +225,7 @@ function GameCard({ game, row, compare, score, views, now }: { game: GameEntry; 
             </span>
             <span className="text-xs text-muted-foreground">{played === 1 ? "game played" : "games played"}</span>
           </div>
-          {played > 0 && <MiniBars data={row!.series} unit="game" className="h-12 max-w-44 flex-1" />}
+          {played > 0 && <MiniBars data={row!.series} labels={labels} unit="game" className="h-12 max-w-44 flex-1" />}
         </div>
         <div className="grid grid-cols-2 gap-3 nest-4xl/6 p-0">
           <ToneTile label="Left early" value={compare?.left == null ? "—" : `${compare.left}%`} tone={leftTone(compare?.left ?? null)} faint={(compare?.endedTables ?? 0) < FEW_TABLES} share={compare?.left ?? 0} note={compare?.endedTables ? `${NUM.format(compare.leftTables)} of ${NUM.format(compare.endedTables)} tables` : "No table yet"} title={LEFT_HINT} />

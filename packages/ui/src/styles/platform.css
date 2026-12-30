@@ -554,7 +554,7 @@
     --chart-3: var(--color-neutral-600);
     --chart-4: var(--color-neutral-700);
     --chart-5: var(--color-neutral-800);
-    /* The parts of a whole that a chart tells apart by their hue (a donut): blue, gold, teal, violet, pink, taken in this order, which keeps two neighbours apart for a colour-blind reader too. What is left over is `chart-3`, never a sixth hue */
+    /* The parts of a whole that a chart tells apart by their hue (a donut): blue, gold, teal, violet, pink, taken in this order, which keeps two neighbours apart for a colour-blind reader too. Past the fifth part they come again, darker, never a sixth hue */
     --series-1: oklch(0.636 0.168 254);
     --series-2: oklch(0.698 0.146 75);
     --series-3: oklch(0.652 0.126 173);
