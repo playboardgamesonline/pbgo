@@ -80,11 +80,12 @@ A sequence is a state that changes on a clock. A board starts in `start`, and ea
 
 ## Moments
 
-Three pieces say that something was won or lost, at the place it happened, for a second: `PointsPop`, `Burst` and `Shake`. Each is played by `play`, a count that the board raises when it sees the thing happen (a status that changes, a line of the log), so that a table that is opened or reloaded plays nothing, and a moment that comes again plays again (`useMoment`, `shouldPlay`). What is pure is in `moments-look.ts`, tested in `moments.test.ts`. A visitor who asks for less motion sees none of them: the plate and the banner say the same thing.
+Four pieces say that something was won, lost or played, at the place it happened, for a second: `PointsPop`, `PicturePop`, `Burst` and `Shake`. Each is played by `play`, a count that the board raises when it sees the thing happen (a status that changes, a line of the log), so that a table that is opened or reloaded plays nothing, and a moment that comes again plays again (`useMoment`, `shouldPlay`). What is pure is in `moments-look.ts`, tested in `moments.test.ts`. A visitor who asks for less motion sees none of them: the plate and the banner say the same thing.
 
 | Piece | What it does | Its numbers |
 | --- | --- | --- |
 | `PointsPop` | Points that pop up over where they were won ("+15"): the text grows past its size and settles, rises while it is read, then fades. It faces the viewer, whoever won the points | `POP`: grows 0.3 s, read 0.9 s, fades 0.45 s, rises 0.7 |
+| `PicturePop` | A pictogram of the game that pops on a round ground, over a card whose power the table should notice as it lands (the Guard of Courtisans, over a `Burst`). It moves as the points do and faces the viewer. `picture` comes from `flatPicture`, `ground` and `rim` are the game's colours | `POP`, `width` across |
 | `Burst` | A burst of light lying on the table: a thin ring runs out and fades, with short strokes thrown out of it; clean light, no blur, no sparkle. The game's accent for a gain; a dark red ring with no strokes (`rays={0}`) for a loss | `BURST`: 0.9 s, out to 1.6 times its `size`, 10 strokes |
 | `Shake` | A blow: what it holds swings from side to side and settles. For a loss (a bust) | `SHAKE`: 0.45 s, 0.12 world units, 4 swings |
 
