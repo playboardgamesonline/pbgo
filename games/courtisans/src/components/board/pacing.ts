@@ -21,6 +21,8 @@ export const PACE_SETTINGS = {
   /** The backs of the others' missions: the same, a little later and a little quicker, since there are two for every seat */
   othersMissionWait: 0.9,
   othersMissionStep: 0.25,
+  /** An assassin strikes as it lands: how long after it has set out the card it eliminates leaves the table */
+  strike: 0.95,
   /** How long a card that leaves the table (a card eliminated) is still drawn after it has set out */
   leaving: 3,
   /** When the sound of an assassin played and of a card eliminated is heard, after the card has set out */

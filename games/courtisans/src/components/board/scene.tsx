@@ -1,17 +1,18 @@
 "use client"
 
 import { FAMILIES, type Family, type Mission, type PlayerView, type Role, type VisibleCard, missionOf } from "@courtisans/engine"
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react"
+import { type ReactNode, useDeferredValue, useEffect, useMemo, useRef, useState } from "react"
 import { Euler, Quaternion, Vector3 } from "three"
 import { useCourtisans } from "../game/context"
 import { useInteraction } from "../game/interaction"
 import type { EndingState } from "./ending"
 import { LETTERING_FONT } from "./font"
 import { Counters, MissionSign, PilePoints, ENDING_SETTINGS, EndingSettings, FamilyResolution, useWinnerCenters, WINNER_AURA } from "./ending3d"
+import { RoleMoment, Struck, type ToldRole, usePictogram } from "./role-moment"
 import { Lane, LaneSettings, LINE_SETTINGS, MatLines } from "./lanes"
 import { copyButton, debugTab, useControls } from "@pbgo/core/components/game/debug-controls"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
-import { Aura, Card, type CardState, type DropTarget, effectiveState, FACE_DOWN, FloorButton, gameCloth, HELD_FAN_SETTINGS, HELD_HAND_FIELDS, HeldHand, Hotspot, lean, NO_TOUCH, onTable, Pile, PlayerSeat, Playmat, type Pose, rectShape, SCREEN_HAND_FIELDS, ScreenHand, screenHandLayout, type ScreenHandView, type ScreenPointer, sortHand, Table, TABLE_VIGNETTE, type TableCelebration, type Touch, useDropZones, useHandDrag, useMatPicture, useSettings, useSettingsVersion, useViewport, Veil, Zone, type ZoneCard, ZoneGlow } from "@pbgo/table"
+import { Aura, Card, CARD_SETTINGS, type CardState, type DropTarget, effectiveState, FACE_DOWN, FloorButton, gameCloth, HELD_FAN_SETTINGS, HELD_HAND_FIELDS, HeldHand, Hotspot, lean, NO_TOUCH, onTable, Pile, PlayerSeat, Playmat, popEnd, type Pose, rectShape, SCREEN_HAND_FIELDS, ScreenHand, screenHandLayout, type ScreenHandView, type ScreenPointer, sortHand, Table, TABLE_VIGNETTE, type TableCelebration, type Touch, useDropZones, useHandDrag, useMatPicture, useSettings, useSettingsVersion, useViewport, Veil, Zone, type ZoneCard, ZoneGlow } from "@pbgo/table"
 import { tableLight } from "@pbgo/table/table-lights"
 import {
   CARD_SCALE,
@@ -116,15 +117,35 @@ function LayoutSettings() {
 }
 
 function Ephemeral({ item, tex, onEnd }: { item: Transient; tex: Textures; onEnd: () => void }) {
+  // The card is gone once it has flown off, and the ring of the blow runs out behind it
+  const [gone, setGone] = useState(false)
   useEffect(() => {
     const t = setTimeout(onEnd, (PACE_SETTINGS.leaving + (item.origin.delay ?? 0)) * 1000)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   return (
-    <Card id={`transient-${item.id}`} target={item.target} from={item.origin} front={item.card ? tex.face(item.card) : tex.back} back={tex.back} size={CARD_SIZE} speed={0.12} onArrive={onEnd} />
+    <>
+      {!gone && <Card id={`transient-${item.id}`} target={item.target} from={item.origin} front={item.card ? tex.face(item.card) : tex.back} back={tex.back} size={CARD_SIZE} speed={0.12} onArrive={() => setGone(true)} />}
+      <Struck pose={item.origin} delay={item.origin.delay ?? 0} />
+    </>
   )
 }
+
+/** A Guard or an Assassin that was just played: how long its card waits before it sets out, in seconds, and whether it has landed */
+type RolePlayed = { id: number; role: ToldRole; delay: number; landed: boolean }
+
+/** The clock of the moment of a role: a card let go where it lies flies nowhere and never says that it landed, so it is taken as landed once a flight would be over; and the moment is forgotten once it is played */
+function RoleWatch({ told, onLanded, onEnd, children }: { told: RolePlayed; onLanded: () => void; onEnd: () => void; children: ReactNode }) {
+  useEffect(() => {
+    const t = setTimeout(told.landed ? onEnd : onLanded, (told.landed ? popEnd() + 0.5 : told.delay + CARD_SETTINGS.flightMost + 0.3) * 1000)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the clock starts again when the card lands, and at no other render
+  }, [told.landed])
+  return children
+}
+
+const isTold = (role: Role | null): role is ToldRole => role === "guard" || role === "assassin"
 
 const HAND_DISTANCE = 6
 const QUAT_GROUP = new Quaternion()
@@ -209,12 +230,17 @@ function World({
   const [prevV, setPrevV] = useState(() => log.at(-1)?.v ?? 0)
   const [origins, setOrigins] = useState<Map<number, Pose>>(new Map())
   const [transients, setTransients] = useState<Transient[]>([])
+  // The Guards and the Assassins just played: each is told on the table when its card lands (`RoleMoment`), and never for a table that is opened or reloaded
+  const [told, setTold] = useState<RolePlayed[]>([])
+  const rolePictures = { guard: usePictogram(catalog.roles.guard.pictogramUrl), assassin: usePictogram(catalog.roles.assassin.pictogramUrl) }
+  const roleLanded = (id: number) => setTold((all) => (all.some((g) => g.id === id && !g.landed) ? all.map((g) => (g.id === id ? { ...g, landed: true } : g)) : all))
 
   const [cameraPoses] = useState(() => new Map<string | number, Pose>())
 
   if (prevView !== view) {
     const newOnes = new Map<number, Pose>()
     const added: Transient[] = []
+    const telling: RolePlayed[] = []
     const latest = log.at(-1)?.v ?? 0
     if (latest >= prevV) {
       const before = arrange(prevView, seats(prevView)).map
@@ -231,6 +257,7 @@ function World({
           played++
           if (seat) newOnes.set(e.card.id, { ...heldFrom(seat, count), delay: setsOut() })
         }
+        if (e.type === "cardPlayed" && isTold(e.card.role)) telling.push({ id: e.card.id, role: e.card.role, delay: e.playerId === meId ? 0 : setsOut(), landed: false })
         if (e.type === "cardEliminated") {
           const p = before.get(e.card.id)
           if (p) {
@@ -242,7 +269,8 @@ function World({
             added.push({
               id: `x-${v}-${n}`,
               card: p.card,
-              origin: { ...p.pose, delay: setsOut() },
+              // The card waits, a hair above the ones that close up under it, until its Assassin has landed
+              origin: { ...p.pose, position: p.pose.position.clone().setY(p.pose.position.y + 0.06), delay: setsOut() + PACE_SETTINGS.strike },
               target,
             })
           }
@@ -256,6 +284,7 @@ function World({
     setPrevV(latest)
     setOrigins(newOnes)
     if (added.length) setTransients((t) => [...t, ...added])
+    if (telling.length) setTold((all) => [...all.filter((g) => !telling.some((n) => n.id === g.id)), ...telling])
     setPrevView(view)
   }
 
@@ -500,6 +529,7 @@ function World({
             back={tex.back}
             size={CARD_SIZE}
             state={state}
+            onArrive={isTold(card.role) ? () => roleLanded(card.id) : undefined}
             onPress={candidate ? () => it.eliminate(card.id) : undefined}
             ariaLabel={candidate ? `${catalog.words.youEliminate} ${nameOf(card)}` : undefined}
             onHover={playerId && it.assassination ? (over) => hoverGroup(`${playerId}:${groupKey(card)}`, over) : undefined}
@@ -617,6 +647,15 @@ function World({
       {transients.map((t) => (
         <Ephemeral key={t.id} item={t} tex={tex} onEnd={() => setTransients((l) => l.filter((x) => x.id !== t.id))} />
       ))}
+
+      {told.map((one) => {
+        const placed = board.get(one.id)
+        return (
+          <RoleWatch key={one.id} told={one} onLanded={() => roleLanded(one.id)} onEnd={() => setTold((all) => all.filter((g) => g.id !== one.id))}>
+            {placed && <RoleMoment role={one.role} landed={one.landed} pose={placed.pose} picture={rolePictures[one.role]} />}
+          </RoleWatch>
+        )
+      })}
 
       {/* The two piles: the missions that are dealt, left of the mat, until they are all dealt, and the draw pile at its right. They come in from above when the mat is out, and are simply there when a table is opened or reloaded */}
       {piled && missionsToDeal && missions.length > 0 && (

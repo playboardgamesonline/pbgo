@@ -1,6 +1,7 @@
 import { playFor, playOn, waitingPlayers } from "@pbgo/engine-kit"
 import { deepFreeze } from "@pbgo/engine-kit/testing"
 import { describe, expect, it } from "vitest"
+import { CATALOGUE } from "./catalogue"
 import { GAME } from "./game"
 import { card, handOfPlayer, layout, newState, players, problems, seedOf } from "./test-utils"
 
@@ -80,5 +81,16 @@ describe("GAME.debug", () => {
     expect(GAME.isOver(over)).toBe(true)
     expect(GAME.debug!.over!(over)).toEqual(over)
     expect(GAME.debug!.turn!(over)).toEqual(over)
+  })
+
+  it.each([
+    ["guardInHand", "guard-"],
+    ["assassinInHand", "assassin-"],
+  ])("`%s` gives the active player that role, and every card stays in one place", (command, key) => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const state = GAME.debug![command]!(GAME.setup({ players: players(3), options: {}, seed }))
+      expect(state.hands[state.active]!.some((id) => CATALOGUE[state.ids.indexOf(id)]!.startsWith(key))).toBe(true)
+      expect(problems(state)).toEqual([])
+    }
   })
 })

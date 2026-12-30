@@ -53,7 +53,7 @@ The blocks of the feel of a game, from the same table:
 | Card hints | The power of the card under the pointer, above the hand | `hint` of `ZoneCard` | [Card hints](02-components/35-card-hints.md) |
 | Aids | The helpers a player can switch off | `aids` of the registry, `useAid` | [Aids](02-components/37-aids.md) |
 | Sorted hand | The viewer's hand in the order a player holds it | `sortHand` | [The board of a card game](02-components/32-card-game-board.md) |
-| Moments of a line | Points that pop, a burst, a shake, a total that counts | `PointsPop`, `Burst`, `Shake`, `useCount` | [Staging](02-components/30-staging.md) |
+| Moments of a line | Points or a pictogram that pop, a burst, a shake, a total that counts | `PointsPop`, `PicturePop`, `Burst`, `Shake`, `useCount` | [Staging](02-components/30-staging.md) |
 | Round sweep | The cards of a round gathered into a pack before the next deal | `round` of `Table` | [Transitions](02-components/38-transitions.md) |
 | Opening and end of the game | The opening ritual, the camera to the winners and what falls | `Table`, `celebration` | [Transitions](02-components/38-transitions.md) |
 
