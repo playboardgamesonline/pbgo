@@ -19,7 +19,7 @@ type ScrollRowProps = Omit<React.ComponentProps<"section">, "title" | "aria-labe
   action?: React.ReactNode
   /** What a screen reader hears for the two buttons, in the page's language: "Scroll <title> back" and "… forward" by default. */
   scrollLabels?: { back: string; forward: string }
-  /** The row holds cards with their place in a ranking (`RankedGameCard`): each is wider, by the room of its figure. */
+  /** The row holds cards with their place in a ranking (`RankedGameCard`): each keeps its own width, the one of a card and the room of its figure, which "10" needs more of. */
   ranked?: boolean
 }
 
@@ -83,8 +83,8 @@ function ScrollRow({ title, action, scrollLabels, ranked = false, className, chi
         onScroll={measure}
         data-slot="scroll-row-track"
         className={cn(
-          "-mx-gutter -my-2 flex snap-x snap-mandatory scroll-px-gutter gap-4 overflow-x-auto px-gutter py-2 [scrollbar-width:none] *:shrink-0 *:snap-start max-sm:gap-3 [&::-webkit-scrollbar]:hidden",
-          ranked ? "*:w-72 sm:*:w-88" : "*:w-60 sm:*:w-72"
+          "-mx-gutter -my-2 flex snap-x snap-mandatory scroll-px-gutter gap-4 overflow-x-auto overflow-y-hidden px-gutter py-2 [scrollbar-width:none] *:shrink-0 *:snap-start max-sm:gap-3 [&::-webkit-scrollbar]:hidden",
+          !ranked && "*:w-60 sm:*:w-72"
         )}
       >
         {children}
