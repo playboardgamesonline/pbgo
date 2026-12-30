@@ -201,7 +201,7 @@ const HALFWAY = (MIDDLE.far + MIDDLE.near) / 2
 export const DECK: SeatSpot = { x: DECK_X, z: HALFWAY, yaw: 0 }
 
 /** How the draw pile is drawn: a gap between one card and the next as wide as a card is thick, so that their white edges are told apart, and fewer cards for it, so that it stands no higher */
-export const DECK_LOOK = { limit: 15, step: 0.044 }
+export const DECK_LOOK = { limit: 20, step: 0.022 }
 
 /** Where the cards are dealt and drawn from: the top of the draw pile */
 export const deckPose = (): Pose => onTable(DECK.x, DECK.z, { y: DECK_LOOK.limit * DECK_LOOK.step, face: "down", scale: MIDDLE.scale })

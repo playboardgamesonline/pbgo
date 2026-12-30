@@ -15,7 +15,7 @@ Try it with no database and no account: `pnpm dev`, then `http://localhost:3100/
 A game is one deal, so every speed plays the whole of it. A card laid can be taken back while the turn goes on (`takeBack`).
 
 ## Table
-The owner's picks of 2026-12-30, from a photo of a real table: warm wood (`planks`) with the faint motif of the arrows and the skull; the draw pile at the left, then the two rows that go up, piles over their 1, and the two that go down, piles under their 100 (`MIDDLE`); a white edge on the cards, with a gap between those of the draw pile (`BODY`, `DECK_LOOK`), none in the viewer's hand; the rows a card can be laid on lit by one line each that fades at both ends, as the lanes of Courtisans (`RowLight`).
+The owner's picks of 2026-12-30, from a photo of a real table: the plain burnt orange cloth, with no pattern (he took the skulls and arrows off; `motif` of the Studio is no longer drawn); the draw pile at the left, then the two rows that go up, piles over their 1, and the two that go down, piles under their 100 (`MIDDLE`); a white edge a pixel thin on the cards, with a gap between those of the draw pile (`BODY`, `DECK_LOOK`), none in the viewer's hand; the rows a card can be laid on lit by one line each that fades at both ends, as the lanes of Courtisans (`RowLight`).
 
 ## Moments
 - A card that goes exactly ten back bursts on its pile ("−10", "+10"); the empty draw pile is announced once; a mark that another player puts beside a pile during the viewer's turn is a moment of information. `&scenario=jump` gives the viewer a card to go ten back with.

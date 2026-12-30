@@ -38,8 +38,6 @@ import {
   useLettering,
   useSettings,
   useUnplayable,
-  tableMotif,
-  useMatPicture,
   useViewport,
   Zone,
   type ZoneCard,
@@ -220,8 +218,8 @@ function World({ view, catalog, onAction, sending, timeline, playing, held }: Sc
   )
 }
 
-/** The cards of the game are black to their borders: a white edge tells one from the next in the draw pile and where they overlap */
-const BODY = { ...CARD_BODY, thickness: 0.02, edge: "#f4f1ea" }
+/** The cards of the game are black to their borders: a white edge, a pixel thin (the owner, 2026-12-30), tells one from the next in the draw pile and where they overlap */
+const BODY = { ...CARD_BODY, thickness: 0.01, edge: "#f4f1ea" }
 
 /** The light of the table: a fire at the right of the viewer, its embers over the table */
 const LIGHT = lightOf({ place: "hearth", color: "#ff9a55", strength: 0.4, shade: 0.3, x: 11, z: 8, count: 60 })
@@ -232,8 +230,7 @@ export function Scene(props: SceneProps) {
   const seated = props.view.me !== null
   const camera = useMemo(() => cameraFor(players, viewport, seated), [players, viewport, seated])
   const { theme } = useSiteSettings()
-  const picture = useMatPicture(props.catalog.motif)
-  const surface = useMemo(() => gameCloth(theme.surface, tableMotif(picture), "planks"), [theme.surface, picture])
+  const surface = useMemo(() => gameCloth(theme.surface), [theme.surface])
   return (
     <Table camera={camera} surface={surface} vignette={TABLE_VIGNETTE} ambience={LIGHT} held={props.held} onLoaded={props.onLoaded}>
       <CardLook body={BODY} motion={CARD_MOTION}>
