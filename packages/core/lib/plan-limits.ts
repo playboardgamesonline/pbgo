@@ -4,7 +4,7 @@
  * changed here, with its date. Pure, for the tests.
  */
 
-export type Unit = "bytes" | "count" | "hours"
+export type Unit = "bytes" | "count" | "hours" | "usd"
 
 export type Limit = {
   key: string
@@ -36,7 +36,7 @@ export const CHECKED_ON = "2026-12-13"
 const TB = 1024 ** 4
 
 /**
- * Vercel's Pro plan, which the page shows instead of the Hobby one when the team's plan says so (read on 2026-12-30). Only these two have an allowance: the rest is billed by use, out of the credit of the plan.
+ * Vercel's Pro plan, which the page shows instead of the Hobby one when the team's plan says so (read on 2026-12-30). The CDN has an allowance of its own; the rest (builds, functions, storage) has none and is billed by use, out of the credit of the plan, then on the invoice.
  * The counts start again with the billing cycle, not on the 1st.
  */
 export const VERCEL_PRO: Service = {
@@ -46,10 +46,11 @@ export const VERCEL_PRO: Service = {
   next: "The next tier of the CDN, $20 a month for 10 million requests",
   pricing: "https://vercel.com/docs/pricing",
   dashboard: "https://vercel.com/playboardgamesonline/~/usage",
-  atLimit: "Nothing stops and the cycle costs no more: the next one starts on the next tier of the CDN. Builds and functions are billed by use, out of $20 of credit a month.",
+  atLimit: "Nothing stops. Past the CDN requests or the transfer, this cycle costs no more and the next one starts on the next tier of the CDN. Past the credit, what is used is added to the invoice.",
   limits: [
     { key: "cdnRequests", label: "CDN requests", limit: 1_000_000, unit: "count", per: "month" },
     { key: "fastDataTransfer", label: "Fast Data Transfer", limit: TB, unit: "bytes", per: "month" },
+    { key: "credit", label: "Usage credit (builds, functions, storage)", limit: 20, unit: "usd", per: "month" },
   ],
 }
 
@@ -141,19 +142,18 @@ export function fill(used: number, limit: number): { share: number; state: "fine
 }
 
 /**
- * When a monthly measure would reach its limit at the pace of the month so far, as a number of days from now; null when it will not
- * this month or nothing is used. `elapsedDays` is how far into the month (or window) the count is.
+ * When a monthly measure would reach its limit at the pace of `perDay`, as a number of days from now; null when nothing is used.
  */
-export function daysToLimit(used: number, limit: number, elapsedDays: number): number | null {
-  if (used <= 0 || elapsedDays <= 0) return null
+export function daysToLimit(used: number, limit: number, perDay: number): number | null {
   if (used >= limit) return 0
-  const perDay = used / elapsedDays
+  if (used <= 0 || perDay <= 0) return null
   return Math.ceil((limit - used) / perDay)
 }
 
 /** A measure written in its unit: "1.2 GB", "16 MB", "1,702", "3.4 h". */
 export function amount(value: number, unit: Unit): string {
   if (unit === "hours") return `${value < 10 ? value.toFixed(1) : Math.round(value)} h`
+  if (unit === "usd") return `$${value.toFixed(2)}`
   if (unit === "count") return Math.round(value).toLocaleString("en-GB")
   const steps = ["B", "KB", "MB", "GB", "TB"]
   let v = value

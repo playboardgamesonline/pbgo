@@ -106,10 +106,12 @@ export type VercelUsage = {
   end: number
   /** What was used since the start, by the key of its limit (`lib/plan-limits.ts`); a measure the API does not give is left out. */
   used: Partial<Record<string, number>>
+  /** What a day uses now, by the same keys: the mean of the last complete days, which the days before a change of the site do not weigh on */
+  perDay: Partial<Record<string, number>>
 }
 
 /** The numbers of one day of Vercel's usage of requests (`GET /v2/usage?type=requests`, what the dashboard's Usage page reads). */
-type VercelDay = Partial<Record<string, number>>
+type VercelDay = { date?: string } & Partial<Record<string, unknown>>
 
 /**
  * The team's plan and what it used since its billing cycle began (Pro), or since the 1st, UTC (Hobby, which has none), as Vercel's usage API counts it (`VERCEL_TOKEN`, the token of
@@ -126,10 +128,40 @@ export const loadVercelUsage = () => {
     const team = await fetch(`https://api.vercel.com/v2/teams/${VERCEL_TEAM}`, { headers, cache: "no-store", signal: AbortSignal.timeout(10_000) })
     const billing = team.ok ? ((await team.json()) as { billing?: VercelBilling }).billing : undefined
     const { start, end } = vercelWindow(billing, to)
-    const usage = await fetch(`https://api.vercel.com/v2/usage?teamId=${VERCEL_TEAM}&type=requests&from=${new Date(start).toISOString()}&to=${to.toISOString()}`, { headers, cache: "no-store", signal: AbortSignal.timeout(20_000) })
+    const [usage, credit] = await Promise.all([
+      fetch(`https://api.vercel.com/v2/usage?teamId=${VERCEL_TEAM}&type=requests&from=${new Date(start).toISOString()}&to=${to.toISOString()}`, { headers, cache: "no-store", signal: AbortSignal.timeout(20_000) }),
+      billing?.plan === "pro" ? creditUsed(headers) : null,
+    ])
     if (!usage.ok) throw new Error(`Vercel answered ${usage.status}`)
-    return { plan: billing?.plan ?? null, start, end, used: vercelMonth(((await usage.json()) as { data?: VercelDay[] }).data ?? []) }
+    const days = ((await usage.json()) as { data?: VercelDay[] }).data ?? []
+    return { plan: billing?.plan ?? null, start, end, used: { ...vercelMonth(days), ...(credit === null ? {} : { credit }) }, perDay: vercelPace(days, to) }
   })
+}
+
+/** What was used of the Pro plan's credit since the cycle began, in dollars, as `vercel billing usage` reads it; null when it cannot be read, which the page says. */
+async function creditUsed(headers: Record<string, string>): Promise<number | null> {
+  try {
+    const response = await fetch(`https://api.vercel.com/v1/invoices/pre-commitment-usage?teamId=${VERCEL_TEAM}`, { headers, cache: "no-store", signal: AbortSignal.timeout(10_000) })
+    if (!response.ok) return null
+    const ledger = ((await response.json()) as { creditLedgers?: { currency?: string; total?: number; remaining?: number }[] }).creditLedgers?.find((l) => l.currency === "USD")
+    return typeof ledger?.total === "number" && typeof ledger.remaining === "number" ? ledger.total - ledger.remaining : null
+  } catch {
+    return null
+  }
+}
+
+/** How many complete days the pace is read from */
+const PACE_DAYS = 3
+
+/** What a day uses now: the mean of the last complete days (UTC), the day in course left out. Nothing before the first one is over. */
+export function vercelPace(days: VercelDay[], now: Date): VercelUsage["perDay"] {
+  const today = now.toISOString().slice(0, 10)
+  const last = days
+    .filter((d) => d.date && d.date.slice(0, 10) < today)
+    .sort((a, b) => a.date!.localeCompare(b.date!))
+    .slice(-PACE_DAYS)
+  if (last.length === 0) return {}
+  return Object.fromEntries(Object.entries(vercelMonth(last)).map(([key, sum]) => [key, (sum ?? 0) / last.length]))
 }
 
 type VercelBilling = { plan?: string; period?: { start?: number; end?: number } | null }

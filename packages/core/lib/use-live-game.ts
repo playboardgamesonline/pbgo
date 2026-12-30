@@ -8,9 +8,6 @@ import { pacedPoll, type PacedPoll } from "./paced-poll"
 import { subscribeToGame } from "./realtime"
 import { isBehind, pingMatters, sameTable } from "./table-sync"
 
-/** How long a ping waits for the read on its way before it asks for its own, in milliseconds */
-const SLOW_READ_MS = 2_000
-
 export function useLiveGame(code: string) {
   const slug = useGameSlug()
   const api = useApi()
@@ -46,35 +43,22 @@ export function useLiveGame(code: string) {
   }, [api, code, apply])
 
   useEffect(() => {
-    let stopped = false
-    // How many reads are on their way, and the newest version a ping said while they were
-    let reading = 0
-    let said = -Infinity
-    let readAt = -Infinity
-    const read = async () => {
+    // Every ping of a new move is read at once, never held back: the others see a card go where it was played as soon as they can. Only the poll waits, since a table that was just read has nothing to add
+    const read = () => {
       poll.restart()
-      reading++
-      readAt = performance.now()
-      await reload()
-      reading--
-      if (stopped || reading > 0 || said === -Infinity) return
-      const version = said
-      said = -Infinity
-      if (pingMatters(shown.current, version)) void read()
+      void reload()
     }
-    const poll = pacedPoll(() => void read())
+    const poll = pacedPoll(read)
     polling.current = poll
     void Promise.resolve().then(read)
     // The channel may open, or open again after a cut, once the table was read: what was said in between was said to nobody here
     const stop = subscribeToGame(slug, code, {
       onUpdate: (v) => {
-        // Several moves at once (every player bids together) are one read more, not one each: the answer on its way may hold them already. One that takes too long is not waited for
-        if (reading > 0 && performance.now() - readAt < SLOW_READ_MS) said = Math.max(said, v)
-        else if (pingMatters(shown.current, v)) void read()
+        if (pingMatters(shown.current, v)) read()
       },
       onOpen: () => {
         poll.setOpen(true)
-        void read()
+        read()
       },
       onCut: () => poll.setOpen(false),
     })
@@ -84,7 +68,7 @@ export function useLiveGame(code: string) {
       // Several of these come together when a page comes back
       if (document.hidden || performance.now() - backAt < 1000) return
       backAt = performance.now()
-      void read()
+      read()
     }
     const targets = [
       [window, "focus"],
@@ -94,7 +78,6 @@ export function useLiveGame(code: string) {
     ] as const
     for (const [target, event] of targets) target.addEventListener(event, back)
     return () => {
-      stopped = true
       stop()
       poll.stop()
       for (const [target, event] of targets) target.removeEventListener(event, back)

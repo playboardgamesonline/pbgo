@@ -19,7 +19,13 @@ import { NUM, PlatformFrame, Section } from "./platform"
 type State = ReturnType<typeof fill>["state"]
 
 /** One measure of a service: its limit, and what was used when it is known. */
-type Row = { limit: Limit; used: number | null; note?: string }
+type Row = {
+  limit: Limit
+  used: number | null
+  note?: string
+  /** What a day uses now, when it is known better than by the mean since the counts started */
+  perDay?: number
+}
 
 const STATE_LABEL: Record<State, string> = { fine: "Far from the limit", watch: "Worth watching", near: "Near the limit", over: "Over the limit" }
 
@@ -100,9 +106,10 @@ function MeasureTable({ rows, elapsed, left }: { rows: Row[]; elapsed: number; l
         </TableRow>
       </TableHeader>
       <TableBody>
-        {rows.map(({ limit, used, note }) => {
+        {rows.map(({ limit, used, note, perDay }) => {
           const f = used === null ? null : fill(used, limit.limit)
-          const days = used !== null && limit.per === "month" ? daysToLimit(used, limit.limit, elapsed) : null
+          const pace = perDay ?? (used ?? 0) / elapsed
+          const days = used !== null && limit.per === "month" ? daysToLimit(used, limit.limit, pace) : null
           return (
             <TableRow key={limit.key}>
               <TableCell>
@@ -115,7 +122,12 @@ function MeasureTable({ rows, elapsed, left }: { rows: Row[]; elapsed: number; l
               <TableCell className="text-right tabular-nums text-muted-foreground">{amount(limit.limit, limit.unit)}</TableCell>
               <TableCell>{f && <UsageBar share={f.share} state={f.state} />}</TableCell>
               <TableCell className={cn("text-right tabular-nums", f && (f.state === "near" || f.state === "over") && "text-destructive")}>{f ? formatShare(f.share) : ""}</TableCell>
-              <TableCell className="text-right text-sm text-muted-foreground">{paceLabel(limit, used, days, left)}</TableCell>
+              <TableCell className="text-right text-sm text-muted-foreground">
+                <div className="flex flex-col">
+                  <span>{paceLabel(limit, used, days, left)}</span>
+                  {used !== null && used > 0 && limit.per === "month" && <span className="text-xs">{amount(used + pace * left, limit.unit)} by the end</span>}
+                </div>
+              </TableCell>
             </TableRow>
           )
         })}
@@ -188,7 +200,7 @@ const vercelPlan = (r: Reading<VercelUsage>): Service => (r.ok && r.value.plan =
 
 function vercelRows(r: Reading<VercelUsage>): Row[] {
   if (!r.ok) return unmeasured("vercel")
-  return vercelPlan(r).limits.map((limit) => ({ limit, used: r.value.used[limit.key] ?? null, note: "On Vercel's page" }))
+  return vercelPlan(r).limits.map((limit) => ({ limit, used: r.value.used[limit.key] ?? null, perDay: r.value.perDay[limit.key], note: "On Vercel's page" }))
 }
 
 function postHogRows(r: Awaited<ReturnType<typeof loadPostHogPlanUsage>>): Row[] {
@@ -294,7 +306,7 @@ export async function UsagePage({ games }: { games: readonly GameEntry[] }) {
         <ServiceSection service={v.service} rows={v.rows} reason={v.reason} elapsed={cycle.elapsed} left={cycle.left}>
           {vercel.ok && (
             <p className="text-xs text-muted-foreground">
-              Counted since {DAY.format(vercel.value.start)}, starts again on {DAY.format(vercel.value.end)}.
+              Counted since {DAY.format(vercel.value.start)}, starts again on {DAY.format(vercel.value.end)}. The forecast of the requests and the transfer follows the last three complete days.
             </p>
           )}
         </ServiceSection>
