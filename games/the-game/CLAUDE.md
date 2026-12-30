@@ -7,19 +7,22 @@ Try it with no database and no account: `pnpm dev`, then `http://localhost:3100/
 ## Rules as coded
 - The basic game of the rulebook, 1 to 5 players, cooperative: two rows up from 1, two down from 100, 98 cards; 8 cards alone, 7 for two, 6 from three on. Two cards a turn at least, one once the draw pile is empty; exactly ten the other way goes back. The game is over as soon as the player whose turn it is cannot lay what the turn takes. Won with the 98 cards laid.
 - Options, both of the rulebook, off by default: `expert` (three cards a turn at least), `smallHands` (one card fewer in hand).
-- **Our readings**: the players agree on who begins, so before the first turn anybody can press the button that begins (the first press counts). What the rules let players say without a number is a mark beside a pile: a hand (leave it alone) or a short step (no big step), put by pressing a pile while somebody else plays (a faint hand shows on each pile that it can be; the rulebook, p. 4, allows saying it, only numbers are forbidden), taken off by itself once the player who asked has had their own turn. A turn ends with the check by the hand, by itself when the hand is empty.
+- **Our readings**: the players agree on who begins, so before the first turn anybody can press the button that begins (the first press counts). What the rules let players say without a number is written at the foot of a row in two words, "Not here" (leave it alone) or "Small step" (no big step), with a dot in the colour of who asks. It is put by pressing the row while somebody else plays (a clear "Not here" offers it; the rulebook, p. 4, allows saying it, only numbers are forbidden; the owner found the drawn hand of before unclear, 2026-12-30), taken off by itself once the player who asked has had their own turn. A turn ends with the check by the hand, by itself when the hand is empty.
 - The score is the cards laid out of 98. The rulebook counts the cards left (under ten is excellent), which the last announcement says.
 - Not coded: On Fire, and the Extreme, Joker and Ranges variants of the anniversary edition.
 
 ## Length and undo
 A game is one deal, so every speed plays the whole of it. A card laid can be taken back while the turn goes on (`takeBack`).
 
+## Table
+The owner's picks of 2026-12-30, from a photo of a real table: warm wood (`planks`) with the faint motif of the arrows and the skull; the draw pile at the left, then the two rows that go up, piles over their 1, and the two that go down, piles under their 100 (`MIDDLE`); a white edge on the cards, with a gap between those of the draw pile (`BODY`, `DECK_LOOK`), none in the viewer's hand; the rows a card can be laid on lit by one line each that fades at both ends, as the lanes of Courtisans (`RowLight`).
+
 ## Moments
 - A card that goes exactly ten back bursts on its pile ("−10", "+10"); the empty draw pile is announced once; a mark that another player puts beside a pile during the viewer's turn is a moment of information. `&scenario=jump` gives the viewer a card to go ten back with.
 
 ## Code
 - `packages/engine/src`: a card is its number over a thousand in the state (`cardNumbered`, `valueOf`), so that a secret card is never mistaken for a count. The hands of the others and the draw pile are secret.
-- `src/components/board`: `layout.ts` (a ring for each number of chairs), `textures.ts` (`useFaces`: the pictures of the cards, from Sanity; one it does not have shows its key), `scene.tsx`.
+- `src/components/board`: `layout.ts` (a ring for each number of chairs), `textures.ts` (`useFaces`: the pictures of the cards, from Sanity; one it does not have shows its key), `rows.tsx` (the light of a row and what is asked of it), `scene.tsx`.
 - `src/lib/words.ts`: the names of the words of the board (`WORD_FIELDS`), written in the four languages in `content/data/board-words.ts`, read from Sanity with the pictures (`catalog.words`).
 - `src/sanity`: the query and `getClientCatalog`, which `loadGameData` gives the board. The board reads what is **published**: with drafts only, every card shows its key.
 - `apps/studio/schemaTypes`: `card` (`card-2` to `card-99`: a value and its picture) and `game` (the two start cards, the back, the pattern of the cloth).

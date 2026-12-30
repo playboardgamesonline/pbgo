@@ -1,3 +1,4 @@
+import { PILES } from "@the-game/engine"
 import {
   byPlayers,
   chairsOf,
@@ -50,15 +51,15 @@ export const PLAYERS: [number, number] = [1, 5]
  * The ellipse the lines of the opponents start on, by the number of chairs (one more than the players for a table that is watched): as near the middle as leaves every plate and every hand clear of the rest (`layout.test.ts`). The seats stand
  * at other angles at each count, so one ring does not simply grow with the table. How far the camera stands is not a knob: it is fitted to the window (`fitCamera`)
  */
-export const RINGS: Record<number, { x: number; z: number }> = { 1: { x: 5, z: 4 }, 2: { x: 3, z: 3.6 }, 3: { x: 5.75, z: 5 }, 4: { x: 5.4, z: 3.8 }, 5: { x: 6, z: 4.8 }, 6: { x: 5.25, z: 3.4 } }
+export const RINGS: Record<number, { x: number; z: number }> = { 1: { x: 5, z: 4 }, 2: { x: 3, z: 3.6 }, 3: { x: 6.25, z: 3.4 }, 4: { x: 5.25, z: 4.3 }, 5: { x: 5.75, z: 5.4 }, 6: { x: 5.25, z: 3.4 } }
 
 /**
  * The knobs of the layout, edited by the Layout folder of the debug panel (`scene.tsx` binds them with `useSettings`; the panel never runs in production). Each is given for the fewest and the most players
  */
 export const LAYOUT_SETTINGS = {
   /** How far toward the viewer the foot of their own line lies: further at a full table, whose side seats come down toward the viewer */
-  viewerZFew: 2.75,
-  viewerZMany: 2.75,
+  viewerZFew: 3,
+  viewerZMany: 3.1,
   /** The size of the cards that lie on the table, a share of a card of the game: the opponents' hands are 0.8 of it (`HELD_CARD_RATIO` of the kit) */
   cardScaleFew: 0.9,
   cardScaleMany: 0.8,
@@ -129,7 +130,7 @@ export function heldFrom(seat: SeatSpot, count: number, chairs = FULL_TABLE): Po
 export const HAND_SETTINGS = { ...SCREEN_HAND_SETTINGS, anchor: -0.22, size: 0.5, step: 0.62, room: 0.5, packed: 0.34, fan: 0.035, curve: 0.012, raise: 0.04, rotation: { x: -0.08, y: 0, z: 0 } }
 
 /** What the viewer's hand takes of the line of their seat: it is held on the screen, so the foot of the line keeps a band for it, which the camera is given to see */
-const VIEWER_ROOM = 0.6
+const VIEWER_ROOM = 0.2
 const VIEWER_HAND: TableBox = { minX: -1, maxX: 1, minZ: 0, maxZ: VIEWER_ROOM }
 
 /** Everything of one player on the table, in the frame of their seat (x to the right of who sits there, the least z toward the middle) */
@@ -165,49 +166,62 @@ export function tableLines(n: number, seated = true): Line[] {
 }
 
 /**
- * The middle of the table: the two rows that go up on the left, the draw pile, the two that go down on the right. A row is its start card, small, and nearer the viewer the pile of the cards laid on it; the marks of the
- * players who ask something of it lie at its foot.
+ * The middle of the table, laid as the players of the box lay it: the draw pile at the left, then the two rows that go up and the two that go down. A row is two cards of one size, one over the other: the piles that go up grow
+ * over their start card, the piles that go down lie under theirs, so that the arrow of each start card points at its pile. What the players ask of a row is written at its foot.
  */
 export const MIDDLE = {
-  /** The step from one column to the next, five of them */
-  step: 1.6,
-  start: { z: -1.62, scale: 0.82 },
-  pile: { z: 0.22, scale: 1.24 },
-  deckZ: -0.55,
+  /** The size of every card there, a share of a card of the game */
+  scale: 1.12,
+  /** The two lines of cards */
+  far: -1.56,
+  near: 0.28,
   /** The button of the player who begins, at the foot of the draw pile */
-  begin: { z: 0.95, width: 1.5, depth: 0.62 },
-  marks: { z: 1.5, size: 0.46, step: 0.36 },
-  /** The room round a pile in the zone that takes a card */
-  pad: 0.1,
+  begin: { z: 1.32, width: 1.8, depth: 0.6 },
+  /** What is asked of a row, at its foot: a line for each of the two things that can be asked */
+  marks: { z: 1.48, step: 0.4, width: 1.14, depth: 0.36 },
+  /** The room round a row in the zone that takes a card */
+  pad: 0.06,
 }
 
-/** The columns of the four rows, the draw pile between the two pairs */
-const COLUMNS = [-2, -1, 1, 2] as const
-export const pileX = (pile: number): number => COLUMNS[pile]! * MIDDLE.step
+/** The columns: the draw pile, the two rows that go up side by side, then the two that go down */
+const DECK_X = -3.05
+const COLUMNS = [-1.15, 0.13, 1.77, 3.05] as const
+export const pileX = (pile: number): number => COLUMNS[pile]!
 
-export const startPose = (pile: number): Pose => onTable(pileX(pile), MIDDLE.start.z, { scale: MIDDLE.start.scale })
+const goesUp = (pile: number) => PILES[pile] === "up"
+
+export const startPose = (pile: number): Pose => onTable(pileX(pile), goesUp(pile) ? MIDDLE.near : MIDDLE.far, { scale: MIDDLE.scale })
 
 /** Where a card of a pile lies: `under` is the one the top card covers; a hair turned by the card, the same on every screen */
-export const pilePose = (pile: number, card: number, under = false): Pose => onTable(pileX(pile), MIDDLE.pile.z, { y: under ? 0.02 : 0.034, lean: `pile:${card}`, scale: MIDDLE.pile.scale })
+export const pilePose = (pile: number, card: number, under = false): Pose => onTable(pileX(pile), goesUp(pile) ? MIDDLE.far : MIDDLE.near, { y: under ? 0.02 : 0.034, lean: `pile:${card}`, scale: MIDDLE.scale })
 
-export const DECK: SeatSpot = { x: 0, z: MIDDLE.deckZ, yaw: 0 }
+/** The middle of the two lines of cards */
+const HALFWAY = (MIDDLE.far + MIDDLE.near) / 2
+
+export const DECK: SeatSpot = { x: DECK_X, z: HALFWAY, yaw: 0 }
+
+/** How the draw pile is drawn: a gap between one card and the next as wide as a card is thick, so that their white edges are told apart, and fewer cards for it, so that it stands no higher */
+export const DECK_LOOK = { limit: 15, step: 0.044 }
 
 /** Where the cards are dealt and drawn from: the top of the draw pile */
-export const deckPose = (): Pose => onTable(DECK.x, DECK.z, { y: 0.4, face: "down", scale: MIDDLE.pile.scale })
+export const deckPose = (): Pose => onTable(DECK.x, DECK.z, { y: DECK_LOOK.limit * DECK_LOOK.step, face: "down", scale: MIDDLE.scale })
 
-/** Where mark `i` of the `count` at the foot of a pile lies */
-export const markSpot = (pile: number, i: number, count: number) => ({ x: pileX(pile) + (i - (count - 1) / 2) * MIDDLE.marks.step, z: MIDDLE.marks.z })
+/** Where line `i` of what is asked of a pile is written */
+export const markSpot = (pile: number, i: number) => ({ x: pileX(pile), z: MIDDLE.marks.z + i * MIDDLE.marks.step })
 
-/** The zone of a pile, its start card with it: where a card picked is laid, and what a player presses to mark it */
+/** The zone of a pile, its start card with it: where a card picked is laid, and what a player presses to ask something of it */
 export function pileBox(pile: number): TableBox {
-  const { start, pile: own, pad } = MIDDLE
-  const half = (CARD.width * own.scale) / 2 + pad
-  return { minX: pileX(pile) - half, maxX: pileX(pile) + half, minZ: start.z - (CARD.height * start.scale) / 2 - pad, maxZ: own.z + (CARD.height * own.scale) / 2 + pad }
+  const { scale, far, near, pad } = MIDDLE
+  const halfWidth = (CARD.width * scale) / 2 + pad
+  const halfHeight = (CARD.height * scale) / 2 + pad
+  return { minX: pileX(pile) - halfWidth, maxX: pileX(pile) + halfWidth, minZ: far - halfHeight, maxZ: near + halfHeight }
 }
 
-/** The boxes of the middle of the table, in the world: the five columns with the marks at their feet */
+/** The boxes of the middle of the table, in the world: the four rows with what is asked of them at their feet, then the draw pile with its count */
 export function middleBoxes(): TableBox[] {
-  return [...COLUMNS.map((_, pile) => ({ ...pileBox(pile), maxZ: MIDDLE.marks.z + MIDDLE.marks.size / 2 })), { ...pileBox(0), minX: -MIDDLE.step / 2 + 0.05, maxX: MIDDLE.step / 2 - 0.05 }]
+  const { marks, begin } = MIDDLE
+  const foot = marks.z + marks.step + marks.depth / 2
+  return [...COLUMNS.map((_, pile) => ({ ...pileBox(pile), maxZ: foot })), { ...pileBox(0), minX: DECK_X - begin.width / 2, maxX: DECK_X + begin.width / 2, maxZ: foot }]
 }
 
 /** What the camera centres the window on (`fitCamera`): the plate and the hand of every seat, the middle of the table */

@@ -1,6 +1,6 @@
 import type { BufferGeometry } from "three"
 import { describe, expect, it } from "vitest"
-import { cardGeometry, cornerRadius, edgeGeometry, roundedRect } from "./geometry"
+import { cardGeometry, cornerRadius, edgeGeometry, roundedRect, wallGeometry } from "./geometry"
 
 /** Vertices are 32-bit floats: compare to about seven digits */
 const DIGITS = 6
@@ -79,6 +79,17 @@ describe("edgeGeometry", () => {
   })
 })
 
+
+describe("wallGeometry", () => {
+  it("is the edge of the card alone, as thick as it is, one per size", () => {
+    const geo = wallGeometry(1.3, 1.9, 0.02)
+    expect(box(geo).max.z).toBeCloseTo(0.02, DIGITS)
+    expect(geo.groups).toEqual([])
+    const normal = geo.getAttribute("normal")
+    for (let i = 0; i < normal.count; i++) expect(normal.getZ(i)).toBeCloseTo(0, DIGITS)
+    expect(wallGeometry(1.3, 1.9, 0.02)).toBe(geo)
+  })
+})
 
 describe("a card as round as it is wide", () => {
   it("is a true circle: every point of its outline is as far from the middle", () => {

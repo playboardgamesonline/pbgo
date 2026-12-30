@@ -23,7 +23,7 @@ import { usePoseMemory } from "../table/memory-context"
 import { CARD_NAME } from "./name"
 import { type Flight, startFlight, stepFlight } from "./flight"
 import { applyFold, foldable } from "./fold"
-import { type CardSize, cardGeometry, cornerRadius, edgeGeometry } from "./geometry"
+import { type CardSize, cardGeometry, cornerRadius, wallGeometry } from "./geometry"
 import { springStep, useCardLook } from "./look"
 import { CARD_SETTINGS } from "./settings"
 import { keepsPointer, restingPlace } from "./press"
@@ -194,7 +194,8 @@ export function Card({
   const thickness = width * (cardLook.body.thickness ?? CARD_SETTINGS.thickness)
   const stride = Math.min(width, height) / 5
   const geo = useMemo(() => foldable(cardGeometry(width, height, radius), stride), [width, height, radius, stride])
-  const edge = useMemo(() => foldable(edgeGeometry(width, height, thickness, radius), stride), [width, height, thickness, radius, stride])
+  const edgeColor = cardLook.body.edge
+  const edge = useMemo(() => (edgeColor ? foldable(wallGeometry(width, height, thickness, radius), stride) : null), [edgeColor, width, height, thickness, radius, stride])
   const fold = useRef({ value: 0 })
 
   const bloomMargin = Math.min(width, height) * CARD_STATE_SETTINGS.bloomSpread
@@ -608,10 +609,11 @@ export function Card({
             {children}
           </group>
         )}
-        <mesh geometry={edge} position-z={-thickness / 2}>
-          <meshBasicMaterial attach="material-0" visible={false} />
-          <meshBasicMaterial attach="material-1" ref={(m) => applyFold(m, arch(fold.current, height, 1, out ? 1 : 0))} color="#d9cba6" transparent={above} toneMapped={false} />
-        </mesh>
+        {edge && (
+          <mesh geometry={edge} position-z={-thickness / 2} raycast={() => null}>
+            <meshBasicMaterial ref={(m) => applyFold(m, arch(fold.current, height, 1, out ? 1 : 0))} color={edgeColor} transparent={above} toneMapped={false} />
+          </mesh>
+        )}
         <mesh ref={glossRef} geometry={geo} position-z={thickness / 2 + FRONT.gloss} raycast={() => null} visible={false}>
           <meshBasicMaterial map={glossTex} transparent opacity={0} blending={AdditiveBlending} depthWrite={false} toneMapped={false} />
         </mesh>

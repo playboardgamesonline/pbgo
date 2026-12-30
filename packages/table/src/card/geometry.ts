@@ -1,4 +1,4 @@
-import { ExtrudeGeometry, Shape, ShapeGeometry } from "three"
+import { BufferAttribute, BufferGeometry, ExtrudeGeometry, Shape, ShapeGeometry } from "three"
 
 /** A card's size in world units. The corners are rounded to 6% of the smaller side unless the game sets its own radius */
 export type CardSize = { width: number; height: number; radius?: number }
@@ -61,3 +61,20 @@ export function edgeGeometry(width: number, height: number, thickness: number, r
   return geo
 }
 
+const walls = new Map<ExtrudeGeometry, BufferGeometry>()
+
+/** The edge of a card alone, with no cap: the faces lie over them, and a geometry that is cut into small triangles (`foldable`) keeps no groups to leave them out with */
+export function wallGeometry(width: number, height: number, thickness: number, radius?: number) {
+  const slab = edgeGeometry(width, height, thickness, radius)
+  let geo = walls.get(slab)
+  if (!geo) {
+    const { start, count } = slab.groups.find(({ materialIndex }) => materialIndex === 1)!
+    geo = new BufferGeometry()
+    for (const name of ["position", "normal", "uv"]) {
+      const { array, itemSize } = slab.getAttribute(name)
+      geo.setAttribute(name, new BufferAttribute(array.slice(start * itemSize, (start + count) * itemSize), itemSize))
+    }
+    walls.set(slab, geo)
+  }
+  return geo
+}
