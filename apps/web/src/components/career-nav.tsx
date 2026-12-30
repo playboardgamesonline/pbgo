@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import Link from "next/link"
+import { HoverLink as Link } from "@/components/hover-link"
 import { figuresOf, type GameTotals } from "@pbgo/accounts"
 import { lengthOf } from "@pbgo/ui/results"
 import { cn } from "@pbgo/ui/utils"

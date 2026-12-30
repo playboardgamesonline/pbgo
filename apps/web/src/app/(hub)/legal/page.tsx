@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import Link from "next/link"
+import { HoverLink as Link } from "@/components/hover-link"
 import { LegalFrame } from "@/components/legal-page"
 import { LEGAL_LINK, Mail, Out, P } from "@/components/legal-text"
 import { PUBLISHER, SITE_NAME } from "@/site"

@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import Link from "next/link"
+import { HoverLink as Link } from "@/components/hover-link"
 import type { PlayedGame } from "@pbgo/accounts"
 import { isDemoAccount } from "@pbgo/accounts/demo"
 import { requireAccount } from "@pbgo/accounts/server"

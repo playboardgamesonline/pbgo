@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import Link from "next/link"
+import { HoverLink as Link } from "@/components/hover-link"
 import { notFound } from "next/navigation"
 import { CreditCardIcon, Invoice01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"

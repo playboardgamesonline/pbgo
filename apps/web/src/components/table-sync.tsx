@@ -24,6 +24,7 @@ export function TableSync({ slug, code, version, member }: { slug: string; code:
   useEffect(() => {
     let stopped = false
     async function check() {
+      poll.restart()
       try {
         const response = await fetch(`/api/${slug}/games/${code}`, { cache: "no-store" })
         if (!response.ok || stopped) return

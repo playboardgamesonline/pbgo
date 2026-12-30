@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import Link from "next/link"
+import { HoverLink as Link } from "@/components/hover-link"
 import { CrownIcon, DiceIcon, SparklesIcon } from "@hugeicons/core-free-icons"
 import type { IconSvgElement } from "@hugeicons/react"
 import { Button } from "@pbgo/ui/platform/button"

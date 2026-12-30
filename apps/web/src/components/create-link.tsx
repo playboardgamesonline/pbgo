@@ -1,7 +1,7 @@
 "use client"
 
 import type { ComponentProps } from "react"
-import Link from "next/link"
+import { HoverLink as Link } from "@/components/hover-link"
 import { Button } from "@pbgo/ui/platform/button"
 import { useCreateHref } from "@/lib/create-table"
 

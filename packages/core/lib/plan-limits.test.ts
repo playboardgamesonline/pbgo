@@ -12,7 +12,7 @@ describe("plan limits", () => {
 
   it("says when a monthly measure would reach its limit at this pace", () => {
     expect(daysToLimit(0, 100, 10)).toBeNull()
-    expect(daysToLimit(10, 100, 10)).toBe(90)
+    expect(daysToLimit(10, 100, 1)).toBe(90)
     expect(daysToLimit(100, 100, 10)).toBe(0)
     expect(daysToLimit(10, 100, 0)).toBeNull()
   })
@@ -23,6 +23,7 @@ describe("plan limits", () => {
     expect(amount(512, "bytes")).toBe("512 B")
     expect(amount(1702, "count")).toBe("1,702")
     expect(amount(3.42, "hours")).toBe("3.4 h")
+    expect(amount(7.456, "usd")).toBe("$7.46")
   })
 
   it("has a positive limit and a unique key for every measure of every service", () => {

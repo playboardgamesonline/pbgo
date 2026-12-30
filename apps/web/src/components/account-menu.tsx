@@ -3,7 +3,7 @@
 import { Download04Icon, ExternalLinkIcon, InformationCircleIcon, Logout03Icon, Medal01Icon, Settings02Icon, SparklesIcon, UserIcon, UserMultipleIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { useRef, useState, type ReactNode } from "react"
-import Link from "next/link"
+import { HoverLink as Link } from "@/components/hover-link"
 import { initialsOf, PROVIDER_NAMES, type Account } from "@pbgo/accounts"
 import { Avatar, AvatarFallback, AvatarImage } from "@pbgo/ui/platform/avatar"
 import {

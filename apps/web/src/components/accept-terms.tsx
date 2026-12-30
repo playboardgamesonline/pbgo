@@ -1,6 +1,6 @@
 "use client"
 
-import Link from "next/link"
+import { HoverLink as Link } from "@/components/hover-link"
 import { useAuthTexts, useChromeTexts } from "@/lib/i18n/site-locale"
 
 /**

@@ -1,4 +1,4 @@
-import Link from "next/link"
+import { HoverLink as Link } from "@/components/hover-link"
 import type { TimeFormat } from "@pbgo/accounts"
 import type { MemberGames } from "@pbgo/core/lib/member-games"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@pbgo/ui/platform/empty"
