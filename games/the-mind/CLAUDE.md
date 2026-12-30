@@ -1,6 +1,6 @@
 # The Mind
 
-The Mind (Wolfgang Warsch, art by Oliver Freudenreich, NSV; in French by OYA). Registered, not live ("Coming soon"): on production the gamemaster alone plays it, at `/gamemaster/the-mind/preview/play`. No picture of the game is in the repository, nor its title font: they live in its Sanity project (`042cie4c`, Studio https://the-mind.sanity.studio). Its rules follow the rulebook.
+The Mind (Wolfgang Warsch, art by Oliver Freudenreich, NSV; in French by OYA). Live in public beta since 2026-12-30, on the owner's word; a made-up table for the gamemaster is at `/gamemaster/the-mind/preview/play`. No picture of the game is in the repository, nor its title font: they live in its Sanity project (`042cie4c`, Studio https://the-mind.sanity.studio). Its rules follow the rulebook.
 
 Try it with no database and no account: `pnpm dev`, then `http://localhost:3100/the-mind/preview/play?players=3` (`&seed=5`, `&scenario=level4|mistake|lastCards|reward|asked|thrown|lastLevel|over`, `&seat=1`, `&bare` for no bar).
 

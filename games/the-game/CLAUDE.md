@@ -1,6 +1,6 @@
 # The Game
 
-The Game (Steffen Benndorf, NSV; in French by OYA). Registered, not live ("Coming soon"): on production the gamemaster alone plays it, at `/gamemaster/the-game/preview/play`. No picture of the game is in the repository: they live in its Sanity project (`7o5sn0tg`, Studio https://the-game.sanity.studio). Its rules follow the rulebook.
+The Game (Steffen Benndorf, NSV; in French by OYA). Live in public beta since 2026-12-30, on the owner's word; a made-up table for the gamemaster is at `/gamemaster/the-game/preview/play`. No picture of the game is in the repository: they live in its Sanity project (`7o5sn0tg`, Studio https://the-game.sanity.studio). Its rules follow the rulebook.
 
 Try it with no database and no account: `pnpm dev`, then `http://localhost:3100/the-game/preview/play?players=3` (`&seed=5`, `&turns=9`, `&scenario=deckEmpty|lastCards|wants|over`, `&seat=1`, `&bare` for no bar).
 
