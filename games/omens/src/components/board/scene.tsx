@@ -55,7 +55,7 @@ import type { ClientCatalog } from "../../lib/catalog"
 import { symbolOf } from "../../lib/teams"
 import { cardWords, fill } from "../../lib/words"
 import { cameraFor } from "./camera"
-import { buttonZ, dealtFrom, discardBox, discardPoses, frontInWorld, frontPose, HAND_SETTINGS, handSettingsFor, heldFrom, heldLayout, heldShadowOf, LAYOUT_FIELDS, joinPose, LAYOUT_SETTINGS, lawZ, lines, MIDDLE, personBox, plateSettingsOf, teamOf } from "./layout"
+import { buttonZ, dealtFrom, discardBox, discardPoses, frontInWorld, frontPose, HAND_SETTINGS, handSettingsFor, heldFrom, heldLayout, heldShadowOf, LAYOUT_FIELDS, joinPose, LAYOUT_SETTINGS, lawZ, lines, MIDDLE, personBox, plateSettingsOf, RINGS, teamOf } from "./layout"
 import { PACE_FIELDS, PACE_SETTINGS, type Reveal, type Shown, type Timeline, type Travel } from "./pacing"
 import { CARD_SIZE, useFaces } from "./textures"
 import { type Choice, type ClientAction, type Goal, layCard, NO_CHOICE, type Step } from "./turn"
@@ -331,7 +331,7 @@ function World({ hand: handSettings, catalog, view, shown, onAction, busy, step,
       <Zone layout={discardPoses(shown.discard.length, chairs)} size={CARD_SIZE} cards={shown.discard.map((card) => cardOf(card))} />
 
       {/* The side the Law asks for, while it is in play */}
-      {view.law && <TableText text={view.law === "lower" ? words.lower : words.higher} style={{ color: theme.accent, weight: lettering.weight }} height={MIDDLE.law.height} position={[0, 0.02, lawZ(chairs)]} font={lettering.display} />}
+      {view.law && <TableText text={view.law === "lower" ? words.lower : words.higher} style={{ color: theme.accent, weight: lettering.weight }} height={MIDDLE.law.height} position={[RINGS[chairs]!.discard.x, 0.02, lawZ(chairs)]} font={lettering.display} />}
 
       {pads.map(({ id, frame, box, label, onPress }) => {
         const area = hotspotOf({ frame, box })
@@ -343,7 +343,7 @@ function World({ hand: handSettings, catalog, view, shown, onAction, busy, step,
         )
       })}
 
-      {!busy && step.kind === "deal" && <FloorButton at={{ x: 0, z: buttonZ(chairs) }} width={MIDDLE.button.width} depth={MIDDLE.button.depth} tone="primary" label={words.deal} labelHeight={0.32} onPress={() => onAction({ type: "deal" })} />}
+      {!busy && step.kind === "deal" && meId && <FloorButton at={{ x: 0, z: buttonZ(placed.get(meId)!, chairs) }} width={MIDDLE.button.width} depth={MIDDLE.button.depth} tone="primary" label={words.deal} labelHeight={0.32} onPress={() => onAction({ type: "deal" })} />}
 
       <CardFocus card={inFocus ? { id: inFocus, front: faces.face(inFocus), back: faces.back, ...(reveal?.place === "hand" ? { from: handOf(reveal.by) } : {}) } : null} size={CARD_SIZE} onClose={() => (reveal ? onRevealed() : setFocus(null))} />
     </>
