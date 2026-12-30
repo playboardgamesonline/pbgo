@@ -9,8 +9,8 @@ const DAY = 24 * 60 * 60 * 1000
 export const RATING_RULES = {
   /** Between two questions, whatever the games: a newcomer who tries three games in an evening is asked once. */
   gapMs: 4 * DAY,
-  /** Before the same game is asked about again, once it has been. */
-  againMs: 30 * DAY,
+  /** Before the same game is asked about again, once it has been: a week while there are few answers (the owner, 2026-12-30), to be raised to 15 days, then more, as they come in. */
+  againMs: 7 * DAY,
   /** A game whose question was closed or left unanswered this many times is never asked about again. */
   ignoredPerGame: 2,
   /** The question closed or left unanswered this many times in a row, whatever the games: never asked again on this device. */

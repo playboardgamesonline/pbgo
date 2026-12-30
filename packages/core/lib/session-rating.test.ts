@@ -15,16 +15,17 @@ describe("shouldAskRating", () => {
     expect(shouldAskRating(asked, "odin", T0 + RATING_RULES.gapMs)).toBe(true)
   })
 
-  it("asks again about the same game only after weeks", () => {
+  it("asks again about the same game only after a week", () => {
     const asked = ratingAnswered(ratingShown(EMPTY_RATING_MEMORY, "skyjo", T0), "skyjo")
     expect(shouldAskRating(asked, "skyjo", T0 + 3 * DAY)).toBe(false)
-    expect(shouldAskRating(asked, "skyjo", T0 + 20 * DAY)).toBe(false)
-    expect(shouldAskRating(asked, "skyjo", T0 + RATING_RULES.againMs)).toBe(true)
+    expect(shouldAskRating(asked, "skyjo", T0 + RATING_RULES.gapMs)).toBe(false)
+    expect(shouldAskRating(asked, "skyjo", T0 + 7 * DAY - 1)).toBe(false)
+    expect(shouldAskRating(asked, "skyjo", T0 + 7 * DAY)).toBe(true)
   })
 
   it("stops asking about a game that was left unanswered twice", () => {
     let memory = ratingShown(EMPTY_RATING_MEMORY, "skyjo", T0)
-    memory = ratingShown(memory, "skyjo", T0 + 31 * DAY)
+    memory = ratingShown(memory, "skyjo", T0 + 8 * DAY)
     expect(shouldAskRating(memory, "skyjo", T0 + 400 * DAY)).toBe(false)
     expect(shouldAskRating(memory, "odin", T0 + 400 * DAY)).toBe(true)
   })
