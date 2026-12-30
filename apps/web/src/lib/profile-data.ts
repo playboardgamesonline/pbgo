@@ -1,11 +1,11 @@
 import "server-only"
 import { cache } from "react"
-import { levelOf, noProfileDetails, profileViewOf, type Account, type Handle, type Level, type ProfileDetails } from "@pbgo/accounts"
+import { levelOf, noProfileDetails, parseProfileSegment, profileViewOf, type Account, type Handle, type Level, type ProfileDetails } from "@pbgo/accounts"
 import { DEMO_TAG, isDemoAccount } from "@pbgo/accounts/demo"
 import type { FriendRelation } from "@pbgo/core/lib/friends"
 import { readRelation } from "@pbgo/core/server/friends"
 import type { MemberCareer } from "@pbgo/core/server/standings"
-import { ensureProfile, readProfileByHandle, readProfileDetails, readProfileXp, type ProfileWithDetails } from "@pbgo/core/server/profiles"
+import { ensureProfile, handleOf, readProfile, readProfileByHandle, readProfileDetails, readProfileXp, type ProfileWithDetails } from "@pbgo/core/server/profiles"
 import { memberCareer, memberGames, type MemberGames } from "./member-games"
 import { ownFriends, type ProfileFriend } from "./profile-friends"
 
@@ -114,4 +114,16 @@ export async function profilePage(handle: Handle, viewer: Account | null, limit:
     own && viewer ? ownFriends(viewer) : undefined,
   ])
   return { head: headOf(showProfile ? record : { ...record, details: noProfileDetails() }, xp), own, games, career, closed: !showProfile, relation, ...(friends === undefined ? {} : { friends }) }
+}
+
+/**
+ * The whole profile of a member, whatever they keep private, for the gamemaster alone (`/gamemaster/players/<nickname>-<tag>`, or the id of the account, which still finds a member who changed name): the caller checks the session first (`isAdmin`). The Privacy Policy says that the person who runs the site can read the database. No list of friends: only the member has it. Null when no member goes by it.
+ */
+export async function wholeProfile(segment: string, limit: number): Promise<{ head: ProfileHead; games: MemberGames; career: MemberCareer | null } | null> {
+  const byId = /^[0-9a-f-]{36}$/i.test(segment) ? await readProfile(segment) : null
+  const handle = byId ? handleOf(byId) : parseProfileSegment(segment)
+  const record = handle && (await readProfileByHandle(handle))
+  if (!record) return null
+  const [games, career, xp] = await Promise.all([memberGames({ id: record.userId }, limit), memberCareer({ id: record.userId }), readProfileXp(record.userId)])
+  return { head: headOf(record, xp), games, career }
 }
