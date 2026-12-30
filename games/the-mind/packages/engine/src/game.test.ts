@@ -1,7 +1,7 @@
 import { playFor, waitingPlayers } from "@pbgo/engine-kit"
 import { describe, expect, it } from "vitest"
 import { GAME } from "./game"
-import { type Action, type State, cardNumbered as numbered, valueOf } from "./types"
+import { NEXT_LEVEL_SECONDS, type Action, type State, cardNumbered as numbered, valueOf } from "./types"
 
 const seats = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `p${i}`, nickname: `P${i}` }))
 const table = (n = 3, seed = 1) => GAME.setup({ players: seats(n), options: {}, seed })
@@ -77,7 +77,9 @@ describe("a level", () => {
     const cleared = act(at([[10], []]), "p0", { type: "play", card: cardNumbered(10), at: 1000 })
     expect([cleared.phase, cleared.level, cleared.pile.length, waitingPlayers(GAME, cleared)]).toEqual(["cleared", 1, 1, []])
     expect(GAME.view(cleared, "p0").sharedScores[0]!.score).toBe(1)
-    const { action } = GAME.nextDeadline!(cleared)!
+    // As long as the board takes to put the card of the next level in its place
+    const { at: deals, action } = GAME.nextDeadline!(cleared)!
+    expect(deals).toBe(1000 + NEXT_LEVEL_SECONDS.bare * 1000)
     const next = GAME.apply(cleared, action as Action)
     expect([next.phase, next.level, next.pile, GAME.nextDeadline!(next)]).toEqual(["focus", 2, [], null])
   })

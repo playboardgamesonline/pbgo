@@ -148,7 +148,9 @@ function World({ view, catalog, onAction, sending, timeline, playing, busy, mome
   const colorOf = (id: string) => playerColors[ids.indexOf(id) % playerColors.length]!
   const free = !!meId && !sending && !held
   const mine = view.players.find(({ id }) => id === meId)
-  const hand = held ? [] : (view.me?.hand ?? [])
+  // The cards of a level are dealt once its card lies in its place (the owner, 2026-12-30)
+  const undealt = held || moment === "land"
+  const hand = undealt ? [] : (view.me?.hand ?? [])
   const playable = free && view.phase === "playing" && hand.length > 0
   const lowest = hand[0]
 
@@ -216,6 +218,9 @@ function World({ view, catalog, onAction, sending, timeline, playing, busy, mome
   const giving = view.phase === "cleared" && playing && (busy || moment === "gain" || moment === "keep" || moment === null)
   const landed = (change: number) => (playing && !busy && change !== 0 && !(change > 0 && giving) ? timeline.v : 0)
   const shownOf = (count: number, change: number) => count - (later || (giving && change > 0) ? change : 0)
+  // The card of the next level lies in its place before the level begins, and a card still on its way leaves the last one there
+  const cleared = view.phase === "cleared"
+  const levelShown = cleared ? (moment === "laid" ? Math.min(view.levels, view.level + 1) : view.level) : moment === "land" ? view.level - 1 : view.level
   const gain = timeline.lives > 0 ? { front: faces.life, to: lifePoses(view.lives).at(-1)! } : timeline.stars > 0 ? { front: faces.star, to: starPoses(view.stars).at(-1)! } : null
 
   return (
@@ -226,7 +231,7 @@ function World({ view, catalog, onAction, sending, timeline, playing, busy, mome
           <group key={player.id} name={nickname(player.id)}>
             <PlayerSeat id={player.id} frame={line.seat} above={line.hand} plate={line.plate} settings={{ ...plates, crownSize: plates.crownSize * RAISED }} active={(voting && player.star) || (later && timeline.voters.includes(player.id))} turnMarker={raisedHand(colorOf(player.id))} font={lettering.display} nameStyle={{ weight: lettering.weight }} lineStyle={{ weight: lettering.weight }} />
             {player.ready && (view.phase === "focus" || view.phase === "counting") && !held && <Ready line={line} chairs={chairs} color={colorOf(player.id)} />}
-            {player.id !== meId && <HeldHand count={held ? 0 : player.cardCount} frame={line.seat} layout={(n) => heldLayout(n, line.seat, chairs)} size={CARD_SIZE} back={back} {...(entering ? { enter: entering, stagger: 0.07 } : {})} shadow={heldShadowOf(chairs)} />}
+            {player.id !== meId && <HeldHand count={undealt ? 0 : player.cardCount} frame={line.seat} layout={(n) => heldLayout(n, line.seat, chairs)} size={CARD_SIZE} back={back} {...(entering ? { enter: entering, stagger: 0.07 } : {})} shadow={heldShadowOf(chairs)} />}
           </group>
         )
       })}
@@ -247,7 +252,7 @@ function World({ view, catalog, onAction, sending, timeline, playing, busy, mome
       )}
 
       {/* The level, the lives and the stars, as the cards of the box say them */}
-      <Zone layout={[levelPose()]} size={CARD_SIZE} cards={[{ key: "level", front: faces.level(moment === "land" ? view.level - 1 : view.level), back }]} />
+      <Zone layout={[levelPose()]} size={CARD_SIZE} cards={[{ key: "level", front: faces.level(levelShown), back }]} />
       <Shake play={landed(Math.min(0, timeline.lives))}>
         <Tokens poses={lifePoses(shownOf(view.lives, timeline.lives))} name="life" front={faces.life} back={back} />
       </Shake>
@@ -273,7 +278,7 @@ function World({ view, catalog, onAction, sending, timeline, playing, busy, mome
       <LevelMoment
         step={moment}
         size={CARD_SIZE}
-        level={{ front: faces.level(Math.min(view.levels, view.phase === "cleared" ? view.level + 1 : view.level)), back, from: dealPose(), to: levelPose() }}
+        level={{ front: faces.level(Math.min(view.levels, cleared ? view.level + 1 : view.level)), back, from: dealPose(), to: levelPose() }}
         gain={gain && { ...gain, back, from: levelPose() }}
       />
     </>

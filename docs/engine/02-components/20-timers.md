@@ -60,7 +60,7 @@ The conformance test of an engine plays a game that has a clock the way the serv
 
 A game of several rounds does not wait for a player to deal the next one: the round ends, the table reads what it gave, and the clock deals ([End of a turn and of a round](../../design/04-in-game/10-turn-and-round-end.md)). A game says it in the `rounds` of its flow, and the kit does the rest ([The flow of a move](../01-the-game/15-the-flow.md)):
 
-- The step that ended a round starts the clock of the break, as long as the count the board plays (`countSeconds`, the game's own) and the time to read it (`ROUND_BREAK_SECONDS`, 6 s in every game). It is kept where `between` says, under `break`; the game removes it when the next round is dealt. A step with no time (`at` unknown, as in a test) starts none: the game then keeps a player who deals, or gives `withoutClock`.
+- The step that ended a round starts the clock of the break, as long as the count the board plays (`countSeconds`, the game's own) and the time to read it (`ROUND_BREAK_SECONDS`, 6 s, but for a game that says its own `readSeconds`). It is kept where `between` says, under `break`; the game removes it when the next round is dealt. A step with no time (`at` unknown, as in a test) starts none: the game then keeps a player who deals, or gives `withoutClock`.
 - `waitingFor` gives nobody while the break runs, so that nobody is played for or marked as away.
 - `nextDeadline` gives the end of the break with the action of the clock that starts the next round (`next`), which no player can send.
 

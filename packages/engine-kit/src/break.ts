@@ -6,10 +6,10 @@ import { startTimer, type Timer } from "./timer"
  * The break between two rounds. Nobody deals: the action that ends a round starts the clock of the break (`startBreak`), the game waits for nobody while it runs, and `nextDeadline` gives its end with the system action that
  * starts the next round (`breakDeadline`), which the platform plays. So the next round never depends on a tab being open, and nobody is played for or marked as away while the table reads what the round gave.
  *
- * A break is as long as the count the board plays (the game's own, `countSeconds`) and the time to read it (`ROUND_BREAK_SECONDS`, the same in every game). The board shows the second part with a ring (`BreakRing` of core).
+ * A break is as long as the count the board plays (the game's own, `countSeconds`) and the time to read it (`ROUND_BREAK_SECONDS`, the same in every game, but for one whose board shows the next round by itself and says its own, `readSeconds`). The board shows the second part with a ring (`BreakRing` of core).
  */
 
-/** How long the players have to read what a round gave, in seconds, in every game */
+/** How long the players have to read what a round gave, in seconds, in every game that does not say its own */
 export const ROUND_BREAK_SECONDS = 6
 
 /** The type of the system action that starts the next round at the end of a break: no entry of `clientActions` */
@@ -25,10 +25,11 @@ export type NextRoundAction = { type: typeof NEXT_ROUND; playerId: typeof SYSTEM
  * The clock of a break that starts at `at`: the count of the round (`countSeconds`, what the board takes to show what the round gave, 0 for a game that shows it at once) then the time to read it. Null when the time is not known (an action
  * played with no `at`, as a test may): the game then keeps its way of going on without a clock.
  */
-export function startBreak(at: number | undefined, countSeconds = 0): Timer | null {
+export function startBreak(at: number | undefined, countSeconds = 0, readSeconds = ROUND_BREAK_SECONDS): Timer | null {
   if (at === undefined) return null
   if (!Number.isFinite(countSeconds) || countSeconds < 0) throw new RangeError(`The count of a round lasts a finite number of seconds, none or more, got ${String(countSeconds)}`)
-  return startTimer(at, countSeconds + ROUND_BREAK_SECONDS)
+  if (!Number.isFinite(readSeconds) || readSeconds < 0) throw new RangeError(`The time to read a round is a finite number of seconds, none or more, got ${String(readSeconds)}`)
+  return startTimer(at, countSeconds + readSeconds)
 }
 
 /** The deadline of a break: its end, and the action that starts the next round then. Null when no break runs */

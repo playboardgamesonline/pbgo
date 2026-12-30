@@ -3,7 +3,7 @@ import { perform } from "./actions"
 import { autoPlay } from "./autoplay"
 import { go, startLevel } from "./actions"
 import { type Ctx, isOver, open, waitingFor } from "./machine"
-import { type Action, CLIENT_ACTIONS, COUNT_SECONDS, type GameEvent, GO, type State } from "./types"
+import { type Action, CLIENT_ACTIONS, type GameEvent, GO, NEXT_LEVEL_SECONDS, REWARDS, type State } from "./types"
 
 /** There are no turns: anybody at the table may move at any time, and `perform` checks the moment */
 export const FLOW = defineFlow<State, Action, GameEvent, Ctx>({
@@ -21,7 +21,9 @@ export const FLOW = defineFlow<State, Action, GameEvent, Ctx>({
       startLevel(ctx, ctx.s.level + 1)
       if (at !== undefined) ctx.s.since = at
     },
-    countSeconds: COUNT_SECONDS,
+    // The board shows the next level during the break: its card is in its place when the cards are dealt, and there is nothing left to read
+    countSeconds: (s) => (REWARDS[s.level] ? NEXT_LEVEL_SECONDS.reward : NEXT_LEVEL_SECONDS.bare),
+    readSeconds: 0,
     withoutClock: (ctx) => startLevel(ctx, ctx.s.level + 1),
   },
 })
