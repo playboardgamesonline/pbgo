@@ -113,21 +113,21 @@ describe("the end", () => {
   })
 })
 
-describe("what a player says of a pile", () => {
+describe("a pile a player would like to play on", () => {
   it("is seen by all, at any time, and goes once their own turn is over", () => {
     let s = at({ hands: [[10, 11, 12], [20, 21, 22]], deck: [50, 51, 52, 53, 54] })
-    s = act(s, "p1", { type: "signal", pile: 0, signal: "leave" })
-    expect(GAME.view(s, "p0").players[1]!.signals).toEqual(["leave", null, null, null])
+    s = act(s, "p1", { type: "want", pile: 0, on: true })
+    expect(GAME.view(s, "p0").players[1]!.wants).toEqual([true, false, false, false])
     s = act(play(play(s, "p0", 10, 1), "p0", 11, 1), "p0", { type: "endTurn" })
-    expect(GAME.view(s, "p0").players[1]!.signals[0]).toBe("leave")
+    expect(GAME.view(s, "p0").players[1]!.wants[0]).toBe(true)
     s = act(play(play(s, "p1", 20, 0), "p1", 21, 0), "p1", { type: "endTurn" })
-    expect(GAME.view(s, "p0").players[1]!.signals[0]).toBeNull()
+    expect(GAME.view(s, "p0").players[1]!.wants[0]).toBe(false)
   })
 
   it("is never a number", () => {
     const s = at({ hands: [[10, 11], [20, 21]] })
-    for (const signal of ["42", 42, undefined]) expect(() => act(s, "p1", { type: "signal", pile: 0, signal })).toThrow(refused("INVALID_CHOICE"))
-    expect(() => act(s, "nobody", { type: "signal", pile: 0, signal: "leave" })).toThrow(refused("UNKNOWN_PLAYER"))
+    for (const on of ["42", 42, null, undefined]) expect(() => act(s, "p1", { type: "want", pile: 0, on })).toThrow(refused("INVALID_CHOICE"))
+    expect(() => act(s, "nobody", { type: "want", pile: 0, on: true })).toThrow(refused("UNKNOWN_PLAYER"))
   })
 })
 

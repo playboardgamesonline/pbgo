@@ -13,6 +13,12 @@ The engine is what every game shares: the engine kit (`@pbgo/engine-kit`), the t
 
 When one goes up, the ones after it go back to 0. A pull request that changes the kit moves the number and adds what it brought at the top of the list below; a test keeps the two together (`version.test.ts`).
 
+## v0.13.0.0
+
+- **Who says something of a thing on the table**: `AvatarGroup` floats the avatars of the players over it, overlapping when they are several ([Seats](02-components/03-seats.md)).
+- **A button that comes up over a thing**: `TagButton` is a pill with its words over a card or a pile that was pressed, for an action asked twice ([Floor buttons](02-components/25-floor-buttons.md)).
+- **Two lines in a round button**: a `word` of two or three words is set in two lines ("END / TURN").
+
 ## v0.12.0.0
 
 - **A coloured edge for the cards**: `edge` of the body of a `CardLook` draws the edge of every card in one colour, so that the cards of a pile are told apart when their faces are dark to their borders. A game that gives none looks as before ([Cards](02-components/04-cards.md)).

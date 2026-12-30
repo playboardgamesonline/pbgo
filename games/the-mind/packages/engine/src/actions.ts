@@ -86,13 +86,16 @@ function play(ctx: Ctx, seat: number, card: number): void {
   if (shown.length > 0) gather(ctx)
 }
 
-/** Enough hands are up: everybody who has cards shows their lowest, those who said no too */
+/** Enough hands are up: everybody who has cards shows their lowest, those who said no too, and keeps it: it goes back to the hand once the table is ready, and is played in its turn (the owner, 2026-12-30) */
 function throwStar(ctx: Ctx): void {
   const { s } = ctx
   s.stars -= 1
   const voters = s.players.filter(({ star }) => star).map(({ id }) => id)
-  noteEvent(ctx, { type: "star", voters, shown: setAside(ctx, (hand) => hand.slice(0, 1)), stars: s.stars })
-  if (!checkCleared(ctx)) gather(ctx)
+  const shown = holding(s).map(({ id, hand }): Shown => ({ playerId: id, card: hand[0]! }))
+  shown.sort((a, b) => a.card - b.card)
+  noteEvent(ctx, { type: "star", voters, shown, stars: s.stars })
+  gather(ctx)
+  s.shown = shown
 }
 
 export function perform(ctx: Ctx, action: SentAction<Action["type"]>): void {
@@ -106,6 +109,8 @@ export function perform(ctx: Ctx, action: SentAction<Action["type"]>): void {
     player.ready = true
     noteEvent(ctx, { type: "ready", playerId: player.id })
     if (s.players.some(({ ready }) => !ready)) return
+    // The cards shown for a star go back to the hands
+    delete s.shown
     // With no clock (an action played with no time, as a test may) the cards are played at once
     if (action.at === undefined) return go(ctx)
     s.phase = "counting"

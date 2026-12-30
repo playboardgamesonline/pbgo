@@ -80,6 +80,15 @@ export function fitLabel(text: string, width: number, preferred: number): number
   return Math.min(preferred, Math.max(0.05, width) / (length * 0.62))
 }
 
+/** The lines of a few words set in a round button: one word alone on its line, more in the two lines whose longer one is the shortest there is, so that they fill the round ("END / TURN", "FIN DU / TOUR") */
+export function roundLines(text: string): string[] {
+  const words = text.split(/\s+/).filter((word) => word !== "")
+  if (words.length < 2) return [words[0] ?? ""]
+  const cuts = words.slice(1).map((_, i) => [words.slice(0, i + 1).join(" "), words.slice(i + 1).join(" ")])
+  const longest = (lines: string[]) => Math.max(...lines.map((line) => Array.from(line).length))
+  return cuts.reduce((best, lines) => (longest(lines) < longest(best) ? lines : best))
+}
+
 /** The room a pad of `width` leaves its label, between the two sides of its outline: a little air on each side, a share of the width, so that a small pad (a button beside the hand on the screen, less than a unit wide) keeps it for its words */
 export const labelRoom = (width: number, border: number) => width - 2 * border - Math.min(0.2, width * 0.08)
 

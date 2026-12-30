@@ -27,6 +27,7 @@ import {
   type TableBox,
   worldQuad,
 } from "@pbgo/table"
+import { Quaternion, Vector3 } from "three"
 
 /**
  * The layout of the table, the way every card game of the platform lays its own: one line per player along the axis of their seat, the plate on the middle's side of the hand, the
@@ -176,6 +177,15 @@ export function readyPlace({ seat, plate }: Line, chairs: number) {
   const height = nameHeight * READY.height
   const off = nameHeight * (0.5 + READY.gap) + height / 2
   return { x: plate.x, z: plate.z + (turn === 0 ? -off : off), turn, height }
+}
+
+/** The card a player shows for a star: held up over their hand, large and facing the camera, whichever way they sit */
+const SHOWN = { scale: 1.05, y: 1.65, near: 0.55, tilt: 0.62 }
+export const shownPose = ({ seat, hand }: Line): Pose => {
+  const inward = (hand.minZ + hand.maxZ) / 2
+  const flat = onTable(seat.x + Math.sin(seat.yaw) * inward, seat.z + Math.cos(seat.yaw) * inward + SHOWN.near, { y: SHOWN.y, scale: SHOWN.scale })
+  flat.quaternion.premultiply(new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), SHOWN.tilt))
+  return flat
 }
 
 /** The line of every player, by id */

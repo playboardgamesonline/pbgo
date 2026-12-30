@@ -7,7 +7,7 @@ import { type ReactElement, useEffect, useMemo, useRef, useState } from "react"
 import { CanvasTexture, type Group, type MeshBasicMaterial, SRGBColorSpace, type Texture } from "three"
 import { useLettering } from "../lettering"
 import { TableText } from "../seat/table-text"
-import { fitLabel, liftTarget, mix, stepLift } from "./lift"
+import { fitLabel, liftTarget, mix, roundLines, stepLift } from "./lift"
 import { useStandIn } from "./stand-in"
 import { type FloorTone, toneColour, useFloorTones } from "./tones"
 
@@ -26,8 +26,8 @@ export const TABLE_ICONS = {
   ],
 } as const satisfies Record<string, readonly string[]>
 
-/** The room a word has, as shares of the button */
-const WORD = { room: 0.76, height: 0.34 }
+/** The room a word has, as shares of the button: one line, or two for a few words */
+const WORD = { room: 0.76, height: 0.34, /** Of each of two lines, and how far apart their middles are, in heights of a letter */ half: 0.27, pitch: 1.02, /** How wide a letter of a condensed title font is, in heights: a wider font is held by the room */ letter: 0.46 }
 /** How large a picture is drawn, as a share of the button */
 const PICTURE = 0.68
 
@@ -40,7 +40,7 @@ export type IconButtonProps = {
   icon: readonly string[]
   /** A square picture of the game, cut out, in place of the icon, in its own colours, over the same faint disc */
   picture?: Texture | null
-  /** A short word in place of the icon, in the lettering of the table, over the same faint disc (READY, PLAY) */
+  /** A short word in place of the icon, in the lettering of the table, over the same faint disc (READY, PLAY), or two or three in two lines (END / TURN) */
   word?: string
   /** The faint disc is white, like frosted glass, rather than dark: for a table that is dark itself */
   pale?: boolean
@@ -94,6 +94,10 @@ export function IconButton({ at, size, icon, picture, word, pale = false, ariaLa
   const texture = useMemo(() => iconTexture(icon), [icon])
   useEffect(() => () => texture?.dispose(), [texture])
 
+  const lines = word ? roundLines(word) : []
+  const two = lines.length > 1
+  const room = size * WORD.room
+  const height = two ? Math.min(size * WORD.half, ...lines.map((line) => room / (Array.from(line).length * WORD.letter))) : fitLabel(lines[0] ?? "", room, size * WORD.height)
   const colour = toneColour(tone, tones)
   const glyph = mix(colour, "#ffffff", 0.85)
   const lift = useRef(0)
@@ -120,7 +124,9 @@ export function IconButton({ at, size, icon, picture, word, pale = false, ariaLa
           <circleGeometry args={[size / 2, 48]} />
           <meshBasicMaterial ref={disc} color={pale ? "#ffffff" : mix(colour, "#000000", 0.8)} transparent depthWrite={false} toneMapped={false} />
         </mesh>
-        {word && <TableText text={word} style={{ color: glyph, weight: letters.weight }} height={fitLabel(word, size * WORD.room, size * WORD.height)} position={[0, 0.03, 0]} font={letters.display} opacity={dim} layer={6} />}
+        {lines.map((line, i) => (
+          <TableText key={i} text={line} style={{ color: glyph, weight: letters.weight }} height={height} position={[0, 0.03, (i - (lines.length - 1) / 2) * height * WORD.pitch]} font={letters.display} opacity={dim} capsCentred={two} maxWidth={two ? room : undefined} layer={6} />
+        ))}
         {!word && (picture ?? texture) && (
           <mesh rotation-x={-Math.PI / 2} position-y={0.03} renderOrder={6} raycast={() => null}>
             <planeGeometry args={picture ? [size * PICTURE, size * PICTURE] : [size * 0.56, size * 0.56]} />

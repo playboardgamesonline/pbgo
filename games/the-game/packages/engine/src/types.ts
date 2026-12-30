@@ -14,15 +14,11 @@ export type Way = (typeof PILES)[number]
 /** The number the start card of a pile shows */
 export const START: Record<Way, number> = { up: 1, down: 100 }
 
-/** What a player may tell the others about a pile without a number: leave it alone, or no big step on it */
-export const SIGNALS = ["leave", "small"] as const
-export type Signal = (typeof SIGNALS)[number]
-
 export type PlayerState = {
   id: string
   hand: number[]
-  /** What the player asks of each pile, null for nothing */
-  signals: (Signal | null)[]
+  /** The piles the player would like to play on: all they may tell the others, never a number */
+  wants: boolean[]
 }
 
 /** `start`: the players agree on who plays first; `playing`: turn after turn */
@@ -49,27 +45,27 @@ export type GameEvent =
   | { type: "played"; playerId: string; card: number; pile: number; /** The backwards trick: exactly ten the other way */ jump: boolean }
   | { type: "drew"; playerId: string; count: number }
   | { type: "deckEmpty"; playerId: string }
-  | { type: "signalled"; playerId: string; pile: number; signal: Signal | null }
+  | { type: "wanted"; playerId: string; pile: number; on: boolean }
   | { type: "stuck"; playerId: string }
   | { type: "ended"; left: number }
 
 export type GameStep = Step<State, GameEvent>
 
 /** The actions a player sends: anything else is refused before the rules see it */
-export const CLIENT_ACTIONS = ["start", "play", "endTurn", "signal"] as const
+export const CLIENT_ACTIONS = ["start", "play", "endTurn", "want"] as const
 
 export type Action = (
   | { type: "start"; playerId: string }
   | { type: "play"; playerId: string; card: number; pile: number }
   | { type: "endTurn"; playerId: string }
-  | { type: "signal"; playerId: string; pile: number; signal: Signal | null }
+  | { type: "want"; playerId: string; pile: number; on: boolean }
 ) & { at?: number }
 
 export type PlayerView = {
   phase: Phase
   options: OptionValues
   me: { id: string; hand: number[]; /** The turn may be ended now */ canEnd: boolean } | null
-  players: { id: string; cardCount: number; signals: (Signal | null)[] }[]
+  players: { id: string; cardCount: number; wants: boolean[] }[]
   activePlayerId: string | null
   /** The cards laid in the turn going on, and how many it takes at the least */
   laid: number

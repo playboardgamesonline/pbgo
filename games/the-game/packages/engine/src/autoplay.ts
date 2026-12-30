@@ -2,12 +2,12 @@ import { perform } from "./actions"
 import { type Ctx, isJump, neededOf, playableOn, topOf } from "./machine"
 import { PILES, type State, valueOf } from "./types"
 
-/** What a play costs: the numbers it skips on its pile, less than nothing for a backwards trick. A pile that somebody asked to leave alone costs more */
+/** What a play costs: the numbers it skips on its pile, less than nothing for a backwards trick. A pile that somebody else would like to play on costs more */
 function costOf(state: State, seat: number, card: number, pile: number): number {
   const value = valueOf(card)
   const top = topOf(state, pile)
   const step = isJump(value, top, pile) ? -10 : Math.abs(value - top)
-  const asked = state.players.some((player, i) => i !== seat && player.signals[pile] === "leave")
+  const asked = state.players.some((player, i) => i !== seat && player.wants[pile])
   return step + (asked && step > 0 ? 15 : 0)
 }
 
