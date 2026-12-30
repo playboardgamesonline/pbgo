@@ -135,13 +135,14 @@ export async function GamePageView({ slug, code = null, locale = "en" }: { slug:
         facts={game.facts}
         bgg={game.bgg}
         menu={menu}
+        setup={setup}
         ageRefusal={ages.game?.refusal ?? null}
         signedIn={account !== null}
         played={playCount}
       />
 
       <main className="mx-auto w-full max-w-page flex-1 px-gutter py-8 md:py-12">
-        {/* Under the head, in this order: the visitor's cards, then the tables and the space to play (Custom in the menu of the head's Play leads to the space), then the tournaments and the leaderboard side by side. A game that is not live has the space and the tournaments: there is nothing to play, so no cards and no board. The credits are in the head */}
+        {/* Under the head, in this order: the visitor's cards, then the tables and the space to play (Custom in the menu of the head's Play opens a table there), then the tournaments and the leaderboard side by side. A game that is not live has the space and the tournaments: there is nothing to play, so no cards and no board. The credits are in the head */}
         <div className="flex flex-col gap-section">
           {live && stats && <GamePlayerBar slug={game.slug} stats={stats} recent={history} expansions={expansions} timeFormat={timeFormat} locale={locale} />}
           {/* On a narrow screen the tables come first */}

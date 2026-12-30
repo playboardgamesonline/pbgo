@@ -76,7 +76,7 @@ describe("what the checks expect", () => {
     const head = source("apps/web/src/components/game-head.tsx")
     // the words are the page's texts in each language (`GAME_PAGE_TEXTS`), the English ones being what production says at `/game/<slug>`
     const words = source("apps/web/src/lib/i18n/game-page.ts")
-    // the Back link, the badge of a game that is not live, the Create a table link under the open tables (in the page at every width, drawn under `lg`: from there Custom in the menu of Play leads to the space) and the Play button, which a game that is not live does not draw (its head asks to be told when it is live)
+    // the Back link, the badge of a game that is not live, the Create a table link under the open tables (in the page at every width, drawn under `lg`) and the Play button, which a game that is not live does not draw (its head asks to be told when it is live)
     expect(words).toContain('back: "Back"')
     expect(words).toContain('comingSoon: "Coming soon"')
     expect(words).toContain('createTitle: "Create a table"')
