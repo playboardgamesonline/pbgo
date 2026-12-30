@@ -77,7 +77,7 @@ export function GameFootBar({ slug, name, live, refusal, rulebooks, signedIn, se
   const [rulebook] = rulebooks
   return (
     <NavbarActionBar>
-      {live ? <PlayButton setup={setup} slug={slug} name={name} refusal={refusal} label={page.play} /> : <AlertAction slug={slug} signedIn={signedIn} />}
+      {live ? <PlayButton bar setup={setup} slug={slug} name={name} refusal={refusal} label={page.play} /> : <AlertAction slug={slug} signedIn={signedIn} />}
       {rulebook && (
         <NavbarIsland>
           <NavbarAction asChild aria-label={page.rules} title={page.rules}>
