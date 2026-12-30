@@ -25,7 +25,7 @@ import { failed, GameName, NUM, Section, Unavailable } from "./platform"
 
 type Read<T> = T | { error: string } | null
 
-/** The patterns of a game need more than a day to show: the comparison reads this many days, whatever the period. */
+/** The hours of the search need more than a day to show: they are read over this many days, whatever the period. */
 export const COMPARE_DAYS = 30
 const DAY = 24 * 3600_000
 
@@ -60,8 +60,8 @@ export function RecapSection({ recap, names }: { recap: RecapGame[] | { error: s
 
 // ---------------------------------------------------------------- The games side by side
 
-export function CompareSection({ rows, signals, at, names }: { rows: Rows; signals: Read<GameSignals>; at: number; names: Map<string, string> }) {
-  const from = at - COMPARE_DAYS * DAY
+export function CompareSection({ rows, signals, at, names, days }: { rows: Rows; signals: Read<GameSignals>; at: number; names: Map<string, string>; days: number }) {
+  const from = at - days * DAY
   const ph = signals && !failed(signals) ? signals : null
   const games = compareGames(rows.results, ph, ph?.search ?? null, from, at)
   const all = exploreOf(rows.results, from, at)
@@ -69,7 +69,7 @@ export function CompareSection({ rows, signals, at, names }: { rows: Rows; signa
     <Card>
       <CardHeader>
         <CardTitle>Compare the games</CardTitle>
-        <CardDescription>Last {COMPARE_DAYS} days. Press a column to sort by it; a share of fewer than 10 is in grey.</CardDescription>
+        <CardDescription>The same figures side by side, over the same period. Press a column to sort by it; a share of fewer than 10 is in grey.</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {signals && failed(signals) && <Unavailable title="PostHog could not be read: no games left early and no searches" detail={signals.error} />}
@@ -175,14 +175,15 @@ export function SearchHours({ hours }: { hours: SearchOf[] }) {
 
 // ---------------------------------------------------------------- Where visits begin, and who plays
 
+/** The name of a game: one to come is in the catalog and not in the registry, and its slug says its name well enough. */
+export const gameTitle = (slug: string, names: ReadonlyMap<string, string>) => names.get(slug) ?? slug.split("-").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ")
+
 /** "Trio" for `/game/trio`, "Trio, an invitation" for `/game/trio/:code`, "Trio (fr)" for `/fr/game/trio`; the address itself for the other pages, "Home" for `/`. */
 export function entryLabel(path: string, names: ReadonlyMap<string, string>): string {
   if (path === "/") return "Home"
   const [, lang, slug, code] = /^(?:\/([a-z]{2}))?\/game\/([a-z0-9-]+)(\/:code)?$/.exec(path) ?? []
   if (!slug) return path
-  // A game to come is in the catalog and not in the registry: its slug says its name well enough
-  const name = names.get(slug) ?? slug.split("-").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ")
-  return `${name}${code ? ", an invitation" : ""}${lang ? ` (${lang})` : ""}`
+  return `${gameTitle(slug, names)}${code ? ", an invitation" : ""}${lang ? ` (${lang})` : ""}`
 }
 
 export function EntrySection({ entries, countries, names }: { entries: Read<EntryPage[]>; countries: Insights["countries"] | null; names: Map<string, string> }) {

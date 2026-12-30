@@ -22,8 +22,8 @@ export function Delta({ value, previous, invert = false, className }: { value: n
   )
 }
 
-/** A list of labels with a value and a bar each, the bars as long as their share of the first. */
-export function BarList({ rows, empty, format = (n) => n.toLocaleString("en-GB") }: { rows: { key: string; label: React.ReactNode; value: number; hint?: string }[]; empty: string; format?: (n: number) => string }) {
+/** A list of labels with a value and a bar each, the bars as long as their share of the first. `shares` writes the share of the total beside each: off where one person can be in several rows. */
+export function BarList({ rows, empty, format = (n) => n.toLocaleString("en-GB"), shares = true }: { shares?: boolean; rows: { key: string; label: React.ReactNode; value: number; hint?: string }[]; empty: string; format?: (n: number) => string }) {
   if (!rows.length) return <p className="py-6 text-center text-sm text-muted-foreground">{empty}</p>
   const max = Math.max(1, ...rows.map((r) => r.value))
   const total = rows.reduce((n, r) => n + r.value, 0)
@@ -35,7 +35,7 @@ export function BarList({ rows, empty, format = (n) => n.toLocaleString("en-GB")
           <span className="relative flex min-w-0 items-center gap-2 truncate">{r.label}</span>
           <span className="relative flex shrink-0 items-baseline gap-2 tabular-nums">
             {format(r.value)}
-            <span className="w-9 text-right text-xs text-muted-foreground">{total ? `${Math.round((r.value / total) * 100)}%` : ""}</span>
+            {shares && <span className="w-9 text-right text-xs text-muted-foreground">{total ? `${Math.round((r.value / total) * 100)}%` : ""}</span>}
           </span>
         </li>
       ))}

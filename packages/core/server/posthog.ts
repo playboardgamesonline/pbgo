@@ -141,10 +141,10 @@ const AT_A_TABLE = "event in ('game_started', 'game_finished', 'player_joined', 
  */
 export async function loadPlayerDirectory(hidden: ReadonlySet<string>): Promise<DirectoryPlayer[]> {
   const rows = await hogql(
-    `select toString(p.id), p.properties.player_type, p.properties.username, p.properties.nickname, p.properties.member_id, p.properties.profile_url, p.properties.$geoip_country_code, toUnixTimestamp(a.f), toUnixTimestamp(a.l), a.tables, a.games from persons p join (select person_id, min(timestamp) f, max(timestamp) l, countIf(event in ('player_joined', 'game_created')) tables, groupUniqArray(toString(properties.game)) games from events where ${AT_A_TABLE} and {filters} group by person_id) a on a.person_id = p.id where p.properties.player_type in ('member', 'guest') limit 20000`,
+    `select toString(p.id), p.properties.player_type, p.properties.username, p.properties.nickname, p.properties.member_id, p.properties.profile_url, p.properties.$geoip_country_code, toUnixTimestamp(a.f), toUnixTimestamp(a.l), a.tables, a.games, p.properties.$initial_referring_domain, p.properties.$initial_device_type from persons p join (select person_id, min(timestamp) f, max(timestamp) l, countIf(event in ('player_joined', 'game_created')) tables, groupUniqArray(toString(properties.game)) games from events where ${AT_A_TABLE} and {filters} group by person_id) a on a.person_id = p.id where p.properties.player_type in ('member', 'guest') limit 20000`,
     5 * 60_000,
   )
-  const people = rows.flatMap(([id, kind, username, nickname, memberId, profileUrl, country, f, l, tables, games]) => {
+  const people = rows.flatMap(([id, kind, username, nickname, memberId, profileUrl, country, f, l, tables, games, cameFrom, device]) => {
     const member = str(memberId)
     if (member && hidden.has(member.toLowerCase())) return []
     const name = str(username) ?? str(nickname)
@@ -156,6 +156,8 @@ export async function loadPlayerDirectory(hidden: ReadonlySet<string>): Promise<
       profileUrl: kind === "member" ? str(profileUrl) : null,
       memberId: member,
       country: str(country),
+      cameFrom: str(cameFrom),
+      device: str(device),
       firstSeen: num(f) * 1000,
       lastSeen: num(l) * 1000,
       tables: num(tables),
@@ -276,8 +278,8 @@ export async function loadPostHogPeriod(hours: number, slugs: readonly string[],
 export type Insights = {
   visitors: { value: number; previous: number; series: number[] }
   pageviews: { value: number; previous: number }
-  /** Where people first came from (the referring site of their first visit), what country they are in and what device they use: the most first */
-  sources: { label: string; people: number }[]
+  /** Where people first came from (the domain of the referring site of their first visit, `$direct` for none, null for those who did not accept the cookies), what country they are in and what device they use: the most first */
+  sources: { domain: string | null; people: number }[]
   /** The countries, those with the most people on a board first */
   countries: { label: string; people: number; playing: number }[]
   devices: { label: string; people: number }[]
@@ -315,7 +317,7 @@ export async function loadInsights(hours: number, bucketS: number, buckets: numb
       `select intDiv(dateDiff('second', timestamp, now()), ${bucketS}) as b, uniq(person_id) from events where event = '$pageview' and timestamp > now() - interval ${bucketS * buckets} second and {filters} group by b`,
       ttl,
     ),
-    hogql(`select person.properties.$initial_referring_domain, uniq(person_id) from events where event = '$pageview' and ${now} and {filters} group by 1 order by 2 desc limit 8`, ttl),
+    hogql(`select person.properties.$initial_referring_domain, uniq(person_id) from events where event = '$pageview' and ${now} and {filters} group by 1 order by 2 desc limit 200`, ttl),
     hogql(`select properties.$geoip_country_code, uniq(person_id), uniqIf(person_id, ${BOARD_PATH}) from events where event = '$pageview' and ${now} and {filters} group by 1 order by 3 desc, 2 desc limit 10`, ttl),
     hogql(`select properties.$device_type, uniq(person_id) from events where event = '$pageview' and ${now} and {filters} group by 1 order by 2 desc`, ttl),
     hogql(`select event, count() from events where ${now} and event in (${ACTIONS.map((e) => `'${e}'`).join(", ")}) and {filters} group by event`, ttl),
@@ -342,7 +344,7 @@ export async function loadInsights(hours: number, bucketS: number, buckets: numb
   return {
     visitors: { value: num(traffic[0]?.[0]), previous: num(traffic[0]?.[1]), series: perBucket },
     pageviews: { value: num(traffic[0]?.[2]), previous: num(traffic[0]?.[3]) },
-    sources: people(sources, "Direct").map((s) => (s.label === "$direct" ? { ...s, label: "Direct" } : s)),
+    sources: sources.map(([domain, n]) => ({ domain: str(domain), people: num(n) })),
     countries: countries.map(([code, n, playing]) => ({ label: label(code, "Unknown"), people: num(n), playing: num(playing) })),
     devices: people(devices, "Unknown"),
     actions: Object.fromEntries(actions.map(([event, count]) => [String(event), num(count)])),

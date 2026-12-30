@@ -12,6 +12,9 @@ export type DirectoryPlayer = {
   memberId: string | null
   /** ISO code of the country of their latest visit */
   country: string | null
+  /** The domain of the site they came from the first time (`$direct` for none), and the kind of device they first used: known for those who accepted the cookies */
+  cameFrom?: string | null
+  device?: string | null
   /** Their first and latest action at a table (ms) */
   firstSeen: number
   lastSeen: number
@@ -86,6 +89,8 @@ export function mergeDirectory(players: readonly DirectoryPlayer[]): DirectoryPl
       name: latest.name,
       profileUrl: latest.profileUrl ?? seen.profileUrl ?? p.profileUrl,
       country: latest.country ?? seen.country ?? p.country,
+      cameFrom: seen.cameFrom ?? p.cameFrom,
+      device: seen.device ?? p.device,
       firstSeen: Math.min(seen.firstSeen, p.firstSeen),
       lastSeen: Math.max(seen.lastSeen, p.lastSeen),
       tables: seen.tables + p.tables,
