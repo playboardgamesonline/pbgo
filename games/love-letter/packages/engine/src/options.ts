@@ -1,4 +1,4 @@
-import type { OptionDefinitions, OptionValues } from "@pbgo/engine-kit"
+import type { GameLength, OptionDefinitions, OptionValues } from "@pbgo/engine-kit"
 
 /** The key of the one aid: a Guard cannot name a value whose every copy lies face up on the table already. A helper of the lobby switches it under the same key (in Love Letter's game of the platform's Sanity project). */
 export const GUESS_HINTS = "guess-hints"
@@ -24,4 +24,10 @@ export function tokensToWin(players: number): number {
   const tokens = Object.hasOwn(TOKENS_TO_WIN, players) ? TOKENS_TO_WIN[players] : undefined
   if (tokens === undefined) throw new RangeError(`There is no game of ${players} players: the booklet has 2 to 6`)
   return tokens
+}
+
+/** The favor tokens that win the game: the booklet's (`tokensToWin`), and about half of them at a fast table: 3 for two or three players, 2 for more. */
+export function goalFor(length: GameLength, players: number): number {
+  if (length !== "short") return tokensToWin(players)
+  return players <= 3 ? 3 : 2
 }

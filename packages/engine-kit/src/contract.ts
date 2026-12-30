@@ -1,11 +1,12 @@
+import type { GameLength } from "./length"
 import type { Step } from "./log"
 import type { OptionDefinitions, OptionPreset, OptionValues } from "./options"
 import type { Seed } from "./rng"
 
 export type PlayerInfo = { id: string; nickname: string }
 
-/** What `setup` is given: the table, the options, the seed of the game and the data the server loaded for it. */
-export type SetupArgs<SetupData = undefined> = { players: PlayerInfo[]; options: OptionValues; seed?: Seed; data?: SetupData }
+/** What `setup` is given: the table, the options, the seed of the game, the data the server loaded for it and the goal of the table (`goalFor`), the rulebook's when there is none. */
+export type SetupArgs<SetupData = undefined> = { players: PlayerInfo[]; options: OptionValues; seed?: Seed; data?: SetupData; goal?: number }
 
 export type PlayerAction = {
   type: string
@@ -107,6 +108,11 @@ export type GameDefinition<State, Action extends PlayerAction, View, SetupData =
   takeBack?(before: State, action: Action, after: State): boolean
   view: (state: State, playerId: string | null) => View
   isOver: (state: State) => boolean
+  /**
+   * What ends a game of `length` for `players` players: a number of points, tokens or rounds, whatever the game counts. The server asks it when a table begins, from the speed of the table, and gives the answer to `setup` (`goal`), which keeps it in
+   * the state (`keptGoal`). `full` is the rulebook's. Optional: a game that has one length (Hanabi, Trio) leaves it out.
+   */
+  goalFor?: (length: GameLength, players: number) => number
   /**
    * How far the game has come, from 0 (just set up) to 100: the bar of the HUD, and what the platform weighs a player who leaves by (PLT-21). Optional: a game without it shows no bar. A game says it as a whole number it can compute from
    * the state alone (Flip 7: the best total over the target score); it need not grow evenly, and it need not never go down. Read it through `progressOf()`, which gives 100 once the game is over and never more than 99 before.

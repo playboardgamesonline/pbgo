@@ -38,6 +38,8 @@ export type State = {
   options: OptionValues
   /** Player ids in seat order, clockwise: the player on the left of seat 3 is seat 4. */
   seats: string[]
+  /** The rounds that end this game, from the speed of the table (`goalFor`). Absent for a table set up with none: the rulebook's. */
+  goal?: number
   /** `ids[card]` is the id the card at index `card` of the catalogue holds this round. */
   ids: number[]
   /** Saved position of the stream of the shuffles (and of the first dealer). */

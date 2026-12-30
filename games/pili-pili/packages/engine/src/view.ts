@@ -7,6 +7,7 @@ import {
   faceOf,
   isKind,
   isOver,
+  limitOf,
   keyOf,
   leaderOf,
   lookSeconds,
@@ -153,6 +154,7 @@ export function playerView(state: State, viewer: string | null): PlayerView {
     players,
     // The Pilis, the fewer the better: what the list of the players shows
     standings: s.seats.map((playerId, seat) => ({ playerId, score: totals[seat]! })),
+    target: limitOf(s),
     round: s.round,
     mission: mission === null ? null : ({ key: mission.key, ...MISSIONS[mission.key] } as MissionView),
     cards: dealOf(s),

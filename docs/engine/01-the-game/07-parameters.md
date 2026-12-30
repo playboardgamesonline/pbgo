@@ -12,8 +12,8 @@ The settings of a table are declared by the engine, the platform or core, narrow
 | Speed | The platform's lobby (`PACES`) | The host, in the settings of the lobby, kept with the table (`games.settings`) | Not at all: it is shown and kept, and sets no clock yet |
 | Delay for an absent player | Core (`TURN_TIMEOUT_BOUNDS`) | The gamemaster, `turnTimeout` of the game | Not at all: core measures it for the takeover vote ([Absent players](03-turns.md#absent-players-in-core)) |
 
-- Everything a table sets reaches the engine as an argument of `setup`: `players`, `options`, `seed` and `data` ([Starting a game](01-how-a-game-runs.md#starting-a-game)). There is no other channel.
-- `TableCreator` and `OwnLobby` send option values to the options route, and the three other settings that the lobby draws (the speed, the number of players, who may join) to the settings route (`POST …/settings`, PLT-21), which keeps them with the table in `games.settings`; none of them reaches the engine.
+- Everything a table sets reaches the engine as an argument of `setup`: `players`, `options`, `seed`, `data` and `goal` ([Starting a game](01-how-a-game-runs.md#starting-a-game)). There is no other channel.
+- `TableCreator` and `OwnLobby` send option values to the options route, and the three other settings that the lobby draws (the speed, the number of players, who may join) to the settings route (`POST …/settings`, PLT-21), which keeps them with the table in `games.settings`; the engine is given none of them, only the length that the speed asks for ([Speed](#speed)).
 - The number of players: the select above the seats (`LobbyPlayers`) ranges over the game's figures in the platform's Sanity project (`playerRange`), not over the engine's bounds, and the seats fill as people join, up to the maximum.
 - Who may join: the button at the top right of the panel (`LobbyAccess`), public or private, with a minimum rank and a language.
 - A table read back from `games` has the options and the players its row holds, and it is played with every option that is `true`; its visibility, its pace, its seats and what a public table asks (a minimum rank, a language) are its settings (`games.settings`, read apart by `readTableSettingsOf`), and a table with none is private, of the usual speed and of the game's seats (`tableOfRow` in `apps/web/src/lib/game-activity.ts`).
@@ -126,9 +126,25 @@ export const DEMO_OPTIONS: OptionDefinitions = {
 
 ## Speed
 
-The speed of a table is the `pace` of the lobby's settings: how fast the table is played, from no timer to a clock on every turn. It is a setting of the platform: the create and settings routes receive it, `games.settings` stores it, and no engine hook reads it. The values are `PACES` in `packages/ui/src/tables.ts`; the control is `LobbySettings` in `packages/ui/src/platform/lobby-settings.tsx`.
+The speed of a table is the `pace` of the lobby's settings. It is a setting of the platform: the create and settings routes receive it and `games.settings` stores it. An engine never reads it: it is given the length of the game that the speed asks for. The values are `PACES` in `packages/ui/src/tables.ts`; the control is `LobbySettings` in `packages/ui/src/platform/lobby-settings.tsx`.
 
 - The host picks the speed in the settings of the lobby, which draw `SPEEDS` (`PACES` without the pace that leaves days for a turn) as a segmented toggle. Everyone else sees the same toggle, which cannot be pressed, at the pace the table says; a read-only table with the pace that leaves days says it in words.
 - The pace is kept in the component only: `TableCreator` starts the settings of a new table at the usual pace, `OwnLobby` passes a change to `engineOptionsOf`, which drops it, and `createApi` has no call that carries it. `tableOfRow` reads a table of `games` at the usual pace, so the usual one is back when the table opens and when the page is reloaded.
-- A pace changes nothing in an engine: the length of a clock is the game's own, an option like the template's `turnSeconds` ([Timers](../02-components/20-timers.md#in-the-engine)), and the speed of the lobby is not sent to the engine.
+- The speed says how long the game is (`lengthOf` in `packages/core/lib/table-settings.ts`): `short` for a fast table, `usual` for the usual speed, `full`, the game of the rulebook, for a slow table and one with no timer. A ranked table has the usual speed.
+- A game with several lengths has `goalFor(length, players)` in its `GAME`: the points, the rounds or the tokens that end it. `newGame` hands the answer to `setup` as `goal`, the engine keeps it in its state (`keptGoal`), and its view gives the board the number to show. A state with no `goal` is played by the rulebook. A game with no `goalFor` has one length.
+- A pace sets no clock: the length of a clock is the game's own, an option like the template's `turnSeconds` ([Timers](../02-components/20-timers.md#in-the-engine)).
+
+| Game | Fast | Usual | Slow, no timer |
+| --- | --- | --- | --- |
+| Flip 7, Flip 7: With a Vengeance | 100 points | 150 | 200 |
+| Skyjo | 50 points | 75 | 100 |
+| Skull King | 5 rounds | 7 | 10 |
+| Odin, 2 or 3 players | 5 points | 10 | 15 |
+| Odin, 4 players or more | 5 points | 15 | 15 |
+| Love Letter, 2 or 3 players | 3 tokens | 6 or 5 | 6 or 5 |
+| Love Letter, 4 players or more | 2 tokens | 4 or 3 | 4 or 3 |
+| dnup, 2 players | 1 round | 2 | 2 |
+| dnup, 3 to 5 players | 3 tokens | 4 | 4 |
+| Pili Pili | 4 Pilis | 6 | 6 |
+
 - The only delay core measures on a turn is `turnTimeout`. It is the same at every table of a game, whatever the pace, and it only lets the others vote to play for an absent player ([Absent players](03-turns.md#absent-players-in-core)).

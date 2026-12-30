@@ -1,4 +1,4 @@
-import type { OptionDefinitions } from "@pbgo/engine-kit"
+import type { GameLength, OptionDefinitions } from "@pbgo/engine-kit"
 
 /**
  * The options of a table: the two expansions of the platform's catalog, each a boolean of the group `extension` keyed by the expansion's slug there, off by default,
@@ -13,3 +13,12 @@ export const OPTIONS: OptionDefinitions = {
 
 /** The points that end the game: a game ends after the deal that leaves a player at 15 or more (p. 1; the reading validated: every game plays to 15). */
 export const TARGET_SCORE = 15
+
+/**
+ * The points that end the game: the 15 of the rules, and 10, one of the lengths they offer (p. 1), at a table of two or three of the usual speed: a deal scores one or two points at two players, so that 15 took close to an hour.
+ * A fast table plays to 5, two or three deals.
+ */
+export function goalFor(length: GameLength, players: number): number {
+  if (length === "short") return 5
+  return length === "usual" && players <= 3 ? 10 : TARGET_SCORE
+}

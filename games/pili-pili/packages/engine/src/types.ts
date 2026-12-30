@@ -52,6 +52,8 @@ export type State = {
   options: OptionValues
   /** Player ids in seat order, clockwise: the player on the left of seat 3 is seat 4. */
   seats: string[]
+  /** The Pilis that end this game, from the speed of the table (`goalFor`). Absent for a table set up with none: the rulebook's. */
+  goal?: number
   /** `ids[card]` is the id the card at index `card` of the catalogue holds this round. */
   ids: number[]
   /** Saved position of the stream of the shuffles (cards, missions, first dealer). */
@@ -237,6 +239,8 @@ export type PlayerView = {
   players: PublicSeat[]
   /** The Pilis of each seat, in seat order, the same for every viewer: the fewer the better. */
   standings: Standing[]
+  /** The Pilis that end the game: 6, fewer at a fast table. */
+  target: number
   /** The round going on, or the last one between two rounds and once the game is over. */
   round: number
   /** The mission of the round, `null` for a table with no mission. */

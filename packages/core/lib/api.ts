@@ -200,6 +200,8 @@ function buildApi(slug: string) {
     /** A player pauses the game for the table, and takes it up again once enough of the others are back (`lib/pause.ts`) */
     pause: (code: string) => post(`${games}/${code}/pause`),
     resume: (code: string) => post(`${games}/${code}/resume`),
+    /** A player asks to start the game in play again, or answers who asked: with the last word that is needed a new game begins (`lib/restart.ts`) */
+    restart: (code: string, agree: boolean, { without = [], answer = false }: { without?: string[]; answer?: boolean } = {}) => post(`${games}/${code}/restart`, { agree, without, answer }),
     /** The host removes a player from a table that is `starting`: the others start without them */
     kick: (code: string, playerId: string) => post(`${games}/${code}/kick`, { playerId }),
     /** `base`: the version of the table the move was made for, sent with the second try of a move whose answer was lost (`createMoveSender`): the server refuses it if the table has moved since */

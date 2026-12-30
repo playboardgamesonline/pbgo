@@ -2,7 +2,7 @@ import type { GameDefinition } from "@pbgo/engine-kit"
 import { FLOW } from "./flow"
 import { debugCommands } from "./debug"
 import { progress } from "./machine"
-import { OPTIONS } from "./options"
+import { goalFor, OPTIONS } from "./options"
 import { MAX_PLAYERS, MIN_PLAYERS, setupGame, setupStep } from "./setup"
 import type { Action, LoveLetterEvent, PlayerView, State } from "./types"
 import { playerView } from "./view"
@@ -16,11 +16,13 @@ export const GAME: GameDefinition<State, Action, PlayerView, undefined, LoveLett
   minPlayers: MIN_PLAYERS,
   maxPlayers: MAX_PLAYERS,
   options: OPTIONS,
+  // What ends the game, by the speed of the table
+  goalFor,
   // The lines of the score that the end screen shows for each player, in this order; their words are `score.<key>` in the game's Sanity
   scoreLines: ["rounds", "won", "spy"],
-  setup: ({ players, options, seed }) => setupGame({ players, options, seed }),
+  setup: ({ players, options, seed, goal }) => setupGame({ players, options, seed, goal }),
   // The first round is dealt while the game is set up: the log opens with it
-  setupStep: ({ players, options, seed }) => setupStep({ players, options, seed }),
+  setupStep: ({ players, options, seed, goal }) => setupStep({ players, options, seed, goal }),
   view: (state, playerId) => playerView(state, playerId),
   // The best player's favor tokens over the tokens that win: the platform shows it as how far the game has come
   progress,

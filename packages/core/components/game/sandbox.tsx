@@ -102,6 +102,7 @@ export function SandboxClient({ initial, setup: initialSetup, data, bare }: { in
       kick: current,
       pause: current,
       resume: current,
+      restart: current,
       options: current,
       settings: current,
       start: current,

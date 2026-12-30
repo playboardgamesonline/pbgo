@@ -1,4 +1,4 @@
-import { type PlayerInfo, assertPlayers, createRng, createSaveableRng, issueIds, noteEvent, normalizeOptions, randomSeed, shuffle, sideSeed, type Seed } from "@pbgo/engine-kit"
+import { type PlayerInfo, assertPlayers, createRng, createSaveableRng, issueIds, noteEvent, keptGoal, normalizeOptions, randomSeed, shuffle, sideSeed, type Seed } from "@pbgo/engine-kit"
 import { CARDS, CATALOGUE, COLORS, COLORS_OUT_AT_TWO, type ColorKey, chosenSpecials } from "./catalogue"
 import { startDeal } from "./deal"
 import { close, open } from "./machine"
@@ -18,7 +18,7 @@ const IDS_STREAM = 1
  * rules sheets: the others are used in no deal), and the first deal is dealt. Everything comes from `seed` (drawn when
  * missing): the same seed deals the same game. A table of the wrong size, an empty id or the same id twice is refused with `INVALID_PLAYERS`.
  */
-export function setupStep(args: { players: readonly PlayerInfo[]; options?: unknown; seed?: Seed }): OdinStep {
+export function setupStep(args: { players: readonly PlayerInfo[]; options?: unknown; seed?: Seed; goal?: number }): OdinStep {
   const { players } = args
   assertPlayers(players, { min: MIN_PLAYERS, max: MAX_PLAYERS })
   const n = players.length
@@ -40,6 +40,7 @@ export function setupStep(args: { players: readonly PlayerInfo[]; options?: unkn
   const state: State = {
     options,
     seats,
+    ...keptGoal(args),
     ids,
     // after the draws of the first player and of the colours out: the shuffles go on from here
     rng: rng.save(),
@@ -60,6 +61,6 @@ export function setupStep(args: { players: readonly PlayerInfo[]; options?: unkn
 }
 
 /** A new game: the state of `setupStep`. */
-export function setupGame(args: { players: readonly PlayerInfo[]; options?: unknown; seed?: Seed }): State {
+export function setupGame(args: { players: readonly PlayerInfo[]; options?: unknown; seed?: Seed; goal?: number }): State {
   return setupStep(args).state
 }

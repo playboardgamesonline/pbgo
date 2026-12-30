@@ -30,6 +30,8 @@ export type State = {
   options: OptionValues
   /** Player ids in seat order, clockwise: the player on the left of seat 1 is seat 2. */
   seats: string[]
+  /** The letter tokens, or rounds won at two players, that end this game, from the speed of the table (`goalFor`). Absent for a table set up with none: the rulebook's. */
+  goal?: number
   /** `ids[card]` is the id the card at index `card` of the catalogue holds. */
   ids: number[]
   /** `turned[card]`: the card at index `card` of the catalogue is held with its bottom number active (the other way up from the sheet). */

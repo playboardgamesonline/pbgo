@@ -14,6 +14,7 @@ import { POST as pauseGame } from "../routes/api/games/[code]/pause/route"
 import { POST as resumeGame } from "../routes/api/games/[code]/resume/route"
 import { postOptions } from "../routes/api/games/[code]/options/route"
 import { POST as ready } from "../routes/api/games/[code]/ready/route"
+import { POST as restart } from "../routes/api/games/[code]/restart/route"
 import { POST as replay } from "../routes/api/games/[code]/replay/route"
 import { GET as read } from "../routes/api/games/[code]/route"
 import { postStart } from "../routes/api/games/[code]/start/route"
@@ -2298,6 +2299,127 @@ describe("the rematch of a table", () => {
     h.busy = []
     expect((await call(replay)).status).toBe(200)
     expect(stored().status).toBe("playing")
+  })
+})
+
+describe("a game that its players start again", () => {
+  const here = (...ids: string[]) => Object.fromEntries(ids.map((id) => [id, new Date().toISOString()]))
+  const says = (id: string, agree: boolean) => {
+    h.playerId = id
+    return call(restart, { agree })
+  }
+
+  it("begins anew with the last word of the players at the table, and not before", async () => {
+    playing(["p1", "p2", "p3"], 4, 10, { seen: here("p1", "p2", "p3") })
+    const before = stored().updated_at
+    expect(await (await says("p2", true)).json()).toMatchObject({ status: "playing", replay: ["p2"] })
+    await says("p1", true)
+    // A vote is not a move: the clock of the turn goes on
+    expect(stored()).toMatchObject({ replay: ["p2", "p1"], updated_at: before })
+    expect((stored().state as TestState).turn).toBe(4)
+    expect(await tracked()).toEqual([])
+    expect(await (await says("p3", true)).json()).toMatchObject({ status: "playing", replay: [] })
+    expect((stored().state as TestState).turn).toBe(0)
+    expect(stored().updated_at).not.toBe(before)
+    expect(await tracked()).toEqual([{ event: "game_restarted", distinctId: "p3", properties: { game: SLUG, players: 3 } }])
+    expect(h.started).toHaveBeenCalledTimes(1)
+    expect(h.record).not.toHaveBeenCalled()
+  })
+
+  it("is called off by one player who wants to go on", async () => {
+    playing(["p1", "p2"], 4, 10, { seen: here("p1", "p2") })
+    await says("p1", true)
+    expect(await (await says("p2", false)).json()).toMatchObject({ replay: [] })
+    expect((stored().state as TestState).turn).toBe(4)
+  })
+
+  it("is not opened by an answer that comes too late", async () => {
+    playing(["p1", "p2"], 4, 10, { seen: here("p1", "p2") })
+    h.playerId = "p2"
+    await call(restart, { agree: true, answer: true })
+    expect(stored()).toMatchObject({ version: 7, replay: [] })
+  })
+
+  it("does not wait for an absent player, unless too few are there", async () => {
+    playing(["p1", "p2", "p3"], 4, 10, { seen: here("p1", "p2") })
+    await says("p1", true)
+    await says("p2", true)
+    expect((stored().state as TestState).turn).toBe(0)
+    playing(["p1", "p2"], 4, 10, { seen: here("p1") })
+    await says("p1", true)
+    expect((stored().state as TestState).turn).toBe(4)
+  })
+
+  it("is played by those who stayed", async () => {
+    playing(["p1", "p2", "p3"], 4, 10, { seen: here("p1", "p2", "p3") })
+    stored().players[0]!.left = true
+    await says("p2", true)
+    await says("p3", true)
+    expect(stored()).toMatchObject({ host_id: "p2", players: [{ id: "p2" }, { id: "p3" }] })
+    expect(stored().state).toMatchObject({ players: ["p2", "p3"], turn: 0 })
+  })
+
+  it("can begin without a player who closed the page, and not without one who is there", async () => {
+    const asks = (id: string, without: string[]) => {
+      h.playerId = id
+      return call(restart, { agree: true, without })
+    }
+    playing(["p1", "p2", "p3"], 4, 10, { seen: here("p1", "p2") })
+    await asks("p1", ["p3"])
+    expect((stored().state as TestState).turn).toBe(4)
+    await says("p2", true)
+    expect(stored().players.map((player) => player.id)).toEqual(["p1", "p2"])
+    expect(stored().state).toMatchObject({ players: ["p1", "p2"], turn: 0 })
+    playing(["p1", "p2", "p3"], 4, 10, { seen: here("p1", "p2", "p3") })
+    await asks("p1", ["p3"])
+    await says("p2", true)
+    expect(stored()).toMatchObject({ replay: ["p1", "p2"] })
+    playing(["p1", "p2"], 4, 10, { seen: here("p1") })
+    expect(await (await asks("p1", ["p2"])).json()).toEqual({ error: "NOT_ENOUGH_PLAYERS" })
+  })
+
+  it("leaves no vote for the rematch when the game ends first", async () => {
+    playing(["p1", "p2"], 0, 1, { seen: here("p1", "p2") })
+    await says("p2", true)
+    h.playerId = "p1"
+    await call(action, { type: "move" })
+    expect(stored()).toMatchObject({ status: "over", replay: [] })
+  })
+
+  it("is refused to a stranger, in a ranked game, and when the game is not in play", async () => {
+    playing(["p1", "p2"], 0)
+    expect((await says("p9", true)).status).toBe(403)
+    expect((await call(restart, {})).status).toBe(400)
+    playing(["p1", "p2"], 0, 10, { settings: { ranked: true } })
+    expect(await (await says("p1", true)).json()).toEqual({ error: "RANKED_TABLE_LOCKED" })
+    seed({ status: "over", players: [ann, bob], state: { players: ["p1", "p2"], turn: 3, length: 3 } satisfies TestState })
+    expect((await says("p1", true)).status).toBe(409)
+  })
+})
+
+describe("the length of a game", () => {
+  const measured = gameOf({ ...GAME, goalFor: (length, players) => ({ short: 10, usual: 20, full: 30 })[length] + players, setup: (args) => ({ ...(GAME.setup(args) as TestState), goal: args.goal }) })
+
+  it.each([
+    ["fast", 12],
+    ["normal", 22],
+    [undefined, 22],
+    ["slow", 32],
+    ["none", 32],
+  ])("follows the speed of the table: %s", async (pace, goal) => {
+    seed({ players: [ann, bob], settings: pace ? { pace } : {} })
+    h.playerId = "p1"
+    expect((await call(start, {}, CODE, measured)).status).toBe(200)
+    expect(stored().state).toMatchObject({ goal })
+  })
+
+  it("stays the one of the table for a rematch", async () => {
+    seed({ status: "over", players: [ann, bob], settings: { pace: "fast" }, state: { players: ["p1", "p2"], turn: 3, length: 3 } satisfies TestState })
+    for (const id of ["p1", "p2"]) {
+      h.playerId = id
+      await call(replay, {}, CODE, measured)
+    }
+    expect(stored().state).toMatchObject({ goal: 12 })
   })
 })
 

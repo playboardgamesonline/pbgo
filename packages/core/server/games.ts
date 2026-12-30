@@ -3,7 +3,7 @@ import { beginOf, deadlineIn, normalizeOptions, progressOf, randomSeed, setupOf,
 import type { GameEntry, PlayableGame } from "../lib/binding"
 import { type PublicGame, type PublicPlayer, type GameStatus, UPDATE_EVENT, gameChannel } from "../lib/game-types"
 import { DEFAULT_LOCALE, type Locale } from "../lib/i18n"
-import type { TableSettings } from "../lib/table-settings"
+import { lengthOf, type TableSettings } from "../lib/table-settings"
 import { publicTakeBack, type TakeBackRecord } from "../lib/take-back"
 import { sanityClient } from "../sanity/client"
 import { trackAnonymously } from "./analytics"
@@ -172,6 +172,8 @@ export async function updateGame(
     const patch = modifier(row)
     if (!patch) return row
     const { log, ...columns } = patch
+    // The votes to start a game again are the ones of a game in play (`lib/restart.ts`): a table that ends or is paused forgets them, or they would count for its rematch
+    if (columns.status && columns.status !== row.status && !columns.replay && row.replay.length > 0) columns.replay = []
     // `quiet` (votes): the version changes so clients refresh, but not the turn's inactivity clock
     const updatedAt = quiet && !("state" in columns) && row.updated_at ? row.updated_at : new Date().toISOString()
     const next = { ...row, ...columns, version: row.version + 1, updated_at: updatedAt }
@@ -244,13 +246,17 @@ export async function loadGameData(game: PlayableGame, locale: Locale = DEFAULT_
   return game.binding.loadGameData?.({ game, locale, sanity: sanityClient(game) })
 }
 
-export function newGame(game: PlayableGame, row: GameRow, data?: unknown, now = Date.now()): Pick<GameRow, "status" | "state" | "replay" | "takeover_votes"> & { log?: LogWrite } {
+/**
+ * A new game for the players of `row`. `settings` are the table's (`readTableSettingsOf`, read before the write): its speed says how long the game is (`lengthOf`), for a game that has several lengths.
+ */
+export function newGame(game: PlayableGame, row: GameRow, settings: Pick<TableSettings, "pace">, data?: unknown, now = Date.now()): Pick<GameRow, "status" | "state" | "replay" | "takeover_votes"> & { log?: LogWrite } {
   const { GAME } = game.binding
   const options = normalizeOptions(GAME.options, row.options, { playerCount: row.players.length })
   // The engine is given `PlayerInfo` and nothing more: a picture of an account is for the seat labels, never for the state
   const players = row.players.map(({ id, nickname }) => ({ id, nickname }))
   // A secret seed: the whole game comes from it, so the state alone holds it and it never leaves the server
-  const opened = setupOf(GAME, { players, options, seed: randomSeed(), data })
+  const goal = GAME.goalFor?.(lengthOf(settings), players.length)
+  const opened = setupOf(GAME, { players, options, seed: randomSeed(), data, ...(goal === undefined ? {} : { goal }) })
   // A new game on the table starts a new log, when the game keeps one, and the log opens with what the setup said (the first round dealt). A game that says nothing never touches `game_log`
   // The clock of the first step starts when the game is live: here for a table that is played at once, and again when the last player of a ready check is ready
   return { status: "playing", state: beginOf(GAME, opened.state, now), replay: [], takeover_votes: [], ...(GAME.step ? { log: { reset: true, entries: opened.events } } : {}) }

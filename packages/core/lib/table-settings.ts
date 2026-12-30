@@ -1,4 +1,5 @@
 import { baseLanguageOf, isPlatformLanguage, type PlatformLanguage } from "@pbgo/accounts/language"
+import type { GameLength } from "@pbgo/engine-kit"
 import { TIERS, type Rank, type Tier } from "@pbgo/ui/ranks"
 import { defaultSeats, MAX_SEATS, PACES, SPEEDS, type Pace } from "@pbgo/ui/tables"
 
@@ -69,6 +70,12 @@ export const visibilityOf = (settings: Pick<TableSettings, "visibility"> | undef
 
 /** How a table counts: `ranked` for the rank, `normal` for playing. A table that kept no setting is a normal one. */
 export const modeOf = (settings: Pick<TableSettings, "ranked">): "normal" | "ranked" => (settings.ranked === true ? "ranked" : "normal")
+
+/**
+ * How long a table plays, from its speed: a fast one a short game, a slow one or one with no timer the whole game of the rulebook, and any other the usual length of the platform. Each game says what a length is to it (`GAME.goalFor`: the points,
+ * the rounds or the tokens that end it), and one that says nothing always plays its whole game.
+ */
+export const lengthOf = ({ pace }: Pick<TableSettings, "pace">): GameLength => (pace === undefined || pace === "normal" ? "usual" : pace === "fast" ? "short" : "full")
 
 /** A ranked table is fixed: who may join, the speed, the seats and the options are not changed, and its host cannot start it before it is full. */
 export const isLocked = (settings: Pick<TableSettings, "ranked">): boolean => settings.ranked === true

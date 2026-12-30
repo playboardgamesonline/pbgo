@@ -1,6 +1,5 @@
 import { playerAt } from "@pbgo/engine-kit"
-import { faceOf, gridOf, isOver, openingSeats, revealedCount, totalsOf, visibleScore } from "./machine"
-import { TARGET_SCORE } from "./options"
+import { faceOf, gridOf, isOver, openingSeats, revealedCount, rulesOf, totalsOf, visibleScore } from "./machine"
 import { results } from "./results"
 import type { LastTurn, PlayerView, PublicCell, PublicPhase, PublicSeat, State } from "./types"
 
@@ -64,7 +63,7 @@ export function playerView(state: State, viewer: string | null): PlayerView {
     ender: s.ender === null ? null : playerAt(s.seats, s.ender),
     round: s.stage.kind === "between" ? s.rounds.length : s.rounds.length + 1,
     rounds: s.rounds.map((scores) => [...scores]),
-    target: TARGET_SCORE,
+    target: rulesOf(s).target,
     phase,
     results: results(s),
   }

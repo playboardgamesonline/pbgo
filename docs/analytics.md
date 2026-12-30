@@ -33,6 +33,8 @@ Every property is a boolean, a count or a word of a closed list; `game` is a slu
 | `game_finished` | server, player id | game, group, duration_s, players, moves_count | How long do games last, how many end, how many games does a group play? |
 | `game_end_seen` | browser | game, players | Do the players of a visit reach the end screen? One per player seated, where `game_finished` names only the player whose move ended the game |
 | `game_left`, `rematch_started`, `chat_message_sent` | server, player id | game, phase (starting, playing, paused, over) or kind | Where do players leave (the ready check, a game in progress, the end screen's Continue), do they play again, is the chat used? |
+| `departure_answered` | browser | game, kind (left, absent), alone, choice (continue, restart, find, leave) | What do the players who stay do when somebody goes from their game |
+| `game_restarted` | server, player id | game, players | Do the players of a game drop it to start another one |
 | `game_paused`, `game_resumed` | server, player id (none for a game that everybody walked away from) | game, players, by (player, deserted); absent, paused_hours | Are games paused, by a player or because everybody left, and how many are taken up again, after how long? |
 | `takeover_vote_started`, `takeover_completed`, `turn_auto_played` | server, player id | game | How often is somebody played for? |
 | `table_deleted` | server, no id | game, reason | How do tables end up empty (lobby left, ready check left, game left, nobody ready)? |

@@ -3,13 +3,14 @@
 import { createContext, useSyncExternalStore } from "react"
 import { isTurned, turnSize } from "./phone-turn"
 import { railWidth } from "./rail"
+import { windowSize } from "./window-size"
 
 const subscribe = (notify: () => void) => {
   window.addEventListener("resize", notify)
   return () => window.removeEventListener("resize", notify)
 }
 
-const read = () => railWidth(turnSize({ width: window.innerWidth, height: window.innerHeight }, isTurned()))
+const read = () => railWidth(turnSize(windowSize(), isTurned()))
 
 /** How much of the right of the window the column of information takes (`railWidth`), in pixels, followed as the window is resized. On the server, a laptop's */
 export const useRail = (): number => useSyncExternalStore(subscribe, read, () => railWidth({ width: 1280, height: 800 }))

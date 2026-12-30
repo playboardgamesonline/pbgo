@@ -1,6 +1,6 @@
 import { type StepContext, closeStep, faceOfId, keyOfId, openStep, playerAt, scoreOfRounds } from "@pbgo/engine-kit"
 import { CARDS, CATALOGUE, COLORS, type CardKey, type ColorKey } from "./catalogue"
-import { END_RULE } from "./scoring"
+import { rulesOf } from "./scoring"
 import { readingOrder } from "./sets"
 import type { Face, OdinEvent, State } from "./types"
 
@@ -117,7 +117,7 @@ export function dealNumber(s: State): number {
 /** The points of the finished rounds, computed and never stored: the total of each seat, whether the game is over, its winners, and how far it has come for the HUD (the best total over the one that ends the game). */
 export const { totalsOf, isOver, winnersOf, progress } = scoreOfRounds<State>(
   (s) => s.scores,
-  () => END_RULE,
+  (s) => rulesOf(s),
 )
 
 /**

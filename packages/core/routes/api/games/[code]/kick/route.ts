@@ -33,7 +33,7 @@ export const POST = handle(async (request: Request, { game, params }: GameRouteC
     const now = Date.now()
     const patch = readyExpired(row, now)
       ? expirePatch(row)
-      : kickPatch(row, playerId, { least: Math.max(minPlayers, 2), party: kept.party === true, setUp: (players) => startingPatch(newGame(game, { ...row, players }, data, now), now) })
+      : kickPatch(row, playerId, { least: Math.max(minPlayers, 2), party: kept.party === true, setUp: (players) => startingPatch(newGame(game, { ...row, players }, kept, data, now), now) })
     outcome.changed = patch !== null
     return patch
   })

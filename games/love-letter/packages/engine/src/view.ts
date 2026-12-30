@@ -1,7 +1,6 @@
 import { faceOfId, facesOfIds, playerAt, seatOf } from "@pbgo/engine-kit"
 import { CATALOGUE } from "./catalogue"
-import { areaOf, handOf, isOut, isOver, playableOf, targetsOf, tokensOf } from "./machine"
-import { tokensToWin } from "./options"
+import { areaOf, handOf, isOut, isOver, playableOf, targetOf, targetsOf, tokensOf } from "./machine"
 import { results } from "./results"
 import type { Me, PlayerView, PublicPhase, PublicSeat, State } from "./types"
 
@@ -44,7 +43,7 @@ export function playerView(state: State, viewer: string | null): PlayerView {
     aside: s.aside === null ? 0 : 1,
     faceUp: s.faceUp.map((id) => faceOfId(s.ids, CATALOGUE, id)),
     round: s.round,
-    target: tokensToWin(s.seats.length),
+    target: targetOf(s),
     phase: publicPhase(s),
     results: results(s),
   }

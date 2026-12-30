@@ -6,6 +6,7 @@ import { debugEnabled, restoreState, saveState } from "../../../../../server/deb
 import { type GameRow, loadSetupData, newGame, servedGame, readGame, updateGame } from "../../../../../server/games"
 import { getPlayerId } from "../../../../../server/player"
 import { markGameStarted, recordGameResult } from "../../../../../server/results"
+import { readTableSettingsOf } from "../../../../../server/table-settings"
 import { isSeated } from "../../../../../server/table-rules"
 
 /**
@@ -47,13 +48,14 @@ export const POST = handle(async (request: Request, { game, params }: GameRouteC
     return saveState(game.slug, row.players.map((j) => j.id), row.state)
   }
 
-  const data = await loadSetupData(game, (await readGame(game, code)).options)
+  const read = await readGame(game, code)
+  const [data, settings] = await Promise.all([loadSetupData(game, read.options), readTableSettingsOf(game.slug, read.code)])
   // Whether the table was over before the write of the modifier's last run: it runs again when it loses a race, so it starts from nothing each time
   let wasOver = false
   const row = await updateGame(game, code, (row) => {
     wasOver = row.status === "over"
     if (!id || !isSeated(row, id)) throw new ApiError("UNKNOWN_PLAYER", 403)
-    if (command === "start") return newGame(game, row, data)
+    if (command === "start") return newGame(game, row, settings, data)
     if (command === "load") {
       const state = loadable(game, row, body.saved)
       return { state, status: GAME.isOver(state) ? "over" : "playing", takeover_votes: [], ...(GAME.step ? { log: { reset: true } } : {}) }

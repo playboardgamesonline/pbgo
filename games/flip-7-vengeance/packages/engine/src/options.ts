@@ -1,4 +1,4 @@
-import type { OptionDefinitions } from "@pbgo/engine-kit"
+import type { GameLength, OptionDefinitions } from "@pbgo/engine-kit"
 
 /** The score that ends the game in the rules (p. 7). */
 export const DEFAULT_TARGET = 200
@@ -19,3 +19,6 @@ export const OPTIONS: OptionDefinitions = {
     group: "parameter",
   },
 }
+
+/** The points that end the game: the 200 of the rules, 150 at a table of the usual speed and 100 at a fast one. */
+export const goalFor = (length: GameLength): number => ({ short: 100, usual: 150, full: DEFAULT_TARGET })[length]

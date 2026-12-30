@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react"
 import { isTurned, turnSize } from "@pbgo/core/lib/phone-turn"
 import { boardAside, railWidth } from "@pbgo/core/lib/rail"
+import { windowSize } from "@pbgo/core/lib/window-size"
 import type { Viewport } from "./fit"
 
 /** The part of a window a board is centred in, and how much of it the column of information at its right covers (`lib/rail` of core) */
@@ -25,7 +26,7 @@ const subscribe = (notify: () => void) => {
 /** The room of the board as a value that only changes when the size does (`useSyncExternalStore` asks for the same object while nothing moved) */
 function snapshot(): Viewport {
   // a phone held upright draws the board turned (`lib/phone-turn` of core): the board's window is the window turned
-  const board = boardOf(turnSize({ width: window.innerWidth, height: window.innerHeight }, isTurned()))
+  const board = boardOf(turnSize(windowSize(), isTurned()))
   if (board.width !== last.width || board.height !== last.height || board.rail !== last.rail) last = board
   return last
 }
