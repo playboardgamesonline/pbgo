@@ -146,7 +146,7 @@ export function SessionRatingCard({
 export const SESSION_RATING_LABELS = { low: "Not at all", high: "Loved it" } as const
 
 /**
- * The connected question: asked at the end of a game when this device has not been asked about this game yet, then rarely (`shouldAskRating`: days between two questions, weeks before the same game, never again after a few left
+ * The connected question: asked at the end of a game when this device has not been asked about this game yet, then rarely (`shouldAskRating`: days between two questions, a week before the same game, never again after a few left
  * unanswered), and only on the pages that report, with the visitor's consent as every event has it (`trackSurvey`). A spectator is never asked. The answer goes to the PostHog survey "End of game: session rating": the mark as soon
  * as it is pressed, then the answer once more, with the word if one was written, when it is sent or the corner is closed.
  */

@@ -18,7 +18,8 @@ import { newFeedbackCount } from "../../server/dashboard"
 import { type LiveOverview, type LiveSeat, type LiveTable, loadLiveOverview } from "../../server/live"
 import { switcherGames } from "./games"
 import { type LiveCountry, loadLiveCountries, loadSeatPlaces, posthogConfigured } from "../../server/posthog"
-import { countryName, type PlayingNow, playingNowOf } from "../../lib/local-hours"
+import { type PlayingNow, playingNowOf } from "../../lib/local-hours"
+import { Country } from "../../components/admin/flag"
 import { Fill, Rise } from "../../components/admin/motion"
 import { StatTile } from "../../components/admin/stat-tile"
 
@@ -201,7 +202,7 @@ function CountriesCard({ countries }: { countries: LiveCountry[] }) {
             {countries.map((c) => (
               <li key={c.country ?? ""} className="flex flex-col gap-1.5">
                 <div className="flex items-center justify-between gap-3">
-                  <span className="min-w-0 truncate">{countryName(c.country)}</span>
+                  <Country code={c.country} />
                   <span className="shrink-0 tabular-nums">
                     {c.atBoard > 0 && <span className="mr-3 text-muted-foreground">{NUM.format(c.atBoard)} on a board</span>}
                     {NUM.format(c.people)}
@@ -320,7 +321,7 @@ export async function LivePage({ games }: { games: readonly GameEntry[] }) {
   const names = new Map(games.map((g) => [g.slug, g.name]))
   return (
     <AdminShell games={switcherGames(games)} game={null} platformCounts={{ feedback }}>
-      <PageHeader title="Live" actions={"error" in live ? undefined : <LiveRefresh at={live.at} />} />
+      <PageHeader sticky title="Live" actions={"error" in live ? undefined : <LiveRefresh at={live.at} />} />
       {"error" in live ? (
         <Alert>
           <AlertTitle>Live figures unavailable</AlertTitle>

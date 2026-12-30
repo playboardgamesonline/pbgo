@@ -1,3 +1,4 @@
+import Link from "next/link"
 import * as React from "react"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { ArrowDown01Icon, ArrowUp01Icon } from "@hugeicons/core-free-icons"
@@ -22,21 +23,27 @@ export function Delta({ value, previous, invert = false, className }: { value: n
   )
 }
 
-/** A list of labels with a value and a bar each, the bars as long as their share of the first. */
-export function BarList({ rows, empty, format = (n) => n.toLocaleString("en-GB") }: { rows: { key: string; label: React.ReactNode; value: number; hint?: string }[]; empty: string; format?: (n: number) => string }) {
+/** A list of labels with a value and a bar each, the bars as long as their share of the first. `shares` writes the share of the total beside each: off where one person can be in several rows. */
+export function BarList({ rows, empty, format = (n) => n.toLocaleString("en-GB"), shares = true, fill = "bg-muted" }: { shares?: boolean; /** The ground of the bars */ fill?: string; rows: { key: string; label: React.ReactNode; value: number; /** Written in place of the share */ note?: string; /** Where a press on the row leads, and what that is, for a screen reader */ href?: string; hrefLabel?: string; /** The country it stands for, for `CountryExplorer` */ country?: string }[]; empty: string; format?: (n: number) => string }) {
   if (!rows.length) return <p className="py-6 text-center text-sm text-muted-foreground">{empty}</p>
   const max = Math.max(1, ...rows.map((r) => r.value))
   const total = rows.reduce((n, r) => n + r.value, 0)
   return (
     <ul className="flex flex-col gap-1.5">
       {rows.map((r) => (
-        <li key={r.key} className="relative flex items-center justify-between gap-3 overflow-hidden rounded-lg px-2.5 py-1.5 text-sm">
-          <Fill className="absolute inset-y-0 left-0 rounded-lg bg-muted" percent={Math.max(2, (r.value / max) * 100)} />
+        <li key={r.key} data-country={r.country} className={cn("relative flex items-center justify-between gap-3 overflow-hidden rounded-lg px-2.5 py-1.5 text-sm ring-foreground/30 transition-shadow ring-inset data-on:ring-1", r.href && "hover:ring-1")}>
+          <Fill className={cn("absolute inset-y-0 left-0 rounded-lg", fill)} percent={Math.max(2, (r.value / max) * 100)} />
           <span className="relative flex min-w-0 items-center gap-2 truncate">{r.label}</span>
           <span className="relative flex shrink-0 items-baseline gap-2 tabular-nums">
             {format(r.value)}
-            <span className="w-9 text-right text-xs text-muted-foreground">{total ? `${Math.round((r.value / total) * 100)}%` : ""}</span>
+            {r.note !== undefined && <span className="w-24 text-right text-xs text-muted-foreground">{r.note}</span>}
+            {shares && r.note === undefined && <span className="w-9 text-right text-xs text-muted-foreground">{total ? `${Math.round((r.value / total) * 100)}%` : ""}</span>}
           </span>
+          {r.href && (
+            <Link href={r.href} prefetch={false} className="absolute inset-0 rounded-lg outline-none ring-inset focus-visible:ring-2 focus-visible:ring-ring">
+              <span className="sr-only">{r.hrefLabel}</span>
+            </Link>
+          )}
         </li>
       ))}
     </ul>

@@ -13,8 +13,8 @@ export const PERIODS = [
 export type Period = (typeof PERIODS)[number]
 export type PeriodKey = Period["key"]
 
-/** The period of `?period=`, 24 h when it names none of them. */
-export const periodOf = (value: unknown): Period => PERIODS.find((p) => p.key === value) ?? PERIODS[0]
+/** The period of `?period=`, the page's own (`fallback`, 24 h) when it names none of them. */
+export const periodOf = (value: unknown, fallback: PeriodKey = "24h"): Period => PERIODS.find((p) => p.key === value) ?? PERIODS.find((p) => p.key === fallback)!
 
 const PARIS_DAY = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" })
 

@@ -2,9 +2,11 @@ import "server-only"
 import type { LocalRow } from "../lib/local-hours"
 import { type DirectoryPlayer, mergeDirectory } from "../lib/player-directory"
 import { CONFIG } from "@pbgo/analytics/config"
+import { SURVEYS, type SurveyName } from "@pbgo/analytics"
 import { gameOfPath } from "../lib/gamemaster-stats"
 import type { SearchOf } from "../lib/game-compare"
 import { BOARD_PATH, FOLLOWED, type FunnelDef, funnelQuery, FUNNELS } from "../lib/posthog-funnels"
+import type { SurveyAnswer, SurveyAsked } from "../lib/survey-scores"
 import { type BoardSession, type RunFinish, type RunStart } from "../lib/table-runs"
 
 /**
@@ -139,10 +141,10 @@ const AT_A_TABLE = "event in ('game_started', 'game_finished', 'player_joined', 
  */
 export async function loadPlayerDirectory(hidden: ReadonlySet<string>): Promise<DirectoryPlayer[]> {
   const rows = await hogql(
-    `select toString(p.id), p.properties.player_type, p.properties.username, p.properties.nickname, p.properties.member_id, p.properties.profile_url, p.properties.$geoip_country_code, toUnixTimestamp(a.f), toUnixTimestamp(a.l), a.tables, a.games from persons p join (select person_id, min(timestamp) f, max(timestamp) l, countIf(event in ('player_joined', 'game_created')) tables, groupUniqArray(toString(properties.game)) games from events where ${AT_A_TABLE} and {filters} group by person_id) a on a.person_id = p.id where p.properties.player_type in ('member', 'guest') limit 20000`,
+    `select toString(p.id), p.properties.player_type, p.properties.username, p.properties.nickname, p.properties.member_id, p.properties.profile_url, p.properties.$geoip_country_code, toUnixTimestamp(a.f), toUnixTimestamp(a.l), a.tables, a.games, p.properties.$initial_referring_domain, p.properties.$initial_device_type from persons p join (select person_id, min(timestamp) f, max(timestamp) l, countIf(event in ('player_joined', 'game_created')) tables, groupUniqArray(toString(properties.game)) games from events where ${AT_A_TABLE} and {filters} group by person_id) a on a.person_id = p.id where p.properties.player_type in ('member', 'guest') limit 20000`,
     5 * 60_000,
   )
-  const people = rows.flatMap(([id, kind, username, nickname, memberId, profileUrl, country, f, l, tables, games]) => {
+  const people = rows.flatMap(([id, kind, username, nickname, memberId, profileUrl, country, f, l, tables, games, cameFrom, device]) => {
     const member = str(memberId)
     if (member && hidden.has(member.toLowerCase())) return []
     const name = str(username) ?? str(nickname)
@@ -154,6 +156,8 @@ export async function loadPlayerDirectory(hidden: ReadonlySet<string>): Promise<
       profileUrl: kind === "member" ? str(profileUrl) : null,
       memberId: member,
       country: str(country),
+      cameFrom: str(cameFrom),
+      device: str(device),
       firstSeen: num(f) * 1000,
       lastSeen: num(l) * 1000,
       tables: num(tables),
@@ -274,8 +278,8 @@ export async function loadPostHogPeriod(hours: number, slugs: readonly string[],
 export type Insights = {
   visitors: { value: number; previous: number; series: number[] }
   pageviews: { value: number; previous: number }
-  /** Where people first came from (the referring site of their first visit), what country they are in and what device they use: the most first */
-  sources: { label: string; people: number }[]
+  /** Where people first came from (the domain of the referring site of their first visit, `$direct` for none, null for those who did not accept the cookies), what country they are in and what device they use: the most first */
+  sources: { domain: string | null; people: number }[]
   /** The countries, those with the most people on a board first */
   countries: { label: string; people: number; playing: number }[]
   devices: { label: string; people: number }[]
@@ -313,8 +317,8 @@ export async function loadInsights(hours: number, bucketS: number, buckets: numb
       `select intDiv(dateDiff('second', timestamp, now()), ${bucketS}) as b, uniq(person_id) from events where event = '$pageview' and timestamp > now() - interval ${bucketS * buckets} second and {filters} group by b`,
       ttl,
     ),
-    hogql(`select person.properties.$initial_referring_domain, uniq(person_id) from events where event = '$pageview' and ${now} and {filters} group by 1 order by 2 desc limit 8`, ttl),
-    hogql(`select properties.$geoip_country_code, uniq(person_id), uniqIf(person_id, ${BOARD_PATH}) from events where event = '$pageview' and ${now} and {filters} group by 1 order by 3 desc, 2 desc limit 10`, ttl),
+    hogql(`select person.properties.$initial_referring_domain, uniq(person_id) from events where event = '$pageview' and ${now} and {filters} group by 1 order by 2 desc limit 200`, ttl),
+    hogql(`select properties.$geoip_country_code, uniq(person_id), uniqIf(person_id, ${BOARD_PATH}) from events where event = '$pageview' and ${now} and {filters} group by 1 order by 3 desc, 2 desc limit 300`, ttl),
     hogql(`select properties.$device_type, uniq(person_id) from events where event = '$pageview' and ${now} and {filters} group by 1 order by 2 desc`, ttl),
     hogql(`select event, count() from events where ${now} and event in (${ACTIONS.map((e) => `'${e}'`).join(", ")}) and {filters} group by event`, ttl),
     hogql(
@@ -340,7 +344,7 @@ export async function loadInsights(hours: number, bucketS: number, buckets: numb
   return {
     visitors: { value: num(traffic[0]?.[0]), previous: num(traffic[0]?.[1]), series: perBucket },
     pageviews: { value: num(traffic[0]?.[2]), previous: num(traffic[0]?.[3]) },
-    sources: people(sources, "Direct").map((s) => (s.label === "$direct" ? { ...s, label: "Direct" } : s)),
+    sources: sources.map(([domain, n]) => ({ domain: str(domain), people: num(n) })),
     countries: countries.map(([code, n, playing]) => ({ label: label(code, "Unknown"), people: num(n), playing: num(playing) })),
     devices: people(devices, "Unknown"),
     actions: Object.fromEntries(actions.map(([event, count]) => [String(event), num(count)])),
@@ -451,4 +455,31 @@ export async function loadFunnels(hours: number): Promise<FunnelResult[]> {
       return { def, steps: def.steps.map((s, i) => ({ label: s.label, count: num(rows[i]?.count), medianS: nullable(rows[i]?.median_conversion_time) })) }
     }),
   )
+}
+
+export type SurveyRows = { answers: SurveyAnswer[]; asked: SurveyAsked[] }
+
+/** Every answer to the site's surveys since they began (December 2026), and how many times each came up: too few for a period. An answer is sent twice (the mark, then the whole), under one submission; its name is that of the person PostHog knows, so only of somebody who accepted the cookies. */
+export async function loadSurveys(): Promise<SurveyRows> {
+  const nameOf = new Map(Object.entries(SURVEYS).map(([name, s]) => [s.id as string, name as SurveyName]))
+  const ids = [...nameOf.keys()].map((id) => `'${id}'`).join(", ")
+  const comment = `coalesce(${Object.values(SURVEYS).map((s) => `properties.\`$survey_response_${s.comment.id}\``).join(", ")})`
+  const ttl = 5 * 60_000
+  const [sent, shown] = await Promise.all([
+    hogql(
+      `select survey, game, argMax(mark, at), max(words), toUnixTimestamp(max(at)), argMax(players, at), argMax(ranked, at), argMax(member, at), argMax(username, at), argMax(account, at) from (select properties.$survey_id as survey, properties.game as game, properties.$survey_submission_id as submission, properties.rating as mark, properties.players as players, toString(properties.ranked) as ranked, toString(properties.member) as member, person.properties.username as username, person.properties.member_id as account, ${comment} as words, timestamp as at from events where event = 'survey sent' and properties.$survey_id in (${ids}) and {filters}) group by survey, game, submission order by max(at) desc limit 20000`,
+      ttl,
+    ),
+    hogql(`select properties.$survey_id, properties.game, count() from events where event = 'survey shown' and properties.$survey_id in (${ids}) and {filters} group by 1, 2 limit 1000`, ttl),
+  ])
+  return {
+    answers: sent.flatMap(([id, game, rating, words, at, players, ranked, member, username, account]) => {
+      const survey = nameOf.get(String(id))
+      return survey ? [{ survey, game: str(game), rating: num(rating), comment: str(words), at: num(at) * 1000, table: survey === "session-rating" ? { players: num(players), ranked: ranked === "true", member: member === "true" } : null, who: str(username) ? { name: str(username)!, memberId: str(account) } : null }] : []
+    }),
+    asked: shown.flatMap(([id, game, n]) => {
+      const survey = nameOf.get(String(id))
+      return survey ? [{ survey, game: str(game), asked: num(n) }] : []
+    }),
+  }
 }

@@ -138,9 +138,10 @@ export function AdminShell({ games, game, platformCounts, children }: Props) {
   )
 }
 
-export function PageHeader({ title, description, actions }: { title: React.ReactNode; description?: React.ReactNode; actions?: React.ReactNode }) {
+/** The head of a page: its title and, at the right, what acts on all of it. `sticky` keeps it at the top of the window while the page scrolls. */
+export function PageHeader({ title, description, actions, sticky = false }: { sticky?: boolean; title: React.ReactNode; description?: React.ReactNode; actions?: React.ReactNode }) {
   return (
-    <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+    <div className={cn("flex flex-wrap justify-between gap-4", sticky ? "sticky top-0 z-30 -mx-8 -mt-8 mb-4 min-h-20 items-center bg-background px-8 py-4" : "mb-8 items-end")}>
       <div>
         <h1 className="flex items-center gap-3 text-2xl">{title}</h1>
         {description && <p className="mt-1 text-muted-foreground">{description}</p>}

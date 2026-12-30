@@ -9,7 +9,7 @@ import { AdminShell, PageHeader } from "../../components/admin/admin-shell"
 import { GameMark } from "../../components/admin/game-switcher"
 import { adminHref, GAMEMASTER_PATH, LOGIN_PATH, platformItem, playerHref } from "../../lib/admin-nav"
 import type { GameEntry } from "../../lib/binding"
-import { percent } from "../../lib/gamemaster-stats"
+import { type PeriodKey, PERIODS, percent } from "../../lib/gamemaster-stats"
 import { sanityConfigured } from "../../sanity/client"
 import { sanityWritable, writeTokenName } from "../../sanity/write-client"
 import { adminConfigured, isAdmin } from "../../server/admin"
@@ -20,7 +20,8 @@ import { cn } from "@pbgo/ui/utils"
 import { plural, since } from "./live"
 import { ActivityChart } from "../../components/admin/charts"
 import { BarList } from "../../components/admin/figures"
-import { Fill, Rise } from "../../components/admin/motion"
+import { Country } from "../../components/admin/flag"
+import { Fill, PeriodPicker, PeriodScope, Rise } from "../../components/admin/motion"
 import { StatTile } from "../../components/admin/stat-tile"
 import { switcherGames } from "./games"
 import { GROUP_MIN_TABLES, type Group, type Person } from "../../lib/player-groups"
@@ -39,15 +40,29 @@ const DATE = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", 
 
 
 
-/** Signs in first, then draws the page in the platform's sidebar. */
-export async function PlatformFrame({ games, page, title, actions, children }: { games: readonly GameEntry[]; page: string; title?: string; actions?: React.ReactNode; children: React.ReactNode }) {
+/**
+ * Signs in first, then draws the page in the platform's sidebar, under its title, which stays at the top while the page scrolls. A page that has a period gives it (`fallback` is the one its address leaves out), and its choice stands beside the title;
+ * what it redraws is in a `PeriodContent`.
+ */
+export async function PlatformFrame({ games, page, title, actions, period, children }: { period?: { current: PeriodKey; fallback: PeriodKey }; games: readonly GameEntry[]; page: string; title?: string; actions?: React.ReactNode; children: React.ReactNode }) {
   const item = platformItem(page)!
   if (!(await isAdmin())) redirect(`${LOGIN_PATH}?next=${encodeURIComponent(item.href ?? GAMEMASTER_PATH)}`)
   const feedback = await newFeedbackCount().catch(() => null)
   return (
     <AdminShell games={switcherGames(games)} game={null} platformCounts={{ feedback }}>
-      <PageHeader title={title ?? item.label} actions={actions} />
-      {children}
+      <PeriodScope>
+        <PageHeader
+          sticky
+          title={title ?? item.label}
+          actions={
+            <>
+              {actions}
+              {period && <PeriodPicker current={period.current} options={PERIODS.map((p) => ({ key: p.key, label: p.label, href: p.key === period.fallback ? item.href! : `${item.href}?period=${p.key}` }))} />}
+            </>
+          }
+        />
+        {children}
+      </PeriodScope>
     </AdminShell>
   )
 }
@@ -66,7 +81,7 @@ export const failed = <T,>(value: T | { error: string }): value is { error: stri
 
 export function Section({ id, title, description, actions, children }: { id?: string; title: string; description?: string; actions?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section id={id} className="flex scroll-mt-6 flex-col gap-4">
+    <section id={id} className="flex scroll-mt-24 flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="text-lg">{title}</h2>
@@ -698,7 +713,7 @@ function PlayerDirectory({
                       </div>
                     </TableCell>
                     <TableCell className="text-sm text-muted-foreground">
-                      {p.country ? countryName(p.country) : "—"}
+                      {p.country ? <Country code={p.country} /> : "—"}
                     </TableCell>
                     <TableCell>
                       <div className="flex -space-x-1.5">

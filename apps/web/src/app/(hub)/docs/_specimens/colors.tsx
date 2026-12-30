@@ -70,6 +70,11 @@ const CHART = [
   { token: "chart-3", swatch: "bg-chart-3" },
   { token: "chart-4", swatch: "bg-chart-4" },
   { token: "chart-5", swatch: "bg-chart-5" },
+  { token: "series-1", swatch: "bg-series-1" },
+  { token: "series-2", swatch: "bg-series-2" },
+  { token: "series-3", swatch: "bg-series-3" },
+  { token: "series-4", swatch: "bg-series-4" },
+  { token: "series-5", swatch: "bg-series-5" },
 ] as const
 
 const SEMANTIC_NAMES = [

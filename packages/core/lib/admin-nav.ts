@@ -8,6 +8,7 @@ import {
   Analytics01Icon,
   Bug01Icon,
   DiceIcon,
+  Globe02Icon,
   GameController01Icon,
   IdIcon,
   Message01Icon,
@@ -88,10 +89,12 @@ export type PlatformItem = { key: string; href?: string; label: string; descript
  * `/gamemaster/<slug>`, so its segment cannot be a game's slug (`RESERVED_SLUGS`).
  */
 export const PLATFORM_NAV: PlatformItem[] = [
-  { key: "dashboard", href: GAMEMASTER_PATH, label: "Dashboard", description: "Games, players, visitors and what needs a look, for every game together.", icon: DashboardSquare01Icon },
+  { key: "dashboard", href: GAMEMASTER_PATH, label: "Dashboard", description: "What was played, by whom and what needs a look, for every game together.", icon: DashboardSquare01Icon },
   { key: "live", href: LIVE_PATH, label: "Live", description: "Players online and every open table, now.", icon: Activity03Icon },
+  { key: "games", href: `${GAMEMASTER_PATH}/games`, label: "Games", description: "A card for each game: how much it is played, by how many people, and whether they come back to it.", icon: GameController01Icon },
   { key: "feedback", href: `${GAMEMASTER_PATH}/feedback`, label: "Feedback & bugs", description: "What players sent and the bugs still open, every game together.", icon: Message01Icon, count: "feedback" },
-  { key: "players", href: `${GAMEMASTER_PATH}/players`, label: "Players", description: "Sign-ups, who plays and who comes back.", icon: UserGroupIcon },
+  { key: "players", href: `${GAMEMASTER_PATH}/players`, label: "Players", description: "Every player by name: the members, the guests, their groups and who comes back.", icon: UserGroupIcon },
+  { key: "audience", href: `${GAMEMASTER_PATH}/audience`, label: "Audience", description: "Who the players are as a whole: where they come from, what they say of themselves and what they keep private.", icon: Globe02Icon },
   { key: "health", href: `${GAMEMASTER_PATH}/health`, label: "Health", description: "Errors in the browser, stuck tables, services and every game of the registry.", icon: Activity01Icon },
   { key: "usage", href: `${GAMEMASTER_PATH}/usage`, label: "Usage & limits", description: "What the platform uses of each service's free plan, and how far it is from paying.", icon: PieChart01Icon },
 ]
