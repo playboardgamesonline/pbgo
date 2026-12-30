@@ -1,3 +1,4 @@
+import { profilePath, type Handle } from "@pbgo/accounts"
 import {
   Activity01Icon,
   Activity03Icon,
@@ -75,6 +76,9 @@ export const GAMEMASTER_PATH = "/gamemaster"
 
 /** The Live page: players online and tables of every game together, drawn again every few seconds. Not a game's page, so `live` cannot be a game's slug (`RESERVED_SLUGS`). */
 export const LIVE_PATH = `${GAMEMASTER_PATH}/live`
+
+/** A member's whole profile in the gamemaster, what they keep private included. The id of an account in place of the handle finds the same member. */
+export const playerHref = (handle: Handle) => `${GAMEMASTER_PATH}/players/${profilePath(handle).split("/").at(-1)}`
 
 /** A page of the platform's own sidebar: the whole site, every game together. `href` is absolute; an item with no `href` is planned and shown greyed out. */
 export type PlatformItem = { key: string; href?: string; label: string; description: string; icon: typeof IdIcon; count?: "feedback" | "bugs" }

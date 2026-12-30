@@ -1,4 +1,3 @@
-import { profilePath } from "@pbgo/accounts"
 import Link from "next/link"
 import { redirect } from "next/navigation"
 import { Alert, AlertDescription, AlertTitle } from "@pbgo/ui/platform/alert"
@@ -8,7 +7,7 @@ import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle }
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@pbgo/ui/platform/table"
 import { AdminShell, PageHeader } from "../../components/admin/admin-shell"
 import { GameMark } from "../../components/admin/game-switcher"
-import { adminHref, GAMEMASTER_PATH, LOGIN_PATH, platformItem } from "../../lib/admin-nav"
+import { adminHref, GAMEMASTER_PATH, LOGIN_PATH, platformItem, playerHref } from "../../lib/admin-nav"
 import type { GameEntry } from "../../lib/binding"
 import { percent } from "../../lib/gamemaster-stats"
 import { sanityConfigured } from "../../sanity/client"
@@ -458,7 +457,7 @@ function PlayerList({ rows, empty, now, show }: { rows: Awaited<ReturnType<typeo
             {p.nickname.slice(0, 2)}
           </span>
           <div className="flex min-w-0 flex-1 flex-col">
-            <a href={profilePath({ nickname: p.nickname, tag: p.tag })} target="_blank" rel="noreferrer" className="truncate underline-offset-4 hover:underline">
+            <a href={playerHref(p)} className="truncate underline-offset-4 hover:underline">
               {p.nickname}
               <span className="text-muted-foreground">#{String(p.tag).padStart(4, "0")}</span>
             </a>
@@ -486,7 +485,7 @@ function PlayerList({ rows, empty, now, show }: { rows: Awaited<ReturnType<typeo
 function PersonName({ person }: { person: Person }) {
   if (person.kind === "member" && person.tag !== null)
     return (
-      <a href={profilePath({ nickname: person.nickname, tag: person.tag })} target="_blank" rel="noreferrer" className="truncate underline-offset-4 hover:underline">
+      <a href={playerHref({ nickname: person.nickname, tag: person.tag })} className="truncate underline-offset-4 hover:underline">
         {person.nickname}
         <span className="text-muted-foreground">#{String(person.tag).padStart(4, "0")}</span>
       </a>
@@ -682,11 +681,9 @@ function PlayerDirectory({
                           {p.name.slice(0, 2)}
                         </span>
                         <div className="flex min-w-0 flex-col">
-                          {p.profileUrl ? (
+                          {p.memberId ? (
                             <a
-                              href={p.profileUrl}
-                              target="_blank"
-                              rel="noreferrer"
+                              href={`${GAMEMASTER_PATH}/players/${p.memberId}`}
                               className="truncate underline-offset-4 hover:underline"
                             >
                               {p.name}

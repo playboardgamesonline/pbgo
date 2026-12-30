@@ -1,6 +1,5 @@
 import { ViewIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
-import { profilePath } from "@pbgo/accounts"
 import { redirect } from "next/navigation"
 import { Alert, AlertDescription, AlertTitle } from "@pbgo/ui/platform/alert"
 import { Badge } from "@pbgo/ui/platform/badge"
@@ -12,7 +11,7 @@ import { cn } from "@pbgo/ui/utils"
 import { AdminShell, PageHeader } from "../../components/admin/admin-shell"
 import { GameMark } from "../../components/admin/game-switcher"
 import { LiveRefresh } from "../../components/admin/live-refresh"
-import { GAMEMASTER_PATH, LIVE_PATH, LOGIN_PATH } from "../../lib/admin-nav"
+import { GAMEMASTER_PATH, LIVE_PATH, LOGIN_PATH, playerHref } from "../../lib/admin-nav"
 import type { GameEntry } from "../../lib/binding"
 import { isAdmin } from "../../server/admin"
 import { newFeedbackCount } from "../../server/dashboard"
@@ -57,7 +56,7 @@ function Seat({ seat }: { seat: LiveSeat }) {
       {seat.tag === null ? (
         <span>{name}</span>
       ) : (
-        <a href={profilePath({ nickname: seat.nickname, tag: seat.tag })} target="_blank" rel="noreferrer" className="underline-offset-4 hover:underline">
+        <a href={playerHref({ nickname: seat.nickname, tag: seat.tag })} className="underline-offset-4 hover:underline">
           {name}
         </a>
       )}
