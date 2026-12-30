@@ -1,12 +1,12 @@
-// What the screen of every game does beside its board, read from the source: the moments, the pauses and the information that the platform draws and that a game has to ask for. Nothing at run time says that a game
+// What every game does beside its rules and its board, read from the source: the moments, the pauses and the information that the platform draws and that a game has to ask for. Nothing at run time says that a game
 // forgot one: it plays, only poorer than the others. The one definition: a test keeps every game of the repository on it (`boards.test.ts`) and `pnpm check:game` judges a game with it, one that is not
 // registered yet included. It reads files and nothing else, and is made of what Node strips as it is, like `board-kit.ts`.
 import { existsSync, readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import { gameDir } from "./board-kit.ts"
 
-/** A thing every game does: how its code shows it, and what a player misses without it. */
-export type Wiring = { key: string; shows: RegExp; what: string; doc: string }
+/** A thing every game does: how its code shows it, and what a player misses without it. It is read in the screen of the game, or in its definition (`in: "engine"`). */
+export type Wiring = { key: string; shows: RegExp; what: string; doc: string; in?: "engine" }
 
 export const EVERY_GAME: readonly Wiring[] = [
   { key: "light", shows: /<Table\b[\s\S]*?\bambience=/, what: "lights its table with the light of its own world (`ambience`), not the lamp of the house", doc: "docs/engine/02-components/40-ambience.md" },
@@ -21,6 +21,8 @@ export const EVERY_GAME: readonly Wiring[] = [
   { key: "moves", shows: /\buseMoves\b/, what: "sends its moves with `useMoves`", doc: "docs/engine/04-build-a-game/11-what-every-game-does.md" },
   { key: "stalled", shows: /<StalledTurn\b/, what: "offers to play for an absent player (`StalledTurn`)", doc: "docs/engine/04-build-a-game/11-what-every-game-does.md" },
   { key: "game-over", shows: /<GameOver\b/, what: "ends on the end screen of the platform (`GameOver`)", doc: "docs/engine/04-build-a-game/11-what-every-game-does.md" },
+  { key: "length", in: "engine", shows: /^\s*goalFor\b/m, what: "is shorter at a fast table and whole at a slow one (`goalFor`)", doc: "docs/engine/01-the-game/07-parameters.md" },
+  { key: "take-back", in: "engine", shows: /^\s*takeBack\b/m, what: "lets a player undo a move that told nobody anything (`takeBack`)", doc: "docs/engine/01-the-game/13-taking-a-move-back.md" },
 ]
 
 /** A game that does without a thing of the list, and why: a decision, never something left for later. A private game is not named here (the repository is public): it says its own in its folder, `wiring.json`. */
@@ -36,21 +38,23 @@ export const GOES_WITHOUT: Record<string, Record<string, string>> = {
     rest: "a game is one deal",
     "round-pack": "a game is one deal",
     "turn-picture": "it has no such line: what to play is said under whose turn it is",
+    length: "a game is one deal",
   },
-  hanabi: { rest: "a game is one deal", "round-pack": "a game is one deal" },
-  trio: { rest: "a game is one deal", "round-pack": "a game is one deal" },
-  timebomb: { rest: "a round gives nothing to count: the wires left are dealt again", "turn-picture": "its line of the turn is figures alone" },
+  hanabi: { rest: "a game is one deal", "round-pack": "a game is one deal", length: "a game is one deal", "take-back": "every move tells something" },
+  trio: { rest: "a game is one deal", "round-pack": "a game is one deal", length: "a game is one deal", "take-back": "every move tells something" },
+  "love-letter": { "take-back": "every move tells something" },
+  timebomb: { rest: "a round gives nothing to count: the wires left are dealt again", "turn-picture": "its line of the turn is figures alone", length: "the wires cut end it, in four rounds at the most", "take-back": "every move tells something" },
   skull: { "round-pack": "the discs go back to the hands of their players" },
   skyjo: { moments: "nobody can act on another player's cards" },
   odin: { moments: "nobody can act on another player's cards" },
   "skull-king": { moments: "nobody can act on another player's cards" },
 }
 
-const codeOf = (dir: string): string =>
+const codeOf = (dir: string, only: (file: string) => boolean = () => true): string =>
   existsSync(dir)
     ? readdirSync(dir, { recursive: true })
         .map(String)
-        .filter((file) => /\.tsx?$/.test(file) && !file.includes(".test."))
+        .filter((file) => /\.tsx?$/.test(file) && !file.includes(".test.") && only(file))
         .map((file) => readFileSync(join(dir, file), "utf8"))
         .join("\n")
     : ""
@@ -63,9 +67,11 @@ export function goesWithout(repo: string, slug: string): Record<string, string> 
 
 /** The things of the list a game neither does nor says it goes without, and the exceptions it no longer needs */
 export function readWiring(repo: string, slug: string): { missing: Wiring[]; stale: string[] } {
-  const code = codeOf(join(repo, gameDir(slug), "src/components"))
+  const screen = codeOf(join(repo, gameDir(slug), "src/components"))
+  // The definition alone (`game.ts`): a rule that is written and not handed to the platform does nothing
+  const engine = codeOf(join(repo, gameDir(slug), "packages/engine/src"), (file) => /(^|[\\/])game\.ts$/.test(file))
   const without = goesWithout(repo, slug)
-  const does = new Set(EVERY_GAME.filter(({ shows }) => shows.test(code)).map(({ key }) => key))
+  const does = new Set(EVERY_GAME.filter((wiring) => wiring.shows.test(wiring.in === "engine" ? engine : screen)).map(({ key }) => key))
   return {
     missing: EVERY_GAME.filter(({ key }) => !does.has(key) && !without[key]),
     stale: Object.keys(without).filter((key) => does.has(key) || !EVERY_GAME.some((wiring) => wiring.key === key)),

@@ -1,6 +1,6 @@
 # What every game does
 
-The games of the platform look and play like one family: Courtisans, Flip 7, Skyjo, Love Letter, TimeBomb, Odin, dnup, Hanabi, Trio, Skull King, Flip 7: With a Vengeance, Pili Pili, Skull. A new game joins that family. This page is what they share, the owner's rules behind it, and the brief that is asked before a new game's board is drawn. A board that breaks a line here is a task, whatever else passes; `pnpm check:game <slug> --stage board` checks what a machine can see of it. What is wired beside the board (moments, history, pace, pause, line of the turn) is one list, `EVERY_GAME` of `packages/games/src/game-wiring.ts`: a test fails for a game that leaves one out, unless it says there why it has no use for it (`GOES_WITHOUT`; a private game says it in a `wiring.json` of its own folder).
+The games of the platform look and play like one family: Courtisans, Flip 7, Skyjo, Love Letter, TimeBomb, Odin, dnup, Hanabi, Trio, Skull King, Flip 7: With a Vengeance, Pili Pili, Skull, Présages, Schadenfreude. A new game joins that family. This page is what they share, the owner's rules behind it, and the brief that is asked before a new game's board is drawn. A board that breaks a line here is a task, whatever else passes; `pnpm check:game <slug> --stage board` checks what a machine can see of it. What is wired beside the board (moments, history, pace, pause, line of the turn, length of the game, undo) is one list, `EVERY_GAME` of `packages/games/src/game-wiring.ts`: a test fails for a game that leaves one out, unless it says there why it has no use for it (`GOES_WITHOUT`; a private game says it in a `wiring.json` of its own folder).
 
 `template/` follows every line below, so a fresh `pnpm new-game` already looks like a sibling. What a game changes is its colours, its art, its zones and its rules, never the family's way of doing things.
 
@@ -21,7 +21,8 @@ Asked once, at the start of the board step (`engine-board`, step 2), in one batc
 | 9 | **The look.** The box colour, the art the motif of the table is cut from, the fabric, the official fonts (read from the rulebook with `pdffonts`), the player colours. | From the official files, never a pick of ours |
 | 10 | **Celebration.** What falls on the table at the end. | Confetti in the seat colours; a fall of the game's own when its world has one (Hanabi fireworks, Love Letter petals, Skull King coins) |
 | 11 | **Expansions and modes.** Which exist, which the engine plays now. | Listed in the lobby when the engine plays them, "Coming soon" otherwise |
-| 12 | **Aids.** What a helper may show (only what the player could know or count themselves). | None until the game is playable and the owner asks |
+| 12 | **Length.** What ends the game at a fast, a usual and a slow table. | The rulebook's at a slow one, about three quarters of it at the usual speed, half at a fast one (`goalFor`) |
+| 13 | **Aids.** What a helper may show (only what the player could know or count themselves). | None until the game is playable and the owner asks |
 
 ## The references
 
@@ -68,6 +69,7 @@ A board's files are copies: the model is read, its shape kept, its zones replace
 - **No instruction is written.** The banner says whose turn it is and the state the table cannot show; what to do is said by what lights up. (Courtisans is the one exception the owner made.)
 - **Cards that cannot be played** are darkened by the kit's rule (`useUnplayable`); nothing that decides for the player is ever shown.
 
+- **A move that told nobody anything can be undone** for a few seconds at a normal table: the engine says which (`takeBack`), the platform draws the button ([Taking a move back](../01-the-game/13-taking-a-move-back.md)).
 - **A move is sent with `useMoves`** (`@pbgo/core/components/game/use-moves`), never with a call of the API of its own: a double press sends one move, a move whose answer was lost is made sure of without ever being played twice, and a refusal is a toast that also reads the table again. `sending` says a move is on its way, and `send` resolves to true when the table took it, which is when a board lets go of what was picked.
 
 ## What holds when something breaks

@@ -13,6 +13,8 @@ export type Play = { seat: number; card: CardId }
 /** The state holds ids and numbers only, and every order comes from an array */
 export type State = {
   options: OptionValues
+  /** The total that a player may reach and not pass, from the speed of the table (`goalFor`). Absent for a table set up with none: the rulebook's */
+  goal?: number
   /** Player ids in seat order, clockwise */
   seats: string[]
   /** Saved position of the stream of the game: the first leader, the shuffles, the leader drawn on a tie. As secret as the hands */

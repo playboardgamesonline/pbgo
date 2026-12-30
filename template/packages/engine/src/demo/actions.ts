@@ -1,6 +1,6 @@
 import { EngineError, type SentAction, allSubmitted, noteEvent, refusal, seatAtTable, submit } from "@pbgo/engine-kit"
-import { type Ctx, clocked, seatsOf } from "./machine"
-import type { Action, PlayedCard, PlayerState } from "./types"
+import { type Ctx, clocked, roundsOf, seatsOf } from "./machine"
+import type { Action, PlayedCard, PlayerState, State } from "./types"
 
 /**
  * What a player does, one function per action. Every one of them checks what it is given before it changes anything and throws an `EngineError`: a step works on a copy, so a refusal leaves the state as it was.
@@ -53,7 +53,7 @@ function endTrick(ctx: Ctx): void {
 function endRound(ctx: Ctx): void {
   const { s } = ctx
   if (s.options.bids) s.players.filter((player) => player.pointsPerRound.at(-1) === s.bids[player.id]).forEach(addPoint)
-  s.phase = s.round >= s.options.rounds ? "over" : "between"
+  s.phase = s.round >= roundsOf(s) ? "over" : "between"
 }
 
 /** The rules of an action. The flow of the kit (`flow.ts`) has checked that the game is not over and that the action is well formed: its fields are checked by the rule that reads them. */
@@ -64,3 +64,6 @@ export function perform(ctx: Ctx, action: SentAction<Action["type"]>): void {
   const seat = seatAtTable(seatsOf(s), action.playerId)
   clocked(ctx, action.at, () => (bids ? bid(ctx, seat, action.amount) : playCard(ctx, seat, action.cardId)))
 }
+
+/** A card played may come back to the hand while the round goes on: everybody saw it, nobody showed a thing. Not a bid: the last one reveals the others */
+export const takeBack = (before: State, action: Action, after: State): boolean => action.type === "playCard" && after.round === before.round && after.phase === "playing"

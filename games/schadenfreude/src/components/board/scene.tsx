@@ -1,6 +1,6 @@
 "use client"
 
-import { type Card, cardOf, type CardId, handSizeFor, type PlayerView, SUITS, TARGET } from "@schadenfreude/engine"
+import { type Card, cardOf, type CardId, handSizeFor, type PlayerView, SUITS } from "@schadenfreude/engine"
 import { useSiteSettings } from "@pbgo/core/components/settings-provider"
 import {
   boxShape,
@@ -228,8 +228,8 @@ function World({ view, words, pictures, onPlay, sending, ahead, onAhead, timelin
     const total = totals[seat]!
     const pile = shown.piles.get(player.id)!.filter((card) => !shown.leaving.has(card.id))
     const pending = pile.reduce((sum, card) => sum + card.value, 0)
-    const status = phase.kind === "over" && !busy ? (total > TARGET ? words.out : undefined) : pile.length > 0 ? signed(pending) : undefined
-    return { line: fill(words.total, { total: figure(total), target: TARGET }), status }
+    const status = phase.kind === "over" && !busy ? (total > view.target ? words.out : undefined) : pile.length > 0 ? signed(pending) : undefined
+    return { line: fill(words.total, { total: figure(total), target: view.target }), status }
   }
 
   return (

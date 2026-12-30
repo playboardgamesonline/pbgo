@@ -1,6 +1,6 @@
 import { closeStep } from "@pbgo/engine-kit"
 import { FLOW } from "./flow"
-import { isOver, open, typeOf, waitingFor } from "./machine"
+import { goalOf, isOver, open, typeOf, waitingFor } from "./machine"
 import type { Stage, State } from "./types"
 
 const play = (state: State): State => FLOW.autoPlayFor(state, waitingFor(state)[0]!)
@@ -13,10 +13,10 @@ function playUntil(state: State, done: (state: State) => boolean): State {
 
 const at = (kind: Stage["kind"]) => (state: State) => playUntil(state, (s) => s.stage.kind === kind)
 
-/** Everybody has won a challenge: the next one ends the game */
+/** Everybody is one challenge from the end of the game */
 function matchPoint(state: State): State {
   const ctx = open(state)
-  for (const player of ctx.s.players) player.wins = 1
+  for (const player of ctx.s.players) player.wins = goalOf(ctx.s) - 1
   return closeStep(ctx).state
 }
 

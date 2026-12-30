@@ -1,6 +1,6 @@
 "use client"
 
-import { type CardId, type GameEvent, type PlayerView, TARGET } from "@schadenfreude/engine"
+import { type CardId, type GameEvent, type PlayerView } from "@schadenfreude/engine"
 import dynamic from "next/dynamic"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { toast } from "sonner"
@@ -107,7 +107,7 @@ function Board({ data, onUpdate, onLeave, held = false, onLoaded, deadlineAt = n
       return
     }
     // One short fixed phrase for each moment, never one picked at random among several
-    if (!before ? opening : before.phase === "over") announce(words.start, "start", { subtitle: fill(words.goal, { target: TARGET }) })
+    if (!before ? opening : before.phase === "over") announce(words.start, "start", { subtitle: fill(words.goal, { target: view.target }) })
     else if (before && before.round !== view.round) announce(fill(words.roundNumber, { number: view.round }), "round")
     if (myTurn && (before?.turn !== turn || before?.round !== view.round)) announce(t("yourTurn"), "turn", { sound: "turn", replace: ["turn"], seats: seatsFor(meId ? [meId] : []) })
     // eslint-disable-next-line react-hooks/exhaustive-deps -- it says what changed since the last phase, round or turn, so it runs on those and on the start screen going, never on every new view
@@ -154,7 +154,7 @@ function Board({ data, onUpdate, onLeave, held = false, onLoaded, deadlineAt = n
     order: 1,
     closed: false,
     schema: ({ button }) => ({
-      "Start announcement": button(() => announce(words.start, "start", { subtitle: fill(words.goal, { target: TARGET }) })),
+      "Start announcement": button(() => announce(words.start, "start", { subtitle: fill(words.goal, { target: view.target }) })),
       "Round announcement": button(() => announce(fill(words.roundNumber, { number: 2 }), "round")),
       "Your turn announcement": button(() => announce(t("yourTurn"), "turn", { seats: seatsFor(meId ? [meId] : []) })),
       "Defeat announcement": button(() => announce(t("defeatTitle"), "defeat", { subtitle: t("pointsShort", { points: 12 }) })),

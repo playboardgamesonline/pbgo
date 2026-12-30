@@ -54,6 +54,8 @@ export type RoundRow = { team: number; seat: number }
 /** The state holds ids and numbers only. Each id of `ids` that is in the game is in exactly one place: a hand, the table or the discard pile; the cards left over by the deal are in `rest`. */
 export type State = {
   options: OptionValues
+  /** The rounds a team has to win, from the speed of the table (`goalFor`). Absent for a table set up with none: the rulebook's. */
+  goal?: number
   /** Player ids in seat order, clockwise: the player on the left of seat 3 is seat 4. */
   seats: string[]
   /** The team of each seat, from 0. At five players team 1 is the team of three. */
@@ -168,6 +170,8 @@ export type PlayerView = {
   /** The players of each team, in seat order. */
   teams: string[][]
   round: number
+  /** The rounds a team has to win. */
+  goal: number
   bout: number
   /** Who starts the bout. */
   starter: string

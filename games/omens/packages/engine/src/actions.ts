@@ -179,3 +179,6 @@ export function perform(ctx: Ctx, action: SentAction<Action["type"]>): void {
       return discardForLuck(ctx, seat, checkCard(s, seat, action.card))
   }
 }
+
+/** What a player does with cards that everybody sees may be undone while the round goes on. Never a card shown or exchanged in secret, nor the deal. */
+export const takeBack = (before: State, action: Action, after: State): boolean => after.stage.kind !== "scored" && action.type !== "deal" && before.stage.kind !== "secret-show" && before.stage.kind !== "exchange"

@@ -26,12 +26,14 @@ export type GameEvent =
 /** What a move gives back: the new state and the events it says. */
 export type DemoStep = Step<State, GameEvent>
 
-export type DemoOptions = { rounds: number; handSize: number; inverse: boolean; bids: boolean; turnSeconds: number }
+export type DemoOptions = { handSize: number; inverse: boolean; bids: boolean; turnSeconds: number }
 
 export type State = {
   /** Saved position of the stream of the game: the first leader, then the shuffle of every round. As secret as the hands */
   rng: RngPosition
   options: DemoOptions
+  /** The rounds of this game, from the speed of the table (`goalFor`). Absent for a table set up with none: the rulebook's */
+  goal?: number
   players: PlayerState[]
   round: number
   roundLeader: number
@@ -71,6 +73,8 @@ export type PlayerView = {
   phase: State["phase"]
   options: DemoOptions
   round: number
+  /** The rounds of the game */
+  rounds: number
   me: { id: string; hand: Card[]; bid: number | null } | null
   players: {
     id: string

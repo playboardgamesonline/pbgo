@@ -211,6 +211,7 @@ describe("pnpm check:game on a board of a repository of its own", () => {
     write("games/nokit/src/components/board/scene.tsx", 'import { PlayerSeat } from "@pbgo/table"\nexport const Scene = () => <PlayerSeat />\n')
     // The screen beside the board, with all that every game does (`game-wiring.ts`), so that a stage is judged on its board alone
     for (const slug of ["raw", "told"]) {
+      write(`games/${slug}/packages/engine/src/game.ts`, "export const GAME = {\n  goalFor,\n  takeBack,\n}\n")
       write(
         `games/${slug}/src/components/game/game.tsx`,
         'useInfoMoments(); useToldLog(); useMoveClock(); useMoves(); announce(t("yourTurn"), "turn")\nexport const Game = () => (\n  <>\n    <Table round={1} ambience={LIGHT} surface={gameCloth("#123456", useMatPicture(back))} />\n    <Ticker status={<TurnInfo picture="back.webp" />} rest={null} />\n    <StalledTurn />\n    <GameOver />\n  </>\n)\n',
@@ -237,10 +238,11 @@ describe("pnpm check:game on a board of a repository of its own", () => {
     expect(run.status).toBe(1)
   })
 
-  it("fails the stage for a game whose screen leaves out what every game does, and names it", () => {
+  it("fails the stage for a game that leaves out what every game does, and names it", () => {
     const run = board("mute")
-    expect(run.out).toContain("✗ screen: the screen leaves out what every game does")
+    expect(run.out).toContain("✗ screen: the game leaves out what every game does")
     expect(run.out).toContain("`useInfoMoments`")
+    expect(run.out).toContain("`takeBack`")
   })
 
   it("fails the stage for a board whose Studio gives a card an effect that no card of the board tells, and passes the one that passes it to a hint", () => {

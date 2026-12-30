@@ -62,7 +62,7 @@ function RoundStatus() {
   const { view } = useGame<PlayerView>()
   return (
     <>
-      <TurnInfo text={WORDS.roundNumber} values={{ number: view.round, count: view.options.rounds }} />
+      <TurnInfo text={WORDS.roundNumber} values={{ number: view.round, count: view.rounds }} />
       {view.options.inverse && <TurnInfo text={WORDS.lowestWins} />}
     </>
   )
@@ -107,8 +107,8 @@ function Board({ onUpdate, onLeave, held = false, onLoaded, deadlineAt = null }:
       return
     }
     // One short fixed phrase for each moment, never one picked at random among several
-    if (!before ? opening : before.phase === "over") announce(WORDS.start, "start", { subtitle: fill(WORDS.rounds, { count: view.options.rounds }) })
-    else if (before && before.round !== view.round) announce(fill(WORDS.roundNumber, { number: view.round, count: view.options.rounds }), "round")
+    if (!before ? opening : before.phase === "over") announce(WORDS.start, "start", { subtitle: fill(WORDS.rounds, { count: view.rounds }) })
+    else if (before && before.round !== view.round) announce(fill(WORDS.roundNumber, { number: view.round, count: view.rounds }), "round")
     if (myTurn && (before?.active !== view.activePlayerId || before?.round !== view.round)) announce(t("yourTurn"), "turn", { sound: "turn", replace: ["turn"], seats: seatsFor(meId ? [meId] : []) })
     // eslint-disable-next-line react-hooks/exhaustive-deps -- it says what changed since the last phase, round or turn, so it runs on those and on the start screen going, never on every new view
   }, [view.phase, view.round, view.activePlayerId, held])

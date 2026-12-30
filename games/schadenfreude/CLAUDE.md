@@ -14,6 +14,7 @@ Schadenfreude, served by `apps/web` at `/schadenfreude` outside production until
 - State: ids and numbers only. The points of each finished round are kept, the totals are worked out (the floor at 0 is applied round after round, `trackOf`)
 - A card is named by what it is (`axe:-3`, `jester:10`): no two are the same and a hidden one is never sent, so no opaque id is needed
 - `trick.ts`: the suit to follow, who takes, what is kept, what cancels. `scoring.ts`: the pile, the track, the winner. `machine.ts`: what the state is waiting for. `round.ts`: the deal and the end of a round
+- The game ends beyond 20 points at a fast table, 30 at the usual speed and the 40 of the box at a slow one (`goalFor`); a card played can be undone until the round is counted (`takeBack`)
 - The next round is dealt by the clock of the break, never by a player
 - An absent player plays the middle one of the cards they may play
 

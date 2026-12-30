@@ -1,8 +1,8 @@
 import { playerAt, seatOf } from "@pbgo/engine-kit"
 import { type CardId, cardOf } from "./catalogue"
-import { cardsOf, isBetween, isOver, lastTaken, totalsOf, turnOf } from "./machine"
+import { cardsOf, isBetween, isOver, lastTaken, targetOf, totalsOf, turnOf } from "./machine"
 import { results } from "./results"
-import { nextLeaderOf, pileValue, TARGET, trackOf } from "./scoring"
+import { nextLeaderOf, pileValue, trackOf } from "./scoring"
 import { ledOf, playable } from "./trick"
 import type { PlayerView, Play, PublicPhase, State } from "./types"
 
@@ -27,7 +27,7 @@ export function playerView(s: State, viewer: string | null): PlayerView {
   const byValue = (a: CardId, b: CardId) => cardOf(a).value - cardOf(b).value
   return {
     round: s.round,
-    target: TARGET,
+    target: targetOf(s),
     phase,
     me: viewer !== null && seat >= 0 ? { id: viewer, hand: s.hands[seat]!.map(cardOf), playable: phase.kind === "play" && phase.player === viewer ? playable(s.hands[seat]!, phase.led) : [] } : null,
     players: s.seats.map((id, i) => ({ id, cards: s.hands[i]!.length, pile: [...s.piles[i]!].sort(byValue).map(cardOf), pending: pileValue(s.piles[i]!), total: totals[i]! })),
