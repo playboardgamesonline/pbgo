@@ -130,13 +130,13 @@ export function StartScreen({
 }
 
 /**
- * How the parts of the screen leave when it opens onto the board (the `gone` variant, which the start screen of a table sets as its exit): the words at once, the logo last, a little larger. Elsewhere the screen has no exit and these say
+ * How the parts of the screen leave when it opens onto the board (the `gone` variant, which the start screen of a table sets as its exit): the words where they are, the logo up, both at once. Elsewhere the screen has no exit and these say
  * nothing.
  */
 function outOf(o: Opening): { words: Variants; mark: Variants } {
   return {
     words: { gone: { opacity: 0, transition: { delay: o.words.delay, duration: o.words.duration, ease: "easeOut" } } },
-    mark: { gone: { opacity: 0, scale: o.mark.scale, transition: { delay: o.mark.delay, duration: o.mark.duration, ease: [0.32, 0.72, 0, 1] } } },
+    mark: { gone: { opacity: 0, y: `${-o.mark.rise * 100}vh`, transition: { delay: o.mark.delay, duration: o.mark.duration, ease: "easeIn" } } },
   }
 }
 

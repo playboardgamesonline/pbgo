@@ -1,6 +1,6 @@
 /**
- * The opening of a table: the one transition between the platform's start screen and the board (`BoardEntry`). The words of the screen go first, the black opens onto the table while the camera makes its entrance and the deal
- * begins, and the game's logo, which was at the middle of the screen, stays a moment longer and fades last, a little larger, so that the screen seems to open around it. Nothing is written over the table after it: the start of a game has
+ * The opening of a table: the one transition between the platform's start screen and the board (`BoardEntry`). The words of the screen and the game's logo go first and together, the words fading where they are
+ * and the logo sliding up as it fades, then the black opens onto the table while the camera makes its entrance and the deal begins: nothing of the screen is left over the table. Nothing is written over the table after it: the start of a game has
  * no band (the `start` announcement is not `shown`). Pure numbers, in seconds, read by the screen and its tests.
  */
 export type Opening = {
@@ -8,8 +8,8 @@ export type Opening = {
   words: { delay: number; duration: number }
   /** The black of the screen opens onto the table */
   veil: { delay: number; duration: number }
-  /** The game's logo holds, then fades as it grows to `scale` */
-  mark: { delay: number; duration: number; scale: number }
+  /** The game's logo leaves with the words, up by `rise` (a share of the window's height) as it fades */
+  mark: { delay: number; duration: number; rise: number }
 }
 
 /** What the debug panel tunes (TRANSITION tab, "Opening"): a frame of the screen reads it when the screen goes */
@@ -19,11 +19,8 @@ export type OpeningSettings = {
   wordsDuration: number
   veilDelay: number
   veilDuration: number
-  /** The logo stays a moment after the words; off, it goes with them */
-  logo: boolean
-  logoDelay: number
   logoDuration: number
-  logoScale: number
+  logoRise: number
 }
 
 export const OPENING_DEFAULTS: OpeningSettings = {
@@ -31,23 +28,20 @@ export const OPENING_DEFAULTS: OpeningSettings = {
   wordsDuration: 0.25,
   veilDelay: 0.35,
   veilDuration: 1.2,
-  logo: true,
-  logoDelay: 0.6,
-  logoDuration: 1,
-  logoScale: 1.08,
+  logoDuration: 0.35,
+  logoRise: 0.2,
 }
 
 /** The settings the screen reads: the defaults, and what the debug panel moved */
 export const OPENING_SETTINGS: OpeningSettings = { ...OPENING_DEFAULTS }
 
-/** The opening that settings make: cut at once when it does not open, the logo going with the words when it does not stay */
+/** The opening that settings make: cut at once when it does not open */
 export function openingOf(s: OpeningSettings = OPENING_SETTINGS): Opening {
-  if (!s.open) return { words: { delay: 0, duration: 0 }, veil: { delay: 0, duration: 0 }, mark: { delay: 0, duration: 0, scale: 1 } }
-  const words = { delay: 0, duration: s.wordsDuration }
+  if (!s.open) return { words: { delay: 0, duration: 0 }, veil: { delay: 0, duration: 0 }, mark: { delay: 0, duration: 0, rise: 0 } }
   return {
-    words,
+    words: { delay: 0, duration: s.wordsDuration },
     veil: { delay: s.veilDelay, duration: s.veilDuration },
-    mark: s.logo ? { delay: s.logoDelay, duration: s.logoDuration, scale: s.logoScale } : { ...words, scale: 1 },
+    mark: { delay: 0, duration: s.logoDuration, rise: s.logoRise },
   }
 }
 
