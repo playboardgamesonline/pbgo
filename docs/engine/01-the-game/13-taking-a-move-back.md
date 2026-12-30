@@ -32,8 +32,9 @@ A move can be taken back when it told nobody anything that its player did not kn
 | Skull | Lay a disc, bid, pass |
 | Skull King | Play a card |
 | Skyjo | Take the discard, put a card over a face-up one, discard |
+| The Game | A card laid, while the turn goes on |
 
-Hanabi, Trio, Love Letter and TimeBomb have none: every move of theirs tells something.
+Hanabi, Trio, Love Letter, The Mind and TimeBomb have none: every move of theirs tells something.
 
 ## Testing the rule
 

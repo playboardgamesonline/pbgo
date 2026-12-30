@@ -227,9 +227,9 @@ export function TickerView({
 
 /**
  * The break between two rounds as a board gives it to the ticker: the round that is over, and where the break ends on the page's own clock (`deadlineAt` of the board, `performance.now()`), null while it is not known. A game that has its own word for a round gives
- * `unit`, that word with its number in the visitor's language ("Hand 3"), and the line reads "Hand 3 is over"
+ * `unit`, that word with its number in the visitor's language ("Hand 3"), and the line reads "Hand 3 is over"; or the whole of `line`, when what it says is more than that the round is over ("Level 3 cleared")
  */
-export type TickerBreak = { round: number; endsAt: number | null; unit?: string }
+export type TickerBreak = { round: number; endsAt: number | null; unit?: string; line?: string }
 
 /** The ring of a break, counted down on the page's clock: full while more than the break is left (the count of the round is still playing out on the table), then it empties; it steps once a second where motion is reduced */
 function BreakCountdown({ endsAt, stepped }: { endsAt: number | null; stepped: boolean }) {
@@ -315,7 +315,7 @@ export function Ticker({
   const opening = held && !rest && !kept
   const mine = me && waitingFor?.includes(me) ? me : null
   const several = waitingFor && !mine && waitingFor.length > 1 ? waitingFor : null
-  const breakLine = ({ round, unit }: TickerBreak) => (unit ? t("unitOver", { unit }) : t("roundOver", { number: round }))
+  const breakLine = ({ round, unit, line }: TickerBreak) => line ?? (unit ? t("unitOver", { unit }) : t("roundOver", { number: round }))
   const now = waitingFor ? (mine ?? (waitingFor.length === 1 ? waitingFor[0]! : null)) : activePlayerId
   // The game waits for nobody while the last move of a round plays out on the table: the banner stays on the player who made it, and never falls back to the words of a table that is being set
   const [played, setPlayed] = useState<string | null>(null)

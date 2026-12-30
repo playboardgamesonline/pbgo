@@ -8,6 +8,7 @@ import { motionDt } from "../motion/motion"
 import { seeded } from "../transitions/pack"
 import { gobo, goboRepeats, goboSize } from "./gobo"
 import { type Ambience as AmbienceSettings, type AmbienceMotes, MOTES_MOST } from "./settings"
+import { SKY, skyTexture } from "./sky"
 import { swayAt } from "./sway"
 import { lightRead, TABLE_LIGHT } from "./table-light"
 
@@ -84,6 +85,7 @@ const FLOATS: Record<Exclude<AmbienceMotes, "none">, { high: number; rise: numbe
   fireflies: { high: 2.6, rise: 0, wander: 2.4, blink: 1, size: 0.11, inLight: 0 },
   snow: { high: 9, rise: -0.6, wander: 1.1, blink: 0, size: 0.09, inLight: 0 },
   petals: { high: 8, rise: -0.42, wander: 1.5, blink: 0, size: 0.5, inLight: 0 },
+  stars: { high: 5, rise: 0.16, wander: 0.5, blink: 0, size: 0.3, inLight: 0 },
 }
 
 const MOTES_VERTEX = /* glsl */ `
@@ -99,10 +101,12 @@ uniform float pixels;
 uniform vec2 from;
 uniform float near;
 uniform float petal;
+uniform float star;
 varying float vShine;
 varying vec3 vTurn;
 varying float vLit;
 varying float vSoft;
+varying float vStar;
 ${BEAMS}
 void main() {
   float pace = 0.6 + seed.w * 0.8;
@@ -139,6 +143,12 @@ void main() {
   float blur = seed.z > 0.86 && petal < 0.5 ? 2.6 : 1.0;
   vSoft = blur > 1.0 ? 0.0 : 1.0;
   vShine /= blur;
+  // one in three is a star that twinkles, the others are bubbles, smaller and still
+  vStar = star * (fract(seed.w * 7.31 + seed.x * 3.7) < 0.34 ? 2.0 : 1.0);
+  if (star > 0.5) {
+    blur = vStar > 1.5 ? 1.0 : 0.42;
+    vShine = ends * (vStar > 1.5 ? 0.15 + 0.85 * beat * beat : 0.3 + 0.25 * seed.w);
+  }
   gl_PointSize = max(2.4, size * blur * (0.6 + 0.8 * seed.w) * pixels / -view.z);
 }`
 
@@ -146,6 +156,7 @@ const MOTES_FRAGMENT = /* glsl */ `
 uniform vec3 tint;
 uniform float strength;
 uniform float petal;
+varying float vStar;
 varying float vShine;
 varying float vSoft;
 varying vec3 vTurn;
@@ -159,6 +170,23 @@ void main() {
     float edge = wide - abs(at.x) - 0.16 * smoothstep(0.7, 1.0, at.y) * (1.0 - smoothstep(0.0, 0.3, abs(at.x)));
     float shape = smoothstep(0.0, 0.09, edge) * vShine * strength;
     gl_FragColor = vec4(tint * (0.8 + 0.16 * at.y + 0.08 * at.x) * vLit * shape, shape);
+    return;
+  }
+  if (vStar > 0.5) {
+    vec2 at = (gl_PointCoord - 0.5) * 2.0;
+    float far = length(at);
+    float drawn;
+    if (vStar > 1.5) {
+      // six thin branches, one line for each two, round a bright heart
+      float branch = 0.0;
+      for (int i = 0; i < 3; i++) {
+        float turn = 1.5708 + 1.0472 * float(i);
+        float off = abs(at.x * sin(turn) - at.y * cos(turn));
+        branch += 0.018 / (0.018 + off * off * 26.0) * (1.0 - smoothstep(0.1, i == 0 ? 1.0 : 0.72, far));
+      }
+      drawn = min(1.4, branch * 0.7 + 1.3 * exp(-far * far * 22.0) + 0.16 * pow(max(0.0, 1.0 - far), 2.0));
+    } else drawn = smoothstep(0.24, 0.0, abs(far - 0.7)) + 0.12 * (1.0 - smoothstep(0.5, 0.75, far));
+    gl_FragColor = vec4(tint * drawn * vShine * strength, 0.0);
     return;
   }
   float r = length(gl_PointCoord - 0.5) * 2.0;
@@ -234,6 +262,7 @@ export function Ambience({ ambience, rays = true }: { ambience: AmbienceSettings
         from: { value: new Vector2() },
         near: { value: 0 },
         petal: { value: 0 },
+        star: { value: 0 },
       },
       vertexShader: MOTES_VERTEX,
       fragmentShader: MOTES_FRAGMENT,
@@ -244,7 +273,17 @@ export function Ambience({ ambience, rays = true }: { ambience: AmbienceSettings
       blendDst: OneMinusSrcAlphaFactor,
     })
     const sheen = new ShaderMaterial({ ...base, uniforms: { ...TABLE_LIGHT, tint: { value: [1, 1, 1] }, strength: { value: 0 }, grain: { value: 0.004 }, shade: { value: 0 } }, vertexShader: VERTEX, fragmentShader: FLOOR, blending: AdditiveBlending, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 })
-    return { floor, sheen, air, points }
+    const sky = new ShaderMaterial({
+      ...base,
+      uniforms: { plate: { value: null }, color: { value: [1, 1, 1] }, accent: { value: [1, 1, 1] }, strength: { value: 0 }, size: { value: 1 }, stars: { value: 0 }, time: { value: 0 } },
+      vertexShader: VERTEX,
+      fragmentShader: SKY,
+      blending: AdditiveBlending,
+      polygonOffset: true,
+      polygonOffsetFactor: 2,
+      polygonOffsetUnits: 2,
+    })
+    return { floor, sheen, air, points, sky }
   }, [])
   useEffect(
     () => () => {
@@ -252,9 +291,14 @@ export function Ambience({ ambience, rays = true }: { ambience: AmbienceSettings
       made.sheen.dispose()
       made.air.dispose()
       made.points.dispose()
+      made.sky.dispose()
     },
     [made],
   )
+
+  const starry = !!ambience.sky
+  const clouds = useMemo(() => (starry ? skyTexture() : null), [starry])
+  useEffect(() => () => clouds?.dispose(), [clouds])
 
   const ground = useMemo(() => new PlaneGeometry(REACH, REACH), [])
   useEffect(() => () => ground.dispose(), [ground])
@@ -269,10 +313,10 @@ export function Ambience({ ambience, rays = true }: { ambience: AmbienceSettings
   useEffect(() => () => cloud.dispose(), [cloud])
 
   // What a frame writes to, through a ref: the materials are the graphics card's, not the page's
-  const live = useRef({ made, cloud })
+  const live = useRef({ made, cloud, clouds })
   useEffect(() => {
-    live.current = { made, cloud }
-  }, [made, cloud])
+    live.current = { made, cloud, clouds }
+  }, [made, cloud, clouds])
 
   const time = useRef(0)
   useFrame((_, dt) => {
@@ -299,6 +343,16 @@ export function Ambience({ ambience, rays = true }: { ambience: AmbienceSettings
     air.uniforms.tint!.value = tint
     air.uniforms.strength!.value = a.rays * 0.3
     air.uniforms.time!.value = t
+    if (a.sky) {
+      const { uniforms } = live.current.made.sky
+      uniforms.plate!.value = live.current.clouds
+      uniforms.color!.value = colorOf(a.sky.color)
+      uniforms.accent!.value = colorOf(a.sky.accent)
+      uniforms.strength!.value = a.sky.strength
+      uniforms.size!.value = a.sky.size
+      uniforms.stars!.value = a.sky.stars
+      uniforms.time!.value = t
+    }
     if (a.motes === "none") return
     const kind = FLOATS[a.motes]
     const u = points.uniforms
@@ -311,6 +365,7 @@ export function Ambience({ ambience, rays = true }: { ambience: AmbienceSettings
     u.from!.value.set(a.x, a.z)
     u.near!.value = a.motes === "embers" ? 1 : 0
     u.petal!.value = a.motes === "petals" ? 1 : 0
+    u.star!.value = a.motes === "stars" ? 1 : 0
     live.current.cloud.setDrawRange(0, Math.min(MOTES_MOST, a.count))
   })
 
@@ -318,6 +373,7 @@ export function Ambience({ ambience, rays = true }: { ambience: AmbienceSettings
     <>
       {lit && <mesh rotation-x={-Math.PI / 2} position-y={0.003} renderOrder={-1} raycast={() => null} material={made.floor} geometry={ground} />}
       {lit && <mesh rotation-x={-Math.PI / 2} position-y={0.004} renderOrder={-1} raycast={() => null} material={made.sheen} geometry={ground} />}
+      {starry && <mesh rotation-x={-Math.PI / 2} position-y={0.005} renderOrder={-1} raycast={() => null} material={made.sky} geometry={ground} />}
       {lit && rays && ambience.rays > 0 && (
         <mesh rotation-x={-Math.PI / 2} position-y={0.02} renderOrder={20} raycast={() => null} material={made.air} geometry={ground} />
       )}

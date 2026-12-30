@@ -242,7 +242,8 @@ export function themeStyle(s: SiteSettings): Record<string, string> {
     "--accent": `color-mix(in oklab, ${s.theme.surface}, ${s.theme.foreground} 8%)`,
     // without a chosen font, keep the ones of the game CSS (:root --font-body / --font-title)
     ...(bodyFamily(s) ? { "--font-body": fontStack(bodyFamily(s), BODY_FALLBACK) } : {}),
-    ...((titleFamily(s) ?? bodyFamily(s)) ? { "--font-title": fontStack(titleFamily(s) ?? bodyFamily(s), BODY_FALLBACK) } : {}),
+    ...((titleFamily(s) ?? bodyFamily(s)) ? { "--font-title": fontStack(titleFamily(s) ?? bodyFamily(s), `var(--font-title-rest, ${BODY_FALLBACK})`) } : {}),
+    // `--font-title-rest` of the game CSS: the font of the letters its title font does not have (accents), when it says one
     // the accent font (announcements) only comes from an uploaded file; without one, the screens read `var(--font-accent, var(--font-title))`
     ...(s.files.fontAccent ? { "--font-accent": fontStack(UPLOADED_ACCENT_FONT, "var(--font-title)") } : {}),
   }

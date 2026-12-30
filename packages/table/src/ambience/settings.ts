@@ -1,13 +1,14 @@
+import type { AmbienceSky } from "./sky"
 import type { Field } from "../debug/settings"
 
 /**
  * The ambience of a table: the light of the place the game is played in (a window, leaves over a garden, a ship's lantern, palms, the slats of a blind), which lies on the cloth and, as much as `cards` says, on the cards, the rays it draws through the air, and what
  * floats in it. Always slow and faint: a player who looks for it sees it, one who plays does not. Tuned on the ambience lab of the docs (`/docs/playground/ambience`).
  */
-export const AMBIENCE_LIGHTS = ["none", "window", "leaves", "lantern", "hearth", "canopy", "palm", "bamboo", "cherry", "nopal", "roses", "blinds"] as const
+export const AMBIENCE_LIGHTS = ["none", "window", "leaves", "lantern", "hearth", "canopy", "palm", "bamboo", "cherry", "nopal", "roses", "blinds", "halo"] as const
 export type AmbienceLight = (typeof AMBIENCE_LIGHTS)[number]
 
-export const AMBIENCE_MOTES = ["none", "dust", "embers", "fireflies", "snow", "petals"] as const
+export const AMBIENCE_MOTES = ["none", "dust", "embers", "fireflies", "snow", "petals", "stars"] as const
 export type AmbienceMotes = (typeof AMBIENCE_MOTES)[number]
 
 export type Ambience = {
@@ -42,6 +43,8 @@ export type Ambience = {
   moteSize: number
   /** `#rrggbb` */
   moteColor: string
+  /** A night sky in the cloth: slow clouds of two colours and small stars. None by default */
+  sky?: AmbienceSky
 }
 
 export const NO_AMBIENCE: Ambience = { light: "none", color: "#ffffff", strength: 0, shade: 0, cards: 0, size: 14, blur: 0, x: 0, z: 0, angle: 0, sway: 1, speed: 1, rays: 0, motes: "none", count: 0, glow: 0, moteSize: 1, moteColor: "#ffffff" }
@@ -74,6 +77,8 @@ export const AMBIENCES = {
   blinds: { light: "blinds", color: "#ffd0a0", strength: 0.7, shade: 0, cards: 0.75, size: 26, blur: 0, x: 0, z: -1, angle: -14, sway: 1, speed: 1, rays: 0.25, motes: "dust", count: 50, glow: 0.6, moteSize: 1.1, moteColor: "#ffe2c0" },
   /** Outside, in the cold: a pale sky through bare branches, a little snow */
   snow: { light: "leaves", color: "#eaf6ff", strength: 0.26, shade: 0, cards: 0.75, size: 17, blur: 0, x: 0, z: 0, angle: 40, sway: 0.6, speed: 0.8, rays: 0.25, motes: "snow", count: 60, glow: 0.7, moteSize: 1, moteColor: "#ffffff" },
+  /** Nowhere: a soft glow whose faint rays drift over the table as slowly as somebody breathes, a few stars that twinkle and small bubbles that rise, over a cloth that is a night sky */
+  trance: { light: "halo", color: "#bccdff", strength: 0.52, shade: 0.5, cards: 0.6, size: 36, blur: 3, x: 0, z: -1.5, angle: 0, sway: 1, speed: 1, rays: 0.42, motes: "stars", count: 110, glow: 0.6, moteSize: 0.9, moteColor: "#dfe8ff", sky: { strength: 0.22, color: "#4f86ff", accent: "#9a5cf0", size: 17, stars: 0.55 } },
 } as const satisfies Record<string, Ambience>
 
 export type AmbienceName = keyof typeof AMBIENCES

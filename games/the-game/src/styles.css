@@ -1,0 +1,17 @@
+/* The game's styles: core's shared styles (theme tokens, admin preset), then the game's own tokens and fonts. */
+@import "@pbgo/core/styles/game.css";
+@source ".";
+
+/* The lettering of the rulebook: its titles and its figures are FF Dirty Seven Two (Neville Brody), whose web licence is sold: League Gothic stands for it, the free revival of the Alternate Gothic it is drawn from; and Overpass for the text, drawn from the same road signs as Interstate, sold too (both SIL Open Font License). The one weight of the title font stands for all of them. A font uploaded in the gamemaster (Visual) wins. */
+@font-face {
+  font-family: "The Game Title";
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("@fontsource/league-gothic/files/league-gothic-latin-400-normal.woff2") format("woff2");
+}
+
+:root {
+  --font-body: "Overpass Variable", system-ui, sans-serif;
+  --font-title: "The Game Title", var(--font-body);
+  --display-scale: 1.3;
+}

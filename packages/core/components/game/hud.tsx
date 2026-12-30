@@ -56,7 +56,7 @@ function CornerLogo({ gameCode }: { gameCode: string }) {
  * The top right of the screen, in the platform's look: the dock of the visitor's social panel (the app's, `useHudDock`), whose picture opens the menu of the game (its sound, its language, its setup, its rules, the way out…) with the
  * pages of their account, or, when there is no dock to show, the picture alone in a bar with the same menu (`GuestDock`); then the players of the table under it, with what each has so far. The dock opens over the players, hence the stacking.
  */
-function TableCorner({ gameCode, options, onLeave, className }: { gameCode: string; options: OptionValues; onLeave: () => void; className?: string }) {
+function TableCorner({ gameCode, options, onLeave, turns, className }: { gameCode: string; options: OptionValues; onLeave: () => void; turns: boolean; className?: string }) {
   const Dock = useHudDock()
   const menu = useGameMenu({ gameCode, options, onLeave })
   const name = useGuestName()
@@ -74,7 +74,7 @@ function TableCorner({ gameCode, options, onLeave, className }: { gameCode: stri
         {/* eslint-disable-next-line react-hooks/static-components -- the dock is the app's component, given once by the context for the life of the page: it is not made while drawing */}
         <div className="platform relative z-20 font-sans text-foreground rail:mb-7 rail:self-end">{Dock ? <Dock menu={menu} guest={name} fallback={guest} /> : guest}</div>
       </div>
-      <TablePlayers className="relative z-10 rail:group-has-[[data-slot=social-dock][data-state=open]]/hud:invisible rail:group-has-[[data-slot=social-dock][data-state=open]]/hud:transition-[visibility] rail:group-has-[[data-slot=social-dock][data-state=open]]/hud:delay-250 rail:group-has-[[data-slot=social-dock][data-state=open]]/hud:duration-0 rail:order-2" />
+      <TablePlayers turns={turns} className="relative z-10 rail:group-has-[[data-slot=social-dock][data-state=open]]/hud:invisible rail:group-has-[[data-slot=social-dock][data-state=open]]/hud:transition-[visibility] rail:group-has-[[data-slot=social-dock][data-state=open]]/hud:delay-250 rail:group-has-[[data-slot=social-dock][data-state=open]]/hud:duration-0 rail:order-2" />
     </div>
   )
 }
@@ -96,11 +96,14 @@ function TableCorner({ gameCode, options, onLeave, className }: { gameCode: stri
  */
 export function GameHud({
   onLeave,
+  turns = true,
   ticker,
   overlay,
   children,
 }: {
   onLeave: () => void
+  /** False in a game with no turns, where anybody may play at any time (the board says so on its seats too, `active` of `PlayerSeat`): the list of the players shows no crown */
+  turns?: boolean
   ticker?: React.ReactNode
   overlay?: React.ReactNode
   children: React.ReactNode
@@ -132,7 +135,7 @@ export function GameHud({
             style={rail > 0 ? { width: rail, paddingRight: RAIL.margin } : undefined}
           >
             {ticker}
-            <TableCorner className="ml-auto" gameCode={game.code} options={game.options} onLeave={onLeave} />
+            <TableCorner className="ml-auto" gameCode={game.code} options={game.options} onLeave={onLeave} turns={turns} />
           </header>
           <CardHintHost />
           <TakeBack />

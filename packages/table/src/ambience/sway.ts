@@ -40,6 +40,9 @@ export function swayAt(light: AmbienceLight, t: number, sway: number): Sway {
       return { ...still, x: sway * (0.85 * wave(6.8) + 0.2 * wave(19)), z: sway * 0.3 * wave(8.6, 1.2), turn: sway * 0.05 * wave(11, 0.5), bright: 1 + sway * 0.035 * (wave(1.9) + wave(0.83, 2)) }
     case "hearth":
       return { ...still, x: sway * 0.15 * wave(2.3), z: sway * 0.12 * wave(3.1, 1), bright: 1 + sway * (0.07 * wave(1.27) + 0.05 * wave(0.71, 1) + 0.04 * wave(0.37, 2) + 0.07 * wave(5.3)) }
+    case "halo":
+      // it drifts as a lantern does, but slower, and breathes as somebody calm does
+      return { ...still, x: sway * (0.9 * wave(15) + 0.3 * wave(37)), z: sway * 0.5 * wave(19, 1.2), turn: sway * 0.08 * wave(29), bright: 1 + sway * (0.07 * wave(8.3) + 0.03 * wave(17, 1)) }
     default:
       return still
   }

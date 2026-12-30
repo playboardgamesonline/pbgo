@@ -39,6 +39,8 @@ describe("winnersFocus", () => {
     const together = winnersFocus([{ x: 2, z: 5, yaw: 0.4 }, { x: -2, z: 5, yaw: -0.4 }], { together: 6 })
     expect(together).toEqual({ x: 0, z: 5, yaw: 0 })
     expect(winnersFocus([{ x: 6, z: 0, yaw: 1.5 }, { x: -6, z: 0, yaw: -1.5 }], { together: 6 })).toBeNull()
+    // across from each other at a small table: neither side is the one to turn to
+    expect(winnersFocus([{ x: 0, z: 2, yaw: 0 }, { x: 0, z: -2, yaw: Math.PI }], { together: 6 })).toBeNull()
     expect(winnersFocus([])).toBeNull()
   })
 })

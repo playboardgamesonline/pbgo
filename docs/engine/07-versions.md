@@ -13,6 +13,17 @@ The engine is what every game shares: the engine kit (`@pbgo/engine-kit`), the t
 
 When one goes up, the ones after it go back to 0. A pull request that changes the kit moves the number and adds what it brought at the top of the list below; a test keeps the two together (`version.test.ts`).
 
+## v0.10.0.0
+
+- **A game with no turns**: `turns={false}` of `GameHud` leaves the crown out of the list of the players, and `turnMarker` of a seat shows a picture of the game over a player who asks for something, such as a raised hand.
+- **The end of a round in the game's words**: `line` of the ticker's `rest` says more than that the round is over ("Level 3 cleared").
+- **A count before everybody plays**: `Countdown` (`@pbgo/core/components/game/countdown`) counts 3, 2, 1 big in the middle of the board, up to the deadline of the engine's clock.
+- **Buttons of the hand that stand out**: a round `HandAction` can wear a cut-out `picture` of the game or a short `word` over its faint disc, `pale` makes that disc white, `lit` makes it breathe while it waits for the viewer, and `beside` lays buttons side by side.
+- **Room between round buttons**: `apart` of the settings of a `HandAction` is the gap between two of them side by side.
+- **The letters a title font does not have**: `--font-title-rest` of a game's styles names the font that stands behind an uploaded one, for its accents.
+- **A table out of the world**: the place `trance` is a soft glow whose faint rays drift slowly, with a few stars and bubbles in the air, over a night sky of slow clouds in the cloth (`sky` of an ambience) ([Ambience](02-components/40-ambience.md)).
+- **A table that wins together**: the camera no longer turns to the side when the winners sit across from one another.
+
 ## v0.9.0.1
 
 - **The length and the undo, checked**: a game whose definition has no `goalFor` or no `takeBack` fails the test of the boards and `pnpm check:game`, unless it says why ([What every game does](04-build-a-game/11-what-every-game-does.md)).

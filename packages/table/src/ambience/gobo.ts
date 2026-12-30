@@ -21,6 +21,7 @@ export function gobo(light: AmbienceLight, size = GOBO_SIZE, blurred = 0): Uint8
   if (light === "leaves") paintLeaves(field, size)
   if (light === "lantern") paintLantern(field, size)
   if (light === "hearth") paintPool(field, size)
+  if (light === "halo") paintHalo(field, size)
   if (light === "blinds") paintBlinds(field, size)
   if (light === "canopy") paintCanopy(field, size)
   if (light === "palm") paintLayers(field, size, 61, 5, paintPalm)
@@ -28,7 +29,7 @@ export function gobo(light: AmbienceLight, size = GOBO_SIZE, blurred = 0): Uint8
   if (light === "nopal") paintNopal(field, size)
   if (light === "roses") paintRoses(field, size)
   if (light === "bamboo") paintLayers(field, size, 83, 4, paintBamboo)
-  const soft = { none: 0, window: 3, leaves: 1.5, lantern: 3, hearth: 0, canopy: 1.2, palm: 1, bamboo: 1, cherry: 1, nopal: 1.2, roses: 0.7, blinds: 2 }[light] * scale + (light === "none" ? 0 : blurred * scale)
+  const soft = { none: 0, window: 3, leaves: 1.5, lantern: 3, hearth: 0, canopy: 1.2, palm: 1, bamboo: 1, cherry: 1, nopal: 1.2, roses: 0.7, blinds: 2, halo: 1 }[light] * scale + (light === "none" ? 0 : blurred * scale)
   const done = soft > 0 ? blur(field, size, Math.max(1, Math.round(soft)), goboRepeats(light)) : field
   // a shape out of focus spreads past where it ended: it is gone before the edge of the plate all the same
   if (!goboRepeats(light)) fadeOut(done, size)
@@ -124,6 +125,20 @@ function paintPool(field: Float32Array, size: number) {
     for (let i = 0; i < size; i++) {
       const r = Math.hypot((i + 0.5) / size - 0.5, (j + 0.5) / size - 0.5) * 2
       field[j * size + i] = (1 - smooth(0, 1, r)) ** 1.4
+    }
+}
+
+/** A glow that falls away from its middle, with rays of many widths that are hardly told apart */
+function paintHalo(field: Float32Array, size: number) {
+  for (let j = 0; j < size; j++)
+    for (let i = 0; i < size; i++) {
+      const u = (i + 0.5) / size - 0.5
+      const v = (j + 0.5) / size - 0.5
+      const r = Math.hypot(u, v) * 2
+      const turn = Math.atan2(v, u)
+      const ray = 0.5 + 0.22 * Math.sin(turn * 9 + 0.6) + 0.17 * Math.sin(turn * 14 + 2.1) + 0.11 * Math.sin(turn * 23 + 4)
+      const fall = (1 - smooth(0, 1, r)) ** 1.3
+      field[j * size + i] = 0.25 * Math.exp(-((r / 0.3) ** 2)) + fall * (0.6 + 0.85 * (ray - 0.5) * smooth(0.1, 0.5, r))
     }
 }
 

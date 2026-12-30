@@ -10,6 +10,8 @@ export const HAND_ACTION_SETTINGS = {
   label: 0.1,
   /** The gap between the last card of the hand and the buttons, and between two buttons one above the other */
   gap: 0.08,
+  /** The gap between two round buttons side by side, as a share of their size */
+  apart: 0.12,
   /** How far above the bottom edge of the picture the lowest button lies at the least */
   margin: 0.1,
 }
