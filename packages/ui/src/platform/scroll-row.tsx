@@ -19,7 +19,7 @@ type ScrollRowProps = Omit<React.ComponentProps<"section">, "title" | "aria-labe
   action?: React.ReactNode
   /** What a screen reader hears for the two buttons, in the page's language: "Scroll <title> back" and "… forward" by default. */
   scrollLabels?: { back: string; forward: string }
-  /** The row holds cards with their place in a ranking (`RankedGameCard`): each keeps its own width, the one of a card and the room of its figure, which "10" needs more of. */
+  /** The row holds cards with their place in a ranking (`RankedGameCard`): each keeps its own width, the one of a card and the room of its figure. */
   ranked?: boolean
 }
 

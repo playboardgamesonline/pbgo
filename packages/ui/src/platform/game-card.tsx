@@ -177,13 +177,25 @@ function GameCard({
 }
 
 /**
- * A card with its place in a ranking (`rank`, from 1): the figure, tall, stands at its left and runs under its edge. It is an item of a row (`ScrollRow` with `ranked`) where every card has the same width, the figure taking the room it needs beside it, and the figure is said to a
+ * A card with its place in a ranking (`rank`, from 1): the figure, tall, stands at its left and runs under its edge. It is an item of a row (`ScrollRow` with `ranked`) where every card has the same width, the figure taking the same room beside it, "10" included, and the figure is said to a
  * screen reader before the name of the game.
  */
 function RankedGameCard({ rank, className, ...props }: GameCardProps & { rank: number }) {
   return (
     <div data-slot="ranked-game-card" className="flex items-end">
-      <span className={cn("-me-3 shrink-0 translate-y-2 font-heading text-9xl leading-none font-semibold text-foreground/25 tabular-nums select-none", rank > 9 && "tracking-tighter")}>{rank}</span>
+      {/* The box is one figure wide whatever the rank, so that every gap of the row is the same: "10" is set smaller and tighter to stand in it, on the same baseline */}
+      <span className="-me-3 flex w-[1ch] shrink-0 translate-y-2 items-baseline justify-end font-heading text-9xl leading-none font-semibold text-foreground/25 tabular-nums select-none">
+        {rank > 9 ? (
+          <>
+            <span aria-hidden="true" className="w-0 overflow-hidden">
+              0
+            </span>
+            <span className="text-8xl leading-none tracking-tighter proportional-nums">{rank}</span>
+          </>
+        ) : (
+          rank
+        )}
+      </span>
       <GameCard className={cn("w-56 shrink-0 sm:w-72", className)} {...props} />
     </div>
   )
