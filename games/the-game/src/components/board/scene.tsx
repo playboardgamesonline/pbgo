@@ -40,6 +40,7 @@ import {
   useLettering,
   useSettings,
   useUnplayable,
+  useMatPicture,
   useViewport,
   Zone,
   type ZoneCard,
@@ -254,13 +255,17 @@ const BODY = { ...CARD_BODY, thickness: 0.005, edge: "#f4f1ea" }
 /** The light of the table: a fire's, that comes through a barred window at the left and lays its panes over the rows, with a few embers */
 const LIGHT = lightOf({ place: "window", color: "#ffb066", strength: 0.75, shade: 0.34, size: 17, blur: 1, x: -0.6, z: -1.2, angle: -24, rays: 0.2, motes: "embers", count: 46, moteColor: "#ff9a4a" })
 
+/** How much of the stains of the cards shows on the cloth: they are its matter, never brighter than a card (the owner, 2026-12-30) */
+const STAINS = 0.22
+
 export function Scene(props: SceneProps) {
   const players = props.view.players.length
   const viewport = useDeferredValue(useViewport())
   const seated = props.view.me !== null
   const camera = useMemo(() => cameraFor(players, viewport, seated), [players, viewport, seated])
   const { theme } = useSiteSettings()
-  const surface = useMemo(() => gameCloth(theme.surface), [theme.surface])
+  const stains = useMatPicture(props.catalog.motif)
+  const surface = useMemo(() => gameCloth(theme.surface, stains && { kind: "picture", picture: stains, opacity: STAINS }), [theme.surface, stains])
   return (
     <Table camera={camera} surface={surface} vignette={TABLE_VIGNETTE} ambience={LIGHT} held={props.held} onLoaded={props.onLoaded}>
       <CardLook body={BODY} motion={CARD_MOTION}>
