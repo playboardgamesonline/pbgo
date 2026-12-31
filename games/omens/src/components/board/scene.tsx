@@ -55,10 +55,13 @@ import type { ClientCatalog } from "../../lib/catalog"
 import { symbolOf } from "../../lib/teams"
 import { cardWords, fill } from "../../lib/words"
 import { cameraFor } from "./camera"
-import { buttonZ, dealtFrom, discardBox, discardPoses, frontInWorld, frontPose, HAND_SETTINGS, handSettingsFor, heldFrom, heldLayout, heldShadowOf, LAYOUT_FIELDS, joinPose, LAYOUT_SETTINGS, lawZ, lines, MIDDLE, personBox, plateSettingsOf, teamOf } from "./layout"
+import { buttonZ, dealtFrom, discardBox, discardPoses, frontInWorld, frontPose, HAND_SETTINGS, handSettingsFor, heldFrom, heldLayout, heldShadowOf, LAYOUT_FIELDS, joinPose, LAYOUT_SETTINGS, lawZ, lines, MIDDLE, personBox, plateSettingsOf, RINGS, teamOf } from "./layout"
 import { PACE_FIELDS, PACE_SETTINGS, type Reveal, type Shown, type Timeline, type Travel } from "./pacing"
 import { CARD_SIZE, useFaces } from "./textures"
 import { type Choice, type ClientAction, type Goal, layCard, NO_CHOICE, type Step } from "./turn"
+
+/** The hand of a player who can be chosen shines strongly (the owner, 2026-12-31), to be seen on the dark table, since no zone is drawn under it. Only the hands: a stronger light of the theme would make the crisp line of a zone fat and blurred */
+const HELD_LIGHT = { interactiveBloom: 0.75, hoverBloom: 1, pressedBloom: 1, selectedBloom: 1, bloomOpacity: 1.4, bloomSpread: 0.16 }
 
 export type SceneProps = {
   /** The pictures of the game, from its Sanity project */
@@ -215,6 +218,8 @@ function World({ hand: handSettings, catalog, view, shown, onAction, busy, step,
     player: (id: string) => ({ frame: placed.get(id)!.seat as Spot, box: padBox(personBox(placed.get(id)!, countOf(id), chairs), [PAD, PAD, PAD, PAD]) }),
     discard: () => ({ frame: WORLD as Spot, box: padBox(discardBox(chairs), [PAD, PAD, PAD, PAD]) }),
   }
+  /** Whether a pad is a player themselves, their name and the cards they hold, and not a place on the table */
+  const onPerson = (id: string) => id.startsWith("player:") || id.startsWith("pick:")
   type Pad = { id: string; frame: Spot; box: TableBox; label: string; selected?: boolean; onPress: () => void }
   const pads: Pad[] = goals.map((goal) => {
     const card = cardStep!.card!
@@ -270,6 +275,8 @@ function World({ hand: handSettings, catalog, view, shown, onAction, busy, step,
         const status = fate ? (fate.wins ? words.winsBout : fill(words.discarded, { cards: fate.by.map((card) => cardWords(card, words).name).join(", ") })) : undefined
         const wins = view.standings.find(({ playerId }) => playerId === player.id)?.score ?? 0
         const taking = litOf(`take:${player.id}`)
+        // a player who can be chosen is lit by the cards they hold, never by their name nor a zone on the table (the owner, 2026-12-31); the name is lit only where there is no card to light
+        const chosen = litOf(`player:${player.id}`) ?? litOf(`pick:${player.id}`)
         // while the end of a bout is read, the card that wins it is lit and the others that go are dark
         const state: CardState | undefined = fate ? (fate.wins ? "selected" : "disabled") : taking
         return (
@@ -282,23 +289,26 @@ function World({ hand: handSettings, catalog, view, shown, onAction, busy, step,
               settings={plates}
               {...(status ? { status } : {})}
               font={lettering.display}
-              nameStyle={{ weight: lettering.weight }}
+              nameStyle={{ weight: lettering.weight, ...(chosen && countOf(player.id) < 1 ? { bloom: theme.accent } : {}) }}
               lineStyle={{ weight: lettering.weight }}
               trailing={<Picture texture={faces.team(symbolOf(player.team, count), wins > 0)} width={team.size} at={{ x: team.gap + team.size / 2 }} />}
               trailingWidth={team.width}
             />
             <Zone frame={line.seat} layout={[frontPose(line, chairs)]} size={CARD_SIZE} cards={front ? [cardOf(front, state ? { state } : { onPress: () => setFocus((now) => (now === front ? null : front)) })] : []} />
             {!viewer && (
-              <HeldHand
-                count={countOf(player.id)}
-                frame={line.seat}
-                layout={(n) => heldLayout(n, line.seat, chairs)}
-                size={CARD_SIZE}
-                back={faces.back}
-                enter={entering ?? enterOf(player.id)}
-                stagger={entering ? undefined : 0}
-                shadow={heldShadowOf(chairs)}
-              />
+              <CardLook states={HELD_LIGHT} body={CARD_BODY} motion={CARD_MOTION}>
+                <HeldHand
+                  count={countOf(player.id)}
+                  frame={line.seat}
+                  layout={(n) => heldLayout(n, line.seat, chairs)}
+                  size={CARD_SIZE}
+                  back={faces.back}
+                  enter={entering ?? enterOf(player.id)}
+                  stagger={entering ? undefined : 0}
+                  shadow={heldShadowOf(chairs)}
+                  {...(chosen ? { state: chosen } : {})}
+                />
+              </CardLook>
             )}
           </group>
         )
@@ -331,19 +341,19 @@ function World({ hand: handSettings, catalog, view, shown, onAction, busy, step,
       <Zone layout={discardPoses(shown.discard.length, chairs)} size={CARD_SIZE} cards={shown.discard.map((card) => cardOf(card))} />
 
       {/* The side the Law asks for, while it is in play */}
-      {view.law && <TableText text={view.law === "lower" ? words.lower : words.higher} style={{ color: theme.accent, weight: lettering.weight }} height={MIDDLE.law.height} position={[0, 0.02, lawZ(chairs)]} font={lettering.display} />}
+      {view.law && <TableText text={view.law === "lower" ? words.lower : words.higher} style={{ color: theme.accent, weight: lettering.weight }} height={MIDDLE.law.height} position={[RINGS[chairs]!.discard.x, 0.02, lawZ(chairs)]} font={lettering.display} />}
 
       {pads.map(({ id, frame, box, label, onPress }) => {
         const area = hotspotOf({ frame, box })
         return (
           <group key={id}>
-            <ZoneGlow size={{ width: area.width, depth: area.depth }} frame={area.at} state={litOf(id)!} />
+            {!onPerson(id) && <ZoneGlow size={{ width: area.width, depth: area.depth }} frame={area.at} state={litOf(id)!} />}
             <Hotspot {...area} ariaLabel={label} onPress={onPress} onTouch={(touch) => setTouches((now) => ({ ...now, [id]: touch }))} />
           </group>
         )
       })}
 
-      {!busy && step.kind === "deal" && <FloorButton at={{ x: 0, z: buttonZ(chairs) }} width={MIDDLE.button.width} depth={MIDDLE.button.depth} tone="primary" label={words.deal} labelHeight={0.32} onPress={() => onAction({ type: "deal" })} />}
+      {!busy && step.kind === "deal" && meId && <FloorButton at={{ x: 0, z: buttonZ(placed.get(meId)!, chairs) }} width={MIDDLE.button.width} depth={MIDDLE.button.depth} tone="primary" label={words.deal} labelHeight={0.32} onPress={() => onAction({ type: "deal" })} />}
 
       <CardFocus card={inFocus ? { id: inFocus, front: faces.face(inFocus), back: faces.back, ...(reveal?.place === "hand" ? { from: handOf(reveal.by) } : {}) } : null} size={CARD_SIZE} onClose={() => (reveal ? onRevealed() : setFocus(null))} />
     </>

@@ -13,6 +13,10 @@ The engine is what every game shares: the engine kit (`@pbgo/engine-kit`), the t
 
 When one goes up, the ones after it go back to 0. A pull request that changes the kit moves the number and adds what it brought at the top of the list below; a test keeps the two together (`version.test.ts`).
 
+## v0.13.1.0
+
+- **A table that stays sharp**: fewer pixels are drawn only on a device that stays slow, and only where that makes it faster. A browser that saves the battery no longer blurs the cards for the rest of the game ([The table](02-components/01-table.md)).
+
 ## v0.13.0.0
 
 - **Who says something of a thing on the table**: `AvatarGroup` floats the avatars of the players over it, overlapping when they are several ([Seats](02-components/03-seats.md)).

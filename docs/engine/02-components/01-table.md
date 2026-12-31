@@ -50,7 +50,7 @@ export function Scene(props: SceneProps) {
 }
 ```
 
-The canvas looks after itself: one that lost its graphics for good is replaced and draws the table as it is, with no entrance the second time, and one that draws too slowly goes down from two pixels for each CSS pixel to one, a step at a time (`FRAME_BUDGET`, `frame-budget.ts`).
+The canvas looks after itself: one that lost its graphics for good is replaced and draws the table as it is, with no entrance the second time, and one that draws too slowly goes down from two pixels for each CSS pixel to one, a step at a time, and gets its pixels back when a step made nothing faster, as in a browser that saves the battery (`FRAME_BUDGET`, `pixelBudget`, `frame-budget.ts`).
 
 ## Lights
 
