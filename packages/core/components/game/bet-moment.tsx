@@ -47,16 +47,16 @@ export type BetMomentProps = {
 
 /** The sentence of a moment that asks the viewer something, over what they answer with. The ticker reads it to a screen reader (`Ticker prompt`), so it is only drawn */
 const MomentSentence = ({ airy, children }: { airy: boolean; children: string }) => (
-  <p aria-hidden className={cn("text-center font-display font-semibold text-balance text-foreground table-ink short:text-xl short:leading-tight", airy ? "text-4xl leading-tight" : "text-3xl leading-none")}>
+  <p aria-hidden className={cn("text-center font-display font-semibold text-balance text-foreground table-ink snug:max-w-104 short:text-xl short:leading-tight", airy ? "text-4xl leading-tight" : "text-3xl leading-none")}>
     {children}
   </p>
 )
 
-/** Where a moment that asks something stands: the top middle of the board, whatever the column at its side */
-const TOP = "pointer-events-none absolute right-(--rail,0px) left-(--rail-mirror,0px) top-0 z-20 flex justify-center px-4 pt-[max(1.5rem,env(safe-area-inset-top))] short:pt-[max(0.5rem,env(safe-area-inset-top))]"
+/** Where a moment that asks something stands: the top middle of the board, whatever the column at its side. In a tablet held upright, whose top is the corners' and whose table is far below, it comes under the turn */
+const TOP = "pointer-events-none absolute right-(--rail,0px) left-(--rail-mirror,0px) top-0 z-20 flex justify-center px-4 pt-[max(1.5rem,env(safe-area-inset-top))] short:pt-[max(0.5rem,env(safe-area-inset-top))] snug:pt-24!"
 
-/** Lower for an airy bet, but as high as it can be once its numbers take two lines: their foot stays over what `betRoom` keeps. In a tablet held upright, whose top is the corners' and whose table is far below, it comes under the turn */
-const AIRY_TOP = (count: number) => cn("snug:pt-24!", count > BET_LINE.line ? "pt-[max(1rem,env(safe-area-inset-top))]" : cn("pt-[max(2.5rem,env(safe-area-inset-top))]", count > BET_LINE.lineNarrow && "max-[80rem]:pt-[max(1rem,env(safe-area-inset-top))] short:pt-[max(0.5rem,env(safe-area-inset-top))]!"))
+/** Lower for an airy bet, but as high as it can be once its numbers take two lines: their foot stays over what `betRoom` keeps */
+const AIRY_TOP = (count: number) => (count > BET_LINE.line ? "pt-[max(1rem,env(safe-area-inset-top))]" : cn("pt-[max(2.5rem,env(safe-area-inset-top))]", count > BET_LINE.lineNarrow && "max-[80rem]:pt-[max(1rem,env(safe-area-inset-top))] short:pt-[max(0.5rem,env(safe-area-inset-top))]!"))
 
 /** How it comes and goes, for every one of them */
 const slide = (mode: Motion) => ({
@@ -93,7 +93,7 @@ export function BetMomentView({ values, allowed, onPick, disabled = false, airy 
     >
       <MomentSentence airy={airy}>{prompt}</MomentSentence>
       {/* The row stays clear of what stands at its two sides: the logo with the line of a game in beta, or on a phone and a tablet held upright the turn and the list of the players */}
-      <div role="group" aria-label={label} className={cn("pointer-events-auto flex items-center justify-center rail:max-w-[calc(100vw-var(--rail,0px)+var(--rail-mirror,0px)-32rem)]", airy && "snug:max-w-104", small && "short:max-w-114", gap)}>
+      <div role="group" aria-label={label} className={cn("pointer-events-auto flex items-center justify-center rail:max-w-[calc(100vw-var(--rail,0px)+var(--rail-mirror,0px)-32rem)] snug:max-w-104", small && "short:max-w-114", gap)}>
         <div className={cn("flex flex-wrap items-center justify-center", gap)} style={values.length > BET_LINE.line ? { maxWidth: `${betColumns(values.length) * 3.25}rem` } : undefined}>
           {values.map((value) => {
             const off = disabled || (open !== null && !open.has(value))

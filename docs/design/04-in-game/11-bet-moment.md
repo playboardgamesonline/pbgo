@@ -24,6 +24,7 @@ bet-moment
 - On the viewer's turn to bet only. On another player's turn there is nothing to press and nothing is drawn: the banner says whose turn it is.
 - It stands over the top middle of the screen, between the turn banner at the left and the corner of the players at the right, with the header's top margin (`short` keeps it compact). The cookie banner floats over it like over the rest ([In-game rules](../01-guidelines/04-in-game-rules.md)).
 - The board keeps the top of the window free for it: `headroom: betRoom(viewport.height)` (`@pbgo/core/lib/bet-room`) given to `fitCamera`, so that the sentence and the row cover no player across the table, on a phone held sideways too.
+- In a tablet held upright, whose top corners hold the turn and the players, it stands under the turn, its sentence on two lines when it is long.
 - It slides down 28 px as it fades in and goes back up as it fades out (`BET_MOMENT`); under reduced motion it only fades.
 
 ```tsx
