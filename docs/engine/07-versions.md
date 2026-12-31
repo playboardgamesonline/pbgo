@@ -13,6 +13,11 @@ The engine is what every game shares: the engine kit (`@pbgo/engine-kit`), the t
 
 When one goes up, the ones after it go back to 0. A pull request that changes the kit moves the number and adds what it brought at the top of the list below; a test keeps the two together (`version.test.ts`).
 
+## v0.14.0.0
+
+- **A hole in the table**: `Sinkhole` opens under a card or a disc that leaves the game, lets it fall and closes over it ([Staging](02-components/30-staging.md)).
+- **A long bet stays between the corners**: past nine numbers the row of `BetMoment` takes smaller buttons, then two lines, and no longer covers the logo or the list of the players on a tablet or a phone ([Bet moment](../design/04-in-game/11-bet-moment.md)).
+
 ## v0.13.1.0
 
 - **A table that stays sharp**: fewer pixels are drawn only on a device that stays slow, and only where that makes it faster. A browser that saves the battery no longer blurs the cards for the rest of the game ([The table](02-components/01-table.md)).

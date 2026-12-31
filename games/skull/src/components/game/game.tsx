@@ -19,7 +19,7 @@ import { seatsOf } from "@pbgo/core/lib/seat-avatar"
 import { useMotion } from "@pbgo/core/lib/use-motion"
 import { GOAL, type GameEvent, type PlayerView } from "@skull/engine"
 import dynamic from "next/dynamic"
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { toast } from "sonner"
 import { type ClientCatalog, MISSING_CATALOG } from "../../lib/catalog"
 import { discName } from "../../lib/disc-name"
@@ -28,9 +28,6 @@ import { timelineOf } from "../board/pacing"
 import type { BoardAction } from "../board/scene"
 
 const Scene = dynamic(() => import("../board/scene").then((m) => m.Scene), { ssr: false })
-
-/** A table of 6 can lay 24 discs: a long row of numbers takes smaller buttons, to stay on one line above the table, and on a phone it stands between the line of the turn and the dock */
-const SMALL_BIDS = "short:left-60 short:right-20 short:px-0 [&_[role=group]]:gap-1.5 [&_button]:size-9 [&_button]:text-base"
 
 /** `held` and `onLoaded` are the start screen's (PLT-107): behind it the board is drawn and loads, says so, and holds its opening (the camera's entrance, the start announcement) until the screen goes */
 type Props = {
@@ -112,17 +109,34 @@ function Board({ data, onUpdate, onLeave, held = false, deadlineAt = null, onLoa
   const told = useToldLog(log, timeline, busy, held)
   const settings = useAnnouncementSettings()
   const { announce, element: announcement, current } = useAnnouncements(settings, { paused: busy })
-  const { send, sending } = useMoves<BoardAction | { type: "bid"; amount: number }>(game, onUpdate)
+  const { send: sendMove, sending } = useMoves<BoardAction | { type: "bid"; amount: number }>(game, onUpdate)
+  // The disc of the move on its way: the board has it where it goes before the server answers
+  const [sent, setSent] = useState<number | null>(null)
+  const send = useCallback(
+    (action: BoardAction | { type: "bid"; amount: number }) => {
+      setSent("disc" in action ? action.disc : null)
+      return sendMove(action)
+    },
+    [sendMove],
+  )
   const previous = useRef<{ stage: PlayerView["stage"]; turn: string | null } | null>(null)
 
   const meId = view.me?.id ?? null
   const { stage, moves, bid } = view
   const ended = stage === "over"
-  const manyBids = !!moves?.bid && moves.bid.max - moves.bid.min >= 9
   const seatsFor = (ids: readonly string[]) => seatsOf(game.players, ids, playerColors)
   const winner = view.results?.winners[0] ?? null
   // Whose turn it is, told apart from the turn before: a player may start two rounds in a row
   const turn = stage === "turn" || stage === "bid" ? `${view.round}:${view.activeId}` : null
+
+  // A challenger's own discs come first, whatever they think: they turn over by themselves, each one looked at before the next. Tried once a disc, and the mat can be pressed if the move did not go
+  const ownFlip = !busy && !held && !sending && moves?.flip.length === 1 && moves.flip[0] === meId ? game.version : null
+  const flipTried = useRef(-1)
+  useEffect(() => {
+    if (ownFlip === null || meId === null || flipTried.current === ownFlip) return
+    flipTried.current = ownFlip
+    void send({ type: "flip", owner: meId })
+  }, [ownFlip, meId, send])
 
   useEffect(() => {
     // The start screen holds the start of the game: its announcement comes when the screen goes
@@ -140,7 +154,8 @@ function Board({ data, onUpdate, onLeave, held = false, deadlineAt = null, onLoa
     if (!before) return
     if (stage === "challenge" && before.stage !== "challenge" && bid) announce(words.challenge, "round", { subtitle: fill(words.challengeDetail, { name: nickname(bid.playerId), count: bid.amount }), seats: seatsFor([bid.playerId]), replace: ["turn"] })
     if (before.stage === "challenge" && stage !== "challenge") {
-      const skull = view.players.some(({ stack }) => stack.some(({ type }) => type === "skull"))
+      // The skull of a player who is out has left the table with them: the log says that they lost
+      const skull = timeline.lost !== null || view.players.some(({ stack }) => stack.some(({ type }) => type === "skull"))
       announce(skull ? words.failed : words.won, "round", { replace: ["round"] })
     }
     if (turn && meId && view.activeId === meId && before.turn !== turn) announce(words.yourTurn, "turn", { sound: "turn", replace: ["turn"], seats: seatsFor([meId]) })
@@ -225,8 +240,8 @@ function Board({ data, onUpdate, onLeave, held = false, deadlineAt = null, onLoa
       overlay={
         <>
           {announcement}
-          {/* The numbers the viewer may name slide in at the top of the screen, under what they may do; a press bids at once */}
-          <BetMoment airy open={!!moves?.bid && !held && !busy} values={moves?.bid ? betValues(moves.bid.min, moves.bid.max) : []} disabled={sending} prompt={moves?.pass ? words.promptBid : words.promptTurn} label={words.bid} className={manyBids ? SMALL_BIDS : undefined} onPick={(amount) => void send({ type: "bid", amount })} />
+          {/* The numbers the viewer may name slide in at the top of the screen, under what they may do, with the cross that passes after them; a press bids or passes at once */}
+          <BetMoment airy open={!!moves?.bid && !held && !busy} values={moves?.bid ? betValues(moves.bid.min, moves.bid.max) : []} disabled={sending} prompt={moves?.pass ? words.promptBid : words.promptTurn} label={words.bid} pass={moves?.pass ? { label: words.pass, onPress: () => void send({ type: "pass" }) } : undefined} onPick={(amount) => void send({ type: "bid", amount })} />
           {/* The disc to give up is chosen on the table: the sentence says it, at the place of the bid's */}
           <PromptMoment open={!!moves?.discard && !held && !busy} prompt={words.promptDiscard} />
           {moments}
@@ -236,7 +251,7 @@ function Board({ data, onUpdate, onLeave, held = false, deadlineAt = null, onLoa
         </>
       }
     >
-      <Scene view={view} catalog={catalog} onAction={(action) => void send(action)} sending={sending} timeline={timeline} playing={playing} busy={busy} held={held} onLoaded={onLoaded} />
+      <Scene view={view} catalog={catalog} onAction={(action) => void send(action)} sending={sending} sent={sending ? sent : null} timeline={timeline} playing={playing} busy={busy} held={held} onLoaded={onLoaded} />
     </GameHud>
   )
 }

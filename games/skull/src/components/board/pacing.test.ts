@@ -1,4 +1,4 @@
-import type { GameEvent } from "@skull/engine"
+import { COUNT_SECONDS, type GameEvent } from "@skull/engine"
 import { describe, expect, it } from "vitest"
 import { PACE_SETTINGS, timelineOf } from "./pacing"
 
@@ -20,10 +20,35 @@ describe("the pace of a challenge won", () => {
 })
 
 describe("the pace of a disc lost", () => {
-  it("tells the disc its player gives up from the one another takes, and from the last one", () => {
-    const lost: GameEvent = { type: "lost", playerId: "a", by: null, disc: null }
-    expect(timelineOf(linesOf(lost)).gaveUp).toBe("a")
-    expect(timelineOf(linesOf({ ...lost, by: "b" })).gaveUp).toBeNull()
-    expect(timelineOf(linesOf(lost, { type: "out", playerId: "a" })).gaveUp).toBeNull()
+  const lost: GameEvent = { type: "lost", playerId: "a", by: null, disc: null }
+  const skullOf = (owner: string): GameEvent => ({ type: "flipped", playerId: "a", owner, disc: { id: 7, type: "skull" } })
+
+  it("sends the disc its player chose to the middle at once, then the table swallows it before the move is over", () => {
+    const { lost: loss, settle } = timelineOf(linesOf(lost))
+    expect(loss).toMatchObject({ playerId: "a", chosen: true, leave: 0, last: null })
+    expect(loss!.gone).toBeGreaterThan(loss!.sink)
+    expect(settle).toBeCloseTo(loss!.gone)
+  })
+
+  it("lets the skull of another player be seen, then the discs be taken back, before one leaves", () => {
+    const { lost: loss, settle } = timelineOf(linesOf(skullOf("b"), { type: "failed", playerId: "a", owner: "b" }, { ...lost, by: "b" }))
+    expect(loss!.chosen).toBe(false)
+    expect(loss!.back).toBeGreaterThan(PACE_SETTINGS.flipped)
+    expect(loss!.leave).toBeGreaterThan(loss!.back)
+    expect(settle).toBeCloseTo(loss!.gone)
+    expect(settle).toBeLessThan(COUNT_SECONDS.taken + 0.5)
+  })
+
+  it("knows the last disc of a player: their own skull, which was turned over, or one that nobody saw", () => {
+    const out: GameEvent = { type: "out", playerId: "a" }
+    expect(timelineOf(linesOf(skullOf("a"), lost, out)).lost!.last).toEqual({ id: 7 })
+    expect(timelineOf(linesOf(skullOf("b"), { ...lost, by: "b" }, out)).lost!.last).toEqual({ id: null })
+  })
+})
+
+describe("the break the engine leaves", () => {
+  it("lasts as long as the board takes to show how the challenge ended", () => {
+    expect(timelineOf(linesOf(flipped, { type: "won", playerId: "a", wins: 1 })).settle).toBeLessThan(COUNT_SECONDS.won + 0.5)
+    expect(timelineOf(linesOf({ type: "lost", playerId: "a", by: null, disc: null })).settle).toBeLessThan(COUNT_SECONDS.chosen + 0.5)
   })
 })

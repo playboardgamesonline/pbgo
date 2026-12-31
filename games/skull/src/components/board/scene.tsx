@@ -19,7 +19,6 @@ import {
   dropLit,
   effectiveState,
   gameCloth,
-  HandAction,
   HeldHand,
   Hotspot,
   hotspotOf,
@@ -28,10 +27,12 @@ import {
   onTable,
   Piece,
   PlayerSeat,
+  type Pose,
   SCREEN_HAND_FIELDS,
   ScreenHand,
   screenHandLayout,
   type ScreenHandView,
+  Sinkhole,
   Table,
   TABLE_ICONS,
   TABLE_VIGNETTE,
@@ -49,13 +50,13 @@ import {
   type ZoneCard,
   ZoneGlow,
 } from "@pbgo/table"
-import { type Disc, type PlayerView } from "@skull/engine"
+import type { Disc, DiscType, PlayerView } from "@skull/engine"
 import { useDeferredValue, useEffect, useMemo, useState } from "react"
 import type { ClientCatalog } from "../../lib/catalog"
 import { discName } from "../../lib/disc-name"
 import { fill, type Vocabulary } from "../../lib/words"
 import { cameraFor } from "./camera"
-import { DISC, discardPose, discPose, HAND_SETTINGS, heldFrom, heldLayout, heldShadowOf, LAYOUT_FIELDS, LAYOUT_SETTINGS, type Line, lines, MAT, matSpot, MIDDLE, PASS_SETTINGS, plateSettingsOf } from "./layout"
+import { DISC, discardPose, discPose, HAND_SETTINGS, heldFrom, heldLayout, heldShadowOf, LAYOUT_FIELDS, LAYOUT_SETTINGS, type Line, lines, MAT, matSpot, MIDDLE, plateSettingsOf } from "./layout"
 import { PACE_FIELDS, PACE_SETTINGS, type Timeline } from "./pacing"
 import { MAT_MODEL, usePictures } from "./textures"
 
@@ -67,6 +68,8 @@ export type SceneProps = {
   onAction: (action: BoardAction) => void
   /** A move is on its way to the server: nothing can be pressed until the answer comes */
   sending: boolean
+  /** The disc laid or given up by the move on its way */
+  sent: number | null
   /** What the last move did and when, from the log (`timelineOf`) */
   timeline: Timeline
   /** The last move is one this board watched come, and it is still playing out (`useMoveClock`) */
@@ -110,27 +113,43 @@ function DiscardZone({ lit, press }: { lit: CardState | undefined; press: Target
 
 const MatGlow = ({ line, state }: { line: Line; state: CardState }) => <ZoneGlow size={{ width: MAT.size, depth: MAT.size }} frame={matSpot(line)} state={state} />
 
-/** How far a challenge just won has come on the table: its winner takes their discs back, then turns their mat over. Both are done once the move has played out, and on a table that is opened later */
-function useWon({ v, won }: Timeline, waits: boolean): { taken: boolean; turned: boolean } {
-  const [seen, setSeen] = useState({ v: 0, steps: 0 })
+/** How many of the `seconds` of the last move have passed: none as it comes, and all of them once it has played out (`waits` is false), as on a table that is opened later */
+function usePassed(v: number, seconds: readonly number[], waits: boolean): number {
+  const [seen, setSeen] = useState({ v: 0, passed: 0 })
   useEffect(() => {
-    if (!won || !waits) return
-    const timers = [won.take, won.turn].map((second, i) => setTimeout(() => setSeen({ v, steps: i + 1 }), second * 1000))
+    if (!waits) return
+    const timers = seconds.map((second, i) => setTimeout(() => setSeen({ v, passed: i + 1 }), second * 1000))
     return () => timers.forEach((timer) => clearTimeout(timer))
     // eslint-disable-next-line react-hooks/exhaustive-deps -- a move is timed once, when it comes: a new answer about the same move gives a new timeline and must not start it again
   }, [v, waits])
-  const steps = !waits ? 2 : seen.v === v ? seen.steps : 0
-  return { taken: steps > 0, turned: steps > 1 }
+  return !waits ? seconds.length : seen.v === v ? seen.passed : 0
 }
 
+/** A challenge just won: its winner takes their discs back, then turns their mat over */
+function useWon({ v, won }: Timeline, waits: boolean): { taken: boolean; turned: boolean } {
+  const passed = usePassed(v, won ? [won.take, won.turn] : [], waits)
+  return { taken: !!won && passed > 0, turned: !!won && passed > 1 }
+}
+
+/** A disc just lost: `none` while the skull is looked at, `back` once its player holds all their discs again, `middle` as one of them lies in the middle, `sinking` as the table swallows it, `gone` after */
+const LOST_STEPS = ["none", "back", "middle", "sinking", "gone"] as const
+function useLost({ v, lost }: Timeline, waits: boolean): (typeof LOST_STEPS)[number] {
+  const passed = usePassed(v, lost ? [lost.back, lost.leave, lost.sink, lost.gone] : [], waits)
+  // The one who chose held all their discs already, and the disc is in the middle as the move comes
+  return LOST_STEPS[lost ? Math.max(passed, lost.chosen ? 2 : 0) : 0]!
+}
+
+/** A disc nobody saw, on the mat of a player who has just lost it: it has no id to tell */
+const UNSEEN = -1
+
 /** What a player last said, under their name */
-function statusOf(player: PlayerView["players"][number], view: PlayerView, words: Vocabulary): string | undefined {
-  if (player.out) return words.statusOut
+function statusOf(player: PlayerView["players"][number], out: boolean, view: PlayerView, words: Vocabulary): string | undefined {
+  if (out) return words.statusOut
   if (player.passed) return words.statusPassed
   return view.bid?.playerId === player.id ? fill(words.statusBid, { count: view.bid.amount }) : undefined
 }
 
-function World({ view, catalog, onAction, sending, timeline, playing, busy, held }: SceneProps) {
+function World({ view, catalog, onAction, sending, sent, timeline, playing, busy, held }: SceneProps) {
   const pictures = usePictures(catalog)
   useSettings("Layout", LAYOUT_SETTINGS, LAYOUT_FIELDS, { order: 1 })
   useSettings("Pace", PACE_SETTINGS, PACE_FIELDS, { order: 2 })
@@ -150,8 +169,11 @@ function World({ view, catalog, onAction, sending, timeline, playing, busy, held
   const { taken, turned } = useWon(timeline, playing && busy)
   const winner = timeline.won?.playerId ?? null
 
-  // Who gives a disc up after their own skull takes them all back and chooses among them
-  const losing = view.stage === "discard" ? (busy && playing ? null : view.activeId) : view.stage === "between" ? timeline.gaveUp : null
+  // A challenger who lost takes all their discs back: they choose one after their own skull, and another player's takes one from them
+  const loss = timeline.lost
+  const lostStep = useLost(timeline, playing && busy)
+  const losing = view.stage === "discard" ? (busy && playing ? null : view.activeId) : loss && lostStep !== "none" ? loss.playerId : null
+  const { theme } = useSiteSettings()
   /** The player holds all their discs again before the round is over */
   const holdsAll = (id: string) => id === losing || (taken && id === winner)
 
@@ -159,10 +181,15 @@ function World({ view, catalog, onAction, sending, timeline, playing, busy, held
   const [heldRound, setHeldRound] = useState(0)
   if (meId !== null && holdsAll(meId) && heldRound !== view.round) setHeldRound(view.round)
 
-  // The disc of the hand picked, until the mat or the discard is pressed; a pick that can no longer be laid is dropped
+  // The disc of the hand picked, dragged or waiting for the middle to be pressed; a pick that can no longer be laid is dropped
   const mine = view.me ? [...view.me.hand, ...view.me.stack] : []
-  const lost = losing === meId ? (view.me?.lost ?? null) : null
-  const hand = meId !== null && holdsAll(meId) ? mine.filter(({ id }) => id !== lost?.id).sort((a, b) => Number(a.type === "skull") - Number(b.type === "skull")) : (view.me?.hand ?? [])
+  const lost = losing === meId && lostStep !== "back" ? (view.me?.lost ?? null) : null
+  // The disc on its way to the server is where it was sent already, and comes back to the hand if the move is refused
+  const leaving = mine.find(({ id }) => id === sent)
+  const laying = leaving && view.stage !== "discard" ? leaving : undefined
+  const dropped = view.stage === "discard" ? (leaving ?? null) : lost
+  const heldDiscs = meId !== null && holdsAll(meId) ? mine.filter(({ id }) => id !== lost?.id).sort((a, b) => Number(a.type === "skull") - Number(b.type === "skull")) : (view.me?.hand ?? [])
+  const hand = heldDiscs.filter(({ id }) => id !== leaving?.id)
   const discarding = !!settled?.discard
   const picking = !!moves?.place || discarding
   const [picked, setPicked] = useState<number | null>(null)
@@ -208,10 +235,22 @@ function World({ view, catalog, onAction, sending, timeline, playing, busy, held
     return {
       ...base,
       state: id === choice ? "selected" : "interactive",
-      onPress: () => setPicked(id === choice ? null : id),
+      // A press lays the disc at once; the one to give up is picked first, then sent to the middle, since it never comes back
+      onPress: () => (discarding ? setPicked(id === choice ? null : id) : place(id)),
       ...drag({ key: id, local: screen.local, scale: 1, dropOn: [discarding ? DISCARD_DROP : MAT_DROP], onDragStart: () => setPicked(id), onDrop: () => (discarding ? discard(id) : place(id)) }),
     }
   }
+
+  /** The disc lost, face down in the middle: the viewer's own as they send it there, then anybody's until the table swallows it */
+  const middleDisc = (): { id: number; type: DiscType | null; from?: Pose } | null => {
+    if (view.stage === "discard") return dropped
+    if (!loss || lostStep !== "middle") return null
+    const line = placed.get(loss.playerId)!
+    if (loss.last) return { id: loss.last.id ?? UNSEEN, type: loss.last.id === null ? null : "skull", from: discPose(line, 0, 1, loss.last.id === null ? 0 : 1) }
+    if (dropped) return dropped
+    return { id: UNSEEN, type: null, ...(playing ? { from: heldFrom(line.seat, view.players.find(({ id }) => id === loss.playerId)!.discs + 1) } : {}) }
+  }
+  const inMiddle = middleDisc()
 
   return (
     <>
@@ -221,10 +260,14 @@ function World({ view, catalog, onAction, sending, timeline, playing, busy, held
         const viewer = player.id === meId
         const back = pictures.disc(seat, "back")
         const won = player.id === winner
-        const stack = holdsAll(player.id) ? [] : player.stack
+        // The last disc of a player lies on their mat until it leaves for the middle, and they are out once it is gone
+        const goes = loss?.playerId === player.id && lostStep !== "gone" ? loss : null
+        const out = player.out && !goes
+        const last = goes?.last && (lostStep === "none" || lostStep === "back") ? goes.last : null
+        const stack: { id: number; type: DiscType | null }[] = last ? [{ id: last.id ?? UNSEEN, type: last.id === null ? null : "skull" }] : holdsAll(player.id) ? [] : viewer && laying && !player.stack.some(({ id }) => id === laying.id) ? [...player.stack, { id: laying.id, type: null }] : player.stack
         const flowered = player.wins > (won && !turned ? 1 : 0)
         const up = stack.filter(({ type }) => type !== null).length
-        const mine = new Map(viewer ? view.me!.stack.map(({ id, type }) => [id, type]) : [])
+        const known = new Map(viewer ? mine.map(({ id, type }) => [id, type]) : [])
         const arriving = playing && !viewer && timeline.placed.has(player.id) ? heldFrom(line.seat, player.inHand + 1) : undefined
         return (
           <group key={player.id}>
@@ -234,21 +277,21 @@ function World({ view, catalog, onAction, sending, timeline, playing, busy, held
               above={line.mat}
               plate={line.plate}
               settings={plates}
-              status={statusOf(player, view, words)}
+              status={statusOf(player, out, view, words)}
               font={lettering.display}
               nameStyle={{ weight: lettering.weight }}
               lineStyle={{ weight: lettering.weight }}
             />
-            <Piece id={`mat-${player.id}`} model={MAT_MODEL} size={MAT.size} at={matSpot(line)} color={pictures.color(seat)} faces={pictures.mat(seat)} face={flowered ? "bottom" : "top"} opacity={player.out ? 0.35 : 1} />
+            <Piece id={`mat-${player.id}`} model={MAT_MODEL} size={MAT.size} at={matSpot(line)} color={pictures.color(seat)} faces={pictures.mat(seat)} face={flowered ? "bottom" : "top"} opacity={out ? 0.35 : 1} />
             <Zone
               layout={stack.map((_, at) => discPose(line, at, stack.length, up))}
               size={DISC}
               cards={stack.map(({ id, type }, at) => {
-                const known = type ?? mine.get(id)
-                return { key: id, id, front: known ? pictures.disc(seat, known) : back, back, shadow: false, ...(type === "skull" ? { state: "selected" as const } : {}), ...(arriving && at === stack.length - 1 ? { from: arriving } : {}) }
+                const face = type ?? known.get(id)
+                return { key: id, id, front: face ? pictures.disc(seat, face) : back, back, shadow: false, ...(type === "skull" ? { state: "selected" as const } : {}), ...(arriving && at === stack.length - 1 ? { from: arriving } : {}) }
               })}
             />
-            {!viewer && <HeldHand count={holdsAll(player.id) ? player.discs : player.inHand} frame={line.seat} layout={(n) => heldLayout(n, line.seat)} size={DISC} back={back} {...(dealing || holdsAll(player.id) ? { enter: fromMat(line), stagger: 0.05 } : {})} shadow={heldShadowOf()} />}
+            {!viewer && <HeldHand count={holdsAll(player.id) ? player.discs + (goes && !goes.last && lostStep === "back" ? 1 : 0) : player.inHand} frame={line.seat} layout={(n) => heldLayout(n, line.seat)} size={DISC} back={back} {...(dealing || holdsAll(player.id) ? { enter: fromMat(line), stagger: 0.05 } : {})} shadow={heldShadowOf()} />}
             {target ? <OpenMat line={line} {...target} /> : viewer && matLit && <MatGlow line={line} state={matLit} />}
           </group>
         )
@@ -269,25 +312,20 @@ function World({ view, catalog, onAction, sending, timeline, playing, busy, held
 
       {/* The challenger turned their own skull over: the disc they pick goes to the middle, face down */}
       {discarding && <DiscardZone lit={dropLit(dragState, DISCARD_DROP, undefined)} press={chosen ? { label: fill(words.loseDisc, { disc: discName(words, chosen.type) }), onPress: () => discard(chosen.id) } : null} />}
-      {losing && view.stage === "between" && (
+      {inMiddle && (
         <Zone
           layout={[discardPose()]}
           size={DISC}
-          cards={[
-            lost
-              ? { key: lost.id, id: lost.id, front: pictures.disc(mySeat, lost.type), back: pictures.disc(mySeat, "back") }
-              : { key: "lost", front: pictures.disc(ids.indexOf(losing), "back"), back: pictures.disc(ids.indexOf(losing), "back"), ...(playing ? { from: heldFrom(placed.get(losing)!.seat, view.players.find(({ id }) => id === losing)!.discs + 1) } : {}) },
-          ]}
+          cards={[{ key: inMiddle.id, id: inMiddle.id, front: inMiddle.type ? pictures.disc(ids.indexOf(losing!), inMiddle.type) : pictures.disc(ids.indexOf(losing!), "back"), back: pictures.disc(ids.indexOf(losing!), "back"), ...(inMiddle.from ? { from: inMiddle.from } : {}) }]}
         />
       )}
+      {/* Then the table opens under it and closes over it: it has left the game */}
+      {loss && lostStep === "sinking" && <Sinkhole play={timeline.v} at={{ x: 0, z: MIDDLE.z }} picture={pictures.disc(ids.indexOf(loss.playerId), "back")} size={DISC} color={theme.surface} />}
 
       {myLine && (
         <ScreenHand settings={HAND_SETTINGS}>
           {(screen) => (
-            <>
-              <Zone layout={screenHandLayout(hand.length, screen, DISC, HAND_SETTINGS, hand.findIndex(({ id }) => id === choice))} size={DISC} {...(dealing && heldRound !== view.round - 1 ? { enter: screen.local(fromMat(myLine)), stagger: 0.06 } : {})} cards={hand.map((disc) => handDisc(disc, screen))} />
-              {moves?.pass && <HandAction view={screen} count={Math.max(1, hand.length)} card={DISC} hand={HAND_SETTINGS} settings={PASS_SETTINGS} tone="neutral" icon={TABLE_ICONS.pass} label={words.pass} onPress={() => onAction({ type: "pass" })} />}
-            </>
+            <Zone layout={screenHandLayout(hand.length, screen, DISC, HAND_SETTINGS, hand.findIndex(({ id }) => id === choice))} size={DISC} {...(dealing && heldRound !== view.round - 1 ? { enter: screen.local(fromMat(myLine)), stagger: 0.06 } : {})} cards={hand.map((disc) => handDisc(disc, screen))} />
           )}
         </ScreenHand>
       )}

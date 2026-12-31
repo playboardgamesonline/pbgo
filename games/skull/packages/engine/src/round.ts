@@ -1,6 +1,6 @@
 import { noteEvent, playerAt, reissueIds, removeFrom } from "@pbgo/engine-kit"
-import { type Ctx, aliveSeats, discsOf, seatsOf } from "./machine"
-import type { PlayerState } from "./types"
+import { type Ctx, aliveSeats, discsOf, seatsOf, typeOf } from "./machine"
+import { COUNT_SECONDS, type PlayerState, type State } from "./types"
 
 /** Takes a disc out of the game, wherever its player has it */
 export function removeDisc(player: PlayerState, id: number): void {
@@ -22,6 +22,15 @@ export function beginRound(ctx: Ctx, first: number): void {
   s.first = first
   s.stage = { kind: "place" }
   noteEvent(ctx, { type: "round", round: s.round, first: playerAt(seatsOf(s), first) })
+}
+
+/** How long the board takes to show how the challenge ended */
+export function countSecondsOf(s: State): number {
+  if (s.stage.kind !== "between") return 0
+  const { challenger, won } = s.stage
+  if (won) return COUNT_SECONDS.won
+  const othersSkull = s.players.some(({ stack, up }, seat) => seat !== challenger && stack.slice(stack.length - up).some((disc) => typeOf(s, disc) === "skull"))
+  return othersSkull ? COUNT_SECONDS.taken : COUNT_SECONDS.chosen
 }
 
 /** The break is over: the disc lost leaves the table and the next round begins */

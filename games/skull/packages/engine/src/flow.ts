@@ -2,8 +2,8 @@ import { defineFlow } from "@pbgo/engine-kit"
 import { perform } from "./actions"
 import { autoPlay } from "./autoplay"
 import { type Ctx, isOver, open, waitingFor } from "./machine"
-import { nextRound } from "./round"
-import { type Action, CLIENT_ACTIONS, COUNT_SECONDS, type GameEvent, type State } from "./types"
+import { countSecondsOf, nextRound } from "./round"
+import { type Action, CLIENT_ACTIONS, type GameEvent, READ_SECONDS, type State } from "./types"
 
 export const FLOW = defineFlow<State, Action, GameEvent, Ctx>({
   open,
@@ -16,7 +16,8 @@ export const FLOW = defineFlow<State, Action, GameEvent, Ctx>({
   rounds: {
     between: ({ stage }) => (stage.kind === "between" ? stage : null),
     next: nextRound,
-    countSeconds: COUNT_SECONDS,
+    countSeconds: countSecondsOf,
+    readSeconds: READ_SECONDS,
     withoutClock: nextRound,
   },
 })
