@@ -19,6 +19,7 @@ export const seo = (overrides: Partial<GameSeo> = {}): GameSeo => ({
   live: true,
   description: { text: "Get the lowest score by swapping and flipping the cards in your grid. A column of three matching cards disappears!", language: "en" },
   image: { url: "https://cdn.sanity.io/images/mhgqs6fe/production/abc-3840x2160.webp?w=1200&fit=max&auto=format&q=85", wide: true },
+  preview: "/api/catalog/skyjo/share?v=abc-1",
   players: { min: 2, max: 8 },
   minutes: 30,
   age: 8,

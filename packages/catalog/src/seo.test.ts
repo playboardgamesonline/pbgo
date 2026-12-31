@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { pictureUrl, registryRow } from "./catalog"
-import { gameJsonLd, gameMetadata, gameSeo, isIndexable, localePath, metaDescription, PAGE_LOCALES, playLead, playLine, playTitle, searchTitle, serializeJsonLd, shelfJsonLd, sitemapItems, type GameSeo } from "./seo"
+import { gameJsonLd, gameMetadata, gameSeo, isIndexable, localePath, metaDescription, PAGE_LOCALES, playLead, playLine, playTitle, searchTitle, serializeJsonLd, shelfJsonLd, sitemapItems, type GameSeo, previewPath } from "./seo"
 import { SHELF_PAGES } from "./shelves"
 import { catalogEntry, cdn, registryGame } from "./testing"
 
@@ -17,6 +17,7 @@ const seo = (overrides: Partial<GameSeo> = {}): GameSeo => ({
   live: true,
   description: { text: "A cooperative game of silence.", language: "en" },
   image: { url: "/api/catalog/the-mind/background?v=abc", wide: true },
+  preview: null,
   players: { min: 2, max: 4 },
   minutes: 20,
   age: 8,
@@ -123,6 +124,7 @@ describe("gameSeo", () => {
         live: false,
         description,
         image: { url: pictureUrl(entry.game, "cover"), wide: true },
+        preview: previewPath("the-mind", entry.game.pictures.cover),
         players: { min: 2, max: 4 },
         minutes: 20,
         age: 8,
@@ -179,6 +181,7 @@ describe("gameSeo", () => {
         live: true,
         description: french,
         image: { url: pictureUrl(entry.game, "background"), wide: true },
+        preview: null,
         players: { min: 2, max: 5 },
         minutes: 30,
         age: 12,
@@ -207,6 +210,7 @@ describe("gameSeo", () => {
         live: true,
         description: null,
         image: null,
+        preview: null,
         players: { min: 2, max: 5 },
         minutes: 30,
         age: null,
@@ -347,6 +351,15 @@ describe("gameMetadata", () => {
     expect(gameMetadata(seo(), site).twitter).toMatchObject({ card: "summary_large_image" })
     expect(gameMetadata(seo({ image: { url: "/api/catalog/the-mind/logo?v=abc", wide: false } }), site).twitter).toMatchObject({ card: "summary" })
     expect(gameMetadata(seo({ image: null }), site).twitter).toMatchObject({ card: "summary" })
+  })
+
+  it("unfurls with the cover and the site's logo for a game that has a cover, and keeps the bare cover in its JSON-LD", () => {
+    const game = seo({ image: { url: cdn("cover-1x1.png"), wide: true }, preview: previewPath("the-mind", cdn("cover-1x1.png")) })
+    const url = `${SITE}/api/catalog/the-mind/share?v=cover-1x1.pn-1`
+    expect(gameMetadata(game, site).openGraph).toMatchObject({ images: [{ url, width: 1200, height: 900, alt: "The Mind" }] })
+    expect(gameMetadata(game, site).twitter).toMatchObject({ card: "summary_large_image", images: [url] })
+    expect(gameJsonLd(game, SITE).image).toBe(cdn("cover-1x1.png"))
+    expect(previewPath("the-mind", null)).toBeNull()
   })
 
   it("shares the site's picture, large, when the game has none of its own", () => {

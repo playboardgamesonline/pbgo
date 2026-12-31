@@ -1,6 +1,6 @@
 import { cornersOfBox, polygonsOverlap } from "@pbgo/table"
 import { describe, expect, it } from "vitest"
-import { discardBox, PLAYERS, tableLines, trackBox, trickBox } from "./layout"
+import { boxesOf, discardBox, PLAYERS, tableLines, trackBox, trickBox } from "./layout"
 import { sharing, SPACE_SHARE, spaceOf, trackSpaces } from "./track-spaces"
 
 const ROOM = { x: 0, z: 0, angle: 0 }
@@ -36,7 +36,7 @@ describe("the score track", () => {
       it(`${n} players${seated ? "" : ", watched"}: lies clear of everything else on the table`, () => {
         const chairs = seated ? n : n + 1
         const track = cornersOfBox(trackBox(chairs), ROOM)
-        const lines = tableLines(n, seated).flatMap((line) => [line.plateBox, line.pile, line.hand].map((each) => cornersOfBox(each, line.seat)))
+        const lines = tableLines(n, seated).flatMap((line) => boxesOf(line).map((each) => cornersOfBox(each, line.seat)))
         const middle = [trickBox(n, chairs), discardBox(chairs)].map((each) => cornersOfBox(each, ROOM))
         for (const other of [...lines, ...middle]) expect(polygonsOverlap(track, other)).toBe(false)
       })
