@@ -25,6 +25,7 @@ export const texts = createTexts(
     word("cancels", "History · two cards cancel each other ({cards})"),
     word("scores", "History · a round is over ({scores})"),
     word("overTheTop", "History · a player over the goal ({name}, {target})"),
+    word("nobody", "Announcement · every total that counts is shared: nobody wins"),
     word("dagger", "Suit · daggers"),
     word("potion", "Suit · potions"),
     word("axe", "Suit · axes"),

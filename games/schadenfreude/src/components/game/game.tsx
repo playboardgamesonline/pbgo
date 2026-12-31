@@ -101,6 +101,11 @@ function Board({ data, onUpdate, onLeave, held = false, onLoaded, deadlineAt = n
     previous.current = { round: view.round, turn, phase: phase.kind }
     if (phase.kind === "over") {
       if (before?.phase !== "over") {
+        // Every total that counts is shared (p. 6): the platform records a draw, and the table says it as the rules do, with no winner to show
+        if (view.results?.winners.length === view.players.length) {
+          announce(words.nobody, "defeat")
+          return
+        }
         const { phrase, detail, winners, kind } = winnerAnnouncement(game, view, [t("winnerTitle")], (points) => t(pointsKey(points), { points }), t("defeatTitle"))
         announce(phrase, kind, { subtitle: detail, sound: kind === "victory" ? "victory" : undefined, seats: seatsFor(winners) })
       }

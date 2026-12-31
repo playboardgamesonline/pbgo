@@ -18,7 +18,7 @@ const GOALS: Record<string, Record<number, [number, number, number]>> = {
   omens: { 4: [1, 2, 2], 6: [1, 2, 2] },
   skull: { 3: [1, 2, 2], 6: [1, 2, 2] },
   "the-mind": { 2: [6, 12, 12], 3: [5, 10, 10], 4: [4, 8, 8] },
-  schadenfreude: { 3: [20, 30, 40], 5: [20, 30, 40] },
+  schadenfreude: { 3: [30, 40, 40], 5: [30, 40, 40] },
 }
 
 /** The live games that end by themselves (a pack, a tower of cards) and have one length */
