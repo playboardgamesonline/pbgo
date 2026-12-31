@@ -16,6 +16,7 @@ When one goes up, the ones after it go back to 0. A pull request that changes th
 ## v0.14.0.0
 
 - **A hole in the table**: `Sinkhole` opens under a card or a disc that leaves the game, lets it fall and closes over it ([Staging](02-components/30-staging.md)).
+- **A long bet stays between the corners**: past nine numbers the row of `BetMoment` takes smaller buttons, then two lines, and no longer covers the logo or the list of the players on a tablet or a phone ([Bet moment](../design/04-in-game/11-bet-moment.md)).
 
 ## v0.13.1.0
 

@@ -29,9 +29,6 @@ import type { BoardAction } from "../board/scene"
 
 const Scene = dynamic(() => import("../board/scene").then((m) => m.Scene), { ssr: false })
 
-/** A table of 6 can lay 24 discs: a long row of numbers takes smaller buttons, to stay on one line above the table, and on a phone it stands between the line of the turn and the dock */
-const SMALL_BIDS = "short:left-60 short:right-20 short:px-0 [&_[role=group]]:gap-1.5 [&_button]:size-9 [&_button]:text-base"
-
 /** `held` and `onLoaded` are the start screen's (PLT-107): behind it the board is drawn and loads, says so, and holds its opening (the camera's entrance, the start announcement) until the screen goes */
 type Props = {
   game: PublicGame<PlayerView>
@@ -127,7 +124,6 @@ function Board({ data, onUpdate, onLeave, held = false, deadlineAt = null, onLoa
   const meId = view.me?.id ?? null
   const { stage, moves, bid } = view
   const ended = stage === "over"
-  const manyBids = !!moves?.bid && moves.bid.max - moves.bid.min >= 9
   const seatsFor = (ids: readonly string[]) => seatsOf(game.players, ids, playerColors)
   const winner = view.results?.winners[0] ?? null
   // Whose turn it is, told apart from the turn before: a player may start two rounds in a row
@@ -245,7 +241,7 @@ function Board({ data, onUpdate, onLeave, held = false, deadlineAt = null, onLoa
         <>
           {announcement}
           {/* The numbers the viewer may name slide in at the top of the screen, under what they may do, with the cross that passes after them; a press bids or passes at once */}
-          <BetMoment airy open={!!moves?.bid && !held && !busy} values={moves?.bid ? betValues(moves.bid.min, moves.bid.max) : []} disabled={sending} prompt={moves?.pass ? words.promptBid : words.promptTurn} label={words.bid} pass={moves?.pass ? { label: words.pass, onPress: () => void send({ type: "pass" }) } : undefined} className={manyBids ? SMALL_BIDS : undefined} onPick={(amount) => void send({ type: "bid", amount })} />
+          <BetMoment airy open={!!moves?.bid && !held && !busy} values={moves?.bid ? betValues(moves.bid.min, moves.bid.max) : []} disabled={sending} prompt={moves?.pass ? words.promptBid : words.promptTurn} label={words.bid} pass={moves?.pass ? { label: words.pass, onPress: () => void send({ type: "pass" }) } : undefined} onPick={(amount) => void send({ type: "bid", amount })} />
           {/* The disc to give up is chosen on the table: the sentence says it, at the place of the bid's */}
           <PromptMoment open={!!moves?.discard && !held && !busy} prompt={words.promptDiscard} />
           {moments}

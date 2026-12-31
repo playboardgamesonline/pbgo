@@ -12,6 +12,14 @@ import { useMotion } from "../../lib/use-motion"
 /** How the bet comes and goes: it slides down from the top edge of the screen and goes back up */
 export const BET_MOMENT = { enter: 0.32, leave: 0.2, rise: 28, curve: [0.22, 1, 0.36, 1] as [number, number, number, number] }
 
+/**
+ * How a long row of numbers stays between the corners of the screen: how many of them make it smaller (at once, or in a window narrower than 80rem) and break it into two lines of the same length. Skull at six players bids up to twenty-four
+ */
+export const BET_LINE = { small: 9, smallNarrow: 6, line: 12, lineNarrow: 8 }
+
+/** How many numbers a line of the row holds at the most: all of them, or half when they are too many for one line */
+export const betColumns = (count: number): number => (count > BET_LINE.line ? Math.ceil(count / 2) : count)
+
 /** The numbers of a bet from `min` to `max`, each one: what the row shows */
 export const betValues = (min: number, max: number): number[] => (max < min ? [] : Array.from({ length: max - min + 1 }, (_, i) => min + i))
 
@@ -47,6 +55,9 @@ const MomentSentence = ({ airy, children }: { airy: boolean; children: string })
 /** Where a moment that asks something stands: the top middle of the board, whatever the column at its side */
 const TOP = "pointer-events-none absolute right-(--rail,0px) left-(--rail-mirror,0px) top-0 z-20 flex justify-center px-4 pt-[max(1.5rem,env(safe-area-inset-top))] short:pt-[max(0.5rem,env(safe-area-inset-top))]"
 
+/** Lower for an airy bet, but as high as it can be once its numbers take two lines: their foot stays over what `betRoom` keeps. In a tablet held upright, whose top is the corners' and whose table is far below, it comes under the turn */
+const AIRY_TOP = (count: number) => cn("snug:pt-24!", count > BET_LINE.line ? "pt-[max(1rem,env(safe-area-inset-top))]" : cn("pt-[max(2.5rem,env(safe-area-inset-top))]", count > BET_LINE.lineNarrow && "max-[80rem]:pt-[max(1rem,env(safe-area-inset-top))] short:pt-[max(0.5rem,env(safe-area-inset-top))]!"))
+
 /** How it comes and goes, for every one of them */
 const slide = (mode: Motion) => ({
   initial: { opacity: 0, y: -travel(mode, BET_MOMENT.rise) },
@@ -60,6 +71,9 @@ const ROUND = cn(
   "transition-[background-color,color,scale,opacity] duration-150 ease-standard motion-reduce:transition-none",
   "enabled:hover:bg-primary enabled:hover:text-primary-foreground enabled:active:scale-90 focus-visible:ring-2 focus-visible:ring-ring",
 )
+/** The buttons of a long row, smaller */
+const SMALL = "size-11 text-xl short:size-9 short:text-base"
+const SMALL_NARROW = "max-[80rem]:size-11 max-[80rem]:text-xl"
 const OFF = "cursor-default opacity-30"
 
 /**
@@ -68,6 +82,9 @@ const OFF = "cursor-default opacity-30"
  */
 export function BetMomentView({ values, allowed, onPick, disabled = false, airy = false, prompt, label, context, pass, motion: mode, className }: BetMomentProps & { motion: Motion }) {
   const open = allowed ? new Set(allowed) : null
+  const small = values.length > BET_LINE.small
+  const round = cn(ROUND, small ? SMALL : values.length > BET_LINE.smallNarrow && SMALL_NARROW)
+  const gap = small ? "gap-1.5 short:gap-1" : cn("gap-2.5 short:gap-1.5", values.length > BET_LINE.smallNarrow && "max-[80rem]:gap-1.5")
   return (
     <motion.div
       data-hud="bet"
@@ -75,26 +92,22 @@ export function BetMomentView({ values, allowed, onPick, disabled = false, airy 
       className={cn("flex flex-col items-center gap-3 short:gap-1.5", className)}
     >
       <MomentSentence airy={airy}>{prompt}</MomentSentence>
-      <div role="group" aria-label={label} className="pointer-events-auto flex flex-wrap items-center justify-center gap-2.5 short:gap-1.5">
-        {values.map((value) => {
-          const off = disabled || (open !== null && !open.has(value))
-          return (
-            <button
-              key={value}
-              type="button"
-              disabled={off}
-              aria-label={`${label} ${value}`}
-              onClick={() => onPick(value)}
-              className={cn(ROUND, off && OFF)}
-            >
-              {value}
-            </button>
-          )
-        })}
+      {/* The row stays clear of what stands at its two sides: the logo with the line of a game in beta, or on a phone and a tablet held upright the turn and the list of the players */}
+      <div role="group" aria-label={label} className={cn("pointer-events-auto flex items-center justify-center rail:max-w-[calc(100vw-var(--rail,0px)+var(--rail-mirror,0px)-32rem)]", airy && "snug:max-w-104", small && "short:max-w-114", gap)}>
+        <div className={cn("flex flex-wrap items-center justify-center", gap)} style={values.length > BET_LINE.line ? { maxWidth: `${betColumns(values.length) * 3.25}rem` } : undefined}>
+          {values.map((value) => {
+            const off = disabled || (open !== null && !open.has(value))
+            return (
+              <button key={value} type="button" disabled={off} aria-label={`${label} ${value}`} onClick={() => onPick(value)} className={cn(round, off && OFF)}>
+                {value}
+              </button>
+            )
+          })}
+        </div>
         {pass && (
-          <div className="flex items-center gap-[inherit]">
+          <div className="flex shrink-0 items-center gap-[inherit]">
             {values.length > 0 && <span aria-hidden className="mx-1.5 h-8 w-px bg-foreground/30 short:mx-1 short:h-6" />}
-            <button type="button" disabled={disabled} aria-label={pass.label} title={pass.label} onClick={pass.onPress} className={cn(ROUND, disabled && OFF)}>
+            <button type="button" disabled={disabled} aria-label={pass.label} title={pass.label} onClick={pass.onPress} className={cn(round, disabled && OFF)}>
               <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2.5} className="size-[45%]" />
             </button>
           </div>
@@ -117,7 +130,7 @@ export function BetMoment({ open, className, ...row }: BetMomentProps & { open: 
   const mode = useMotion()
   const held = usePlayHeld()
   return (
-    <div className={cn(TOP, row.airy && "pt-[max(2.5rem,env(safe-area-inset-top))]", className)}>
+    <div className={cn(TOP, row.airy && AIRY_TOP(row.values.length), className)}>
       <AnimatePresence>{open && !held && <BetMomentView key="bet" {...row} motion={mode} />}</AnimatePresence>
     </div>
   )

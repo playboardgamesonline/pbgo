@@ -12,6 +12,7 @@ bet-moment
 - `airy` draws the sentence larger and lower, for a table with the room at every number of players (Skull); its camera then keeps `betRoom(viewport.height, true)`.
 - One button per number, from the least bet to the most (`betValues(0, tricks)`), in order.
 - The buttons are round and have no border: a soft disc of the table's ink, the number in the game's display font. Under the pointer and when pressed it lights in the game's accent (`primary`); the keyboard's focus is a ring.
+- A long row (more than nine numbers, more than six in a window narrower than 80rem) takes smaller buttons, and past twelve two lines of the same length, the cross staying at the right of both. It never reaches the logo, the turn or the list of the players at its sides: it breaks into one more line instead (`BET_LINE`). A game says nothing for it.
 - A number the rules forbid now (the total of the last bettor, a mission's rule) stays in its place, off (`allowed`): the row reads the same at every turn, and the viewer sees which number they may not say. It is not left out.
 - `context` is an optional small figure beside the row (the total bet so far).
 - `pass` is a cross at the right of the numbers, behind a thin line, for a game where the viewer may pass in place of betting (Skull): `{ label, onPress }`, pressed once.
