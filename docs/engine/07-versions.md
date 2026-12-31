@@ -13,6 +13,10 @@ The engine is what every game shares: the engine kit (`@pbgo/engine-kit`), the t
 
 When one goes up, the ones after it go back to 0. A pull request that changes the kit moves the number and adds what it brought at the top of the list below; a test keeps the two together (`version.test.ts`).
 
+## v0.14.0.0
+
+- **A hole in the table**: `Sinkhole` opens under a card or a disc that leaves the game, lets it fall and closes over it ([Staging](02-components/30-staging.md)).
+
 ## v0.13.0.0
 
 - **Who says something of a thing on the table**: `AvatarGroup` floats the avatars of the players over it, overlapping when they are several ([Seats](02-components/03-seats.md)).

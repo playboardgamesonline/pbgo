@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { BURST, burstAt, POP, popAt, popEnd, SHAKE, shakeAt, shouldPlay } from "./moments-look"
+import { BURST, burstAt, POP, popAt, popEnd, SHAKE, shakeAt, shouldPlay, SINK, SINK_SECONDS, sinkAt } from "./moments-look"
 
 describe("popAt", () => {
   it("is not seen before its delay nor once it is over", () => {
@@ -53,5 +53,23 @@ describe("shouldPlay", () => {
     expect(shouldPlay(1, null)).toBe(true)
     expect(shouldPlay(1, 1)).toBe(false)
     expect(shouldPlay(2, 1)).toBe(true)
+  })
+})
+
+describe("sinkAt", () => {
+  it("opens the hole before the piece moves, and closes it once the piece is gone", () => {
+    expect(sinkAt(SINK.open * 0.5)).toMatchObject({ visible: true, depth: 0, tip: 0 })
+    expect(sinkAt(SINK.open)).toMatchObject({ open: 1, depth: 0 })
+    expect(sinkAt(SINK.open + SINK.fall)).toMatchObject({ open: 1, depth: SINK.depth })
+    expect(sinkAt(SINK_SECONDS - 0.02).open).toBeLessThan(0.2)
+  })
+  it("falls faster and faster", () => {
+    const at = (share: number) => sinkAt(SINK.open + SINK.fall * share).depth
+    expect(at(1) - at(0.5)).toBeGreaterThan(at(0.5) - at(0))
+  })
+  it("draws nothing before it begins and once the table is closed", () => {
+    expect(sinkAt(-0.1).visible).toBe(false)
+    expect(sinkAt(SINK_SECONDS).visible).toBe(false)
+    expect(sinkAt(Infinity).visible).toBe(false)
   })
 })

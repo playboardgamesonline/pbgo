@@ -158,7 +158,8 @@ function Board({ data, onUpdate, onLeave, held = false, deadlineAt = null, onLoa
     if (!before) return
     if (stage === "challenge" && before.stage !== "challenge" && bid) announce(words.challenge, "round", { subtitle: fill(words.challengeDetail, { name: nickname(bid.playerId), count: bid.amount }), seats: seatsFor([bid.playerId]), replace: ["turn"] })
     if (before.stage === "challenge" && stage !== "challenge") {
-      const skull = view.players.some(({ stack }) => stack.some(({ type }) => type === "skull"))
+      // The skull of a player who is out has left the table with them: the log says that they lost
+      const skull = timeline.lost !== null || view.players.some(({ stack }) => stack.some(({ type }) => type === "skull"))
       announce(skull ? words.failed : words.won, "round", { replace: ["round"] })
     }
     if (turn && meId && view.activeId === meId && before.turn !== turn) announce(words.yourTurn, "turn", { sound: "turn", replace: ["turn"], seats: seatsFor([meId]) })

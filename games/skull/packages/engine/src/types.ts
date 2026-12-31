@@ -6,8 +6,10 @@ export const MAX_PLAYERS = 6
 export const DISCS_EACH = 4
 /** Two challenges won win the game */
 export const GOAL = 2
-/** What the board takes to show how a challenge ended, before the time to read it */
-export const COUNT_SECONDS = 2
+/** What the board takes to show how a challenge ended, before the time to read it: it is won, a disc is taken by the player whose skull it was, or the challenger chose the one they lose (or only who starts) */
+export const COUNT_SECONDS = { won: 4, taken: 3.8, chosen: 2 }
+/** The time to read it then: short, since nothing is counted between two challenges */
+export const READ_SECONDS = 2
 
 export type DiscType = "flower" | "skull"
 export type Disc = { id: number; type: DiscType }
