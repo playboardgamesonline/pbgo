@@ -55,6 +55,8 @@ export type GameSeo = {
   description: { text: string; language: Locale } | null
   /** The picture the page shares. `wide`: a social card only goes large with a wide picture. Null: the game has none and the page shares text alone. */
   image: { url: string; wide: boolean } | null
+  /** The picture a link to the page unfurls with: the game's cover with the site's logo, made by the site (`previewPath`). Null: the game has no cover, and the link takes `image`. */
+  preview: string | null
   players: { min: number; max: number | null } | null
   /** One duration, in minutes. */
   minutes: number | null
@@ -63,6 +65,19 @@ export type GameSeo = {
   /** The people credited on the game, with what they did on it. */
   creators: Creator[]
   publishers: { name: string; url: string | null }[]
+}
+
+/** The size of the preview of a game's links, the shape of a cover (`LINK_PREVIEW` of `@pbgo/core/server/link-preview`). */
+const PREVIEW_SIZE = { width: 1200, height: 900 }
+
+/** The look of the preview: a new number is a new address, which the networks, which keep the pictures they have seen, read again. */
+const PREVIEW_LOOK = 1
+
+/** The address of the preview of a game's links, the route `/api/catalog/<slug>/share`: it holds the start of the name of the cover's file, so that a new cover is a new address. */
+export function previewPath(slug: string, cover: string | null): string | null {
+  if (!cover) return null
+  const file = cover.slice(cover.lastIndexOf("/") + 1)
+  return `/api/catalog/${slug}/share?v=${encodeURIComponent(file.slice(0, 12))}-${PREVIEW_LOOK}`
 }
 
 /**
@@ -82,6 +97,7 @@ export function gameSeo(entry: CatalogEntry, description: GameSeo["description"]
     live: entry.live,
     description,
     image: sharePicture(game),
+    preview: previewPath(entry.slug, game.pictures.cover),
     players: game.players,
     minutes: game.duration,
     age: game.age,
@@ -195,6 +211,7 @@ const absoluteUrl = (site: string, url: string) => new URL(url, site).href
  * A page that is not indexable still carries its title, description and picture, for the link previews of chats and social networks.
  * The titles of `openGraph` and `twitter` are not run through the layout's template, so they carry the site name themselves.
  *
+ * The link of a game that has a cover unfurls with that cover and the site's logo (`preview`); the JSON-LD keeps the bare cover (`gameJsonLd`), which is the thumbnail of a search result.
  * A game with no picture of its own shares the site's (`site.image`, large), the one its layout gives every other page: since the page's
  * `openGraph` replaces the layout's whole, it has to be named here again, or the link would unfurl with no picture.
  */
@@ -206,8 +223,9 @@ export function gameMetadata(game: GameSeo, site: { url: string; name: string; i
   const title = `${phrase} · ${site.name}`
   const lead = playLead(game, game.locale)
   const description = metaDescription(game.description ? `${lead} ${game.description.text}` : lead)
+  const preview = game.preview ? absoluteUrl(site.url, game.preview) : null
   const image = game.image ? absoluteUrl(site.url, game.image.url) : null
-  const images = image ? { og: [{ url: image }], twitter: [image] } : site.image ? { og: [site.image], twitter: [site.image] } : null
+  const images = preview ? { og: [{ url: preview, ...PREVIEW_SIZE, type: "image/jpeg", alt: game.name }], twitter: [preview] } : image ? { og: [{ url: image }], twitter: [image] } : site.image ? { og: [site.image], twitter: [site.image] } : null
   return {
     title: phrase,
     description,

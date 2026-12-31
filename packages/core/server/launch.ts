@@ -48,7 +48,7 @@ export async function launchChecklist(game: GameModule, data: AdminData): Promis
     { id: "title", group: "Identity", label: "Title and description", detail: "A description of at least 80 characters for Google and share cards", ok: !!settings.title && settings.description.length >= 80, fix: "identity" },
     { id: "logo", group: "Identity", label: "Logo", detail: "Shown on every screen and in the share image", ok: !!settings.logo, fix: "identity" },
     { id: "favicon", group: "Identity", label: "Favicon", detail: settings.favicon ? "Uploaded" : "Generated from the logo for now", ok: !!settings.favicon, optional: true, fix: "identity" },
-    { id: "share", group: "Identity", label: "Share image", detail: settings.shareImage ? "Custom image" : "Generated from the visual identity", ok: !!settings.shareImage || !!settings.logo || !!skin.decor.top, fix: "identity" },
+    { id: "share", group: "Identity", label: "Share image", detail: settings.shareImage ? "Custom image" : "The cover of the game with the PBGO logo", ok: !!settings.shareImage || !!settings.logo || !!skin.decor.top, fix: "identity" },
     { id: "rules", group: "Mechanics", label: "Rules PDF (English)", detail: "Linked from the menu (Rules)", ok: !!settings.rulesPdf.en, fix: "mechanics" },
     { id: "theme", group: "Visual", label: "Colors", detail: "Theme changed from the template defaults", ok: customTheme, fix: "visual" },
     { id: "decor", group: "Visual", label: "Decorations", detail: "Top and bottom decorations of the screens around the board", ok: !!visual.images.decorTop.url && !!visual.images.decorBottom.url, fix: "visual" },
