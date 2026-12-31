@@ -44,7 +44,6 @@ export function playerView(s: State, viewer: string | null): PlayerView {
       const front = frontOf(s, seat)
       return { id, team: s.teams[seat]!, cards: s.hands[seat]!.length, front: front ? faceOf(s, front.card) : null, ready: (gives[id] ?? null) !== null }
     }),
-    standings: s.seats.map((playerId, seat) => ({ playerId, score: wins[s.teams[seat]!]! })),
     sharedScores: teams.map((players, team) => ({ players, score: wins[team]! })),
     teams,
     round: s.round,

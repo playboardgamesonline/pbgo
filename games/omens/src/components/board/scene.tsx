@@ -273,7 +273,7 @@ function World({ hand: handSettings, catalog, view, shown, onAction, busy, step,
         const front = shown.fronts.get(player.id)
         const fate = shown.fates.get(player.id)
         const status = fate ? (fate.wins ? words.winsBout : fill(words.discarded, { cards: fate.by.map((card) => cardWords(card, words).name).join(", ") })) : undefined
-        const wins = view.standings.find(({ playerId }) => playerId === player.id)?.score ?? 0
+        const wins = view.sharedScores[player.team]?.score ?? 0
         const taking = litOf(`take:${player.id}`)
         // a player who can be chosen is lit by the cards they hold, never by their name nor a zone on the table (the owner, 2026-12-31); the name is lit only where there is no card to light
         const chosen = litOf(`player:${player.id}`) ?? litOf(`pick:${player.id}`)
