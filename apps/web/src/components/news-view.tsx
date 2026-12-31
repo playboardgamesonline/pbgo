@@ -143,6 +143,19 @@ function GamesClose({ games, locale }: { games: readonly NewsGame[]; locale: Sit
   )
 }
 
+/** The games at the foot of a news: small blocks, one per line on a phone and three from `sm`, a line that is not full being centred. */
+function GamesFoot({ games, locale }: { games: readonly NewsGame[]; locale: SiteLocale }) {
+  return (
+    <div className="flex w-full flex-wrap justify-center gap-2 text-start sm:gap-3">
+      {games.map((game) => (
+        <div key={game.slug} className="w-full sm:w-[calc((100%-1.5rem)/3)]">
+          <GameButton game={game} locale={locale} />
+        </div>
+      ))}
+    </div>
+  )
+}
+
 /** A picture or a clip of a news with its caption: wide, a little wider than the text, a phone, upright and centred, or a cut-out (a transparent picture of pieces laid over one another), as wide as a wide one with no frame. `inline` is a picture beside its text, as wide as its half of the section. */
 function Media({ section, locale, inline = false }: { section: MediaSection; locale: SiteLocale; inline?: boolean }) {
   const caption = inLanguage(section.caption, locale)
@@ -208,7 +221,7 @@ function Text({ section, locale, className }: { section: TextSection; locale: Si
   return <ArticleBody blocks={inPageLanguage(textBlocks(section.text, locale), locale)} className={cn("text-balance text-base sm:text-lg [&_h2]:pt-0 [&_h2]:text-2xl sm:[&_h2]:text-3xl", className)} />
 }
 
-/** `/news/<slug>` in a language: a wide head (the day and the time of a read, the title, large, and the summary, at the left of the page, then the cover across the page and a short thick line under it), then the sections in order (`partsOf`: a text and its pictures or games side by side, the side changing from one to the next), all as wide as the head and nothing centred, and the games it names. A line break in the title is kept. */
+/** `/news/<slug>` in a language: a wide head (the day and the time of a read, the title, large, and the summary, at the left of the page, then the cover across the page and a short thick line under it), then the sections in order (`partsOf`: a text and its pictures or games side by side, the side changing from one to the next), all as wide as the head and nothing centred, then the close and the games it names, centred. A line break in the title is kept. */
 export function ArticleView({ article, locale }: { article: Article; locale: SiteLocale }) {
   const t = NEWS_TEXTS[locale]
   const excerpt = inLanguage(article.excerpt, locale)
@@ -300,11 +313,11 @@ export function ArticleView({ article, locale }: { article: Article; locale: Sit
           )}
           <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-gutter">
             {rest.length > 0 && (
-              <section aria-labelledby="news-games" className="flex flex-col gap-4 border-t border-border pt-8">
+              <section aria-labelledby="news-games" className="flex flex-col items-center gap-4 border-t border-border pt-8 text-center">
                 <h2 id="news-games" className="text-lg text-foreground">
                   {t.games}
                 </h2>
-                <GamesRow games={rest} locale={locale} />
+                <GamesFoot games={rest} locale={locale} />
               </section>
             )}
             <div className="flex justify-center pt-4">
