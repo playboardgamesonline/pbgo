@@ -30,12 +30,12 @@ const PRINTED: readonly (readonly [x: number, y: number])[] = [
 const GROUND = { x: 33, y: 790, step: 48 }
 
 /**
- * The spaces of the track in `box`, where it lies on its side, the foot of the tower at the left and its top at the right, the start first, so that the space of a total is its number; the last is the 41+. Each player has a start of their own on the ground, by `seat`
+ * The spaces of the track in `box`, the start first, so that the space of a total is its number; the last is the 41+. Each player has a start of their own on the ground, by `seat`
  */
 export function trackSpaces(box: TableBox, seat = 0): Space[] {
-  const scale = (box.maxZ - box.minZ) / PICTURE.width
+  const scale = (box.maxX - box.minX) / PICTURE.width
   const start = [GROUND.x + seat * GROUND.step, GROUND.y] as const
-  return [start, ...PRINTED].map(([x, y]) => ({ x: box.maxX - y * scale, z: box.minZ + x * scale, yaw: 0 }))
+  return [start, ...PRINTED].map(([x, y]) => ({ x: box.minX + x * scale, z: box.minZ + y * scale, yaw: 0 }))
 }
 
 /** The space of a total: its own up to the 40 printed on the track, whatever the target of the table, the last one beyond */

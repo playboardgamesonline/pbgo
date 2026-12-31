@@ -31,7 +31,7 @@ import { TRACK_ASPECT } from "./track-spaces"
 
 /**
  * The layout of the table of Schadenfreude. One line per player along the axis of their seat: from the middle, the plate, the cards they collected this round (face up, in a row, the lowest on the left) and their hand;
- * the opponents' hands are small fans of backs that stand, the viewer's is held on the screen. The score track lies on its side in the farther half of the middle, the cards that nobody keeps in a pile at its left, and the trick in front of it, in one row in the middle of the table (the owner, 2026-12-31: as people lay the game out). The knobs of `LAYOUT_SETTINGS` are
+ * the opponents' hands are small fans of backs that stand, the viewer's is held on the screen. The middle reads from left to right: the score track, upright, the pile of the cards that nobody keeps, then the trick (the owner, 2026-12-31). The knobs of `LAYOUT_SETTINGS` are
  * given for the fewest and the most players and go between the two (`byPlayers`), and the camera is fitted to the window from the boxes listed at the end (`seenQuads`, `reachQuads`).
  */
 
@@ -78,11 +78,14 @@ export const LAYOUT_SETTINGS = {
   /** The size of the cards of the trick, a share of the cards that lie on the table: who takes it is read from their numbers, so they are the biggest on the table. */
   trickScaleFew: 1.35,
   trickScaleMany: 1.25,
-  /** z of the middle of the score track and the trick together */
-  middleZ: -0.25,
-  /** The score track: how wide its tower is, for the fewest and the most players */
+  /** z of the middle of the trick and of the pile beside it: toward the viewer at a full table, whose two players across are near */
+  middleZFew: 0,
+  middleZMany: 0.4,
+  /** The score track: how wide it is and z of its middle, for the fewest and the most players */
   trackWidthFew: 2.8,
-  trackWidthMany: 2.8,
+  trackWidthMany: 2.6,
+  trackZFew: 0.15,
+  trackZMany: 0.85,
 }
 
 export const LAYOUT_FIELDS: Record<keyof typeof LAYOUT_SETTINGS, Field> = {
@@ -102,7 +105,10 @@ export const LAYOUT_FIELDS: Record<keyof typeof LAYOUT_SETTINGS, Field> = {
   aidScale: ["reference card (table cards)", 0.4, 1.3, 0.01],
   trickScaleFew: ["cards of the trick (table cards) · fewest players", 0.6, 1.8, 0.01],
   trickScaleMany: ["cards of the trick (table cards) · most players", 0.6, 1.8, 0.01],
-  middleZ: ["middle of the table, toward the viewer", -2, 3, 0.05],
+  middleZFew: ["trick, toward the viewer · fewest players", -2, 3, 0.05],
+  middleZMany: ["trick, toward the viewer · most players", -2, 3, 0.05],
+  trackZFew: ["score track, toward the viewer · fewest players", -2, 3, 0.05],
+  trackZMany: ["score track, toward the viewer · most players", -2, 3, 0.05],
   trackWidthFew: ["score track, width · fewest players", 1.5, 5, 0.05],
   trackWidthMany: ["score track, width · most players", 1.5, 5, 0.05],
 }
@@ -234,16 +240,15 @@ export function tableLines(n: number, seated = true): Line[] {
 }
 
 /**
- * The middle of the table: the score track on its side, at its left the pile of the cards nobody keeps, and in front of it the trick, a row read from left to right in the order it was played. The players sit round all of it
+ * The middle of the table, from left to right and centred as a whole: the score track, upright, the pile of the cards nobody keeps, and the trick, read from left to right and from top to bottom in the order it was played. The players sit round all of it
  */
 export const MIDDLE = {
-  /** The cards of a line of the trick, and the gap between two of its cards, across and down, as a share of a card's width */
-  columns: 5,
+  /** The gap between two cards of the trick, across and down, as a share of a card's width */
   gap: 0.14,
   /** The room kept round the trick in the zone a card is played into, in world units */
   pad: 0.24,
-  /** The room between the track and what lies beside it and in front of it */
-  aside: 0.3,
+  /** The room between two of the three */
+  aside: 0.45,
   /** The pile of the cards nobody keeps: its size as a share of a table card */
   discardScale: 0.8,
 }
@@ -255,38 +260,46 @@ export const tableCard = (chairs: number) => ({ width: CARD.width * cardScaleOf(
 export const trickScaleOf = (chairs: number) => cardScaleOf(chairs) * between(chairs, LAYOUT_SETTINGS.trickScaleFew, LAYOUT_SETTINGS.trickScaleMany)
 const trickCard = (chairs: number) => ({ width: CARD.width * trickScaleOf(chairs), height: CARD.height * trickScaleOf(chairs) })
 
+/** The cards of a line of the trick: a square of four at four players, else three to a line */
+const columnsOf = (players: number) => (players === 4 ? 2 : 3)
+
 /** The lines of a full trick of `players` cards */
-const trickLines = (players: number) => Math.ceil(players / MIDDLE.columns)
+const trickLines = (players: number) => Math.ceil(players / columnsOf(players))
 
 /** How wide and how deep a full trick is, with the room round it */
 function trickSize(players: number, chairs: number): { width: number; depth: number } {
   const card = trickCard(chairs)
   const gap = card.width * MIDDLE.gap
   const lines = trickLines(players)
-  return { width: Math.min(players, MIDDLE.columns) * card.width + (Math.min(players, MIDDLE.columns) - 1) * gap + 2 * MIDDLE.pad, depth: lines * card.height + (lines - 1) * gap + 2 * MIDDLE.pad }
+  return { width: columnsOf(players) * card.width + (columnsOf(players) - 1) * gap + 2 * MIDDLE.pad, depth: lines * card.height + (lines - 1) * gap + 2 * MIDDLE.pad }
 }
 
-/** The width of the tower of the score track, its depth on the table, at a table of `chairs` chairs */
+/** The width of the score track at a table of `chairs` chairs */
 const trackWidthOf = (chairs: number) => between(chairs, LAYOUT_SETTINGS.trackWidthFew, LAYOUT_SETTINGS.trackWidthMany)
 
 /** The width of the pile of the cards nobody keeps */
 const discardWidth = (chairs: number) => tableCard(chairs).width * MIDDLE.discardScale
 
-/** The room of the score track, on its side */
+/** z of the middle of the trick and of the pile beside it */
+const middleZOf = (chairs: number) => between(chairs, LAYOUT_SETTINGS.middleZFew, LAYOUT_SETTINGS.middleZMany)
+
+/** The left edge of the middle of the table, whose three things are centred together */
+const middleLeft = (chairs: number) => -(trackWidthOf(chairs) + discardWidth(chairs) + trickSize(chairs, chairs).width + 2 * MIDDLE.aside) / 2
+
+/** The room of the score track, upright, the first from the left */
 export function trackBox(chairs: number): TableBox {
-  const depth = trackWidthOf(chairs)
-  const width = depth / TRACK_ASPECT
-  const minZ = LAYOUT_SETTINGS.middleZ - (depth + MIDDLE.aside + trickSize(chairs, chairs).depth) / 2
-  return { minX: -width / 2, maxX: width / 2, minZ, maxZ: minZ + depth }
+  const width = trackWidthOf(chairs)
+  const depth = width / TRACK_ASPECT
+  const minX = middleLeft(chairs)
+  const z = between(chairs, LAYOUT_SETTINGS.trackZFew, LAYOUT_SETTINGS.trackZMany)
+  return { minX, maxX: minX + width, minZ: z - depth / 2, maxZ: z + depth / 2 }
 }
 
-/** z of the middle of the trick at a table of `chairs` chairs */
-const trickZ = (chairs: number) => trackBox(chairs).maxZ + MIDDLE.aside + trickSize(chairs, chairs).depth / 2
-
-/** The box of a full trick, with the room round it: the zone a card is played into, in front of the score track */
+/** The box of a full trick, with the room round it: the zone a card is played into, at the right of the pile */
 export function trickBox(players: number, chairs = players): TableBox {
   const { width, depth } = trickSize(players, chairs)
-  return { minX: -width / 2, maxX: width / 2, minZ: trickZ(chairs) - depth / 2, maxZ: trickZ(chairs) + depth / 2 }
+  const minX = discardBox(chairs).maxX + MIDDLE.aside
+  return { minX, maxX: minX + width, minZ: middleZOf(chairs) - depth / 2, maxZ: middleZOf(chairs) + depth / 2 }
 }
 
 /** Where card `order` of the trick lies at a table of `players` players: its place in the lines of a full trick, the last line centred, a hair turned by the card's id (`lean`, the same on every client), a hair higher than the card before it */
@@ -294,16 +307,17 @@ export function trickPose(order: number, players: number, id: string, chairs = p
   const card = trickCard(chairs)
   const gap = card.width * MIDDLE.gap
   const box = trickBox(players, chairs)
-  const line = Math.floor(order / MIDDLE.columns)
-  const inLine = Math.min(MIDDLE.columns, players - line * MIDDLE.columns)
-  const x = (box.minX + box.maxX) / 2 + ((order % MIDDLE.columns) - (inLine - 1) / 2) * (card.width + gap)
-  const z = trickZ(chairs) + (line - (trickLines(players) - 1) / 2) * (card.height + gap)
+  const columns = columnsOf(players)
+  const line = Math.floor(order / columns)
+  const inLine = Math.min(columns, players - line * columns)
+  const x = (box.minX + box.maxX) / 2 + ((order % columns) - (inLine - 1) / 2) * (card.width + gap)
+  const z = middleZOf(chairs) + (line - (trickLines(players) - 1) / 2) * (card.height + gap)
   return onTable(x, z, { y: 0.02 + order * 0.014, lean: `trick:${id}`, scale: trickScaleOf(chairs) })
 }
 
-/** Where the cards nobody keeps are piled, face down: at the left of the score track */
+/** Where the cards nobody keeps are piled, face down: between the score track and the trick */
 export function discardSpot(chairs: number): { x: number; z: number; scale: number } {
-  return { x: trackBox(chairs).minX - MIDDLE.aside - discardWidth(chairs) / 2, z: (trackBox(chairs).minZ + trackBox(chairs).maxZ) / 2, scale: cardScaleOf(chairs) * MIDDLE.discardScale }
+  return { x: trackBox(chairs).maxX + MIDDLE.aside + discardWidth(chairs) / 2, z: middleZOf(chairs), scale: cardScaleOf(chairs) * MIDDLE.discardScale }
 }
 
 /** The room of that pile on the table */
@@ -320,7 +334,7 @@ export const discardPose = (chairs: number): Pose => {
 
 /** Where the cards are dealt from: above the middle of the table, face down */
 export function dealtFrom(chairs = FULL_TABLE): Pose {
-  return onTable(0, LAYOUT_SETTINGS.middleZ, { y: 1.6, face: "down", scale: cardScaleOf(chairs) })
+  return onTable(0, middleZOf(chairs), { y: 1.6, face: "down", scale: cardScaleOf(chairs) })
 }
 
 /** The boxes of the middle of the table, in the world: the score track, the trick and the pile of the cards nobody keeps */

@@ -275,7 +275,7 @@ function World({ view, words, pictures, onPlay, sending, ahead, onAhead, timelin
         )
       })}
 
-      {/* The score track, on its side behind the trick, with the marker of each player */}
+      {/* The score track, upright at the left of the middle, with the marker of each player */}
       <ScoreTrack pictures={pictures} box={trackBox(chairs)} players={view.players} totals={totals} />
 
       {/* The viewer's hand, held on the screen near its middle, three quarters of each card above the bottom edge */}
@@ -291,7 +291,7 @@ function World({ view, words, pictures, onPlay, sending, ahead, onAhead, timelin
 
       <Zone layout={trick.map(({ pose }) => pose)} size={CARD_SIZE} cards={trick.map(({ card }) => card)} />
 
-      {/* The cards nobody keeps: a pile at the left of the score track, face down, which nobody counts */}
+      {/* The cards nobody keeps: a pile between the score track and the trick, face down, which nobody counts */}
       <Pile frame={{ x: pileAt.x, z: pileAt.z }} count={Math.max(0, discarded)} size={CARD_SIZE} back={back} scale={pileAt.scale} limit={8} step={0.012} label={false} />
       <Zone layout={gone.map(() => discardPose(chairs))} size={CARD_SIZE} cards={gone.map((card) => ({ key: `gone-${card.id}`, id: card.id, front: faceTexture(card), back }))} />
 

@@ -38,7 +38,7 @@ const config = {
     },
   },
 
-  // A card of the hand is picked, then the trick is pressed: it lies in front of the score track, near the ground
+  // A card of the hand is picked, then the trick is pressed: it lies at the right of the score track, near the ground
   presses: {
     expect: ["card", "trick"],
     max: 8,
@@ -50,8 +50,8 @@ const config = {
     },
     find({ label, pressables, state }) {
       if (label === "trick") {
-        // the widest area near the ground, in front of the score track
-        return pressables.filter(({ world }) => world && world[1] < 0.5 && Math.abs(world[0]) < 0.5 && world[2] > 0.5).sort((a, b) => b.size[0] * b.size[2] - a.size[0] * a.size[2])[0]
+        // the widest area near the ground at the right of the middle
+        return pressables.filter(({ world }) => world && world[1] < 0.5 && world[0] > 0).sort((a, b) => b.size[0] * b.size[2] - a.size[0] * a.size[2])[0]
       }
       const held = pressables.filter(({ world }) => world && world[1] > 3).sort((a, b) => (a.pixel?.[0] ?? 0) - (b.pixel?.[0] ?? 0))
       const playable = boardOrder(state.view.me.hand).filter((card) => state.view.me.playable.includes(card.id))

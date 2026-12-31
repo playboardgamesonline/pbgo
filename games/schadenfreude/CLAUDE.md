@@ -22,7 +22,7 @@ Schadenfreude, served by `apps/web` at `/schadenfreude` outside production until
 1. Closest game: Skull King (tricks), without bids
 2. Players: 3 to 5, checked at the three counts
 3. Held: a hand of twelve at the most, sorted by suit then value; the cards kept face up in front of each player, with their reference card at the left, in the colour of their marker (the owner, 2026-12-31); a press holds it up. Only its side for 4 and 5 players is known (drawn in the booklet), so a table of three has none (`hasAids`)
-4. Middle: the score track of the box on its side, in the farther half (the owner, 2026-12-31, from photos of real tables; the booklet only says to put it on the table), its foot at the left, with the marker of each player on the space of their total (41+ beyond 40, a row on the ground before the first point); the discards face down at its left; the trick in front of it, one row in the middle of the table. No mat. The plate says "23 / 40"
+4. Middle, from left to right (the owner, 2026-12-31): the score track of the box, upright, with the marker of each player on the space of their total (41+ beyond 40, a row on the ground before the first point); the pile of the cards nobody keeps, face down (it is no draw pile: the whole deck is dealt); the trick, in lines of three, two at four players. The three are centred together. No mat.
 5. The surface: `game.motif` is no pattern but a texture, the backgrounds of the real cards laid over one another tone on tone (`motif.ts`)
 6. Press: a card of the hand, then the trick (or drag). A card can be picked before one's turn
 7. Told: a whole trick stays in the middle with the card that takes it lit, then goes to its winner; a pair that cancels turns dark, then leaves
