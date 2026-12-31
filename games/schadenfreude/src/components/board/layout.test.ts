@@ -1,6 +1,6 @@
 import { cornersOfBox, polygonsOverlap } from "@pbgo/table"
 import { describe, expect, it } from "vitest"
-import { discardBox, HAND_MAX, LAYOUT_SETTINGS, pilePoses, PLAYERS, tableLines, trickBox } from "./layout"
+import { boxesOf, discardBox, HAND_MAX, LAYOUT_SETTINGS, pilePoses, PLAYERS, tableLines, trickBox } from "./layout"
 
 const ROOM = { x: 0, z: 0, angle: 0 }
 const counts = Array.from({ length: PLAYERS[1] - PLAYERS[0] + 1 }, (_, i) => PLAYERS[0] + i)
@@ -10,7 +10,7 @@ describe("the layout of the table", () => {
     for (const seated of [true, false]) {
       const chairs = seated ? n : n + 1
       const lines = tableLines(n, seated)
-      const shapes = lines.map((line) => [line.plateBox, line.pile, ...(line.viewer ? [] : [line.hand])].map((box) => cornersOfBox(box, line.seat)))
+      const shapes = lines.map((line) => boxesOf(line).filter((box) => !line.viewer || box !== line.hand).map((box) => cornersOfBox(box, line.seat)))
 
       it(`${n} players${seated ? "" : ", watched"}: the trick and the discards lie clear of what is every player's`, () => {
         const middle = [trickBox(n, chairs), discardBox(chairs)].map((box) => cornersOfBox(box, ROOM))

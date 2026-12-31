@@ -22,6 +22,7 @@ export const WORD_KEYS = [
   "scores",
   "overTheTop",
   "nobody",
+  "aid",
   "dagger",
   "potion",
   "axe",

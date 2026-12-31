@@ -1,5 +1,5 @@
 import { type ArtSlot, setField } from "@pbgo/content-kit"
-import { CATEGORIES, MARKER_KEYS, markerField, titleOf } from "../../apps/studio/schemaTypes/constants.ts"
+import { aidField, CATEGORIES, MARKER_KEYS, markerField, titleOf } from "../../apps/studio/schemaTypes/constants.ts"
 import { CARD_LIST } from "./cards.ts"
 import { SETTINGS_ID } from "./settings.ts"
 
@@ -18,6 +18,7 @@ export const ART_SLOTS: ArtSlot[] = [
   { name: "motif", label: "Table motif: one seamless repeat", ratio: [1, 1], maxSize: 2048, docId: GAME_ID, place: setField("motif") },
   { name: "score-track", aliases: ["track"], label: "Score track", maxSize: 2400, docId: GAME_ID, place: setField("scoreTrack") },
   ...MARKER_KEYS.map((key): ArtSlot => ({ name: `marker-${key}`, label: `Front of the ${key} marker`, ratio: [1, 1], maxSize: 1024, docId: GAME_ID, place: setField(markerField(key)) })),
+  ...MARKER_KEYS.map((key): ArtSlot => ({ name: `aid-${key}`, label: `Reference card of the ${key}, 4 and 5 players`, maxSize: 1400, docId: GAME_ID, place: setField(aidField(key)) })),
   { name: "logo", label: "Logo", maxSize: 1024, docId: SETTINGS_ID, place: setField("logo") },
   { name: "favicon", label: "Favicon", ratio: [1, 1], maxSize: 512, docId: SETTINGS_ID, place: setField("favicon") },
 ]

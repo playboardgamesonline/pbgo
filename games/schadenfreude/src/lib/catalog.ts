@@ -9,6 +9,8 @@ export type Pictures = {
   back: string | null
   track: string | null
   markers: Record<MarkerName, string | null>
+  /** The reference card of each marker's player, its side for four and five players */
+  aids: Record<MarkerName, string | null>
   /** One repeat of the pattern of the cloth */
   motif: string | null
 }
@@ -23,6 +25,7 @@ export const MISSING_CATALOG: ClientCatalog = {
     back: null,
     track: null,
     markers: { archer: null, witch: null, knight: null, queen: null, viking: null },
+    aids: { archer: null, witch: null, knight: null, queen: null, viking: null },
     motif: null,
   },
   words: MISSING_WORDS,

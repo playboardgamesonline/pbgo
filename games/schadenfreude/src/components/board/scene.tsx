@@ -48,11 +48,11 @@ import type { Texture } from "three"
 import type { Pictures } from "../../lib/catalog"
 import { figure, fill, nameOf, signed, type Words } from "../../lib/words"
 import { cameraFor } from "./camera"
-import { cardScaleOf, dealtFrom, discardPose, discardSpot, HAND_SETTINGS, heldFrom, heldLayout, heldShadowOf, LAYOUT_FIELDS, LAYOUT_SETTINGS, lines, pilePoses, plateSettingsOf, trackBox, trickBox, trickPose } from "./layout"
+import { aidPose, cardScaleOf, dealtFrom, discardPose, discardSpot, HAND_SETTINGS, heldFrom, heldLayout, heldShadowOf, LAYOUT_FIELDS, LAYOUT_SETTINGS, lines, pilePoses, plateSettingsOf, trackBox, trickBox, trickPose } from "./layout"
 import { PACE_FIELDS, PACE_SETTINGS, type Stage, stageAt, type Timeline } from "./pacing"
 import { ScoreTrack } from "./score-track"
 import { shownAt } from "./taken"
-import { CARD_SIZE, useFaces } from "./textures"
+import { AID_SIZE, CARD_SIZE, useAids, useFaces } from "./textures"
 
 /** The zone of the trick, where a card of the hand is let go to play it */
 const TRICK_DROP = "trick"
@@ -118,6 +118,7 @@ function World({ view, words, pictures, onPlay, sending, ahead, onAhead, timelin
   useSettings("Hand", HAND_SETTINGS, SCREEN_HAND_FIELDS, { order: 4 })
   const lettering = useLettering()
   const { face: faceTexture, back } = useFaces(words, pictures)
+  const aidTexture = useAids(pictures.aids)
   const meId = view.me?.id ?? null
   const ids = view.players.map((player) => player.id)
   const placed = lines(ids, meId)
@@ -150,10 +151,17 @@ function World({ view, words, pictures, onPlay, sending, ahead, onAhead, timelin
   }
 
   // A card lying on the table is held up in 3D by a click, to be read, and laid back by another; a card of the hand only rises
-  const [focus, setFocus] = useState<{ id: string; front: Texture } | null>(null)
+  const [focus, setFocus] = useState<{ id: string; front: Texture; aid?: boolean } | null>(null)
   const lying = (card: Card): Pick<ZoneCard, "key" | "id" | "front" | "back" | "hidden" | "ariaLabel"> & { onPress: () => void } => {
     const front = faceTexture(card)
     return { key: card.id, id: card.id, front, back, ...(focus?.id === card.id ? { hidden: true } : {}), ariaLabel: nameOf(card, words), onPress: () => setFocus((now) => (now?.id === card.id ? null : { id: card.id, front })) }
+  }
+
+  // The reference card in front of each player, in the colour of their marker: read the same way
+  const aidCard = (playerId: string, seat: number): ZoneCard => {
+    const id = `aid:${playerId}`
+    const front = aidTexture(seat)
+    return { key: id, id, front, back, ...(focus?.id === id ? { hidden: true } : {}), ariaLabel: words.aid, onPress: () => setFocus((now) => (now?.id === id ? null : { id, front, aid: true })) }
   }
 
   // Where each card that came into the trick with the last move comes from: the left end of the hand of the player who played it (the viewer's own come out of the hand on the screen, which the card remembers)
@@ -234,7 +242,7 @@ function World({ view, words, pictures, onPlay, sending, ahead, onAhead, timelin
 
   return (
     <>
-      {/* Every player is one line along the axis of their seat, turned as their name is: the plate, the cards they collected this round, face up, and the hand. The others' hands are small fans of backs that stand */}
+      {/* Every player is one line along the axis of their seat, turned as their name is: the plate, the cards they collected this round, face up, with their reference card at the left, and the hand. The others' hands are small fans of backs that stand */}
       {view.players.map((player, seat) => {
         const line = placed.get(player.id)!
         const pile = beforeDeal ? [] : shown.piles.get(player.id)!
@@ -254,6 +262,14 @@ function World({ view, words, pictures, onPlay, sending, ahead, onAhead, timelin
               lineStyle={{ weight: lettering.weight }}
             />
             <Zone frame={line.seat} layout={pilePoses(pile.length, line.pile, chairs)} size={CARD_SIZE} cards={pile.map((card) => ({ ...lying(card), state: shown.leaving.has(card.id) ? "out" : "base" }))} />
+            {line.aid && (
+              <Zone
+                frame={line.seat}
+                layout={[aidPose(line.aid, chairs)]}
+                size={AID_SIZE}
+                cards={[aidCard(player.id, seat)]}
+              />
+            )}
             {player.id !== meId && <HeldHand count={beforeDeal ? 0 : player.cards} frame={line.seat} layout={(n) => heldLayout(n, line.seat, chairs)} size={CARD_SIZE} back={back} {...(entering ? { enter: entering, stagger: 0.05 } : {})} shadow={heldShadowOf(chairs)} />}
           </group>
         )
@@ -279,7 +295,7 @@ function World({ view, words, pictures, onPlay, sending, ahead, onAhead, timelin
       <Pile frame={{ x: pileAt.x, z: pileAt.z }} count={Math.max(0, discarded)} size={CARD_SIZE} back={back} scale={pileAt.scale} limit={8} step={0.012} label={false} />
       <Zone layout={gone.map(() => discardPose(chairs))} size={CARD_SIZE} cards={gone.map((card) => ({ key: `gone-${card.id}`, id: card.id, front: faceTexture(card), back }))} />
 
-      <CardFocus card={focus ? { id: focus.id, front: focus.front, back } : null} size={CARD_SIZE} onClose={() => setFocus(null)} />
+      <CardFocus card={focus ? { id: focus.id, front: focus.front, back } : null} size={focus?.aid ? AID_SIZE : CARD_SIZE} onClose={() => setFocus(null)} />
     </>
   )
 }

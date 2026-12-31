@@ -72,7 +72,9 @@ export const LAYOUT_SETTINGS = {
   /** The size of the collected cards, a share of the cards that lie on the table, the step from one to the next as a share of their width (the number of each stays in sight), and the widest a row may be */
   pileScale: 1,
   pileStep: 0.42,
-  pileRoom: 3.9,
+  pileRoom: 3.4,
+  /** The reference card of a player, a share of a table card */
+  aidScale: 0.85,
   /** The size of the cards of the trick, a share of the cards that lie on the table: who takes it is read from their numbers, so they are the biggest on the table. */
   trickScaleFew: 1.35,
   trickScaleMany: 1.25,
@@ -97,6 +99,7 @@ export const LAYOUT_FIELDS: Record<keyof typeof LAYOUT_SETTINGS, Field> = {
   pileScale: ["collected cards (table cards)", 0.4, 1, 0.01],
   pileStep: ["collected cards, step (cards)", 0.2, 1.1, 0.01],
   pileRoom: ["collected cards, width", 1.5, 6, 0.1],
+  aidScale: ["reference card (table cards)", 0.4, 1.3, 0.01],
   trickScaleFew: ["cards of the trick (table cards) · fewest players", 0.6, 1.8, 0.01],
   trickScaleMany: ["cards of the trick (table cards) · most players", 0.6, 1.8, 0.01],
   middleZ: ["middle of the table, toward the viewer", -2, 3, 0.05],
@@ -168,9 +171,17 @@ export type Line = {
   hand: TableBox
   /** The room of the cards they collected this round, as wide as the widest row */
   pile: TableBox
+  /** The place of their reference card, at the left of the cards they collected; `null` at a table that has none (`hasAids`) */
+  aid: TableBox | null
   plate: Plate
   plateBox: TableBox
 }
+
+/**
+ * Whether the players have their reference card in front of them: the booklet has its side for four and five players alone, and at three players that side would name cards that are out of the deck (the -2, the -1 and the 9).
+ * A spectator's table counts one chair more than it has players
+ */
+export const hasAids = (players: number) => players >= 4
 
 /** The gap between the hand of a player and the cards they collected */
 const PILE_GAP = 0.14
@@ -183,20 +194,37 @@ export function pilePoses(n: number, pile: TableBox, chairs: number): Pose[] {
   return row(n, { gap, z: (pile.minZ + pile.maxZ) / 2, y: 0.02, rise: 0.008, scale })
 }
 
-/** The line of the player in `seat` at a table of `chairs` chairs: the plate, the cards they collected, the hand */
-export function lineOf(seat: SeatSpot, viewer: boolean, chairs: number): Line {
+/** The size of a reference card on a table of `chairs` chairs: it lies on its side */
+export const aidScaleOf = (chairs: number) => cardScaleOf(chairs) * LAYOUT_SETTINGS.aidScale
+
+/** The place of a reference card, at the left of the cards collected (`pile`), as the player who sits there sees it */
+function aidBox(pile: TableBox, chairs: number): TableBox {
+  const scale = aidScaleOf(chairs)
+  const z = (pile.minZ + pile.maxZ) / 2
+  const maxX = pile.minX - PILE_GAP
+  return { minX: maxX - CARD.height * scale, maxX, minZ: z - (CARD.width * scale) / 2, maxZ: z + (CARD.width * scale) / 2 }
+}
+
+/** The reference card in its place, in the frame of the seat */
+export const aidPose = (aid: TableBox, chairs: number): Pose => onTable((aid.minX + aid.maxX) / 2, (aid.minZ + aid.maxZ) / 2, { y: 0.02, scale: aidScaleOf(chairs) })
+
+/** What of a line lies on the table or stands over it, as boxes in the frame of its seat */
+export const boxesOf = (line: Line): TableBox[] => [line.plateBox, line.pile, ...(line.aid ? [line.aid] : []), line.hand]
+
+/** The line of the player in `seat` at a table of `chairs` chairs, with a reference card or without: the plate, the cards they collected, the hand */
+export function lineOf(seat: SeatSpot, viewer: boolean, chairs: number, aids: boolean): Line {
   const hand = viewer ? VIEWER_HAND : onAxis(joinBoxes(Array.from({ length: HAND_MAX }, (_, i) => frameBoxOfPoses(heldLayout(i + 1, seat, chairs), CARD, seat, { tilt: VIEW_TILT })))!)
   const settings = plateSettingsOf(chairs)
   const pile = boxAbove(hand, { width: LAYOUT_SETTINGS.pileRoom, depth: CARD.height * cardScaleOf(chairs) * LAYOUT_SETTINGS.pileScale }, PILE_GAP, 0)
   const plate = plateAbove(joinBoxes([hand, pile])!, settings)
-  return { seat, viewer, hand, pile, plate, plateBox: plateBoxOf(plate, settings) }
+  return { seat, viewer, hand, pile, aid: aids ? aidBox(pile, chairs) : null, plate, plateBox: plateBoxOf(plate, settings) }
 }
 
 /** The line of every player, by id */
 export function lines(ids: readonly string[], meId: string | null): Map<string, Line> {
   const ring = seats(ids, meId)
   const chairs = chairsOf(ids.length, ids.includes(meId ?? ""))
-  return new Map(ids.map((id): [string, Line] => [id, lineOf(ring.get(id)!, id === meId, chairs)]))
+  return new Map(ids.map((id): [string, Line] => [id, lineOf(ring.get(id)!, id === meId, chairs, hasAids(ids.length))]))
 }
 
 /** The lines of a table of `n` players, the viewer's first, for the tests and the camera */
@@ -303,7 +331,7 @@ export function middleBoxes(players: number, chairs = players): TableBox[] {
 /** What the camera centres the window on (`fitCamera`): the plate, the cards collected and the hand of every seat, the middle of the table, and the mirror image of all of it */
 export function seenQuads(n: number, seated = true): Place[][] {
   const chairs = chairsOf(n, seated)
-  const shapes = [...tableLines(n, seated).flatMap((line) => [line.plateBox, line.pile, line.hand].map((box) => cornersOfBox(box, line.seat))), ...middleBoxes(n, chairs).map(worldQuad)]
+  const shapes = [...tableLines(n, seated).flatMap((line) => boxesOf(line).map((box) => cornersOfBox(box, line.seat))), ...middleBoxes(n, chairs).map(worldQuad)]
   return [...shapes, ...mirrorPoints(shapes)]
 }
 

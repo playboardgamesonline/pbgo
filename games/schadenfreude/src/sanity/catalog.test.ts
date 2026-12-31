@@ -13,7 +13,7 @@ const picture = (seed: number) => ({ _type: "image", asset: { _type: "reference"
 const load = (fetch: () => Promise<unknown>, locale = "fr") => getClientCatalog({ game: { slug: "schadenfreude", sanityProjectId: "abcd1234" }, locale, sanity: { fetch } } as unknown as LoaderContext)
 
 const project = {
-  game: { cardBack: picture(90), scoreTrack: picture(91), markerArcher: picture(92), markerWitch: null, markerKnight: null, markerQueen: null, markerViking: null, motif: null },
+  game: { cardBack: picture(90), scoreTrack: picture(91), markerArcher: picture(92), markerWitch: null, markerKnight: null, markerQueen: null, markerViking: null, aidArcher: picture(93), motif: null },
   texts: { start: { _type: "localeString", en: "Go", fr: "Partez" }, plays: { _type: "localeString", en: "Plays" } },
   cards: CATALOGUE.map(({ id }, index) => ({ category: id.split(":")[0], value: Number(id.split(":")[1]), image: picture(index) })),
 }
@@ -24,6 +24,7 @@ it("gives every card its own picture, by the name the engine gives it", async ()
   expect(pictures.faces["jester:10"]).toContain(project.cards.find((card) => card.category === "jester" && card.value === 10)!.image.asset._ref.split("-")[1])
   expect(pictures.track).toContain("abcd1234")
   expect(pictures.markers).toMatchObject({ archer: expect.stringContaining("https://"), witch: null })
+  expect(pictures.aids).toMatchObject({ archer: expect.stringContaining("https://"), witch: null })
 })
 
 it("reads a word in the language, else in English, else says that it is missing", async () => {
