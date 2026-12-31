@@ -5,10 +5,9 @@ import type { AnyProvider } from "@pbgo/accounts"
 import { isGameSlug } from "@pbgo/analytics"
 import { trackClient } from "@pbgo/analytics/client"
 import type { ComboboxOption } from "@pbgo/ui/platform/combobox"
-import { DesertScene } from "@pbgo/ui/platform/desert-scene"
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@pbgo/ui/platform/empty"
 import { CreateTablePicker } from "@/components/create-table-picker"
 import { ListPageHeader } from "@/components/list-page-header"
+import { PageEmpty } from "@/components/page-empty"
 import { TableTile } from "@/components/table-tile"
 import type { PublicTableRow } from "@/lib/public-table-rows"
 import { useChromeTexts, useGamePageTexts, useHubTexts } from "@/lib/i18n/site-locale"
@@ -39,18 +38,9 @@ export function PublicTables({ rows, games, signedIn, providers = null }: { rows
             ))}
           </ul>
         ) : (
-          <Empty className="p-0 md:min-h-[calc(100svh-var(--spacing-navbar)-8rem)] max-md:[html[data-tab-bar]_&]:min-h-[calc(100svh-18rem)]">
-            <EmptyHeader>
-              <EmptyMedia>
-                <DesertScene />
-              </EmptyMedia>
-              <EmptyTitle className="text-2xl">{empty.heading}</EmptyTitle>
-              <EmptyDescription className="text-base">{t.createDescription}</EmptyDescription>
-            </EmptyHeader>
-            <EmptyContent>
-              <CreateTablePicker games={games} />
-            </EmptyContent>
-          </Empty>
+          <PageEmpty heading={empty.heading} description={t.createDescription}>
+            <CreateTablePicker games={games} />
+          </PageEmpty>
         )}
       </section>
     </>

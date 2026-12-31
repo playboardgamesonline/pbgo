@@ -138,6 +138,8 @@ export type ClientEvents = {
   quick_play_page_left: { mode: "normal" | "ranked"; games: string[]; wait_s: number }
   /** A visitor pressed "I want to play this" on the page of a game that is not live yet: which games are wanted. */
   game_wanted: { game: string }
+  /** A visitor pressed "I'm interested" on the Tournaments tab, which has none yet: once per device, never who. */
+  tournaments_wanted: Record<string, never>
   /** A signed-in member asked to be e-mailed when a game to come goes live ("Notify me when it's live"), or took it back: how many ask, never who. */
   game_alert_set: { game: string; on: boolean }
   /** A signed-in member turned the newsletter on or off in the settings: how many, never who. */
