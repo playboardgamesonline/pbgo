@@ -17,6 +17,10 @@ When one goes up, the ones after it go back to 0. A pull request that changes th
 
 - **A hole in the table**: `Sinkhole` opens under a card or a disc that leaves the game, lets it fall and closes over it ([Staging](02-components/30-staging.md)).
 
+## v0.13.1.0
+
+- **A table that stays sharp**: fewer pixels are drawn only on a device that stays slow, and only where that makes it faster. A browser that saves the battery no longer blurs the cards for the rest of the game ([The table](02-components/01-table.md)).
+
 ## v0.13.0.0
 
 - **Who says something of a thing on the table**: `AvatarGroup` floats the avatars of the players over it, overlapping when they are several ([Seats](02-components/03-seats.md)).

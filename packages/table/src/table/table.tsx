@@ -21,7 +21,7 @@ import { PlateScaleContext } from "../seat/plate-scale"
 import { DRAG_SETTINGS } from "../drag/settings"
 import { createDragStore } from "../drag/store"
 import { CameraRig } from "./camera-rig"
-import { FRAME_BUDGET, lowerDensity } from "./frame-budget"
+import { FRAME_BUDGET } from "./frame-budget"
 import { GraphicsGuard } from "./graphics-guard"
 import { Lights, type LightsProps } from "./lights"
 import { CameraSettingsContext } from "./eye"
@@ -178,11 +178,10 @@ export function Table({ id = TABLE_CANVAS_ID, camera, intro, playIntro, surface,
   const entrance = intro ?? (opens ? openingIntro() : CAMERA_INTRO)
   // The camera the table shows: the board's, which the end of the game moves toward the winners (`GameEnd`)
   const [live] = useState(() => ({ current: { ...camera } }))
-  // A canvas that lost its graphics for good is replaced by a new one (`GraphicsGuard`), which draws the table as it is: no entrance the second time. The density goes down on a device that cannot keep up
+  // A canvas that lost its graphics for good is replaced by a new one (`GraphicsGuard`), which draws the table as it is: no entrance the second time. The density goes down on a device that cannot keep up, where that makes it faster
   const [redrawn, setRedrawn] = useState(0)
   const [density, setDensity] = useState<number>(FRAME_BUDGET.steps[0])
   const redraw = useCallback(() => setRedrawn((n) => n + 1), [])
-  const lighten = useCallback(() => setDensity((d) => lowerDensity(Math.min(d, window.devicePixelRatio))), [])
 
   const canvas = (
     <Canvas key={redrawn} id={id} style={{ background: surface.color }} gl={{ preserveDrawingBuffer: true }} dpr={[1, density]} resize={{ offsetSize: true }} camera={{ fov: camera.fov, near, far }}>
@@ -191,7 +190,7 @@ export function Table({ id = TABLE_CANVAS_ID, camera, intro, playIntro, surface,
       <EmptyPress onPress={onEmptyPress} />
       <PlayGate />
       {ambience && <Ambience ambience={ambience} rays={density >= RAYS_DENSITY} />}
-      <GraphicsGuard onLost={redraw} onSlow={lighten} />
+      <GraphicsGuard onLost={redraw} onDensity={setDensity} />
       <MomentsProvider>
         <PoseMemoryContext.Provider value={memory}>
           <DragContext.Provider value={drag}>

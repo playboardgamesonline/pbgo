@@ -54,4 +54,14 @@ describe("the layout of the table", () => {
         expect.soft(hit, `${width} by ${height}, ${n} players`).toEqual([])
       }
   })
+
+  it("keeps the viewer's name near the table, not at the foot of the window", () => {
+    for (const [width, height] of [[1280, 800], [1440, 900], [1920, 1080], [1024, 768]] as const)
+      for (const n of counts) {
+        const viewport = { width, height, rail: railWidth({ width, height }) }
+        const [viewer] = tableLines(n)
+        const foot = Math.max(...screenQuad(cornersOfBox(viewer!.plateBox, viewer!.seat) as never, fitFor(n, viewport).camera, viewport).map(([, y]) => y))
+        expect.soft(foot / height, `${width} by ${height}, ${n} players`).toBeLessThan(0.78)
+      }
+  })
 })

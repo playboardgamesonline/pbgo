@@ -77,7 +77,7 @@ A board's files are copies: the model is read, its shape kept, its zones replace
 - **An error of the board** does not take the page with it: the platform draws the board again from the table as it is, by itself the first time, with a button when it stops again within twenty seconds (`BoardBoundary`). The game is on the server, so nothing is lost.
 - **A browser that gives no 3D** (hardware acceleration off, a graphics card it refuses, graphics that crashed too often) shows no board at all: the platform looks before the player can say "I'm here" (`lib/graphics.ts`), and again when a board stops, and says what to do in place of the board (`NoGraphics`), with buttons to try again and to leave. It counts once on the gamemaster's Health page.
 - **A table that goes blank** (a phone that comes back from the background, a graphics card that resets) is drawn on a new canvas (`GraphicsGuard` of the `Table`). A board keeps nothing in the canvas that the view and the log do not say.
-- **A device that cannot keep up** is given fewer pixels, a step at a time and never back (`FRAME_BUDGET`).
+- **A device that cannot keep up** is given fewer pixels, a step at a time, and the last step is taken back when it made nothing faster (`FRAME_BUDGET`).
 - **A page that comes back** (woken up, back online, its channel open again) reads the table at once (`useLiveGame`).
 
 ## The moments
