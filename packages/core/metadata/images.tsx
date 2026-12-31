@@ -10,7 +10,7 @@ import { loadSkin } from "../lib/skin-server"
 
 /**
  * Favicon and share image of a game, generated from its admin: the uploaded file (Identity) when there is one,
- * else a composition made with the skin (Visual): background, pattern, decors, character, logo and colors.
+ * else, for the share image, the game's cover with the site's logo, else a composition made with the skin (Visual): background, pattern, decors, character, logo and colors.
  */
 
 const MEDIA = mediaUrl("")
@@ -83,10 +83,13 @@ export async function renderIcon(game: GameModule, size: number) {
 
 export const SHARE_SIZE = { width: 1200, height: 630 }
 
-export async function renderShareImage(game: GameModule) {
+/** `preview` makes the cover of the game with the site's logo, which the catalog holds and core does not know: null for a game with no cover. */
+export async function renderShareImage(game: GameModule, preview: () => Promise<Buffer | null>) {
   const [settings, skin] = await Promise.all([loadSettings(game, DEFAULT_LOCALE), loadSkin(game, DEFAULT_LOCALE)])
   const custom = await loadImage(settings.shareImage)
   if (custom) return imageResponse(await sharp(custom).resize(1200, 630, { fit: "cover" }).jpeg({ quality: 88 }).toBuffer(), "image/jpeg")
+  const cover = await preview()
+  if (cover) return imageResponse(cover, "image/jpeg")
 
   const { width: W, height: H } = SHARE_SIZE
   const wide = Math.round(W * 1.14)

@@ -108,13 +108,13 @@ export function IdentityPage({ initial, domain, credits: creditLabels }: { initi
       <Card>
         <CardHeader>
           <CardTitle>Share image</CardTitle>
-          <CardDescription>Shown when the link is shared (WhatsApp, iMessage, Discord, LinkedIn…). Without a custom image, it is generated from the Visual page.</CardDescription>
+          <CardDescription>Shown when the link is shared (WhatsApp, iMessage, Discord, LinkedIn…). Without a custom image, it is the cover of the game with the PBGO logo.</CardDescription>
         </CardHeader>
         <CardContent>
           <FileTile
             label="Image · 1200 × 630"
             accept={IMAGE_ACCEPT}
-            aspect="aspect-1200/630"
+            aspect="aspect-4/3"
             checker={false}
             custom={!!data.settings.shareImage?.startsWith("https://")}
             preview={<Img src={shareUrl} className="size-full object-cover" />}
