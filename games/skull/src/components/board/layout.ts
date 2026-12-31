@@ -8,7 +8,6 @@ import {
   HELD_CARD_RATIO,
   HELD_FAN_SETTINGS,
   frameBoxOfPoses,
-  HAND_ACTION_SETTINGS,
   heldFan,
   heldFanFor,
   heldLeftPose,
@@ -120,9 +119,6 @@ export const heldFrom = (seat: SeatSpot, count: number): Pose => heldLeftPose(se
 
 /** The viewer's hand, held on the screen: four discs at the most, each one whole, clear of the bottom edge and of the one beside it */
 export const HAND_SETTINGS = { ...SCREEN_HAND_SETTINGS, anchor: 0, size: 0.34, y: 0.7, step: 1.07, room: 0.5, packed: 0.7, fan: 0.03, curve: 0.01, raise: 0.05, rotation: { x: -0.08, y: 0, z: 0 } }
-
-/** The cross beside the hand that passes: a share of a disc, which is small on the screen, so it is bigger than beside a hand of cards */
-export const PASS_SETTINGS = { ...HAND_ACTION_SETTINGS, depth: 0.42, gap: 0.16 }
 
 /** The band the viewer's hand takes at the foot of the window, which the foot of their line leaves free */
 const VIEWER_HAND: TableBox = { minX: -1, maxX: 1, minZ: 0, maxZ: 1.3 }

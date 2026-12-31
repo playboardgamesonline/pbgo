@@ -147,6 +147,6 @@ The speed of a table is the `pace` of the lobby's settings. It is a setting of t
 | Pili Pili | 4 Pilis | 6 | 6 |
 | Présages | 1 round | 2 | 2 |
 | Skull | 1 challenge | 2 | 2 |
-| Schadenfreude | 20 points | 30 | 40 |
+| Schadenfreude | 30 points | 40 | 40 |
 
 - The only delay core measures on a turn is `turnTimeout`. It is the same at every table of a game, whatever the pace, and it only lets the others vote to play for an absent player ([Absent players](03-turns.md#absent-players-in-core)).

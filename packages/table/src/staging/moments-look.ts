@@ -54,3 +54,23 @@ export function shakeAt(elapsed: number, { delay = SHAKE.delay, duration = SHAKE
  * not the one it last played.
  */
 export const shouldPlay = (play: number, last: number | null): boolean => play > 0 && play !== last
+
+/**
+ * A hole that forms in the table and swallows what lies there: it opens under the piece (`open` seconds), the piece falls (`fall`), then the table closes over it (`close`). `depth` is how deep the piece is when it is gone, in world units, and `tip` how far it
+ * tips over on the way, in radians
+ */
+export const SINK = { open: 0.32, fall: 0.5, close: 0.28, depth: 5, tip: 0.55 } as const
+
+/** How long a piece takes to sink, in seconds, from the first frame of the hole to the table closed */
+export const SINK_SECONDS = SINK.open + SINK.fall + SINK.close
+
+const overshoot = (t: number) => 1 + 2.4 * (t - 1) ** 3 + 1.4 * (t - 1) ** 2
+
+/** What a sinking piece is `elapsed` seconds after its hole began to form: how open the hole is (a share of its radius), how deep the piece has fallen, faster and faster, and how far it tips over. The piece moves only once the hole is open, and the hole closes once it is gone */
+export function sinkAt(elapsed: number): { visible: boolean; open: number; depth: number; tip: number } {
+  if (elapsed < 0 || elapsed >= SINK_SECONDS) return { visible: false, open: 0, depth: 0, tip: 0 }
+  const falling = clamp01((elapsed - SINK.open) / SINK.fall)
+  const closing = clamp01((elapsed - SINK.open - SINK.fall) / SINK.close)
+  const open = closing > 0 ? 1 - closing ** 2 : overshoot(clamp01(elapsed / SINK.open))
+  return { visible: true, open: Math.max(0, open), depth: SINK.depth * falling ** 2, tip: SINK.tip * falling }
+}

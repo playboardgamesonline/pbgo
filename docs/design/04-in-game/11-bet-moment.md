@@ -12,8 +12,11 @@ bet-moment
 - `airy` draws the sentence larger and lower, for a table with the room at every number of players (Skull); its camera then keeps `betRoom(viewport.height, true)`.
 - One button per number, from the least bet to the most (`betValues(0, tricks)`), in order.
 - The buttons are round and have no border: a soft disc of the table's ink, the number in the game's display font. Under the pointer and when pressed it lights in the game's accent (`primary`); the keyboard's focus is a ring.
+- A long row (more than nine numbers, more than six in a window narrower than 80rem) takes smaller buttons, and past twelve two lines of the same length, the cross staying at the right of both. It never reaches the logo, the turn or the list of the players at its sides: it breaks into one more line instead (`BET_LINE`). A game says nothing for it.
 - A number the rules forbid now (the total of the last bettor, a mission's rule) stays in its place, off (`allowed`): the row reads the same at every turn, and the viewer sees which number they may not say. It is not left out.
 - `context` is an optional small figure beside the row (the total bet so far).
+- `pass` is a cross at the right of the numbers, behind a thin line, for a game where the viewer may pass in place of betting (Skull): `{ label, onPress }`, pressed once.
+- The button that takes a move back stands under the row while it is there (`TakeBack`).
 - While a move is on its way (`disabled`), nothing can be pressed.
 
 ## When it shows
@@ -21,6 +24,7 @@ bet-moment
 - On the viewer's turn to bet only. On another player's turn there is nothing to press and nothing is drawn: the banner says whose turn it is.
 - It stands over the top middle of the screen, between the turn banner at the left and the corner of the players at the right, with the header's top margin (`short` keeps it compact). The cookie banner floats over it like over the rest ([In-game rules](../01-guidelines/04-in-game-rules.md)).
 - The board keeps the top of the window free for it: `headroom: betRoom(viewport.height)` (`@pbgo/core/lib/bet-room`) given to `fitCamera`, so that the sentence and the row cover no player across the table, on a phone held sideways too.
+- In a tablet held upright, whose top corners hold the turn and the players, it stands under the turn, its sentence on two lines when it is long.
 - It slides down 28 px as it fades in and goes back up as it fades out (`BET_MOMENT`); under reduced motion it only fades.
 
 ```tsx

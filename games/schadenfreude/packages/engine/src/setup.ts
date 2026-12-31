@@ -7,8 +7,8 @@ import type { GameStep } from "./types"
 export const MIN_PLAYERS = 3
 export const MAX_PLAYERS = 5
 
-/** What a total may reach, by the speed of the table: the 40 of the rules, 30 at a table of the usual speed and 20 at a fast one */
-export const goalFor = (length: GameLength): number => ({ short: 20, usual: 30, full: TARGET })[length]
+/** What a total may reach, by the speed of the table: the 40 of the rules, which the score track is printed for (about three rounds), and 30 at a fast one (about two). Under that a single round often ends the game: nobody climbs, and nobody can be pushed */
+export const goalFor = (length: GameLength): number => ({ short: 30, usual: TARGET, full: TARGET })[length]
 
 /** A new game, its first round dealt: the first leader is drawn */
 export function setupStep({ players, seed = randomSeed(), goal }: SetupArgs): GameStep {

@@ -151,9 +151,9 @@ function World({ view, words, pictures, onPlay, sending, ahead, onAhead, timelin
 
   // A card lying on the table is held up in 3D by a click, to be read, and laid back by another; a card of the hand only rises
   const [focus, setFocus] = useState<{ id: string; front: Texture } | null>(null)
-  const lying = (card: Card): Pick<ZoneCard, "key" | "id" | "front" | "back" | "hidden"> & { onPress: () => void } => {
+  const lying = (card: Card): Pick<ZoneCard, "key" | "id" | "front" | "back" | "hidden" | "ariaLabel"> & { onPress: () => void } => {
     const front = faceTexture(card)
-    return { key: card.id, id: card.id, front, back, ...(focus?.id === card.id ? { hidden: true } : {}), onPress: () => setFocus((now) => (now?.id === card.id ? null : { id: card.id, front })) }
+    return { key: card.id, id: card.id, front, back, ...(focus?.id === card.id ? { hidden: true } : {}), ariaLabel: nameOf(card, words), onPress: () => setFocus((now) => (now?.id === card.id ? null : { id: card.id, front })) }
   }
 
   // Where each card that came into the trick with the last move comes from: the left end of the hand of the player who played it (the viewer's own come out of the hand on the screen, which the card remembers)

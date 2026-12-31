@@ -20,11 +20,12 @@ import { PlayerAvatar } from "./player-seat"
 import { useTableLine } from "./table-line"
 import { PlayerName } from "./ticker"
 
-/** In the band of the notices, centred over the table as they are, and just under the line of a notice while one is up there */
+/** In the band of the notices, centred over the table as they are, just under the line of a notice while one is up there, and under the numbers of a bet that is asked meanwhile (`BetMoment`) */
 const WITH_THE_NOTICES = cn(
   "pointer-events-none absolute top-(--notice) right-(--rail,0px) left-(--rail-mirror,0px) z-30 flex -translate-y-1/2 justify-center px-4 transition-[top] duration-slow ease-standard motion-reduce:transition-none",
   "group-has-[[data-hud=notice-shade][data-at=top]]/hud:top-[calc(var(--notice)+3.25rem)]",
   "group-has-[[data-hud=announcement][data-at=top]]/hud:top-[calc(var(--notice)+8rem)]",
+  "group-has-[[data-hud=bet]]/hud:top-46 short:group-has-[[data-hud=bet]]/hud:top-28",
 )
 
 /**

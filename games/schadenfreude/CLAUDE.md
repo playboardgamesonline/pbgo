@@ -14,7 +14,7 @@ Schadenfreude, served by `apps/web` at `/schadenfreude` outside production until
 - State: ids and numbers only. The points of each finished round are kept, the totals are worked out (the floor at 0 is applied round after round, `trackOf`)
 - A card is named by what it is (`axe:-3`, `jester:10`): no two are the same and a hidden one is never sent, so no opaque id is needed
 - `trick.ts`: the suit to follow, who takes, what is kept, what cancels. `scoring.ts`: the pile, the track, the winner. `machine.ts`: what the state is waiting for. `round.ts`: the deal and the end of a round
-- The game ends beyond 20 points at a fast table, 30 at the usual speed and the 40 of the box at a slow one (`goalFor`); a card played can be undone until the round is counted (`takeBack`)
+- The game ends beyond the 40 points of the box, 30 at a fast table (`goalFor`); a card played can be undone until the round is counted (`takeBack`)
 - The next round is dealt by the clock of the break, never by a player
 - An absent player plays the middle one of the cards they may play
 
@@ -37,9 +37,10 @@ Schadenfreude, served by `apps/web` at `/schadenfreude` outside production until
 `pnpm dev`, then `/schadenfreude/preview/play?players=4&seat=1`. Situations: `scenario=nearForty`, `jesters`; `turns=<n>` plays ahead
 
 ## Not done
-- No sounds, no favicon
+- No sounds
 - Sharper pictures: a face is 210 px wide, the track 361
-- The entry of the platform's catalog (a draft), then `live`, `indexable` and `launchedAt`; `pnpm setup-env` by the owner for the write token on Vercel
+- Drafts to publish in Sanity: the English rulebook (`settings`), the words `nobody` and `takes` (`texts`), the French, Spanish and German descriptions of the platform's catalog
+- `live`, `indexable`, `beta` and `launchedAt`, on the owner's word only
 
 ## Glossary (FR → EN)
 manche → `round` · pli → `trick` · couleur → `suit` · couleur demandée → `led` · bouffon → `jester` · main → `hand` · cartes gardées → `pile` · s'annuler → `cancel` · dague, potion, hache, heaume → `dagger`, `potion`, `axe`, `helm`

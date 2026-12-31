@@ -89,8 +89,8 @@ export const heldShadowOf = (chairs: number) => heldShadow(heldSettings(chairs))
 /** Where a card played from an opponent's hand of `count` flies from: the left end of the fan, as the viewer sees it */
 export const heldFrom = (seat: SeatSpot, count: number, chairs: number): Pose => heldLeftPose(seat, (n) => heldLayout(n, seat, chairs), count)
 
-/** The viewer's hand, held at the left of the screen with its cards whole, since their power is written at their foot (the owner, 2026-12-29): `y` is over a half, and leaves the ends of the fan their room to hang */
-export const HAND_SETTINGS = { ...SCREEN_HAND_SETTINGS, room: 0.4, y: 0.6, size: 0.76, curve: 0.025 }
+/** The viewer's hand, held at the left of the screen with its cards whole, since their power is written at their foot (the owner, 2026-12-29): `y` is over a half, and leaves the ends of the fan their room to hang. A card is under a third of the window, no bigger (the owner, 2026-12-31) */
+export const HAND_SETTINGS = { ...SCREEN_HAND_SETTINGS, room: 0.4, y: 0.6, size: 0.58, curve: 0.025 }
 
 /** The same on a phone held sideways, whose window is lower than `PHONE_HEIGHT` pixels: smaller, so that it leaves the table its room */
 const PHONE_HAND = { room: 0.34, size: 0.64 }
