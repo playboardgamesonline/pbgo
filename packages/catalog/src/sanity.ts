@@ -57,6 +57,7 @@ export const CATALOG_QUERY = `{
     "baseGame": baseGame->slug.current,
     "logo": coalesce(logo[language == $language][0].value.asset->url, logo[language == "en"][0].value.asset->url, logo.asset->url),
     "cover": coalesce(cover[language == $language][0].value.asset->url, cover[language == "en"][0].value.asset->url, cover.asset->url),
+    "coverFocus": coalesce(cover[language == $language][0].value.hotspot.y, cover[language == "en"][0].value.hotspot.y, cover.hotspot.y),
     "icon": icon.asset->url, "background": background.asset->url, "palette": background.asset->metadata.palette,
     "gallery": gallery[]{ caption, "image": asset->url, "video": video.asset->url, "poster": poster.asset->url },
     "helpers": helpers[]{ key, title },
@@ -153,6 +154,9 @@ export function linkOf(raw: unknown): string | null {
     return null
   }
 }
+
+/** What the preview of a game's links is centred on, down its cover: the middle of the hotspot that the Studio keeps. Nothing for a cover with none. */
+const focusOf = (raw: unknown): { coverFocus?: number } => (typeof raw === "number" && raw >= 0 && raw <= 1 ? { coverFocus: raw } : {})
 
 /** The address of a picture's file, only when it is in the image CDN of the project that was read: the hub never points a visitor anywhere else. */
 export const pictureOf = (raw: unknown, projectId: string, dataset: string): string | null =>
@@ -386,6 +390,7 @@ export async function readSanityGames(options: SanityReadOptions = {}): Promise<
         publishers: publishersOf(raw.publishers, projectId, dataset),
         rules: byLanguage((language) => rulesLinkOf(raw, language)),
         pictures,
+        ...focusOf(raw.coverFocus),
         tint: pictures.background ? tintOf(raw.palette) : null,
         gallery: galleryOf(raw.gallery, projectId, dataset),
         helpers: helpersOf(raw.helpers),

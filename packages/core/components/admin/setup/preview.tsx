@@ -79,7 +79,7 @@ export function LinkPreview({ image, title, description, domain }: { image: stri
       <CardContent>
         <div className="overflow-hidden rounded-xl border bg-background shadow-surface">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={image} alt="" className="aspect-1200/630 w-full bg-muted object-cover" />
+          <img src={image} alt="" className="aspect-video w-full bg-muted object-cover" />
           <div className="flex flex-col gap-0.5 p-3">
             <p className="text-xs text-muted-foreground uppercase">{domain}</p>
             <p className="line-clamp-1 text-sm">{title || "Title"}</p>

@@ -171,6 +171,9 @@ describe("the cover of a game (PLT-114)", () => {
     const crop = { _type: "sanity.imageCrop", top: 0.1, bottom: 0.1, left: 0, right: 0 }
     const game = after("catan", { cover: [row("Image", "en", imageOf(COVER_EN, { hotspot, crop }))] })
     expect((await only(game)).pictures.cover).toBe(COVER_EN.url)
+    // The middle of the hotspot is where the preview of the game's links is cut
+    expect((await only(game)).coverFocus).toBe(0.6)
+    expect(await only(after("catan", { cover: [row("Image", "en", imageOf(COVER_EN))] }))).not.toHaveProperty("coverFocus")
   })
 
   it("is none for the empty row of English that every game of the Studio has, and for a game that has no such field", async () => {

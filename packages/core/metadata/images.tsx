@@ -2,6 +2,7 @@
 import "server-only"
 import { ImageResponse } from "next/og"
 import sharp from "sharp"
+import { LINK_PREVIEW } from "../server/link-preview"
 import type { GameModule } from "../lib/binding"
 import { DEFAULT_LOCALE } from "../lib/i18n"
 import { mediaUrl } from "../lib/settings"
@@ -81,13 +82,14 @@ export async function renderIcon(game: GameModule, size: number) {
 
 /* ------------------------------------------------------------------ share image */
 
-export const SHARE_SIZE = { width: 1200, height: 630 }
+/** The size of the composition of a game with no cover; the others are 16:9 (`LINK_PREVIEW`) */
+const SHARE_SIZE = { width: 1200, height: 630 }
 
 /** `preview` makes the cover of the game with the site's logo, which the catalog holds and core does not know: null for a game with no cover. */
 export async function renderShareImage(game: GameModule, preview: () => Promise<Buffer | null>) {
   const [settings, skin] = await Promise.all([loadSettings(game, DEFAULT_LOCALE), loadSkin(game, DEFAULT_LOCALE)])
   const custom = await loadImage(settings.shareImage)
-  if (custom) return imageResponse(await sharp(custom).resize(1200, 630, { fit: "cover" }).jpeg({ quality: 88 }).toBuffer(), "image/jpeg")
+  if (custom) return imageResponse(await sharp(custom).resize(LINK_PREVIEW.width, LINK_PREVIEW.height, { fit: "cover" }).jpeg({ quality: 88 }).toBuffer(), "image/jpeg")
   const cover = await preview()
   if (cover) return imageResponse(cover, "image/jpeg")
 

@@ -112,13 +112,13 @@ export function IdentityPage({ initial, domain, credits: creditLabels }: { initi
         </CardHeader>
         <CardContent>
           <FileTile
-            label="Image · 1200 × 630"
+            label="Image · 1200 × 675"
             accept={IMAGE_ACCEPT}
-            aspect="aspect-4/3"
+            aspect="aspect-video"
             checker={false}
             custom={!!data.settings.shareImage?.startsWith("https://")}
             preview={<Img src={shareUrl} className="size-full object-cover" />}
-            hint="Cropped to 1200 × 630 and served as JPG, the format every app reads."
+            hint="Cropped to 1200 × 675 and served as JPG, the format every app reads."
             busy={s.uploading === "shareImage"}
             disabled={disabled}
             onFile={(f) => s.upload("shareImage", f)}

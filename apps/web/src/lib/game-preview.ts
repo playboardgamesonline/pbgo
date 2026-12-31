@@ -14,7 +14,7 @@ export async function gamePreview(slug: string): Promise<Buffer | null> {
   try {
     const response = await fetch(cover, { signal: AbortSignal.timeout(8000) })
     if (!response.ok) throw new Error(`HTTP ${response.status}`)
-    return await linkPreview(new Uint8Array(await response.arrayBuffer()))
+    return await linkPreview(new Uint8Array(await response.arrayBuffer()), entry.game.coverFocus)
   } catch (error) {
     console.error("The preview of the game could not be made", slug, error)
     return null
