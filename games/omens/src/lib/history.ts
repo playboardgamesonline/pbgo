@@ -10,8 +10,8 @@ export function actorOf(event: OmensEvent): string | null {
   return "by" in event ? event.by : null
 }
 
-/** A line of the history: what happened, in the game's words */
-export function sentenceOf(event: OmensEvent, { words, players, nickname }: HistoryContext): string {
+/** A line of the history: what happened, in the game's words; null for what the next line says again (a card that a player will show, then shows) */
+export function sentenceOf(event: OmensEvent, { words, players, nickname }: HistoryContext): string | null {
   const card = (key: CardKey) => cardWords(key, words).name
   const cards = (keys: readonly CardKey[]) => keys.map(card).join(", ")
   switch (event.kind) {
@@ -34,7 +34,7 @@ export function sentenceOf(event: OmensEvent, { words, players, nickname }: Hist
     case "placed":
       return fill(words.logPlaced, { card: card(event.card), name: nickname(event.front) })
     case "asked":
-      return fill(event.way === "show" ? words.logAskedShow : words.logAskedAsk, { name: nickname(event.to) })
+      return event.way === "show" ? null : fill(words.logAskedAsk, { name: nickname(event.to) })
     case "showed":
       return event.card ? fill(words.logShowedCard, { card: card(event.card), name: nickname(event.to) }) : fill(words.logShowed, { name: nickname(event.to) })
     case "exchange":

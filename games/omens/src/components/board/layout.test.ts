@@ -2,7 +2,7 @@ import { chairsOf, cornersOfBox, frameBoxOfPoses, polygonsOverlap, screenQuad, w
 import { railWidth } from "@pbgo/core/lib/rail"
 import { describe, expect, it } from "vitest"
 import { fitFor, handBox } from "./camera"
-import { CARD, discardBox, discardPoses, frontPose, heldLayout, middleBoxes, personBox, PLAYERS, tableLines } from "./layout"
+import { CARD, discardBox, discardPoses, playMiddle, frontPose, heldLayout, middleBoxes, personBox, PLAYERS, tableLines } from "./layout"
 
 const counts = Array.from({ length: PLAYERS[1] - PLAYERS[0] + 1 }, (_, i) => PLAYERS[0] + i)
 
@@ -23,7 +23,7 @@ describe("the layout of the table", () => {
       })
   }
 
-  it("lays the discard in one pile, face down, at the size of every other card", () => {
+  it("lays the discard in one pile, face down, at the size of the card in front of a player", () => {
     for (const n of counts) {
       const room = discardBox(n)
       const poses = discardPoses(25, n)
@@ -33,8 +33,18 @@ describe("the layout of the table", () => {
       expect(poses[24]!.position.y).toBeGreaterThan(poses[0]!.position.y)
       const [, other] = tableLines(n)
       expect(poses[0]!.scale).toBe(frontPose(other!, n).scale)
-      expect(heldLayout(3, other!.seat, n)[0]!.scale).toBe(poses[0]!.scale)
+      expect(heldLayout(3, other!.seat, n)[0]!.scale).toBeLessThanOrEqual(poses[0]!.scale!)
     }
+  })
+
+  it("gathers and deals the cards between the players, clear of every plate", () => {
+    for (const n of counts)
+      for (const seated of [true, false]) {
+        const { x, z } = playMiddle(chairsOf(n, seated))
+        const half = CARD.width / 2
+        const pack = worldQuad({ minX: x - half, maxX: x + half, minZ: z - CARD.height / 2, maxZ: z + CARD.height / 2 })
+        for (const line of tableLines(n, seated)) expect(polygonsOverlap(pack, cornersOfBox(line.plateBox, line.seat))).toBe(false)
+      }
   })
 
   it("keeps the place of a player apart from the one of their card", () => {

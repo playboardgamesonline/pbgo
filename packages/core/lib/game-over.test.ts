@@ -183,7 +183,7 @@ describe("labelledPlacesOf", () => {
     const places = labelledPlacesOf(teams, (place) => team[place.results[0]!.playerId])
     expect(places.map((place) => [place.rank, place.label, place.results.map((r) => r.playerId)])).toEqual([
       [1, "Sherlock team", ["a", "c"]],
-      [3, "Moriarty team", ["b", "d"]],
+      [2, "Moriarty team", ["b", "d"]],
     ])
   })
 
@@ -207,6 +207,15 @@ describe("summaryOf", () => {
 
   it("says lost at a table of two", () => {
     expect(summaryOf({ winners: ["a"], players: [result("a", 5, 1), result("b", 3, 2)] }, "b")).toMatchObject({ title: "You lost", outcome: "loss", place: 2 })
+  })
+
+  it("counts the teams, not their players, when the game names them", () => {
+    const team: Record<string, string> = { a: "Star", b: "Star", c: "Moon", d: "Moon", e: "Diamond", f: "Diamond" }
+    const labelOf = (place: { results: { playerId: string }[] }) => team[place.results[0]!.playerId]
+    const two: Results = { winners: ["a", "b"], players: [result("a", 2, 1), result("b", 2, 1), result("c", 1, 3), result("d", 1, 3)] }
+    expect(summaryOf(two, "c", undefined, labelOf)).toMatchObject({ title: "You lost", outcome: "loss", place: 2 })
+    const three: Results = { winners: ["a", "b"], players: [...two.players, result("e", 0, 5), result("f", 0, 5)] }
+    expect(summaryOf(three, "e", undefined, labelOf)).toMatchObject({ title: "3rd place", place: 3 })
   })
 
   it("calls it a draw when every player is a winner", () => {

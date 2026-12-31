@@ -67,12 +67,16 @@ export function twoSided(results: Results): boolean {
 /** A place of the end screen with what the game calls it besides the names of its players: the team of a game played in teams. A game that names no place gives none */
 export type LabelledPlace = Place & { label?: string }
 
-/** The places of a finished game, each with the name the game gives it (`labelOf`: a team's name, for a game played in teams), or none */
+/**
+ * The places of a finished game, each with the name the game gives it (`labelOf`: a team's name, for a game played in teams), or none. When every place has a name the places are teams, and they are counted as teams: behind a team of two that won, the next
+ * team is second, not third as its players are.
+ */
 export function labelledPlacesOf(results: Results, labelOf?: (place: Place) => string | undefined): LabelledPlace[] {
-  return placesOf(results).map((place) => {
+  const places = placesOf(results).map((place): LabelledPlace => {
     const label = labelOf?.(place)
     return label ? { ...place, label } : place
   })
+  return places.every((place) => place.label) ? places.map((place, index) => ({ ...place, rank: index + 1 })) : places
 }
 
 /** How the game ended for the visitor, for the head of the end screen. */
@@ -89,8 +93,8 @@ export type Summary = {
   points: number | null
 }
 
-/** How the game ended for `playerId`, in `words` (default English). A visitor the results do not name (they are not one of the players) is told only that it is over. */
-export function summaryOf(results: Results, playerId: string | null, words: Words = ENGLISH_WORDS): Summary {
+/** How the game ended for `playerId`, in `words` (default English); `labelOf`, which names the teams (`labelledPlacesOf`), makes the place the one of their team, and a side beaten by the only other one lost. A visitor the results do not name (they are not one of the players) is told only that it is over. */
+export function summaryOf(results: Results, playerId: string | null, words: Words = ENGLISH_WORDS, labelOf?: (place: Place) => string | undefined): Summary {
   const { t } = words
   const of = results.players.length
   const mine = results.players.find((player) => player.playerId === playerId)
@@ -106,9 +110,14 @@ export function summaryOf(results: Results, playerId: string | null, words: Word
       return { title: t("youWon"), outcome: "win", place: mine.rank, of, points }
     case "draw":
       return { title: t("drawTitle"), outcome: "draw", place: mine.rank, of, points }
-    default:
+    default: {
+      const places = labelledPlacesOf(results, labelOf)
+      const teams = places.every((each) => each.label)
+      const place = places.find((each) => each.results.some((result) => result.playerId === mine.playerId))?.rank ?? mine.rank
+      const sides = teams ? places.length : of
       // a place at a table of more than two, but for a game whose losers all lost together, with no points to rank them (a team): they lost
-      return { title: of > 2 && !twoSided(results) ? t("placeTitle", { place: ordinalIn(mine.rank, words.language) }) : t("youLost"), outcome: "loss", place: mine.rank, of, points }
+      return { title: sides > 2 && !twoSided(results) ? t("placeTitle", { place: ordinalIn(place, words.language) }) : t("youLost"), outcome: "loss", place, of, points }
+    }
   }
 }
 

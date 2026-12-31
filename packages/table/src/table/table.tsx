@@ -79,6 +79,8 @@ export type TableProps = {
    * the next deal waits for it and for a breath (`TRANSITIONS.roundEnd`). Absent: a round ends with no pack
    */
   round?: string | number
+  /** Where the cards of a round come together when it ends, on the table (default: its middle, 0, 0): for a table whose play area lies elsewhere */
+  gatherAt?: { x: number; z: number }
   /** What falls on the winners at the end of the game, and in which colours (default: confetti in the colours of the players' seats; `GameEnd`) */
   celebration?: TableCelebration
   /**
@@ -151,7 +153,7 @@ function Loaded({ onLoaded }: { onLoaded?: () => void }) {
  * The table every game plays on: a canvas with the camera, an endless surface, the lights and the share photo, the memory that lets a card which changes place fly from where it was, and the zones that what is dragged is let go on. Cards and everything else go inside.
  * While the debug panel is open it also holds the tools of the table (`debug/table-debug.tsx`): the folders for what it owns, helpers drawn over it, an inspector and a slow motion.
  */
-export function Table({ id = TABLE_CANVAS_ID, camera, intro, playIntro, surface, lights, near = 0.1, far = 300, held = false, onLoaded, onEmptyPress, plates = 1, vignette = TABLE_VIGNETTE, sweepTo = null, round, celebration: ownCelebration, ambience: ownAmbience = HOUSE_LIGHT, children }: TableProps) {
+export function Table({ id = TABLE_CANVAS_ID, camera, intro, playIntro, surface, lights, near = 0.1, far = 300, held = false, onLoaded, onEmptyPress, plates = 1, vignette = TABLE_VIGNETTE, sweepTo = null, round, gatherAt, celebration: ownCelebration, ambience: ownAmbience = HOUSE_LIGHT, children }: TableProps) {
   const framed = useFramedTable()
   // The column of information at the right of a game's screen: the board is centred beside it, and the table goes on under it
   const rail = useContext(RailContext)
@@ -208,7 +210,7 @@ export function Table({ id = TABLE_CANVAS_ID, camera, intro, playIntro, surface,
                   </CameraSettingsContext.Provider>
                 </RailContext.Provider>
               </OpeningProvider>
-              <Sweep to={sweepTo} round={round} />
+              <Sweep to={sweepTo} round={round} middle={gatherAt} />
               {debugging && (
                 <Suspense fallback={null}>
                   <TableDebug camera={camera} intro={entrance} lights={lights} surface={surface} />

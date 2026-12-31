@@ -13,9 +13,10 @@ import { usePoseMemory } from "./memory-context"
 import { sharedPlace } from "./shared-place"
 import { scratchPose, SWEEP, sweepDelay, sweepPose } from "./sweep-path"
 import { MOTION_CLOCK, motionDt } from "../motion/motion"
-import { holdDeal, pileTop, roundWait, type TableMoments, type TablePile, usePilePlace, useTableMoments } from "../transitions/moments"
-import { LAYER, type PileAt, pileSlot } from "../transitions/pack"
-import { dealShare, dealtCount, pouredCount } from "../transitions/round-pile"
+import { holdDeal, pileTop, type TableMoments, type TablePile, useTableMoments } from "../transitions/moments"
+import { DealtPile } from "../transitions/dealt-pile"
+import type { PileAt } from "../transitions/pack"
+import { pouredCount } from "../transitions/round-pile"
 import { gatherPlan, type GatherPlan, type LyingPile } from "../transitions/gather"
 import { PackShuffle, type PackCard } from "../transitions/pack-shuffle"
 import { TRANSITIONS } from "../transitions/settings"
@@ -42,6 +43,9 @@ type Pack = {
 // How long ago, in milliseconds, a card left its place to be one of the cards of a round that ends
 const ROUND_WINDOW = 400
 
+/** Where the cards of a round come together unless the board says another place */
+const CENTRE = { x: 0, z: 0 }
+
 type Ghost = { key: number; id: CardId; from: Pose; look: SweptLook; delay: number }
 let counter = 0
 
@@ -50,7 +54,7 @@ let counter = 0
  * fly to `to` together, one a hair after the other (`SWEEP`), where they are gone. A card that comes back with the same id while its copy flies (a board that draws it a moment later) takes over from it. Nothing for a visitor who asks for
  * less motion: the cards go at once, as before.
  */
-export function Sweep({ to, round }: { to: Pose | null; round?: string | number }) {
+export function Sweep({ to, round, middle: gathersAt = CENTRE }: { to: Pose | null; round?: string | number; middle?: { x: number; z: number } }) {
   const memory = usePoseMemory()
   const moments = useTableMoments()
   const reduced = usePrefersReducedMotion()
@@ -83,7 +87,7 @@ export function Sweep({ to, round }: { to: Pose | null; round?: string | number 
           ...gone.map((o) => ({ key: `swept-${String(o.id)}`, front: o.look.front, back: o.look.back, from: { position: o.position.clone(), quaternion: o.quaternion.clone(), scale: o.scale.x } })),
         ]
         const { size } = gone[0]!.look
-        const middle = { x: 0, z: 0, scale: deck?.scale ?? gone[0]!.scale.x }
+        const middle = { x: gathersAt.x, z: gathersAt.z, scale: deck?.scale ?? gone[0]!.scale.x }
         const plan = gatherPlan(
           cards.map((card) => card.from),
           { size, at: middle, settle: deck, wait: r.look, ...(pile ? landingOf(pile, cards.length) : {}), ...(kept ? { over: kept.over, top: kept.top, up: kept.up, rank: [...cards.slice(gone.length).map(() => 0), ...gone.map((one) => one.to?.y ?? 0)] } : {}), piles: lyingPiles(moments, given) },
@@ -126,36 +130,10 @@ export function Sweep({ to, round }: { to: Pose | null; round?: string | number 
             moments?.poured(pack.kept ? 0 : pack.cards.length)
           }}
         />}
-      {lying?.lies && <DealtPile key={lying.key} pack={lying} at={lying.lies} onGone={() => setLying(null)} />}
+      {lying?.lies && <DealtPile key={lying.key} name={`dealt-${lying.key}`} backs={lying.cards.map((card) => card.back)} size={lying.size} at={lying.lies} onGone={() => setLying(null)} />}
       {to && ghosts.map((ghost) => <SweptCard key={ghost.key} ghost={ghost} to={to} onGone={() => setGhosts((list) => list.filter((g) => g.key !== ghost.key))} />)}
     </>
   )
-}
-
-/** The cards of a round in a game that has no draw pile: a pile where they came together, which the next deal takes one after the other until none is left */
-function DealtPile({ pack, at, onGone }: { pack: Pack; at: PileAt; onGone: () => void }) {
-  const moments = useTableMoments()
-  const count = pack.cards.length
-  const [left, setLeft] = useState(count)
-  const deal = useRef<{ start: number; seconds: number } | null>(null)
-  usePilePlace({ key: `dealt-${pack.key}`, at, count: left, shown: left, limit: count, y: pileSlot(at, 0).position.y, step: LAYER })
-  useFrame(() => {
-    if (roundWait(moments) > 0) return
-    const now = dealtCount(count, 0, dealShare(deal))
-    if (now <= 0) onGone()
-    else if (now !== left) setLeft(now)
-  })
-  const geometry = useMemo(() => cardGeometry(pack.size.width, pack.size.height, pack.size.radius), [pack.size])
-  return pack.cards.slice(0, left).map((card, i) => {
-    const { position, quaternion, scale } = pileSlot(at, i)
-    return (
-      <group key={card.key} position={position} quaternion={quaternion} scale={scale}>
-        <mesh geometry={geometry} raycast={noRaycast} rotation-y={Math.PI}>
-          <meshBasicMaterial map={card.back} toneMapped={false} />
-        </mesh>
-      </group>
-    )
-  })
 }
 
 /** How high the draw pile stands while the cards gather, and once `cards` of them are on it */

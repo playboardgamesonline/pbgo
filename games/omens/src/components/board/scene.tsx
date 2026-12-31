@@ -16,6 +16,7 @@ import {
   FloorButton,
   gameCloth,
   HAND_ACTION_SETTINGS,
+  OpeningPack,
   HandAction,
   handActionPlace,
   HeldHand,
@@ -55,7 +56,7 @@ import type { ClientCatalog } from "../../lib/catalog"
 import { symbolOf } from "../../lib/teams"
 import { cardWords, fill } from "../../lib/words"
 import { cameraFor } from "./camera"
-import { buttonZ, dealtFrom, discardBox, discardPoses, frontInWorld, frontPose, HAND_SETTINGS, handSettingsFor, heldFrom, heldLayout, heldShadowOf, LAYOUT_FIELDS, joinPose, LAYOUT_SETTINGS, lawZ, lines, MIDDLE, personBox, plateSettingsOf, RINGS, teamOf } from "./layout"
+import { buttonZ, cardScaleOf, dealtFrom, discardBox, discardPoses, frontInWorld, frontPose, HAND_SETTINGS, handSettingsFor, heldFrom, heldLayout, heldShadowOf, LAYOUT_FIELDS, joinPose, LAYOUT_SETTINGS, lawZ, lines, MIDDLE, playMiddle, personBox, plateSettingsOf, RINGS, teamOf } from "./layout"
 import { PACE_FIELDS, PACE_SETTINGS, type Reveal, type Shown, type Timeline, type Travel } from "./pacing"
 import { CARD_SIZE, useFaces } from "./textures"
 import { type Choice, type ClientAction, type Goal, layCard, NO_CHOICE, type Step } from "./turn"
@@ -273,7 +274,7 @@ function World({ hand: handSettings, catalog, view, shown, onAction, busy, step,
         const front = shown.fronts.get(player.id)
         const fate = shown.fates.get(player.id)
         const status = fate ? (fate.wins ? words.winsBout : fill(words.discarded, { cards: fate.by.map((card) => cardWords(card, words).name).join(", ") })) : undefined
-        const wins = view.standings.find(({ playerId }) => playerId === player.id)?.score ?? 0
+        const wins = view.sharedScores[player.team]?.score ?? 0
         const taking = litOf(`take:${player.id}`)
         // a player who can be chosen is lit by the cards they hold, never by their name nor a zone on the table (the owner, 2026-12-31); the name is lit only where there is no card to light
         const chosen = litOf(`player:${player.id}`) ?? litOf(`pick:${player.id}`)
@@ -337,6 +338,9 @@ function World({ hand: handSettings, catalog, view, shown, onAction, busy, step,
         cards={away.map(({ from, to, card }) => ({ key: `${from}>${to}`, ...(card ? { id: card } : {}), front: card ? faces.face(card) : faces.back, back: faces.back, speed: 0.22, ...(from === meId ? {} : { from: handOf(from) }) }))}
       />
 
+      {/* The first deal: its cards fall onto the middle of the play area, then go out from there (the owner, 2026-12-31) */}
+      {deal && <OpeningPack count={view.players.reduce((sum, { id }) => sum + (shown.counts.get(id) ?? 0), 0)} at={{ ...playMiddle(chairs), scale: cardScaleOf(chairs) }} size={CARD_SIZE} back={faces.back} />}
+
       {/* The cards discarded this round: one pile, face down (the owner, 2026-12-29) */}
       <Zone layout={discardPoses(shown.discard.length, chairs)} size={CARD_SIZE} cards={shown.discard.map((card) => cardOf(card))} />
 
@@ -376,7 +380,7 @@ export function Scene(props: SceneProps) {
   const letGo = !props.busy && (props.choice.card || props.choice.player) ? () => props.onChoice(NO_CHOICE) : undefined
   return (
     // no `sweepTo`: a back that leaves a hand is the card that is played or given, and must not fly to the middle as well
-    <Table round={props.view.round} camera={camera} ambience={LIGHT} surface={surface} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
+    <Table round={props.view.round} gatherAt={playMiddle(chairsOf(players, seated))} camera={camera} ambience={LIGHT} surface={surface} vignette={TABLE_VIGNETTE} held={props.held} onLoaded={props.onLoaded} onEmptyPress={letGo}>
       <CardLook body={CARD_BODY} motion={CARD_MOTION}>
         <World {...props} hand={handSettingsFor(viewport)} />
       </CardLook>

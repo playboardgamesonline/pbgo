@@ -1,4 +1,4 @@
-import type { CardFace, LogEntry, OptionValues, Results, RngPosition, SharedScore, Standing, Step, Submissions, Timer } from "@pbgo/engine-kit"
+import type { CardFace, LogEntry, OptionValues, Results, RngPosition, SharedScore, Step, Submissions, Timer } from "@pbgo/engine-kit"
 import { SHARED_ERROR_CODES } from "@pbgo/engine-kit"
 import type { CardKey } from "./catalogue"
 
@@ -164,8 +164,7 @@ export type PlayerView = {
   /** `null` for a spectator, or a player who is not at the table. */
   me: Me | null
   players: PublicSeat[]
-  /** The rounds won by each player's team. */
-  standings: Standing[]
+  /** The rounds won by each team, in the order of the teams: a player has no score of their own. */
   sharedScores: SharedScore[]
   /** The players of each team, in seat order. */
   teams: string[][]

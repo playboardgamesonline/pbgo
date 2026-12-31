@@ -1,13 +1,13 @@
 # Présages · Play Board Games Online
 
-Présages (Omens), at `/omens`. Finished, shown on the site as "Coming soon" and not playable yet (the owner, 2026-12-29): opening it is `live`, `indexable` and `beta: true` with `launchedAt` in the registry (`packages/games/src/registry.ts`). Its content was published in Sanity on 2026-12-26.
+Présages (Omens), at `/omens`. Live in public beta since 2026-12-31, on the owner's word. Its content was published in Sanity on 2026-12-26.
 
 Play it: `pnpm dev`, then `http://localhost:3100/omens/preview/play?players=4` (no database, no account; the pictures come from Sanity, published documents only). `&scenario=` opens a situation of `packages/engine/src/debug.ts` (`turn`, `bout`, `round`, `over`, `dream`, `law`, `secret`, `absolute`, `jealousy`, `wrath`, `betrayal`), `&seat=` another seat.
 
 ## Structure
 - `packages/engine`: `@omens/engine`, the rules. 4 to 6 players in teams made by the Absolutes, first team with 2 rounds (1 at a fast table, `goalFor`). `catalogue.ts` holds the 35 cards, `flow.ts` the moves, `round.ts` the deal, the lightnings and the end of a bout, `machine.ts` what is worked out from the state
 - `src/lib/words.ts`: the names of the words of the board. The words are in Sanity (`texts`, and the name and effect of each `card`), in four languages, from `content/data`; the booklet is in French only, so the English, the Spanish and the German are ours
-- the table as the owner wants it (2026-12-29): the viewer's hand whole at the left of the screen, one size for every card of the table, the discard in one pile face down at the right of the viewer, whose name and card stand as near the middle as the others' (2026-12-30), a card that is given or shown held up in the middle of the screen before it goes into the hand (`Reveal`, `Travel` of `pacing.ts`), and two places to choose on each player, their card or their name with their hand (`personBox`)
+- the table as the owner wants it (2026-12-29): the viewer's hand whole at the left of the screen, one size for every card that lies on the table and a smaller one for the hands of the others (2026-12-31), the discard in one pile face down at the right of the viewer, whose name and card stand as near the middle as the others' (2026-12-30), a card that is given or shown held up in the middle of the screen before it goes into the hand (`Reveal`, `Travel` of `pacing.ts`), and two places to choose on each player, their card or their name with their hand (`personBox`)
 - `src/components/board`: `scene.tsx` (the table), `layout.ts` (every measure), `turn.ts` (a card is selected, then its zone is pressed), `pacing.ts` (how long a bout stays to be read), `textures.ts` (the pictures of the catalog on the cards)
 - `src/components/game/game.tsx`: the HUD, the moments, the history and the end screen
 - `src/sanity`, `src/lib/catalog.ts`: what the board reads from Sanity. A picture that is not published shows as a stand-in with its key

@@ -227,7 +227,7 @@ export function GameOver({
               pointsOf={pointsOf}
               game={title}
               crown={(size) => (hostIcon ? <HostIcon className={cn("inline-block shrink-0 bg-current", size)} /> : <TurnCrown still className={size} />)}
-              summary={summaryOf(results, game.meId, words)}
+              summary={summaryOf(results, game.meId, words, labelOf)}
               places={places}
               winners={results.winners}
               together={results.coop}
