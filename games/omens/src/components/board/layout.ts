@@ -175,8 +175,14 @@ export const discardBox = (chairs: number): TableBox => {
 export const lawZ = (chairs: number) => discardBox(chairs).maxZ + MIDDLE.law.gap
 export const buttonZ = (line: Line, chairs: number) => frontInWorld(line, chairs).position.z
 
-/** Where the cards are dealt from: over the pile of the discarded cards, where the cards of a round gather when it ends, face down */
-export const dealtFrom = (chairs: number): Pose => onTable(RINGS[chairs]!.discard.x, RINGS[chairs]!.discard.z, { y: 1.6, face: "down", scale: cardScaleOf(chairs) })
+/** The middle of the play area, between the cards of the players: where the cards of a round gather when it ends, and where the pack of a deal lies (the owner, 2026-12-31) */
+export const playMiddle = (chairs: number): Place => {
+  const placed = [...seats(Array.from({ length: chairs }, (_, i) => `${i}`), "0").values()].map((seat) => seat.z)
+  return { x: 0, z: (Math.min(...placed) + Math.max(...placed)) / 2 }
+}
+
+/** Where the cards are dealt from: over the pack in the middle of the play area, face down */
+export const dealtFrom = (chairs: number): Pose => onTable(playMiddle(chairs).x, playMiddle(chairs).z, { y: 1.6, face: "down", scale: cardScaleOf(chairs) })
 
 /** The boxes of the pile, in the world, which nothing else covers during a round: the pile, and the line of the Law */
 export const middleBoxes = (chairs: number): TableBox[] => [discardBox(chairs), boxOfRect({ x: RINGS[chairs]!.discard.x, z: lawZ(chairs), width: 2.4, depth: MIDDLE.law.height })]
