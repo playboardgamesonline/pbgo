@@ -6,7 +6,7 @@ A small drawing that stands where the page has nothing to show yet, or where a w
 
 ## The desert
 
-`DesertScene` stands over the words of a list of tables that is empty, in the media of an [Empty](../03-components/04-surfaces/07-empty.md).
+`DesertScene` stands over the words of a list of tables or of tournaments that is empty, in the media of an [Empty](../03-components/04-surfaces/07-empty.md).
 
 ```specimen
 empty-desert

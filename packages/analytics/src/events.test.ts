@@ -61,6 +61,7 @@ const CLIENT: { [Name in keyof ClientEvents]: ClientEvents[Name] } = {
   invite_link_copied: { game: "courtisans", from: "search" },
   quick_play_page_left: { mode: "normal", games: ["courtisans"], wait_s: 42 },
   game_wanted: { game: "dixit" },
+  tournaments_wanted: {},
   game_alert_set: { game: "root", on: true },
   newsletter_set: { on: true },
   terms_accepted: { required: false },

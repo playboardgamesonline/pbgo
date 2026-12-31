@@ -236,7 +236,7 @@ const fr: HubTexts = {
       heading: "Aucune table à rejoindre pour l'instant",
       description: "Les tables que leurs hôtes ouvrent à tous s'affichent ici tant qu'elles attendent des joueurs. Ouvre-en une depuis un jeu, rends-la publique ou partage son lien.",
     },
-    tournaments: { heading: "Pas encore de tournoi", description: "Les tournois entre amis, et les publics, arrivent bientôt. Les tournois en cours s'afficheront ici." },
+    tournaments: { heading: "Pas encore de tournoi pour le moment", description: "Les tournois entre amis, et les publics, arrivent bientôt. Les tournois en cours s'afficheront ici." },
     whatsNew: { heading: "Rien à lire pour l'instant", description: "Les nouveaux jeux et les nouveautés de chaque version seront publiés ici." },
   },
   figures: {
