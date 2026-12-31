@@ -80,6 +80,8 @@ export type CatalogGame = {
   rules: Partial<Record<Locale, string>>
   /** The address of each picture in the image CDN of the platform's Sanity project, the file itself and whole (`pictureUrl` sizes it); null for a picture the game does not have. */
   pictures: Record<ArtSlot, string | null>
+  /** Where the preview of the game's links is centred down its cover, which is taller than the preview, from 0 (the top) to 1: the hotspot of the cover in the Studio. Left out for a cover with none, which is cut around its middle. */
+  coverFocus?: number
   /** What the blacks of the game's page lean to, from the colours of its background (`tintOf`). Null for a game with no background and for one whose background is grey. */
   tint: Tint | null
   /** The pictures and the clips the game's page shows after its cover, in the order the Studio lists them, `GALLERY_MAX` at most. Empty: the page shows the cover alone. */

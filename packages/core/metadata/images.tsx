@@ -82,7 +82,7 @@ export async function renderIcon(game: GameModule, size: number) {
 
 /* ------------------------------------------------------------------ share image */
 
-/** The size of the composition of a game with no cover; the others have the shape of a cover (`LINK_PREVIEW`) */
+/** The size of the composition of a game with no cover; the others are 16:9 (`LINK_PREVIEW`) */
 const SHARE_SIZE = { width: 1200, height: 630 }
 
 /** `preview` makes the cover of the game with the site's logo, which the catalog holds and core does not know: null for a game with no cover. */

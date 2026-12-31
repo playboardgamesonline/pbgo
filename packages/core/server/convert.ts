@@ -31,11 +31,11 @@ export async function imageToIcon(file: File): Promise<Converted> {
   }
 }
 
-/** Share image: 1200×900 JPEG cropped at the center, read by WhatsApp, iMessage, LinkedIn, Discord… */
+/** Share image: 1200×675 JPEG cropped at the center, read by WhatsApp, iMessage, LinkedIn, Discord… */
 export async function imageToShare(file: File): Promise<Converted> {
   const input = Buffer.from(await file.arrayBuffer())
   try {
-    const buffer = await sharp(input).rotate().resize(1200, 900, { fit: "cover" }).flatten({ background: "#000000" }).jpeg({ quality: 88, mozjpeg: true }).toBuffer()
+    const buffer = await sharp(input).rotate().resize(1200, 675, { fit: "cover" }).flatten({ background: "#000000" }).jpeg({ quality: 88, mozjpeg: true }).toBuffer()
     return { buffer, filename: `${base(file.name)}.jpg`, contentType: "image/jpeg" }
   } catch {
     throw new ApiError("INVALID_FILE")

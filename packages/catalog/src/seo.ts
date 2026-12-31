@@ -67,17 +67,17 @@ export type GameSeo = {
   publishers: { name: string; url: string | null }[]
 }
 
-/** The size of the preview of a game's links, the shape of a cover (`LINK_PREVIEW` of `@pbgo/core/server/link-preview`). */
-const PREVIEW_SIZE = { width: 1200, height: 900 }
+/** The size of the preview of a game's links, 16:9 (`LINK_PREVIEW` of `@pbgo/core/server/link-preview`). */
+const PREVIEW_SIZE = { width: 1200, height: 675 }
 
 /** The look of the preview: a new number is a new address, which the networks, which keep the pictures they have seen, read again. */
-const PREVIEW_LOOK = 1
+const PREVIEW_LOOK = 2
 
-/** The address of the preview of a game's links, the route `/api/catalog/<slug>/share`: it holds the start of the name of the cover's file, so that a new cover is a new address. */
-export function previewPath(slug: string, cover: string | null): string | null {
+/** The address of the preview of a game's links, the route `/api/catalog/<slug>/share`: it holds the start of the name of the cover's file, and where it is cut (`coverFocus`), so that a new cover or a new framing is a new address. */
+export function previewPath(slug: string, cover: string | null, focus = 0.5): string | null {
   if (!cover) return null
   const file = cover.slice(cover.lastIndexOf("/") + 1)
-  return `/api/catalog/${slug}/share?v=${encodeURIComponent(file.slice(0, 12))}-${PREVIEW_LOOK}`
+  return `/api/catalog/${slug}/share?v=${encodeURIComponent(file.slice(0, 12))}-${Math.round(focus * 1000)}-${PREVIEW_LOOK}`
 }
 
 /**
@@ -97,7 +97,7 @@ export function gameSeo(entry: CatalogEntry, description: GameSeo["description"]
     live: entry.live,
     description,
     image: sharePicture(game),
-    preview: previewPath(entry.slug, game.pictures.cover),
+    preview: previewPath(entry.slug, game.pictures.cover, game.coverFocus),
     players: game.players,
     minutes: game.duration,
     age: game.age,

@@ -64,7 +64,7 @@ export type SiteSettings = {
   logo: string | null
   /** Tab icon (PNG or SVG); without it, generated from the logo */
   favicon: string | null
-  /** Share image 1200×900; without it, the cover of the game with the logo */
+  /** Share image 1200×675; without it, the cover of the game with the logo */
   shareImage: string | null
   minPlayers: number
   maxPlayers: number

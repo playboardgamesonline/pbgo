@@ -355,10 +355,11 @@ describe("gameMetadata", () => {
 
   it("unfurls with the cover and the site's logo for a game that has a cover, and keeps the bare cover in its JSON-LD", () => {
     const game = seo({ image: { url: cdn("cover-1x1.png"), wide: true }, preview: previewPath("the-mind", cdn("cover-1x1.png")) })
-    const url = `${SITE}/api/catalog/the-mind/share?v=cover-1x1.pn-1`
-    expect(gameMetadata(game, site).openGraph).toMatchObject({ images: [{ url, width: 1200, height: 900, alt: "The Mind" }] })
+    const url = `${SITE}/api/catalog/the-mind/share?v=cover-1x1.pn-500-2`
+    expect(gameMetadata(game, site).openGraph).toMatchObject({ images: [{ url, width: 1200, height: 675, alt: "The Mind" }] })
     expect(gameMetadata(game, site).twitter).toMatchObject({ card: "summary_large_image", images: [url] })
     expect(gameJsonLd(game, SITE).image).toBe(cdn("cover-1x1.png"))
+    expect(previewPath("the-mind", cdn("cover-1x1.png"), 0.4)).not.toBe(previewPath("the-mind", cdn("cover-1x1.png")))
     expect(previewPath("the-mind", null)).toBeNull()
   })
 
