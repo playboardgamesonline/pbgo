@@ -27,4 +27,7 @@ export type MarkerKey = (typeof MARKER_KEYS)[number]
 /** The field of the `game` document that holds the front of a marker */
 export const markerField = (key: MarkerKey) => `marker${key.charAt(0).toUpperCase()}${key.slice(1)}`
 
+/** The field of the `game` document that holds the reference card of a marker's player: its side for four and five players */
+export const aidField = (key: MarkerKey) => `aid${key.charAt(0).toUpperCase()}${key.slice(1)}`
+
 export const titleOf = (choices: { title: string; value: string | number }[], value: unknown) => choices.find((choice) => choice.value === value)?.title

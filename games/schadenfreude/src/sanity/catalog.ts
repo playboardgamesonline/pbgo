@@ -12,13 +12,13 @@ type Localized = Parameters<typeof translate<string>>[0]
 type Image = SanityImageSource | null
 
 type CatalogResult = {
-  game: { cardBack: Image; scoreTrack: Image; markerArcher: Image; markerWitch: Image; markerKnight: Image; markerQueen: Image; markerViking: Image; motif: Image } | null
+  game: { cardBack: Image; scoreTrack: Image; markerArcher: Image; markerWitch: Image; markerKnight: Image; markerQueen: Image; markerViking: Image; aidArcher: Image; aidWitch: Image; aidKnight: Image; aidQueen: Image; aidViking: Image; motif: Image } | null
   texts: Record<string, unknown> | null
   cards: { category: string | null; value: number | null; image: Image }[]
 }
 
 const CATALOG_QUERY = defineQuery(`{
-  "game": *[_id == "game"][0]{ cardBack, scoreTrack, markerArcher, markerWitch, markerKnight, markerQueen, markerViking, motif },
+  "game": *[_id == "game"][0]{ cardBack, scoreTrack, markerArcher, markerWitch, markerKnight, markerQueen, markerViking, aidArcher, aidWitch, aidKnight, aidQueen, aidViking, motif },
   "texts": *[_id == "texts"][0],
   "cards": *[_type == "card"]{ category, value, image }
 }`)
@@ -36,6 +36,7 @@ export async function getClientCatalog({ game: module, locale, sanity }: LoaderC
       back: url(game?.cardBack),
       track: url(game?.scoreTrack),
       markers: { archer: url(game?.markerArcher), witch: url(game?.markerWitch), knight: url(game?.markerKnight), queen: url(game?.markerQueen), viking: url(game?.markerViking) },
+      aids: { archer: url(game?.aidArcher), witch: url(game?.aidWitch), knight: url(game?.aidKnight), queen: url(game?.aidQueen), viking: url(game?.aidViking) },
       motif: url(game?.motif),
     }
     const words = Object.fromEntries(WORD_KEYS.map((key) => [key, translate<string>(texts?.[key] as Localized, locale)?.trim() || missing(key)])) as Words
