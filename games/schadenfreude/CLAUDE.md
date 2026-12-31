@@ -22,12 +22,13 @@ Schadenfreude, served by `apps/web` at `/schadenfreude` outside production until
 1. Closest game: Skull King (tricks), without bids
 2. Players: 3 to 5, checked at the three counts
 3. Held: a hand of twelve at the most, sorted by suit then value; the cards kept face up in front of each player
-4. Middle: the score track of the box, right in the middle (the owner, 2026-12-26: "un truc au centre", the players farther out), with the marker of each player on the space of their total (41+ beyond 40, a row on the ground before the first point); the trick at its right in lines of two, the discards face down at its left. No mat. The plate says "23 / 40"
-5. Press: a card of the hand, then the trick (or drag). A card can be picked before one's turn
-6. Told: a whole trick stays in the middle with the card that takes it lit, then goes to its winner; a pair that cancels turns dark, then leaves
-7. Rounds: dealt by themselves
-8. Look: the red of the box, the yellow of its castle, the colours of its five markers. The cards are the publisher's, never ours
-9. Aids: `unplayable-cards` only
+4. Middle: the score track of the box on its side, in the farther half (the owner, 2026-12-31, from photos of real tables; the booklet only says to put it on the table), its foot at the left, with the marker of each player on the space of their total (41+ beyond 40, a row on the ground before the first point); the discards face down at its left; the trick in front of it, one row in the middle of the table. No mat. The plate says "23 / 40"
+5. The surface: `game.motif` is no pattern but a texture, the backgrounds of the real cards laid over one another tone on tone (`motif.ts`)
+6. Press: a card of the hand, then the trick (or drag). A card can be picked before one's turn
+7. Told: a whole trick stays in the middle with the card that takes it lit, then goes to its winner; a pair that cancels turns dark, then leaves
+8. Rounds: dealt by themselves
+9. Look: the red of the box, the yellow of its castle, the colours of its five markers. The cards are the publisher's, never ours
+10. Aids: `unplayable-cards` only
 
 ## Structure
 - `src/components/board/`: `scene.tsx`, `layout.ts`, `camera.ts`, `pacing.ts` (when each thing of a move happens), `taken.ts` (what the table shows of a trick that was just taken), `textures.ts` (the pictures of the cards), `score-track.tsx` with `track-spaces.ts` (where each space is on the picture) and `markers.ts` (the blocks cut along the outlines of `markers.json`)

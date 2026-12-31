@@ -4,7 +4,7 @@ import { discardBox, PLAYERS, tableLines, trackBox, trickBox } from "./layout"
 import { sharing, SPACE_SHARE, spaceOf, trackSpaces } from "./track-spaces"
 
 const ROOM = { x: 0, z: 0, angle: 0 }
-const box = { minX: 0, maxX: 1, minZ: 0, maxZ: 822 / 361 }
+const box = { minX: 0, maxX: 822 / 361, minZ: 0, maxZ: 1 }
 
 describe("the score track", () => {
   it("has a start, the forty spaces and the one beyond, none on another", () => {
@@ -28,7 +28,7 @@ describe("the score track", () => {
 
   it("gives each marker a start of its own", () => {
     expect(sharing([0, 0, 0])).toEqual([{ slot: 0, of: 1 }, { slot: 0, of: 1 }, { slot: 0, of: 1 }])
-    expect(new Set([0, 1, 2, 3, 4].map((seat) => trackSpaces(box, seat)[0]!.x)).size).toBe(5)
+    expect(new Set([0, 1, 2, 3, 4].map((seat) => trackSpaces(box, seat)[0]!.x.toFixed(6) + trackSpaces(box, seat)[0]!.z.toFixed(6))).size).toBe(5)
   })
 
   for (let n = PLAYERS[0]; n <= PLAYERS[1]; n++)

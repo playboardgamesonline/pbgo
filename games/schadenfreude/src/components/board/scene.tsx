@@ -41,7 +41,7 @@ import {
   type ZoneCard,
   ZoneGlow,
 } from "@pbgo/table"
-import { motifOf } from "./motif"
+import { textureOf } from "./motif"
 import { lightOf } from "@pbgo/table/table-lights"
 import { useDeferredValue, useEffect, useMemo, useState } from "react"
 import type { Texture } from "three"
@@ -259,7 +259,7 @@ function World({ view, words, pictures, onPlay, sending, ahead, onAhead, timelin
         )
       })}
 
-      {/* The score track, in the middle of the table, with the marker of each player */}
+      {/* The score track, on its side behind the trick, with the marker of each player */}
       <ScoreTrack pictures={pictures} box={trackBox(chairs)} players={view.players} totals={totals} />
 
       {/* The viewer's hand, held on the screen near its middle, three quarters of each card above the bottom edge */}
@@ -302,7 +302,7 @@ export function Scene(props: SceneProps) {
   const camera = useMemo(() => cameraFor(players, viewport, seated), [players, viewport, seated])
   const { theme } = useSiteSettings()
   const picture = useMatPicture(props.pictures.motif)
-  const surface = useMemo(() => gameCloth(theme.surface, motifOf(picture)), [theme.surface, picture])
+  const surface = useMemo(() => ({ ...gameCloth(theme.surface, textureOf(picture)), tile: 14 }), [theme.surface, picture])
   return (
     <Table round={props.view.round} camera={camera} surface={surface} vignette={TABLE_VIGNETTE} ambience={LIGHT} held={props.held} onLoaded={props.onLoaded}>
       <CardLook body={CARD_BODY} motion={CARD_MOTION}>
