@@ -21,15 +21,15 @@ export const PLAYERS: [number, number] = [4, 6]
 export const HAND_MAX = 6
 
 /**
- * The ellipse the lines of the opponents start on and the size of the cards, by the number of chairs (one more than the players for a table that is watched). Every card of the table has that one size, the one a player lays in front of them, the ones
- * the others hold and the ones that are discarded (the owner, 2026-12-29): as large as leaves every plate and card clear of the others and of the viewer's hand (`layout.test.ts`).
+ * The ellipse the lines of the opponents start on and the size of the cards, by the number of chairs (one more than the players for a table that is watched). `card` is the size of the cards that lie on the table, the one in front of each player and the discarded ones, and `held`
+ * the one of the cards the others hold: smaller, since they stand nearer the camera and are seen as large as the others (the owner, 2026-12-31): as large as leaves every plate and card clear of the others and of the viewer's hand (`layout.test.ts`).
  * `discard` is where the pile of the discarded cards lies: at the viewer's right, since in the middle it kept their name far from the table (the owner, 2026-12-30). `viewer` is where the viewer's own line starts, as near the middle as the cards allow, and `foot` where the camera holds the front of the table: further, so that the players at the sides stay clear of the viewer's hand
  */
-export const RINGS: Record<number, { x: number; z: number; card: number; discard: Place; viewer: number; foot: number }> = {
-  4: { x: 5.5, z: 3.8, card: 0.85, discard: { x: 2.9, z: -0.95 }, viewer: 0.65, foot: 2.65 },
-  5: { x: 6, z: 4.4, card: 0.88, discard: { x: 2.9, z: -0.6 }, viewer: 1, foot: 4 },
-  6: { x: 6, z: 5, card: 0.88, discard: { x: 3.2, z: 0 }, viewer: 1.6, foot: 4.6 },
-  7: { x: 8, z: 8, card: 1, discard: { x: 0, z: -1.2 }, viewer: 4.5, foot: 4.5 },
+export const RINGS: Record<number, { x: number; z: number; card: number; held: number; discard: Place; viewer: number; foot: number }> = {
+  4: { x: 5.5, z: 3.8, card: 1.05, held: 0.85, discard: { x: 2.9, z: -0.95 }, viewer: 0.65, foot: 2.65 },
+  5: { x: 6, z: 4.4, card: 1.08, held: 0.88, discard: { x: 2.9, z: -0.6 }, viewer: 1, foot: 4 },
+  6: { x: 6, z: 5, card: 1.05, held: 0.88, discard: { x: 3.2, z: 0 }, viewer: 1.6, foot: 4.6 },
+  7: { x: 8, z: 8, card: 1, held: 1, discard: { x: 0, z: -1.2 }, viewer: 4.5, foot: 4.5 },
 }
 
 /** The knobs of the layout, edited by the Layout folder of the debug panel (`scene.tsx` binds them with `useSettings`; the panel never runs in production) */
@@ -38,7 +38,7 @@ export const LAYOUT_SETTINGS = {
   viewerZ: 0,
   /** How far the ring of the others stands toward the far side: the player at the left sits clear of the viewer's hand, which is held at the bottom left of the screen */
   ringZ: -4.5,
-  /** The size of every card, over the one of `RINGS` */
+  /** The size of every card, laid or held, over the ones of `RINGS` */
   card: 1,
   /** The size of the plates */
   plateFew: 1,
@@ -59,7 +59,9 @@ export const LAYOUT_FIELDS: Record<keyof typeof LAYOUT_SETTINGS, Field> = {
 /** What grows with the table, for `chairs` chairs, from the value for the fewest players to the value for the most */
 const between = (chairs: number, few: number, many: number) => byPlayers(chairs, [few, many], PLAYERS)
 
+/** The size of a card that lies on the table, and of one that another player holds */
 export const cardScaleOf = (chairs: number) => RINGS[chairs]!.card * LAYOUT_SETTINGS.card
+const heldScaleOf = (chairs: number) => RINGS[chairs]!.held * LAYOUT_SETTINGS.card
 
 /** The settings of the plates at a table of `chairs` chairs: the kit's, scaled */
 export const plateSettingsOf = (chairs: number) => scaledSeat(between(chairs, LAYOUT_SETTINGS.plateFew, LAYOUT_SETTINGS.plateMany))
@@ -74,7 +76,7 @@ export function seats(ids: readonly string[], meId: string | null): Map<string, 
 
 /** The settings of the hands the others hold: the kit's, at the size of this table, the reach of the shadow with them, and leaning back toward the camera, which stands high, so that it sees their backs and not their edges */
 const heldSettings = (chairs: number): typeof HELD_FAN_SETTINGS => {
-  const scale = cardScaleOf(chairs)
+  const scale = heldScaleOf(chairs)
   const share = scale / HELD_FAN_SETTINGS.scale
   return { ...HELD_FAN_SETTINGS, lean: 0.3, sideLean: 0.4, scale, shadowBase: HELD_FAN_SETTINGS.shadowBase * share, shadowPerCard: HELD_FAN_SETTINGS.shadowPerCard * share }
 }

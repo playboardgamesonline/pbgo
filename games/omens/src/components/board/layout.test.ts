@@ -23,7 +23,7 @@ describe("the layout of the table", () => {
       })
   }
 
-  it("lays the discard in one pile, face down, at the size of every other card", () => {
+  it("lays the discard in one pile, face down, at the size of the card in front of a player", () => {
     for (const n of counts) {
       const room = discardBox(n)
       const poses = discardPoses(25, n)
@@ -33,7 +33,7 @@ describe("the layout of the table", () => {
       expect(poses[24]!.position.y).toBeGreaterThan(poses[0]!.position.y)
       const [, other] = tableLines(n)
       expect(poses[0]!.scale).toBe(frontPose(other!, n).scale)
-      expect(heldLayout(3, other!.seat, n)[0]!.scale).toBe(poses[0]!.scale)
+      expect(heldLayout(3, other!.seat, n)[0]!.scale).toBeLessThanOrEqual(poses[0]!.scale!)
     }
   })
 
