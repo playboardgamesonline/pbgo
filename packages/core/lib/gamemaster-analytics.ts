@@ -52,17 +52,28 @@ export const parisWeekday = (at: number | string | Date) => WEEKDAYS.indexOf(PAR
 
 export type Bucket = { key: string; start: number; end: number }
 
+/** How many days a chart draws one by one, and how many the small columns of a game's card have the room for: a longer period is drawn in weeks. */
+export const CHART_DAYS = 92
+export const CARD_DAYS = 31
+
 /**
- * The buckets a period is drawn in, oldest first: hours for 24 h, days otherwise, the last one ending now. An hour bucket is the
- * hour that ends at the same minute as now, so that the 24 of them are the 24 hours of the period exactly.
+ * The buckets a period is drawn in, oldest first: hours for 24 h, days up to `most` of them, weeks for longer, the last one ending now.
+ * An hour bucket is the hour that ends at the same minute as now, so that the 24 of them are the 24 hours of the period exactly.
  */
-export function bucketsOf(period: Pick<Period, "hours">, now: number): Bucket[] {
-  const size = period.hours <= 24 ? HOUR : DAY
-  const count = Math.round((period.hours * HOUR) / size)
+export function bucketsOf(period: Pick<Period, "hours">, now: number, most = CHART_DAYS): Bucket[] {
+  const size = period.hours <= 24 ? HOUR : period.hours <= most * 24 ? DAY : 7 * DAY
+  // Up, so that the first of all time, which is no whole number of days, is in
+  const count = Math.ceil((period.hours * HOUR) / size)
   return Array.from({ length: count }, (_, i) => {
     const end = now - (count - 1 - i) * size
     return { key: String(end), start: end - size, end }
   })
+}
+
+/** How long the buckets of a period are. */
+export const stepOf = (buckets: readonly Bucket[]) => {
+  const size = buckets.length ? buckets[0]!.end - buckets[0]!.start : DAY
+  return size === HOUR ? "hour" : size === DAY ? "day" : "week"
 }
 
 /** How many of `times` fall in each bucket, in their order (a time at a bucket's start belongs to the bucket before it). */
@@ -184,7 +195,7 @@ export type GameRow = {
 /** Every game that was played or begun in the period (or the one before), the most played first. */
 export function gamesOf(rows: Rows, period: Pick<Period, "hours">, now: number): GameRow[] {
   const span = period.hours * HOUR
-  const buckets = bucketsOf(period, now)
+  const buckets = bucketsOf(period, now, CARD_DAYS)
   const current = finishedIn(rows.results, now - span, now)
   const before = finishedIn(rows.results, now - 2 * span, now - span)
   const slugs = new Set([...current, ...before].map((r) => r.game))
@@ -262,6 +273,9 @@ const mondayOf = (at: number) => {
   const day = parisWeekday(at)
   return parisDay(at - day * DAY)
 }
+
+/** How many weeks of sign-ups a period follows: eight, or all of them since `from` when it is longer. */
+export const cohortWeeks = (from: number, now: number) => Math.max(8, Math.ceil((now - from) / (7 * DAY)) + 1)
 
 /** The members of each of the last `count` weeks of sign-ups and how many of them played in each week after it. */
 export function cohortsOf(rows: Rows, count: number, now: number): Cohort[] {

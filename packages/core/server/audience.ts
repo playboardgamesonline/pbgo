@@ -1,6 +1,7 @@
 import "server-only"
 import { type MemberIn, signInOf } from "../lib/audience"
 import { hiddenMembers } from "./dashboard"
+import { everyRow } from "./every-row"
 import { supabaseAdmin } from "./supabase"
 
 /** How many accounts Supabase Auth gives at once, and the pages read at the most. */
@@ -25,18 +26,17 @@ export async function loadMembersAudience(): Promise<MemberIn[]> {
   const db = supabaseAdmin()
   const [accounts, profiles, seats, friendships, consents] = await Promise.all([
     loadAccounts(),
-    db.from("profiles").select("user_id, pronouns, country, city_country, languages, bio, favorite_games, private_profile").limit(20000),
-    db.from("game_participants").select("user_id").not("user_id", "is", null).neq("outcome", "abandoned").limit(50000),
-    db.from("friendships").select("user_a, user_b").limit(50000),
-    db.from("marketing_consents").select("user_id").is("withdrawn_at", null).limit(20000),
+    everyRow<ProfileRow>((from, to) => db.from("profiles").select("user_id, pronouns, country, city_country, languages, bio, favorite_games, private_profile").order("user_id").range(from, to)),
+    everyRow<{ user_id: string }>((from, to) => db.from("game_participants").select("user_id").not("user_id", "is", null).neq("outcome", "abandoned").order("game_result_id").order("seat").range(from, to)),
+    everyRow<{ user_a: string; user_b: string }>((from, to) => db.from("friendships").select("user_a, user_b").order("user_a").order("user_b").range(from, to)),
+    everyRow<{ user_id: string }>((from, to) => db.from("marketing_consents").select("user_id").is("withdrawn_at", null).order("user_id").range(from, to)),
   ])
-  for (const r of [profiles, seats, friendships, consents]) if (r.error) throw r.error
-  const played = new Set(((seats.data ?? []) as { user_id: string }[]).map((s) => s.user_id))
-  const newsletter = new Set(((consents.data ?? []) as { user_id: string }[]).map((c) => c.user_id))
+  const played = new Set(seats.map((s) => s.user_id))
+  const newsletter = new Set(consents.map((c) => c.user_id))
   const friends = new Map<string, number>()
-  for (const f of (friendships.data ?? []) as { user_a: string; user_b: string }[]) for (const id of [f.user_a, f.user_b]) friends.set(id, (friends.get(id) ?? 0) + 1)
+  for (const f of friendships) for (const id of [f.user_a, f.user_b]) friends.set(id, (friends.get(id) ?? 0) + 1)
   const hidden = hiddenMembers()
-  return ((profiles.data ?? []) as ProfileRow[])
+  return profiles
     .filter((p) => !hidden.has(p.user_id.toLowerCase()))
     .map((p): MemberIn => {
       const account = accounts.get(p.user_id)

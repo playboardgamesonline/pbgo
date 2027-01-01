@@ -5,6 +5,7 @@ import { type People, peopleAndGroups, type TableIn } from "../lib/player-groups
 import { TABLE_RETENTION_DAYS } from "../lib/retention"
 import { TABLE_IDLE_MS } from "./games"
 import { loadMemberCount, loadOnlinePlayerCount } from "./stats"
+import { everyRow } from "./every-row"
 import { supabaseAdmin } from "./supabase"
 
 /**
@@ -187,19 +188,22 @@ export async function loadPlayers(now = new Date()): Promise<Players> {
   const day = 24 * 3600_000
   const hidden = hiddenMembers()
   const [profiles, seats] = await Promise.all([
-    db.from("profiles").select("user_id, nickname, tag, created_at").order("created_at", { ascending: false }).limit(10000),
-    db
-      .from("game_participants")
-      .select("user_id, finished_at")
-      .not("user_id", "is", null)
-      .neq("outcome", "abandoned")
-      .gte("finished_at", new Date(ms - 30 * day).toISOString())
-      .limit(20000),
+    everyRow<{ user_id: string; nickname: string; tag: number; created_at: string }>((from, to) => db.from("profiles").select("user_id, nickname, tag, created_at").order("created_at", { ascending: false }).order("user_id").range(from, to)),
+    everyRow<{ user_id: string; finished_at: string }>((from, to) =>
+      db
+        .from("game_participants")
+        .select("user_id, finished_at")
+        .not("user_id", "is", null)
+        .neq("outcome", "abandoned")
+        .gte("finished_at", new Date(ms - 30 * day).toISOString())
+        .order("game_result_id")
+        .order("seat")
+        .range(from, to),
+    ),
   ])
-  for (const r of [profiles, seats]) if (r.error) throw r.error
-  const people = ((profiles.data ?? []) as { user_id: string; nickname: string; tag: number; created_at: string }[]).filter((p) => !hidden.has(p.user_id.toLowerCase()))
+  const people = profiles.filter((p) => !hidden.has(p.user_id.toLowerCase()))
   const games = new Map<string, { count: number; last: string; last7: boolean }>()
-  const seatRows = ((seats.data ?? []) as { user_id: string; finished_at: string }[]).filter((s) => !hidden.has(s.user_id.toLowerCase()))
+  const seatRows = seats.filter((s) => !hidden.has(s.user_id.toLowerCase()))
   const days = Array.from({ length: 30 }, (_, i) => {
     const end = ms - (29 - i) * day
     const start = end - day
@@ -251,17 +255,17 @@ export async function loadPeople(now = new Date()): Promise<People & { at: strin
   const since = new Date(now.getTime() - TABLE_RETENTION_DAYS * 24 * 3600_000).toISOString()
   const [tables, profiles] = await Promise.all([
     // a finished table no longer has its `started_at` (only a table in play keeps it): the status says it was played, and its creation stands for its start
-    db.from("games").select("game, code, players, member_ids, status, created_at, started_at, updated_at").in("status", ["starting", "playing", "over"]).gte("updated_at", since).limit(20000),
-    db.from("profiles").select("user_id, nickname, tag").limit(10000),
+    everyRow<{ game: string; code: string; players: TableIn["players"]; member_ids: Record<string, string> | null; created_at: string; started_at: string | null; updated_at: string }>((from, to) =>
+      db.from("games").select("game, code, players, member_ids, status, created_at, started_at, updated_at").in("status", ["starting", "playing", "over"]).gte("updated_at", since).order("game").order("code").range(from, to),
+    ),
+    everyRow<{ user_id: string; nickname: string; tag: number }>((from, to) => db.from("profiles").select("user_id, nickname, tag").order("user_id").range(from, to)),
   ])
-  for (const r of [tables, profiles]) if (r.error) throw r.error
-  const rows = (tables.data ?? []) as { game: string; code: string; players: TableIn["players"]; member_ids: Record<string, string> | null; created_at: string; started_at: string | null; updated_at: string }[]
   const hidden = hiddenMembers()
-  const names = new Map(((profiles.data ?? []) as { user_id: string; nickname: string; tag: number }[]).map((p) => [p.user_id, { nickname: p.nickname, tag: p.tag }]))
+  const names = new Map(profiles.map((p) => [p.user_id, { nickname: p.nickname, tag: p.tag }]))
   return {
     at: now.toISOString(),
     ...peopleAndGroups(
-      rows
+      tables
         .filter((r) => !isTestTable(Object.values(r.member_ids ?? {}), hidden))
         .map((r) => ({ game: r.game, code: r.code, startedAt: r.started_at ?? r.created_at, updatedAt: r.updated_at, players: r.players ?? [], memberIds: r.member_ids ?? {} })),
       hidden,

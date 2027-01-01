@@ -847,7 +847,7 @@ export async function PlayersPage({ games, searchParams = {} }: { games: readonl
             <Card className="gap-0 overflow-hidden py-0">
               <ActivityChart
                 times={players.days.map((d) => d.at)}
-                hourly={false}
+                step="day"
                 metrics={[
                   { key: "active", label: "Active members", total: NUM.format(players.active30d), values: players.days.map((d) => d.active) },
                   { key: "signups", label: "Sign-ups", total: NUM.format(players.days.reduce((n, d) => n + d.signups, 0)), values: players.days.map((d) => d.signups) },
@@ -910,7 +910,7 @@ export async function PlatformHealthPage({ games }: { games: readonly GameEntry[
   const names = new Map(games.map((g) => [g.slug, g.name]))
   const connected = posthogConfigured()
   const [ph, inbox, analytics] = await Promise.all([
-    connected ? settle(() => loadPostHogPeriod(24, games.map((g) => g.slug), 30)) : null,
+    connected ? settle(() => loadPostHogPeriod(24, games.map((g) => g.slug))) : null,
     settle(() => loadInbox()),
     loadWebAnalytics().catch(() => null),
   ])
