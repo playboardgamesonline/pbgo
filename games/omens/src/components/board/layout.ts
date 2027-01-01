@@ -162,10 +162,9 @@ export const teamPose = ({ team }: Line, chairs: number, won: boolean): Pose => 
 /** The same, in the world: where a card that comes back to a hand sets out from */
 export const frontInWorld = (line: Line, chairs: number): Pose => inFrame(line.seat, frontPose(line, chairs))
 
-/** The side the Law asks for, under the pile of the cards discarded this round (`RINGS`), and the button of the next round, over the card of the viewer's team, in the middle of the table that the end of a round leaves free */
+/** The side the Law asks for, under the pile of the cards discarded this round (`RINGS`) */
 export const MIDDLE = {
   law: { gap: 0.32, height: 0.3 },
-  button: { width: 2.9, depth: 0.7, gap: 0.2 },
 }
 
 /** Where the cards discarded this round lie: in one pile, face down, the last on top */
@@ -178,9 +177,8 @@ export const discardBox = (chairs: number): TableBox => {
   return boxOfRect({ ...RINGS[chairs]!.discard, width: CARD.width * scale, depth: CARD.height * scale })
 }
 
-/** Where the side the Law asks for is written, under the pile, and where the button of the next round stands: over the card of the viewer's team */
+/** Where the side the Law asks for is written, under the pile */
 export const lawZ = (chairs: number) => discardBox(chairs).maxZ + MIDDLE.law.gap
-export const buttonZ = (line: Line) => line.seat.z + line.team.minZ - MIDDLE.button.gap - MIDDLE.button.depth / 2
 
 /** The middle of the play area, between the cards of the players: where the cards of a round gather when it ends, and where the pack of a deal lies (the owner, 2026-12-31) */
 export const playMiddle = (chairs: number): Place => {

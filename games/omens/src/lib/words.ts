@@ -15,7 +15,6 @@ export const WORD_FIELDS = [
   "higher",
   "show",
   "ask",
-  "deal",
   "play",
   "playBefore",
   "takeCard",
