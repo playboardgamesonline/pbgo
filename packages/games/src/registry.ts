@@ -13,6 +13,7 @@ export const GAMES = [
   {
     slug: "courtisans",
     name: "Courtisans",
+    names: { es: "Cortesanos", de: "Hof-Verrat", ja: "クルティザン", ru: "Придворные", pt: "Cortesãos", ko: "궁신" },
     tagline: "The Queen's banquet, online with friends.",
     players: { min: 2, max: 5 },
     duration: { min: 30, max: 30 },
@@ -69,6 +70,7 @@ export const GAMES = [
   {
     slug: "flip-7",
     name: "Flip 7",
+    names: { zh: "7连翻", ja: "フリップ7", ar: "اقلب 7", ko: "플립 7" },
     tagline: "The press-your-luck card game, online.",
     players: { min: 3, max: 8 },
     sanityProjectId: "ky3exlhe",
@@ -79,6 +81,7 @@ export const GAMES = [
   {
     slug: "hanabi",
     name: "Hanabi",
+    names: { zh: "花火", ja: "花火", ru: "Ханаби", ko: "하나비" },
     tagline: "The cooperative fireworks card game by Antoine Bauza.",
     players: { min: 2, max: 5 },
     sanityProjectId: "ho5ap9a6",
@@ -89,6 +92,7 @@ export const GAMES = [
   {
     slug: "love-letter",
     name: "Love Letter",
+    names: { zh: "情书", ja: "ラブレター", ru: "Тайное послание", ko: "러브 레터" },
     tagline: "The princess deduction card game, online.",
     players: { min: 2, max: 6 },
     sanityProjectId: "8h6tuu2t",
@@ -99,6 +103,7 @@ export const GAMES = [
   {
     slug: "odin",
     name: "Odin",
+    names: { zh: "维京怒火", ru: "Воины Одина", ko: "오딘" },
     tagline: "The Viking card game, online.",
     players: { min: 2, max: 6 },
     sanityProjectId: "xkfqz8gl",
@@ -109,7 +114,7 @@ export const GAMES = [
   {
     slug: "omens",
     name: "Omens",
-    names: { fr: "Présages" },
+    names: { fr: "Présages", de: "Vision", zh: "奥秘小队", ru: "Знамения", ko: "프리세이지" },
     tagline: "The card game of omens, online.",
     sanityProjectId: "093zdodk",
     players: { min: 4, max: 6 },
@@ -122,6 +127,7 @@ export const GAMES = [
   {
     slug: "skull-king",
     name: "Skull King",
+    names: { zh: "骷髅王", ja: "スカルキング", ko: "스컬킹" },
     tagline: "The pirate trick-taking game, online.",
     players: { min: 2, max: 8 },
     sanityProjectId: "k6kmi323",
@@ -161,6 +167,7 @@ export const GAMES = [
   {
     slug: "trio",
     name: "Trio",
+    names: { zh: "回忆三重奏", ja: "トリオ", ru: "Трио", ko: "트리오" },
     tagline: "The memory and deduction game, online.",
     players: { min: 3, max: 6 },
     sanityProjectId: "pwo03jld",
@@ -179,6 +186,7 @@ export const GAMES = [
   {
     slug: "flip-7-vengeance",
     name: "Flip 7: With a Vengeance",
+    names: { fr: "Flip 7 Vengeance", es: "Flip 7: Venganza", de: "Flip 7: Voll Fies!" },
     tagline: "Flip 7: With a Vengeance, online with friends.",
     players: { min: 3, max: 8 },
     sanityProjectId: "ztuwgkfd",
@@ -190,6 +198,7 @@ export const GAMES = [
   {
     slug: "dnup",
     name: "dnup",
+    names: { zh: "反转王牌", ja: "ダウン・アップ", ru: "dnup: туда-сюда" },
     tagline: "dnup, online with friends.",
     players: { min: 2, max: 5 },
     duration: { min: 15, max: 15 },
@@ -213,6 +222,7 @@ export const GAMES = [
   {
     slug: "skull",
     name: "Skull",
+    names: { zh: "骷髅牌", ja: "スカル", ar: "جمجمة", ko: "스컬" },
     tagline: "The bluffing game of flowers and skulls, online.",
     players: { min: 3, max: 6 },
     duration: { min: 45, max: 45 },
@@ -236,6 +246,7 @@ export const GAMES = [
   {
     slug: "the-game",
     name: "The Game",
+    names: { ja: "ザ・ゲーム", ko: "더 게임" },
     tagline: "The Game, online with friends.",
     sanityProjectId: "7o5sn0tg",
     live: true,
@@ -247,6 +258,7 @@ export const GAMES = [
   {
     slug: "the-mind",
     name: "The Mind",
+    names: { zh: "心灵同步", ja: "ザ・マインド", ru: "Разум", ko: "더 마인드" },
     tagline: "The Mind, online with friends.",
     sanityProjectId: "042cie4c",
     live: true,

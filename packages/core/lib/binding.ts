@@ -1,3 +1,4 @@
+import type { PlatformLanguage } from "@pbgo/accounts/language"
 import type { ComponentType } from "react"
 import type { AnyGameDefinition, OptionValues, Results, SharedScore, Standing } from "@pbgo/engine-kit"
 import type { SanityClient } from "@sanity/client"
@@ -26,7 +27,7 @@ export type GameEntry = {
   /** Name shown by the hub, the English one */
   name: string
   /** What the game is called in the languages that call it otherwise, by language code (`gameNameIn` of `lib/game-name`). The same names are in its `game` of the platform's Sanity project, which the hub's pages read. Absent: one name everywhere */
-  names?: Readonly<Partial<Record<Locale, string>>>
+  names?: Readonly<Partial<Record<PlatformLanguage, string>>>
   /** One English line for the hub */
   tagline: string
   /** Shown by the hub; absent while the game's rules are not written yet */

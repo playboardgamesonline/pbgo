@@ -24,6 +24,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@pbgo/accounts": "workspace:*",
     "@pbgo/core": "workspace:*",
     "@pbgo/games": "workspace:*",
     "@pbgo/studio-kit": "workspace:*",

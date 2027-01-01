@@ -5,6 +5,7 @@
 
 import type { AgeRules } from "@pbgo/core/lib/age-rules"
 import type { GameEntry } from "@pbgo/core/lib/binding"
+import type { PlatformLanguage } from "@pbgo/accounts/language"
 import type { Locale } from "@pbgo/core/lib/i18n"
 import { CREATOR_ROLES, LANGUAGES, type CreatorRole } from "@pbgo/studio-kit/constants"
 import type { Tint } from "@pbgo/catalog/tint"
@@ -57,7 +58,7 @@ export type CatalogGame = {
   /** What it is called: the English name, or the one of the language the catalog was read in (`getCatalog(locale)`, `entryIn`). */
   name: string
   /** Every name it has, by language, English included: only for a game that is called otherwise in some language. The search finds the game by any of them. */
-  names?: Partial<Record<Locale, string>>
+  names?: Partial<Record<PlatformLanguage, string>>
   /** A description per language, only the languages the game has one in: each of the four languages of the games the Studio has a text in. Pick one with `pickLocalized`. */
   descriptions: Partial<Record<Locale, string>>
   /** `max: null` is "N or more". */
@@ -340,7 +341,7 @@ export type CatalogOptions = {
 
 /** An entry of the catalog as a page in this language says it: its game under the name it has there, else its English one. */
 export const entryIn = (entry: CatalogEntry, locale: string): CatalogEntry => {
-  const name = entry.game.names?.[locale as Locale] ?? entry.game.name
+  const name = entry.game.names?.[locale as PlatformLanguage] ?? entry.game.name
   return name === entry.game.name ? entry : { ...entry, game: { ...entry.game, name } }
 }
 
