@@ -5,21 +5,25 @@ import { DISPLAY_NAME_MAX, checkNickname, checkTag, tagText, type AvatarId, type
 import { saveAvatar, saveNickname } from "@pbgo/accounts/client"
 import { trackClient } from "@pbgo/analytics/client"
 import { gameRequest } from "@pbgo/core/lib/api"
+import { consentIn, NEWSLETTER_CONSENTS } from "@pbgo/core/lib/consents"
 import { Alert, AlertDescription } from "@pbgo/ui/platform/alert"
 import { Button } from "@pbgo/ui/platform/button"
+import { Checkbox } from "@pbgo/ui/platform/checkbox"
 import { Field, FieldError, FieldLabel } from "@pbgo/ui/platform/field"
 import { Input } from "@pbgo/ui/platform/input"
+import { Label } from "@pbgo/ui/platform/label"
 import { Spinner } from "@pbgo/ui/platform/spinner"
 import { AuthCard } from "@/components/auth-card"
 import { AvatarField } from "@/components/avatar-field"
 import { EDIT_PROFILE_TEXTS, profileProblem } from "@/lib/i18n/edit-profile"
 import { useGamePageTexts, useSiteLocale } from "@/lib/i18n/site-locale"
 import { WELCOME_TEXTS } from "@/lib/i18n/welcome"
+import { setNewsletter } from "@/lib/newsletter"
 import { changing } from "@/lib/settings-change"
 import { messageOf } from "@/lib/table-door"
 
 /**
- * The card of a new account's first page (`/me/welcome`): its title, its picture in the middle with the button that draws another one (`AvatarField`), then its username and the tag that comes with it, side by side. It asks for nothing else: the rest of a profile is in the Edit profile window, and the newsletter in the settings. One button saves
+ * The card of a new account's first page (`/me/welcome`): its title, its picture in the middle with the button that draws another one (`AvatarField`), then its username and the tag that comes with it, side by side, and the box of the newsletter, never ticked for anybody. The rest of a profile is in the Edit profile window. One button saves
  * what changed (`POST /api/hub/profile`, whole or not at all) and goes on to `next` with a whole page load, as a sign-in does.
  */
 export function WelcomeForm({
@@ -29,6 +33,7 @@ export function WelcomeForm({
   avatar,
   startsOn,
   ownPicture,
+  newsletter,
   demo,
 }: {
   next: string
@@ -42,6 +47,8 @@ export function WelcomeForm({
   startsOn: AvatarId | null
   /** The picture the provider gave, if it gave one. */
   ownPicture: string | null
+  /** The account has an address: the newsletter can be offered. */
+  newsletter: boolean
   demo: boolean
 }) {
   const locale = useSiteLocale()
@@ -54,6 +61,7 @@ export function WelcomeForm({
   const [nameError, setNameError] = useState<string | null>(null)
   const [tagError, setTagError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [news, setNews] = useState(false)
   const [pending, setPending] = useState(false)
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -80,6 +88,8 @@ export function WelcomeForm({
     if (edit.nickname !== undefined) await changing(demo, () => saveNickname(checkedName.nickname))
     // Nor does the picture: the Edit profile window has the same choice
     if (picture !== avatar) await changing(demo, () => saveAvatar(picture))
+    // Nor does the newsletter: the settings have its switch
+    if (news && !demo) await setNewsletter(true, locale, "signup").catch(() => undefined)
     trackClient(
       "profile_updated",
       {
@@ -157,6 +167,14 @@ export function WelcomeForm({
             <FieldError id="welcome-tag-error">{tagError}</FieldError>
           </Field>
         </div>
+        {newsletter && (
+          <div className="flex items-start gap-3">
+            <Checkbox id="welcome-newsletter" checked={news} onCheckedChange={(value) => setNews(value === true)} disabled={pending} className="mt-0.5" />
+            <Label htmlFor="welcome-newsletter" className="text-sm leading-snug font-normal text-muted-foreground">
+              {consentIn(NEWSLETTER_CONSENTS, locale)}
+            </Label>
+          </div>
+        )}
         <Button type="submit" size="xl" className="w-full" disabled={pending || name.trim() === ""}>
           {pending && <Spinner data-icon="inline-start" />}
           {goOnLabel}
