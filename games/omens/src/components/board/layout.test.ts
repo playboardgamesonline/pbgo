@@ -10,7 +10,7 @@ describe("the layout of the table", () => {
   for (const n of counts) {
     for (const seated of [true, false])
       it(`${n} players${seated ? "" : ", watched"}: every plate, card and hand lies clear of the middle and of the other players`, () => {
-        const pieces = tableLines(n, seated).map((line) => [line.plateBox, line.front, ...(line.viewer ? [] : [line.hand])].map((box) => cornersOfBox(box, line.seat)))
+        const pieces = tableLines(n, seated).map((line) => [line.plateBox, line.front, line.team, ...(line.viewer ? [] : [line.hand])].map((box) => cornersOfBox(box, line.seat)))
         const middle = middleBoxes(chairsOf(n, seated)).map(worldQuad)
         const clashes: string[] = []
         pieces.forEach((own, a) => {
@@ -59,7 +59,7 @@ describe("the layout of the table", () => {
         const hand = [[left, top], [right, top], [right, bottom], [left, bottom]].map(([x, z]) => ({ x: x!, z: z! }))
         const { camera } = fitFor(n, viewport)
         const hit = tableLines(n).flatMap((line, i) =>
-          [line.plateBox, line.front].flatMap((box, k) => (polygonsOverlap(screenQuad(cornersOfBox(box, line.seat) as never, camera, viewport).map(([x, z]) => ({ x, z })), hand) ? [`player ${i}, ${k ? "card" : "name"}`] : [])),
+          [line.plateBox, line.front, line.team].flatMap((box, k) => (polygonsOverlap(screenQuad(cornersOfBox(box, line.seat) as never, camera, viewport).map(([x, z]) => ({ x, z })), hand) ? [`player ${i}, ${["name", "card", "team"][k]}`] : [])),
         )
         expect.soft(hit, `${width} by ${height}, ${n} players`).toEqual([])
       }

@@ -22,9 +22,9 @@ import {
   HeldHand,
   Hotspot,
   hotspotOf,
+  inFrame,
   NO_TOUCH,
   padBox,
-  Picture,
   PlayerSeat,
   type Pose,
   SCREEN_HAND_FIELDS,
@@ -56,7 +56,7 @@ import type { ClientCatalog } from "../../lib/catalog"
 import { symbolOf } from "../../lib/teams"
 import { cardWords, fill } from "../../lib/words"
 import { cameraFor } from "./camera"
-import { buttonZ, cardScaleOf, dealtFrom, discardBox, discardPoses, frontInWorld, frontPose, HAND_SETTINGS, handSettingsFor, heldFrom, heldLayout, heldShadowOf, LAYOUT_FIELDS, joinPose, LAYOUT_SETTINGS, lawZ, lines, MIDDLE, playMiddle, personBox, plateSettingsOf, RINGS, teamOf } from "./layout"
+import { buttonZ, cardScaleOf, dealtFrom, discardBox, discardPoses, frontInWorld, frontPose, teamPose, HAND_SETTINGS, handSettingsFor, heldFrom, heldLayout, heldShadowOf, LAYOUT_FIELDS, joinPose, LAYOUT_SETTINGS, lawZ, lines, MIDDLE, playMiddle, personBox, plateSettingsOf, RINGS } from "./layout"
 import { PACE_FIELDS, PACE_SETTINGS, type Reveal, type Shown, type Timeline, type Travel } from "./pacing"
 import { CARD_SIZE, useFaces } from "./textures"
 import { type Choice, type ClientAction, type Goal, layCard, NO_CHOICE, type Step } from "./turn"
@@ -122,12 +122,13 @@ function World({ hand: handSettings, catalog, view, shown, onAction, busy, step,
     meId,
   )
   const plates = plateSettingsOf(chairs)
-  const team = teamOf(plates)
   const dealt = dealtFrom(chairs)
   const entering = deal && !onStartScreen ? dealt : undefined
 
   const [hovered, setHovered] = useState<CardKey | null>(null)
   const [focus, setFocus] = useState<CardKey | null>(null)
+  // The player whose team card is held up to be read, as the other cards of the table
+  const [aid, setAid] = useState<string | null>(null)
   const [touches, setTouches] = useState<Record<string, Touch>>({})
   const unplayable = useUnplayable()
   const drag = useHandDrag()
@@ -137,6 +138,11 @@ function World({ hand: handSettings, catalog, view, shown, onAction, busy, step,
   const lying = new Set(shown.fronts.values())
   if (focus && !lying.has(focus)) setFocus(null)
   const inFocus = reveal?.card ?? focus
+  const teamUp = inFocus ? undefined : view.players.find(({ id }) => id === aid)
+  const teamSides = (team: number) => {
+    const symbol = symbolOf(team, count)
+    return { front: faces.team(symbol, false), back: faces.team(symbol, true) }
+  }
 
   // The cards on their way from one hand to another: they are in neither hand meanwhile. The one shown to the viewer is on their screen, then goes back
   const away: Travel[] = [...travels, ...(last && !last.kept && !reveal ? [{ from: meId!, to: last.by, home: last.by, card: last.card }] : [])]
@@ -274,7 +280,7 @@ function World({ hand: handSettings, catalog, view, shown, onAction, busy, step,
         const front = shown.fronts.get(player.id)
         const fate = shown.fates.get(player.id)
         const status = fate ? (fate.wins ? words.winsBout : fill(words.discarded, { cards: fate.by.map((card) => cardWords(card, words).name).join(", ") })) : undefined
-        const wins = view.sharedScores[player.team]?.score ?? 0
+        const won = shown.laurels.has(player.team)
         const taking = litOf(`take:${player.id}`)
         // a player who can be chosen is lit by the cards they hold, never by their name nor a zone on the table (the owner, 2026-12-31); the name is lit only where there is no card to light
         const chosen = litOf(`player:${player.id}`) ?? litOf(`pick:${player.id}`)
@@ -292,10 +298,10 @@ function World({ hand: handSettings, catalog, view, shown, onAction, busy, step,
               font={lettering.display}
               nameStyle={{ weight: lettering.weight, ...(chosen && countOf(player.id) < 1 ? { bloom: theme.accent } : {}) }}
               lineStyle={{ weight: lettering.weight }}
-              trailing={<Picture texture={faces.team(symbolOf(player.team, count), wins > 0)} width={team.size} at={{ x: team.gap + team.size / 2 }} />}
-              trailingWidth={team.width}
             />
             <Zone frame={line.seat} layout={[frontPose(line, chairs)]} size={CARD_SIZE} cards={front ? [cardOf(front, state ? { state } : { onPress: () => setFocus((now) => (now === front ? null : front)) })] : []} />
+            {/* The card of their team, which turns over on its laurels at the first round the team wins (the owner, 2027-01-01) */}
+            <Zone frame={line.seat} layout={[teamPose(line, chairs, won)]} size={CARD_SIZE} remember={false} cards={[{ key: "team", ...teamSides(player.team), hidden: teamUp?.id === player.id, onPress: () => setAid(player.id) }]} />
             {!viewer && (
               <CardLook states={HELD_LIGHT} body={CARD_BODY} motion={CARD_MOTION}>
                 <HeldHand
@@ -357,9 +363,20 @@ function World({ hand: handSettings, catalog, view, shown, onAction, busy, step,
         )
       })}
 
-      {!busy && step.kind === "deal" && meId && <FloorButton at={{ x: 0, z: buttonZ(placed.get(meId)!, chairs) }} width={MIDDLE.button.width} depth={MIDDLE.button.depth} tone="primary" label={words.deal} labelHeight={0.32} onPress={() => onAction({ type: "deal" })} />}
+      {!busy && step.kind === "deal" && meId && <FloorButton at={{ x: 0, z: buttonZ(placed.get(meId)!) }} width={MIDDLE.button.width} depth={MIDDLE.button.depth} tone="primary" label={words.deal} labelHeight={0.32} onPress={() => onAction({ type: "deal" })} />}
 
-      <CardFocus card={inFocus ? { id: inFocus, front: faces.face(inFocus), back: faces.back, ...(reveal?.place === "hand" ? { from: handOf(reveal.by) } : {}) } : null} size={CARD_SIZE} onClose={() => (reveal ? onRevealed() : setFocus(null))} />
+      <CardFocus
+        card={
+          inFocus
+            ? { id: inFocus, front: faces.face(inFocus), back: faces.back, ...(reveal?.place === "hand" ? { from: handOf(reveal.by) } : {}) }
+            : teamUp
+              ? // the side that lies up is the one that is read, so the card comes up without turning over
+                { id: `team-${teamUp.id}`, front: faces.team(symbolOf(teamUp.team, count), shown.laurels.has(teamUp.team)), back: faces.back, from: inFrame(placed.get(teamUp.id)!.seat, teamPose(placed.get(teamUp.id)!, chairs, false)) }
+              : null
+        }
+        size={CARD_SIZE}
+        onClose={() => (reveal ? onRevealed() : inFocus ? setFocus(null) : setAid(null))}
+      />
     </>
   )
 }

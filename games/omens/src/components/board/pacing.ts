@@ -161,6 +161,8 @@ export type Shown = {
   discard: CardKey[]
   /** The cards discarded by the bout that is read, by player */
   fates: ReadonlyMap<string, Fate>
+  /** The teams that have won a round, whose cards lie on their laurels: one that wins it with the bout that is read turns its cards once the bout is over */
+  laurels: ReadonlySet<number>
 }
 
 /** The table while the end of a bout plays out (`bout`), before its cards go back to the hands and to the discard, or the table of the view. `read`: the winner and the cards discarded are told */
@@ -168,7 +170,9 @@ export function shownOf(view: PlayerView, bout: BoutEnd["event"] | null, read: b
   const counts = new Map(view.players.map(({ id, cards }) => [id, cards]))
   const hand = view.me?.hand.map(({ type }) => type) ?? []
   const discard = view.discard.map(({ type }) => type)
-  if (!bout) return { fronts: new Map(view.players.flatMap(({ id, front }) => (front ? [[id, front.type] as const] : []))), hand, counts, discard, fates: new Map() }
+  const closing = bout && (view.phase.kind === "between" || view.phase.kind === "over") ? view.sheet.at(-1)?.team : undefined
+  const laurels = new Set(view.sharedScores.flatMap(({ score }, team) => (score - (team === closing ? 1 : 0) > 0 ? [team] : [])))
+  if (!bout) return { fronts: new Map(view.players.flatMap(({ id, front }) => (front ? [[id, front.type] as const] : []))), hand, counts, discard, fates: new Map(), laurels }
   const gone = new Set(bout.discarded.map(({ card }) => card))
   const back = new Set(bout.back.map(({ card }) => card))
   for (const { player } of bout.back) counts.set(player, (counts.get(player) ?? 1) - 1)
@@ -178,5 +182,6 @@ export function shownOf(view: PlayerView, bout: BoutEnd["event"] | null, read: b
     counts,
     discard: discard.filter((card) => !gone.has(card)),
     fates: new Map(read ? bout.discarded.map((fate) => [fate.player, fate]) : []),
+    laurels,
   }
 }
