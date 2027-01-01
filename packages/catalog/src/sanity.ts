@@ -4,9 +4,10 @@
 // (`server.ts`). The model of the project is `docs/platform-sanity.md`; the Studio that edits it is `platform/apps/studio`.
 // The texts and the pictures of a game are translated field by field there (PLT-104): the query takes the language and picks it, else English.
 
+import type { PlatformLanguage } from "@pbgo/accounts/language"
 import type { Locale } from "@pbgo/core/lib/i18n"
 import { cleanName, nameProblem, slugProblem } from "@pbgo/games/slug"
-import { CREATOR_ROLES, GALLERY_MAX, HELPERS_MAX, LANGUAGES, type CreatorRole } from "@pbgo/studio-kit/constants"
+import { CREATOR_ROLES, GALLERY_MAX, HELPERS_MAX, LANGUAGES, PLATFORM_LANGUAGES, type CreatorRole } from "@pbgo/studio-kit/constants"
 // A value import from a sibling file would need a `.ts` extension, which apps/web's tsc refuses: only types come from there
 import type { ArtSlot, CatalogExpansion, CatalogGame, Creator, GalleryItem, GameHelper, GameMode, Publisher } from "./catalog"
 import { tintOf } from "@pbgo/catalog/tint"
@@ -221,14 +222,14 @@ function modesOf(raw: unknown, projectId: string, dataset: string): GameMode[] {
   })
 }
 
-/** The rows of a translated name, as one name per language of the games, each a line of text: English, which is the document's own name, is not among them. */
-function namesByLanguage(rows: unknown): Partial<Record<Locale, string>> {
-  const found: Partial<Record<Locale, string>> = {}
+/** The rows of a translated name, as one name per language, each a line of text: English, which is the document's own name, is not among them. In the languages of the games, or in those of the hub (`PLATFORM_LANGUAGES`) for a game, whose page is written in each of them. */
+function namesByLanguage<L extends string = Locale>(rows: unknown, languages: readonly { id: L }[] = LANGUAGES as unknown as readonly { id: L }[]): Partial<Record<L, string>> {
+  const found: Partial<Record<L, string>> = {}
   if (!Array.isArray(rows)) return found
   for (const row of rows) {
-    if (!isRecord(row) || typeof row.language !== "string" || row.language === "en" || !LANGUAGES.some(({ id }) => id === row.language)) continue
+    if (!isRecord(row) || typeof row.language !== "string" || row.language === "en" || !languages.some(({ id }) => id === row.language)) continue
     const name = nameOf(row.value)
-    if (name && !found[row.language as Locale]) found[row.language as Locale] = name
+    if (name && !found[row.language as L]) found[row.language as L] = name
   }
   return found
 }
@@ -372,7 +373,7 @@ export async function readSanityGames(options: SanityReadOptions = {}): Promise<
       background: pictureOf(raw.background, projectId, dataset),
       cover: pictureOf(raw.cover, projectId, dataset),
     }
-    const names = namesByLanguage(raw.nameRows)
+    const names = namesByLanguage<PlatformLanguage>(raw.nameRows, PLATFORM_LANGUAGES)
     const family = [...(Array.isArray(raw.related) ? raw.related : []), raw.baseGame]
     kept.push({
       links: family.flatMap((entry) => (typeof entry === "string" ? entry : [])),

@@ -11,6 +11,7 @@ const site = { url: SITE, name: "Play Board Games Online" }
 const seo = (overrides: Partial<GameSeo> = {}): GameSeo => ({
   slug: "the-mind",
   name: "The Mind",
+  otherNames: [],
   locale: "en",
   locales: ["en"],
   indexable: true,
@@ -118,6 +119,7 @@ describe("gameSeo", () => {
       expect(gameSeo(entry, description)).toEqual({
         slug: "the-mind",
         name: "The Mind",
+        otherNames: [],
         locale: "en",
         locales: ["en"],
         indexable: true,
@@ -175,6 +177,7 @@ describe("gameSeo", () => {
       expect(gameSeo(entry, french)).toEqual({
         slug: "courtisans",
         name: "Courtisans",
+        otherNames: [],
         locale: "en",
         locales: ["en", "fr"],
         indexable: true,
@@ -204,6 +207,7 @@ describe("gameSeo", () => {
       expect(gameSeo(unknown, null)).toEqual({
         slug: "courtisans",
         name: "Courtisans",
+        otherNames: [],
         locale: "en",
         locales: ["en"],
         indexable: true,
@@ -394,6 +398,11 @@ describe("gameMetadata", () => {
 })
 
 describe("gameJsonLd", () => {
+  it("says the other names of a game, each once and without the page's own", () => {
+    const entry = catalogEntry("courtisans", { game: { name: "Hof-Verrat", names: { en: "Courtisans", de: "Hof-Verrat", ja: "クルティザン", ko: "クルティザン" } } })
+    expect(gameJsonLd(gameSeo(entry, null, "de"), SITE)).toMatchObject({ name: "Hof-Verrat", alternateName: ["Courtisans", "クルティザン"] })
+  })
+
   it("is a schema.org Game with everything the page knows", () => {
     expect(gameJsonLd(seo(), SITE)).toEqual({
       "@context": "https://schema.org",

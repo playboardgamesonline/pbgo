@@ -147,7 +147,7 @@ export function indexEntry(entry: CatalogEntry): GameIndex {
   return {
     slug: entry.slug,
     name,
-    ...(names ? { names: Object.values(names) } : {}),
+    ...(names ? { names: Object.values(names).filter((name) => name !== undefined) } : {}),
     live: entry.live,
     addedAt,
     order,

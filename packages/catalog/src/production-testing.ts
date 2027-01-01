@@ -13,6 +13,7 @@ export const SITE_NAME = "Play Board Games Online"
 export const seo = (overrides: Partial<GameSeo> = {}): GameSeo => ({
   slug: "skyjo",
   name: "Skyjo",
+  otherNames: [],
   locale: "en",
   locales: ["en"],
   indexable: true,

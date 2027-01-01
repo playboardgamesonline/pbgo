@@ -43,6 +43,8 @@ export function metaDescription(text: string, max = 160): string {
 export type GameSeo = {
   slug: string
   name: string
+  /** The other names the game is known by, each once: its English name and the ones it has in the other languages (`names` of the Studio), without the page's own. */
+  otherNames: string[]
   /** The language of the page (`/game/<slug>` in English, `/fr/game/<slug>` in French): its title, its lead, its last line and its address. */
   locale: PageLocale
   /** The languages the game has a page worth indexing in: English always, French when the game has a French description. The others are `hreflang` alternates of each other. */
@@ -90,6 +92,7 @@ export function gameSeo(entry: CatalogEntry, description: GameSeo["description"]
   return {
     slug: entry.slug,
     name: game.name,
+    otherNames: [...new Set(Object.values(game.names ?? {}))].filter((name) => name !== undefined && name !== game.name),
     locale,
     locales,
     // A page in a language the game has no text in would be the English page with a French title: it stays out of the results, and points to the English one
@@ -277,6 +280,8 @@ export function gameJsonLd(game: GameSeo, site: string): Record<string, unknown>
     "@context": "https://schema.org",
     "@type": "Game",
     name: game.name,
+    // A search for the name a game has elsewhere finds its page too ("Courtisans" is "Hof-Verrat" in German)
+    ...(game.otherNames.length ? { alternateName: game.otherNames } : {}),
     url: pageUrl(site, game.slug, game.locale),
     ...(game.description ? { description: flatten(game.description.text) } : {}),
     ...(image ? { image } : {}),
