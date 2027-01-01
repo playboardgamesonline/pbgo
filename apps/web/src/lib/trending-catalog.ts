@@ -12,11 +12,11 @@ const trends = unstable_cache(() => loadTrends(), ["hub-trends-players"], { reva
 
 /**
  * The catalog with its live games in the order of what is played now (`withTrends`): what every list of the hub that starts on Trending reads (the home, `/games`, the shelves, the window of the search, the games of the member's home), so that they all show one trend. While the database
- * cannot be read the order is the Studio's. `recentPlayers` is how many different people finished each game in the last month, by slug (none while nobody has, or while it cannot be read).
+ * cannot be read the order is the Studio's. `recentPlayers` is how many different people finished each game in the last month, by slug (none while nobody has, or while it cannot be read). The games' names are in `locale`.
  */
-export const getTrendingCatalog = cache(async (): Promise<Catalog & { recentPlayers: Readonly<Record<string, number>> }> => {
+export const getTrendingCatalog = cache(async (locale: string = "en"): Promise<Catalog & { recentPlayers: Readonly<Record<string, number>> }> => {
   const [catalog, { scores, players }] = await Promise.all([
-    getCatalog(),
+    getCatalog(locale),
     trends().catch((error: unknown) => {
       console.warn("[hub] the trend could not be counted, the games keep the Studio's order:", error instanceof Error ? error.message : error)
       return { scores: {}, players: {} }

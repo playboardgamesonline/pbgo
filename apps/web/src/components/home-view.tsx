@@ -35,7 +35,7 @@ export async function HomeView({ locale }: { locale: SiteLocale }) {
   const t = HUB_TEXTS[locale]
   // The live games of the registry, then the games to come, already in their order (docs/catalog.md). While the platform's Sanity
   // project cannot be read the catalog is the live games alone, each from the registry.
-  const [{ entries }, figures, articles] = await Promise.all([getTrendingCatalog(), getPageFigures(), getArticles()])
+  const [{ entries }, figures, articles] = await Promise.all([getTrendingCatalog(locale), getPageFigures(), getArticles()])
   // Each card is the game's game in the Studio, a live game's included (its logo, or icon, and its background come from the image CDN
   // of the platform's project; a picture the game does not have leaves the frame plain): the hub reads no game's own Sanity project, only entering a game does.
   // The registry decides the card's variant alone. This page stays static.

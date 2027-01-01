@@ -43,7 +43,8 @@ export const dynamic = "force-dynamic"
 export default async function MemberHome() {
   const { account, secondStep } = await getSessionState()
   if (!account) redirect(secondStep ? `/login?next=${encodeURIComponent("/play")}` : "/")
-  const [catalog, figures] = await Promise.all([getTrendingCatalog(), getHubFigures()])
+  const locale = await memberLocale()
+  const [catalog, figures] = await Promise.all([getTrendingCatalog(locale), getHubFigures()])
 
   // The games the hub has, the ones that can be played now being those a search looks for and a table can be opened on
   const live = catalog.entries.filter((entry) => entry.live)
@@ -73,12 +74,11 @@ export default async function MemberHome() {
   // The right column: the latest article of the news (`getArticles`), the open tables (the public lobbies of every game, the newest first: `publicTableRows`) and the tournaments that are open. No tournament is recorded yet (`getTournaments` lists none), so a member's column says so; the demo account of development has some made up (and an article while there is none), to look at it with something in it
   const asideGames: AsideGame[] = playable.map((entry) => ({ slug: entry.slug, name: entry.game.name, ...gameThumb(entry.game) }))
   const demo = isDemoAccount(account)
-  const locale = await memberLocale()
   const written = (await getArticles()).slice(0, PHONE_NEWS).map((entry) => ({ id: entry.id, title: inLanguage(entry.title, locale), summary: summaryOfArticle(entry, locale), date: entry.publishedAt.slice(0, 10), picture: `${inLanguage(entry.cover, locale)}?w=640&h=360&fit=crop&auto=format`, href: hrefIn(`/news/${entry.slug}`, locale) }))
   const articles: readonly HomeArticle[] = written.length > 0 ? written : demo ? [DEMO_ARTICLE] : []
   const tables: HomeTable[] = demo
     ? demoTables(asideGames)
-    : await openTables(HOME_TABLES, asideGames)
+    : await openTables(HOME_TABLES, locale, asideGames)
   const tournaments = demo ? demoTournaments(asideGames, new Date()) : openTournaments(await Promise.all(asideGames.map(async (game) => ({ game, tournaments: await getTournaments(game.slug) }))))
 
   // The consent banner floats over the page, the play zone and the social panel included, and takes no room from it (the owner's call, 2026-12-10), and starts under the fixed navbar (`pt-navbar`). The two spaces are side by side from `lg`, with the same margin at the two sides of the page and between them, and a little more under them (`mb-4`: 80px on a desktop, the gutter and 1rem, which the zone's `min-h` takes off), the zone, a card as tall as what is left of the screen, taking what the column leaves, so that its button is at the foot of the card and of the screen, and the column as tall as the card, its last block ending where the card does

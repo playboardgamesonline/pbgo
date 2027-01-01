@@ -46,6 +46,7 @@ export const CATALOG_QUERY = `{
   "games": *[_type == "game" && defined(slug.current)] | order(_createdAt asc) {
     _id, _createdAt, _updatedAt, name, "slug": slug.current, kind, order, bggId, buyUrl, releaseDate,
     playersMin, playersMax, duration, minAge, complexity,
+    "nameRows": names[]{ language, value },
     "description": coalesce(description[language == $language][0].value, description[language == "en"][0].value, string(description)),
     "descriptionRows": description[]{ language, value },
     "rules": rules[]{ language, "link": value },
@@ -371,12 +372,14 @@ export async function readSanityGames(options: SanityReadOptions = {}): Promise<
       background: pictureOf(raw.background, projectId, dataset),
       cover: pictureOf(raw.cover, projectId, dataset),
     }
+    const names = namesByLanguage(raw.nameRows)
     const family = [...(Array.isArray(raw.related) ? raw.related : []), raw.baseGame]
     kept.push({
       links: family.flatMap((entry) => (typeof entry === "string" ? entry : [])),
       game: {
         slug,
         name,
+        ...(Object.keys(names).length > 0 ? { names: { en: name, ...names } } : {}),
         descriptions: descriptionsOf(raw.descriptionRows, description),
         players: min === null ? null : { min, max: max !== null && max >= min ? max : null },
         duration: wholeOf(raw.duration, 1),

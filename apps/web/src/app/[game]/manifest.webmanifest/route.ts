@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next"
+import { gameTitleIn } from "@pbgo/core/lib/game-name"
 import { getLocale } from "@pbgo/core/lib/locale-server"
 import { siteTitle } from "@pbgo/core/lib/settings"
 import { loadSettings } from "@pbgo/core/lib/settings-server"
@@ -8,7 +9,9 @@ import { getGame } from "@pbgo/games"
 export async function GET(_request: Request, { params }: RouteContext<"/[game]/manifest.webmanifest">) {
   const game = await getGame((await params).game)
   if (!game) return new Response(null, { status: 404 })
-  const [{ title, description, theme }, locale] = await Promise.all([loadSettings(game), getLocale()])
+  const [settings, locale] = await Promise.all([loadSettings(game), getLocale()])
+  const { description, theme } = settings
+  const title = gameTitleIn(game, settings.title, locale)
   const manifest: MetadataRoute.Manifest = {
     name: siteTitle(title),
     short_name: title,

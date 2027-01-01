@@ -15,7 +15,8 @@ import type { ProfileHead } from "@/lib/profile-data"
  */
 export async function EditProfileButton({ head, account, address }: { head: ProfileHead; account: Account; address: "me" | "player" }) {
   if (head.tag === null) return null
-  const [{ entries }, suggestions] = await Promise.all([getCatalog(), gameSuggestions(account)])
+  const locale = await memberLocale()
+  const [{ entries }, suggestions] = await Promise.all([getCatalog(locale), gameSuggestions(account)])
   const games = entries.map((entry) => ({ value: entry.slug, label: entry.game.name, cover: gameThumb(entry.game) }))
-  return <EditProfileDialog nickname={head.nickname} tag={head.tag} avatar={account.avatar} ownPicture={account.providerAvatarUrl} details={head.details} games={games} suggestions={suggestions} countries={countryOptions(await memberLocale())} cities={citySearchAvailable()} demo={isDemoAccount(account)} address={address} />
+  return <EditProfileDialog nickname={head.nickname} tag={head.tag} avatar={account.avatar} ownPicture={account.providerAvatarUrl} details={head.details} games={games} suggestions={suggestions} countries={countryOptions(locale)} cities={citySearchAvailable()} demo={isDemoAccount(account)} address={address} />
 }

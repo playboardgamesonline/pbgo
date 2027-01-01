@@ -7,6 +7,7 @@ import { takenToGame } from "@pbgo/accounts/presence"
 import { useConsentSettled } from "@pbgo/analytics/client"
 import { ANALYTICS_ENABLED } from "@pbgo/analytics/config"
 import { gameToOffer, putOff, type OpenGame } from "@pbgo/core/lib/open-games"
+import { gameNameIn } from "@pbgo/core/lib/game-name"
 import { findGame } from "@pbgo/games/registry"
 import { Button } from "@pbgo/ui/platform/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@pbgo/ui/platform/dialog"
@@ -43,7 +44,8 @@ export function ResumePrompt({ games, timeFormat }: { games: readonly OpenGame[]
   if (!open) return null
 
   const t = RESUME_TEXTS[locale]
-  const name = findGame(open.game)?.name ?? open.game
+  const game = findGame(open.game)
+  const name = game ? gameNameIn(game, locale) : open.game
   const list = (names: readonly string[]) => new Intl.ListFormat(locale, { type: "conjunction" }).format(names)
   const present = open.players.filter((player) => player.present).map((player) => player.nickname)
 

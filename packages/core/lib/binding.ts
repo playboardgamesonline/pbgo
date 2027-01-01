@@ -23,8 +23,10 @@ import type { Reaction } from "./soundboard"
 /** Registry entry (`@pbgo/games`): what the hub and the router know about a game without loading it. */
 export type GameEntry = {
   slug: string
-  /** Name shown by the hub */
+  /** Name shown by the hub, the English one */
   name: string
+  /** What the game is called in the languages that call it otherwise, by language code (`gameNameIn` of `lib/game-name`). The same names are in its `game` of the platform's Sanity project, which the hub's pages read. Absent: one name everywhere */
+  names?: Readonly<Partial<Record<Locale, string>>>
   /** One English line for the hub */
   tagline: string
   /** Shown by the hub; absent while the game's rules are not written yet */

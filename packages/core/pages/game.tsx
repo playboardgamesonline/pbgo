@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 import { GameClient } from "../components/game/game-client"
 import type { PlayableGame } from "../lib/binding"
+import { gameTitleIn } from "../lib/game-name"
 import { getLocale } from "../lib/locale-server"
 import { tableTitle } from "../lib/settings"
 import { loadSettings } from "../lib/settings-server"
@@ -12,8 +13,8 @@ import { settleTable } from "../server/settle"
 
 /** `generateMetadata` of `/<slug>/game/[code]`: title of the table, not indexed. */
 export async function gameMetadata(game: PlayableGame, code: string): Promise<Metadata> {
-  const { title } = await loadSettings(game)
-  return { title: { absolute: tableTitle(title, code) }, robots: { index: false, follow: true } }
+  const [{ title }, locale] = await Promise.all([loadSettings(game), getLocale()])
+  return { title: { absolute: tableTitle(gameTitleIn(game, title, locale), code) }, robots: { index: false, follow: true } }
 }
 
 /**

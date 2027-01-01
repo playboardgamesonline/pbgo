@@ -3,6 +3,7 @@ import { perGame, statsOf, type Account } from "@pbgo/accounts"
 import { isDemoAccount } from "@pbgo/accounts/demo"
 import { expansionsOf, pictureRatio, pictureUrl } from "@pbgo/catalog"
 import { getCatalog } from "@pbgo/catalog/server"
+import { memberLocale } from "@/lib/i18n/member-locale"
 import { careerOf } from "@pbgo/core/lib/career"
 import { memberGamesOf, NO_GAMES, type MemberGames, type MemberRank } from "@pbgo/core/lib/member-games"
 import { readMemberCareer, readMemberGames, readMemberTotals, type MemberCareer } from "@pbgo/core/server/standings"
@@ -34,7 +35,7 @@ const DEMO: MemberGames = { games: DEMO_GAMES, stats: statsOf(DEMO_GAMES), perGa
 export async function memberGames(account: Pick<Account, "id">, limit: number, game?: string): Promise<MemberGames> {
   if (isDemoAccount(account)) return game === undefined ? DEMO : { ...DEMO, games: DEMO.games.filter((played) => played.slug === game).slice(0, limit) }
   try {
-    const [rows, totals, catalog] = await Promise.all([readMemberGames(account.id, limit, game), readMemberTotals(account.id), getCatalog()])
+    const [rows, totals, catalog] = await Promise.all([readMemberGames(account.id, limit, game), readMemberTotals(account.id), memberLocale().then(getCatalog)])
     return memberGamesOf(
       rows,
       totals,

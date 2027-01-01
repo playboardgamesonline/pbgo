@@ -63,7 +63,7 @@ export async function ProfileSections({ details, games, career, closed = false, 
       </Empty>
     )
   }
-  const { entries } = await getCatalog()
+  const { entries } = await getCatalog(locale)
   const catalog = new Map(entries.map((entry) => [entry.slug, entry]))
   const recordOf = new Map((games?.perGame ?? []).map((row) => [row.slug, row]))
   const rankIn = new Map((games?.ranks ?? []).map((entry) => [entry.slug, entry.rank]))

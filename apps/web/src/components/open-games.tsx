@@ -4,6 +4,7 @@ import { useState } from "react"
 import { useRouter } from "next/navigation"
 import type { TimeFormat } from "@pbgo/accounts"
 import type { OpenGame } from "@pbgo/core/lib/open-games"
+import { gameNameIn } from "@pbgo/core/lib/game-name"
 import { findGame } from "@pbgo/games/registry"
 import { Badge } from "@pbgo/ui/platform/badge"
 import { Button } from "@pbgo/ui/platform/button"
@@ -29,7 +30,8 @@ export function OpenGames({ games, timeFormat, locale }: { games: readonly OpenG
     <CareerSection title={t.section}>
       <div className="flex flex-col gap-2">
         {games.map((open) => {
-          const name = findGame(open.game)?.name ?? open.game
+          const game = findGame(open.game)
+          const name = game ? gameNameIn(game, locale) : open.game
           return (
             <Item key={`${open.game}/${open.code}`} size="sm">
               <ItemMedia>

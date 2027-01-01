@@ -113,6 +113,11 @@ describe("recentLaunches", () => {
     expect(recentLaunches(now, games)).toEqual([])
   })
 
+  it("carries the names a game has in other languages", () => {
+    const games = [{ ...entry("omens", "2026-12-12"), name: "Omens", names: { fr: "Présages" } }]
+    expect(recentLaunches(now, games)).toEqual([{ slug: "omens", name: "Omens", names: { fr: "Présages" }, at: "2026-12-12" }])
+  })
+
   it("holds the registry's days to dates", () => {
     for (const game of GAMES) if ("launchedAt" in game) expect(game.launchedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/)
   })

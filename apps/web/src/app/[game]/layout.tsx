@@ -10,6 +10,7 @@ import { BetaProvider } from "@pbgo/core/components/game/beta-feedback"
 import { AppToaster } from "@pbgo/core/components/toaster"
 import { loadAudio } from "@pbgo/core/lib/audio-server"
 import { OG_LOCALES } from "@pbgo/core/lib/i18n"
+import { gameTitleIn } from "@pbgo/core/lib/game-name"
 import { getLocale } from "@pbgo/core/lib/locale-server"
 import { fontFaceCss, googleFontsHref, siteTitle, themeStyle } from "@pbgo/core/lib/settings"
 import { loadSettings } from "@pbgo/core/lib/settings-server"
@@ -31,7 +32,7 @@ export async function generateMetadata({ params }: LayoutProps<"/[game]">): Prom
   const { AUTHOR, GOOGLE_SITE_VERIFICATION, KEYWORDS } = game.binding
   // No description in Sanity: the tags are left out (Launch › Content lists it), never filled with a copy kept in the code
   const description = settings.description || undefined
-  const title = siteTitle(settings.title)
+  const title = siteTitle(gameTitleIn(game, settings.title, locale))
   const url = gameUrl(game.slug)
   return {
     metadataBase: new URL(SITE_URL),

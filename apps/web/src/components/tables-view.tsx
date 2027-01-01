@@ -17,7 +17,7 @@ import { getTrendingCatalog } from "@/lib/trending-catalog"
  * language (`PublicTables` reads it in the browser); the games' names and the hosts' are their own.
  */
 export async function TablesView({ locale }: { locale: SiteLocale }) {
-  const [account, { entries }] = await Promise.all([getAccount(), getTrendingCatalog()])
+  const [account, { entries }] = await Promise.all([getAccount(), getTrendingCatalog(locale)])
   const games = entries.filter((entry) => entry.live).map((entry) => ({ slug: entry.slug, name: entry.game.name, ...gameThumb(entry.game) }))
   // The demo account of development has the made-up tables of its home, so that the page can be looked at with something in it
   const rows =
