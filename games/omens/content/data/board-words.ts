@@ -16,7 +16,6 @@ export const BOARD_WORDS: (Localized & { key: string })[] = [
   { key: "higher", fr: "Plus forte que 15", en: "Higher than 15", es: "Mayor que 15", de: "Höher als 15" },
   { key: "show", fr: "Montrer une carte", en: "Show a card", es: "Mostrar una carta", de: "Karte zeigen" },
   { key: "ask", fr: "Voir une carte", en: "See a card", es: "Ver una carta", de: "Karte ansehen" },
-  { key: "deal", fr: "Manche suivante", en: "Next round", es: "Siguiente ronda", de: "Nächste Runde" },
   { key: "play", fr: "Jouer", en: "Play", es: "Jugar", de: "Ausspielen" },
   { key: "playBefore", fr: "Jouer devant {name}", en: "Play in front of {name}", es: "Jugar delante de {name}", de: "Vor {name} ausspielen" },
   { key: "takeCard", fr: "Prendre la carte de {name}", en: "Take the card of {name}", es: "Tomar la carta de {name}", de: "Karte von {name} nehmen" },

@@ -1,8 +1,8 @@
-import { boxAbove, boxOfRect, byPlayers, chairsOf, cornersOfBox, type Field, frameBoxOfPoses, HELD_FAN_SETTINGS, heldFan, heldLeftPose, heldShadow, inFrame, joinBoxes, onAxis, onTable, type Place, type Plate, plateAbove, plateBoxOf, type Pose, scaledSeat, type SeatSettings, SCREEN_HAND_SETTINGS, SEAT_ARCS, seats as ringOf, shifted, type Spot, type TableBox, worldQuad } from "@pbgo/table"
+import { boxAbove, boxOfRect, byPlayers, chairsOf, cornersOfBox, type Field, frameBoxOfPoses, HELD_FAN_SETTINGS, heldFan, heldLeftPose, heldShadow, inFrame, joinBoxes, onAxis, onTable, type Place, type Plate, plateAbove, plateBoxOf, type Pose, scaledSeat, SCREEN_HAND_SETTINGS, SEAT_ARCS, seats as ringOf, shifted, type Spot, type TableBox, worldQuad } from "@pbgo/table"
 
 /**
- * The layout of the table: the cards that are discarded in one pile at the viewer's right, and one line for each player round it, along the axis of their seat: their hand, the plate with the
- * symbol of the team right against it, then, on the middle's side, the card they play in front of their name (the owner, 2026-12-28). What grows with the table goes from its value at four players to its value at six (`byPlayers`), and the camera is fitted to the window from the boxes at the end (`seenQuads`).
+ * The layout of the table: the cards that are discarded in one pile at the viewer's right, and one line for each player round it, along the axis of their seat: their hand, their plate
+ * right against it, then, on the middle's side, the card they play in front of their name (the owner, 2026-12-28) with the card of their team at its right (2027-01-01). What grows with the table goes from its value at four players to its value at six (`byPlayers`), and the camera is fitted to the window from the boxes at the end (`seenQuads`).
  */
 
 /** A seat at the table: where the line of a player starts and the yaw that turns what lies in it to face the middle */
@@ -45,6 +45,10 @@ export const LAYOUT_SETTINGS = {
   plateMany: 0.95,
   /** The clear space between the plate of a player and the card in front of it */
   blockGap: 0.12,
+  /** The clear space between the card in front of a player and the one of their team */
+  teamGap: 0.14,
+  /** The size of the card of a team, as a share of the cards that are played: smaller, so that it is not read as one of them, and as large as clears the neighbours at six players */
+  team: 0.72,
 }
 
 export const LAYOUT_FIELDS: Record<keyof typeof LAYOUT_SETTINGS, Field> = {
@@ -54,6 +58,8 @@ export const LAYOUT_FIELDS: Record<keyof typeof LAYOUT_SETTINGS, Field> = {
   plateFew: ["plate size · 4 players", 0.3, 1.6, 0.01],
   plateMany: ["plate size · 6 players", 0.3, 1.6, 0.01],
   blockGap: ["gap between the plate and the card", 0, 1, 0.01],
+  teamGap: ["gap between the card and the one of the team", 0, 1, 0.01],
+  team: ["card of the team, as a share", 0.3, 1, 0.01],
 }
 
 /** What grows with the table, for `chairs` chairs, from the value for the fewest players to the value for the most */
@@ -97,9 +103,6 @@ const PHONE_HAND = { room: 0.34, size: 0.64 }
 const PHONE_HEIGHT = 500
 export const handSettingsFor = ({ height }: { height: number }): typeof HAND_SETTINGS => (height < PHONE_HEIGHT ? { ...HAND_SETTINGS, ...PHONE_HAND } : HAND_SETTINGS)
 
-/** The disc of the team, at the right of the name: as big and as far from it as the avatar is at its left, so that the name stands in the middle of the plate, over the player's cards */
-export const teamOf = ({ avatarAlone: size, avatarGap: gap }: SeatSettings) => ({ size, gap, width: gap + size })
-
 /** Everything of one player on the table, in the frame of their seat (x to the right of who sits there, the least z toward the middle) */
 export type Line = {
   seat: SeatSpot
@@ -108,8 +111,9 @@ export type Line = {
   hand: TableBox
   /** The card in front of the player, whole */
   front: TableBox
+  /** The card of their team, whole, at the right of the one they play (the owner, 2027-01-01) */
+  team: TableBox
   plate: Plate
-  /** The plate and the disc of the team beside it */
   plateBox: TableBox
 }
 
@@ -124,10 +128,10 @@ export function lineOf(seat: SeatSpot, viewer: boolean, chairs: number): Line {
   const settings = plateSettingsOf(chairs)
   const plate = plateAbove(hand, settings)
   const box = plateBoxOf(plate, settings)
-  const beside = teamOf(settings).width / 2
-  const plateBox = { ...box, minX: box.minX - beside, maxX: box.maxX + beside }
-  const front = boxAbove(plateBox, { width: CARD.width * scale, depth: CARD.height * scale }, LAYOUT_SETTINGS.blockGap, 0)
-  return { seat, viewer, hand, front, plate, plateBox }
+  const front = boxAbove(box, { width: CARD.width * scale, depth: CARD.height * scale }, LAYOUT_SETTINGS.blockGap, 0)
+  const left = front.maxX + LAYOUT_SETTINGS.teamGap
+  const team = { minX: left, maxX: left + CARD.width * scale * LAYOUT_SETTINGS.team, minZ: front.maxZ - CARD.height * scale * LAYOUT_SETTINGS.team, maxZ: front.maxZ }
+  return { seat, viewer, hand, front, team, plate, plateBox: box }
 }
 
 /** What is pressed to choose a player: their hand of `count` cards and their name, a place of its own beside the one of their card (`front`; the owner, 2026-12-29) */
@@ -152,13 +156,15 @@ export function tableLines(n: number, seated = true): Line[] {
 /** Where the card in front of a player lies, in the frame of their seat */
 export const frontPose = ({ front }: Line, chairs: number): Pose => onTable(0, (front.minZ + front.maxZ) / 2, { scale: cardScaleOf(chairs) })
 
+/** Where the card of a player's team lies, in the frame of their seat: on its plain side, and turned over on its laurels, round its long side so that it is still read by them, once the team has won a round */
+export const teamPose = ({ team }: Line, chairs: number, won: boolean): Pose => onTable((team.minX + team.maxX) / 2, (team.minZ + team.maxZ) / 2, { scale: cardScaleOf(chairs) * LAYOUT_SETTINGS.team, face: won ? "down" : "up", yaw: won ? Math.PI : 0 })
+
 /** The same, in the world: where a card that comes back to a hand sets out from */
 export const frontInWorld = (line: Line, chairs: number): Pose => inFrame(line.seat, frontPose(line, chairs))
 
-/** The side the Law asks for, under the pile of the cards discarded this round (`RINGS`), and the button of the next round, where the viewer's card lies during a round */
+/** The side the Law asks for, under the pile of the cards discarded this round (`RINGS`) */
 export const MIDDLE = {
   law: { gap: 0.32, height: 0.3 },
-  button: { width: 2.9, depth: 0.7 },
 }
 
 /** Where the cards discarded this round lie: in one pile, face down, the last on top */
@@ -171,9 +177,8 @@ export const discardBox = (chairs: number): TableBox => {
   return boxOfRect({ ...RINGS[chairs]!.discard, width: CARD.width * scale, depth: CARD.height * scale })
 }
 
-/** Where the side the Law asks for is written, under the pile, and where the button of the next round stands: at the place of the viewer's card */
+/** Where the side the Law asks for is written, under the pile */
 export const lawZ = (chairs: number) => discardBox(chairs).maxZ + MIDDLE.law.gap
-export const buttonZ = (line: Line, chairs: number) => frontInWorld(line, chairs).position.z
 
 /** The middle of the play area, between the cards of the players: where the cards of a round gather when it ends, and where the pack of a deal lies (the owner, 2026-12-31) */
 export const playMiddle = (chairs: number): Place => {
@@ -192,7 +197,7 @@ export function seenQuads(n: number, seated = true): Place[][] {
   const chairs = chairsOf(n, seated)
   const seen = tableLines(n, seated).flatMap((line) => {
     const seat = line.viewer ? { ...line.seat, z: RINGS[chairs]!.foot + LAYOUT_SETTINGS.viewerZ } : line.seat
-    return [line.plateBox, ...(line.viewer ? [line.front] : [line.front, line.hand])].map((box) => cornersOfBox(box, seat))
+    return [line.plateBox, line.front, line.team, ...(line.viewer ? [] : [line.hand])].map((box) => cornersOfBox(box, seat))
   })
   return [...seen, ...middleBoxes(chairs).map(worldQuad)]
 }
