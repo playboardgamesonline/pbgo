@@ -16,6 +16,7 @@ import {
   bucketsOf,
   change,
   cohortsOf,
+  cohortWeeks,
   type Cohort,
   type GameRow,
   gamesOf,
@@ -23,19 +24,20 @@ import {
   loyaltyOf,
   type Overview,
   overviewOf,
+  stepOf,
   type Rows,
   tableSizesOf,
   WEEKDAY_LABELS,
 } from "../../lib/gamemaster-analytics"
-import { duration, type Period, percent } from "../../lib/gamemaster-stats"
+import { duration, hasBefore, type Period, percent } from "../../lib/gamemaster-stats"
 import { type Inbox, loadInbox, loadNow, type Now } from "../../server/dashboard"
-import { headlineOf, type RecapGame } from "../../lib/game-compare"
+import { headlineOf, type RecapGame, type SearchOf } from "../../lib/game-compare"
 import { loadRecap, loadRows } from "../../server/dashboard-rows"
-import { type FunnelResult, type GameSignals, type Insights, loadFunnels, loadGameSignals, loadInsights, loadLiveVisitors, loadLocalPlay, loadPostHogPeriod, loadSurveys, loadTableRuns, posthogConfigured, type PostHogPeriod, type SurveyRows, type TableRunRows } from "../../server/posthog"
+import { type FunnelResult, type Insights, loadFunnels, loadInsights, loadLiveVisitors, loadLocalPlay, loadPostHogPeriod, loadSearchHours, loadSurveys, loadTableRuns, posthogConfigured, type PostHogPeriod, type SurveyRows, type TableRunRows } from "../../server/posthog"
 import { finishRate, replayUrl, runsByGame, runsOf, runTotals } from "../../lib/table-runs"
 import { type RunRow, TableRunsList } from "../../components/admin/table-runs-list"
 import { countryHoursOf, type CountryHours, localHeatmapOf, type LocalRow, peakLabel } from "../../lib/local-hours"
-import { COMPARE_DAYS, FunnelsSection, RecapSection, SearchHours, SurveysSection } from "./platform-insights"
+import { FunnelsSection, RecapSection, SearchHours, SurveysSection } from "./platform-insights"
 import { failed, GameName, InboxSection, NUM, PlatformFrame, POSTHOG_MISSING, Section, settle, Unavailable } from "./platform"
 
 /*
@@ -46,10 +48,9 @@ import { failed, GameName, InboxSection, NUM, PlatformFrame, POSTHOG_MISSING, Se
  */
 
 /** How often the dashboard asks the server again while it is in view: PostHog's answers are kept five minutes, the database is read each time. */
-const DASHBOARD_EVERY_MS = 30_000
+const DASHBOARD_EVERY_MS = 60_000
 
 const HOUR = 3600_000
-const DAY = 24 * HOUR
 
 const hoursText = (h: number) => (h < 10 ? h.toLocaleString("en-GB", { maximumFractionDigits: 1 }) : NUM.format(Math.round(h)))
 
@@ -63,14 +64,14 @@ export type DashboardData = {
   insights: Insights | { error: string } | null
   pages: PostHogPeriod | { error: string } | null
   inbox: Inbox | { error: string }
-  /** The people at a board in each hour of 30 days, with their time zone (PostHog): the hours of play in each player's own time */
+  /** The people at a board in each hour of the period, with their time zone (PostHog): the hours of play in each player's own time */
   localPlay?: LocalRow[] | { error: string } | null
   /** The games that began, how they ended and the sessions seen on their boards (PostHog) */
   runs?: TableRunRows | { error: string } | null
   /** The games that ended in the last 24 hours, whatever the period */
   recap: RecapGame[] | { error: string }
-  /** The searches of each hour over 30 days, whatever the period (PostHog) */
-  signals: GameSignals | { error: string } | null
+  /** The searches of the period at each hour of the day (PostHog) */
+  searchHours: SearchOf[] | { error: string } | null
   funnels: FunnelResult[] | { error: string } | null
   /** The answers to the surveys of the site since they began, whatever the period (PostHog) */
   surveys: SurveyRows | { error: string } | null
@@ -80,31 +81,29 @@ export type DashboardData = {
 export async function DashboardPage({ games, period }: { games: readonly GameEntry[]; period: Period }) {
   const at = new Date()
   const connected = posthogConfigured()
-  const hourly = period.hours <= 24
-  const buckets = bucketsOf(period, at.getTime()).length
-  const [rows, now, liveVisitors, insights, pages, inbox, localPlay, runs, recap, signals, funnels, surveys] = await Promise.all([
-    settle(() => loadRows(at)),
+  const buckets = bucketsOf(period, at.getTime())
+  const [rows, now, liveVisitors, insights, pages, inbox, localPlay, runs, recap, searchHours, funnels, surveys] = await Promise.all([
+    settle(() => loadRows(at, period.hours)),
     settle(() => loadNow(at)),
     connected ? settle(loadLiveVisitors) : null,
-    connected ? settle(() => loadInsights(period.hours, hourly ? 3600 : 86400, buckets)) : null,
+    connected ? settle(() => loadInsights(period.hours, (buckets[0]!.end - buckets[0]!.start) / 1000, buckets.length)) : null,
     connected
       ? settle(() =>
           loadPostHogPeriod(
             period.hours,
             games.map((g) => g.slug),
-            30,
           ),
         )
       : null,
     settle(() => loadInbox(at)),
-    connected ? settle(loadLocalPlay) : null,
+    connected ? settle(() => loadLocalPlay(period.hours)) : null,
     connected ? settle(() => loadTableRuns(period.hours)) : null,
     settle(() => loadRecap(at)),
-    connected ? settle(() => loadGameSignals(COMPARE_DAYS)) : null,
+    connected ? settle(() => loadSearchHours(period.hours)) : null,
     connected ? settle(() => loadFunnels(period.hours)) : null,
     connected ? settle(loadSurveys) : null,
   ])
-  const data: DashboardData = { at: at.toISOString(), period, names: Object.fromEntries(games.map((g) => [g.slug, g.name])), rows, now, liveVisitors, insights, pages, inbox, localPlay, runs, recap, signals, funnels, surveys }
+  const data: DashboardData = { at: at.toISOString(), period, names: Object.fromEntries(games.map((g) => [g.slug, g.name])), rows, now, liveVisitors, insights, pages, inbox, localPlay, runs, recap, searchHours, funnels, surveys }
   return (
     <PlatformFrame games={games} page="dashboard" period={{ current: period.key, fallback: "24h" }} actions={<LiveRefresh at={data.at} everyMs={DASHBOARD_EVERY_MS} />}>
       <DashboardView data={data} posthog={connected} />
@@ -134,7 +133,7 @@ export function DashboardView({ data, posthog }: { data: DashboardData; posthog:
         <FunnelsSection funnels={data.funnels} rows={failed(data.rows) ? null : data.rows} at={at} period={period} />
         <RunsSection runs={data.runs ?? null} at={at} period={period} names={names} />
         <SurveysSection surveys={data.surveys} names={names} />
-        <SiteSection ph={ph} hours={data.signals && !failed(data.signals) ? data.signals.hours : null} />
+        <SiteSection ph={ph} period={period} hours={data.searchHours && !failed(data.searchHours) ? data.searchHours : null} />
         <Section title="Needs a look">
           <InboxSection inbox={data.inbox} ph={data.pages} names={names} />
         </Section>
@@ -197,37 +196,35 @@ function Kpi({ label, value, format = "number", delta, previous, series, hint, i
   )
 }
 
-function KpiGrid({ o, ph, phReason }: { o: Overview; ph: Insights | null; phReason: string }) {
+function KpiGrid({ o, compared, ph, phReason }: { /** Whether there is a period before to compare with */ compared: boolean; o: Overview; ph: Insights | null; phReason: string }) {
   const meanNow = o.meanDurationS.value
   const meanBefore = o.meanDurationS.previous
   const completion = percent(o.gamesFinished.value, o.gamesStarted.value)
+  const versus = (value: number, previous: number) => (compared ? { delta: change(value, previous), previous } : { delta: null })
   return (
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
       <Kpi
         label="Visitors"
         source="PostHog"
         value={ph ? ph.visitors.value : null}
-        delta={ph ? change(ph.visitors.value, ph.visitors.previous) : 0}
-        previous={ph?.visitors.previous}
+        {...(ph ? versus(ph.visitors.value, ph.visitors.previous) : { delta: 0 })}
         series={ph?.visitors.series}
         hint={ph ? `${NUM.format(ph.pageviews.value)} page views` : phReason}
       />
-      <Kpi label="New members" value={o.newMembers.value} delta={change(o.newMembers.value, o.newMembers.previous)} previous={o.newMembers.previous} series={o.newMembers.series} hint="Accounts made in the period" />
+      <Kpi label="New members" value={o.newMembers.value} {...versus(o.newMembers.value, o.newMembers.previous)} series={o.newMembers.series} hint="Accounts made in the period" />
       <Kpi
         label="Games played"
         value={o.gamesFinished.value}
-        delta={change(o.gamesFinished.value, o.gamesFinished.previous)}
-        previous={o.gamesFinished.previous}
+        {...versus(o.gamesFinished.value, o.gamesFinished.previous)}
         series={o.gamesFinished.series}
-        hint={completion === null ? "Games played to the end" : `Played to the end: ${Math.min(100, completion)}% of the ${NUM.format(o.gamesStarted.value)} tables that began and are still kept`}
+        hint={completion === null || !compared ? "Games played to the end" : `Played to the end: ${Math.min(100, completion)}% of the ${NUM.format(o.gamesStarted.value)} tables that began and are still kept`}
       />
-      <Kpi label="Players" value={o.players.value} delta={change(o.players.value, o.players.previous)} previous={o.players.previous} series={o.players.series} hint="Different people in the games played: a member by their account, a guest by their nickname" />
+      <Kpi label="Players" value={o.players.value} {...versus(o.players.value, o.players.previous)} series={o.players.series} hint="Different people in the games played: a member by their account, a guest by their nickname" />
       <Kpi
         label="Hours played"
         value={o.playerHours.value}
         format="hours"
-        delta={change(Math.round(o.playerHours.value * 10), Math.round(o.playerHours.previous * 10))}
-        previous={o.playerHours.previous}
+        {...versus(Math.round(o.playerHours.value * 10), Math.round(o.playerHours.previous * 10))}
         series={o.playerHours.series}
         hint="Each game's length times its players"
       />
@@ -235,8 +232,8 @@ function KpiGrid({ o, ph, phReason }: { o: Overview; ph: Insights | null; phReas
         label="Mean game length"
         value={meanNow === null ? null : meanNow / 60}
         format="minutes"
-        delta={meanNow !== null && meanBefore !== null ? change(Math.round(meanNow), Math.round(meanBefore)) : meanNow === null ? 0 : null}
-        previous={meanBefore === null ? 0 : undefined}
+        delta={!compared ? null : meanNow !== null && meanBefore !== null ? change(Math.round(meanNow), Math.round(meanBefore)) : meanNow === null ? 0 : null}
+        previous={compared && meanBefore === null ? 0 : undefined}
         hint="From the first move to the end"
       />
     </div>
@@ -244,7 +241,7 @@ function KpiGrid({ o, ph, phReason }: { o: Overview; ph: Insights | null; phReas
 }
 
 function PeriodSections({ rows, at, period, names, ph, phReason, pages, now, localPlay }: { rows: Rows; at: number; period: Period; names: Map<string, string>; ph: Insights | null; phReason: string; pages: PostHogPeriod | null; now: Now | null; localPlay: LocalRow[] | null }) {
-  const hourly = period.hours <= 24
+  const step = stepOf(bucketsOf(period, at))
   const span = period.hours * HOUR
   const o = overviewOf(rows, period, at)
   const activity = activityOf(rows, period, at)
@@ -256,28 +253,28 @@ function PeriodSections({ rows, at, period, names, ph, phReason, pages, now, loc
     { key: "games", label: "Games played", total: NUM.format(total(activity.map((p) => p.games))), values: activity.map((p) => p.games) },
     { key: "signups", label: "New members", total: NUM.format(total(activity.map((p) => p.signups))), values: activity.map((p) => p.signups) },
   ]
-  // The patterns of play need more than a day to show: they read the last 30 days whatever the period
-  const month = { from: at - 30 * DAY, to: at }
   // Each player's own local time where PostHog places them; else the games of the database in Paris time
   const local = localPlay && localPlay.some((r) => r.tz) ? localPlay : null
-  const heat = local ? localHeatmapOf(local) : heatmapOf(rows.results, month.from, month.to)
+  const heat = local ? localHeatmapOf(local) : heatmapOf(rows.results, at - span, at)
   const countries = local ? countryHoursOf(local, 6) : []
   const sizes = tableSizesOf(rows.results, at - span, at)
-  const loyalty = loyaltyOf(rows.results, month.from, month.to)
-  const cohorts = cohortsOf(rows, 8, at)
-  const headline = headlineOf(o, ph?.visitors ?? null, period.label)
+  const loyalty = loyaltyOf(rows.results, at - span, at)
+  // From the first sign-up at the earliest: the weeks before it have nobody to follow
+  const firstSignup = rows.signups.reduce((t, r) => Math.min(t, Date.parse(r.createdAt)), at)
+  const cohorts = cohortsOf(rows, cohortWeeks(Math.max(at - span, firstSignup), at), at)
+  const headline = hasBefore(period) ? headlineOf(o, ph?.visitors ?? null, period.label) : null
   return (
     <>
       {headline && <p className="text-sm text-muted-foreground">{headline}</p>}
-      <KpiGrid o={o} ph={ph} phReason={phReason} />
+      <KpiGrid o={o} compared={hasBefore(period)} ph={ph} phReason={phReason} />
       <Card className="gap-0 overflow-hidden py-0">
-        <ActivityChart times={activity.map((p) => p.at)} hourly={hourly} metrics={metrics} />
+        <ActivityChart times={activity.map((p) => p.at)} step={step} metrics={metrics} />
       </Card>
       <GamesCard games={games} names={names} now={now} pages={pages} period={period} />
       <Card>
         <CardHeader>
           <CardTitle>When people play</CardTitle>
-          <CardDescription>{local ? "Players at a table at each hour of the week, in their own local time (from where they connect), last 30 days" : "Games begun at each hour of the week, Paris time, last 30 days"}</CardDescription>
+          <CardDescription>{local ? `Players at a table at each hour of the week, in their own local time (from where they connect), ${period.long.toLowerCase()}` : `Games begun at each hour of the week, Paris time, ${period.long.toLowerCase()}`}</CardDescription>
           {local && (
             <CardAction>
               <span className="text-xs text-muted-foreground">PostHog</span>
@@ -311,7 +308,7 @@ function PeriodSections({ rows, at, period, names, ph, phReason, pages, now, loc
           <Card>
             <CardHeader>
               <CardTitle>Games per member</CardTitle>
-              <CardDescription>Members who played in the last 30 days, by how many games they finished</CardDescription>
+              <CardDescription>Members who played in the period, by how many games they finished</CardDescription>
             </CardHeader>
             <CardContent>
               {loyalty.some((l) => l.members) ? <ColumnChart className="h-32" unit="members" data={loyalty.map((l) => ({ label: l.label, value: l.members }))} /> : <Empty>No member played.</Empty>}
@@ -385,7 +382,7 @@ function GamesCard({ games, names, now, pages, period, className }: { games: Gam
                         <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
                           <Fill className="h-full rounded-full bg-primary" percent={(g.finished / max) * 100} />
                         </span>
-                        <Delta value={change(g.finished, g.previous)} previous={g.previous} />
+                        {hasBefore(period) && <Delta value={change(g.finished, g.previous)} previous={g.previous} />}
                       </div>
                     </TableCell>
                     <TableCell className="hidden py-0 md:table-cell">{g.finished ? <Sparkline data={g.series} className="h-8 w-28" /> : null}</TableCell>
@@ -531,7 +528,7 @@ const VITALS = [
 ] as const
 
 /** How the searches end, what people do at the tables and how fast the site is for them. Who they are is the Audience page (`platform-audience.tsx`). */
-function SiteSection({ ph, hours }: { hours: GameSignals["hours"] | null; ph: Insights | null }) {
+function SiteSection({ ph, hours, period }: { period: Period; hours: SearchOf[] | null; ph: Insights | null }) {
   if (!ph) return null
   const s = ph.search
   const outcomes = [
@@ -551,7 +548,7 @@ function SiteSection({ ph, hours }: { hours: GameSignals["hours"] | null; ph: In
   ]
   return (
     <>
-      {hours && <SearchHours hours={hours} />}
+      {hours && <SearchHours hours={hours} period={period} />}
       <div className="grid gap-4 lg:grid-cols-3">
         <Card>
           <CardHeader>

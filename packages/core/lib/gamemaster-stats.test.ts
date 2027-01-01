@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { duration, gameOfPath, isTestTable, lastDays, parseHiddenMembers, parisDay, percent, perDay, periodOf } from "./gamemaster-stats"
+import { duration, gameOfPath, isTestTable, lastDays, parseHiddenMembers, parisDay, percent, perDay, periodOf, hasBefore, FIRST_DAY } from "./gamemaster-stats"
 
 const SLUGS = ["skyjo", "flip-7", "flip-7-vengeance"]
 
@@ -8,6 +8,15 @@ describe("periodOf", () => {
     expect(periodOf("7d").hours).toBe(168)
     expect(periodOf("30d").hours).toBe(720)
     for (const v of [undefined, "", "1y", ["7d"], 7]) expect(periodOf(v).key).toBe("24h")
+  })
+
+  it("goes back to the first day for all time, which has no period before it", () => {
+    const now = new Date("2027-01-01T12:30:00+01:00")
+    const all = periodOf("all", "24h", now)
+    expect(now.getTime() - all.hours * 3600_000).toBeLessThanOrEqual(Date.parse(FIRST_DAY))
+    expect(now.getTime() - (all.hours - 1) * 3600_000).toBeGreaterThan(Date.parse(FIRST_DAY))
+    expect(hasBefore(all)).toBe(false)
+    expect(hasBefore(periodOf("30d"))).toBe(true)
   })
 })
 

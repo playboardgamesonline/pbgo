@@ -11,9 +11,9 @@ import { CountUp, Fill, PeriodContent } from "../../components/admin/motion"
 import { adminHref } from "../../lib/admin-nav"
 import type { GameEntry } from "../../lib/binding"
 import { type GameCompare, compareGames } from "../../lib/game-compare"
-import { bucketsOf, change, type GameRow, gamesOf } from "../../lib/gamemaster-analytics"
+import { bucketsOf, CARD_DAYS, change, type GameRow, gamesOf, stepOf } from "../../lib/gamemaster-analytics"
 import { FEW_TABLES, issuesOf, LEFT_BAD, LEFT_WATCH, leftOverall, leftTone, MARK_BAD, MARK_GOOD, markTone } from "../../lib/game-health"
-import { duration, type Period, percent } from "../../lib/gamemaster-stats"
+import { duration, hasBefore, type Period, percent } from "../../lib/gamemaster-stats"
 import { FEW_ANSWERS, gameScores, type Score } from "../../lib/survey-scores"
 import { loadNow, type Now } from "../../server/dashboard"
 import { loadRows } from "../../server/dashboard-rows"
@@ -30,6 +30,7 @@ import { failed, NUM, PlatformFrame, POSTHOG_MISSING, Section, settle, Unavailab
 const ONE = new Intl.NumberFormat("en-GB", { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 const HOUR = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit" })
 const DAY = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Paris", weekday: "short", day: "numeric", month: "short" })
+const SHORT = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Paris", day: "numeric", month: "short" })
 type Scores = ReadonlyMap<string, Score>
 /** A share of fewer people than this is written in grey: one person moves it by more than ten points. */
 const FEW = 10
@@ -38,23 +39,23 @@ export async function GamesPage({ games, period }: { games: readonly GameEntry[]
   const at = new Date()
   const connected = posthogConfigured()
   const [rows, now, signals, pages, surveys] = await Promise.all([
-    settle(() => loadRows(at)),
+    settle(() => loadRows(at, period.hours)),
     settle(() => loadNow(at)),
-    connected ? settle(() => loadGameSignals(period.hours / 24)) : null,
+    connected ? settle(() => loadGameSignals(period.hours)) : null,
     connected
       ? settle(() =>
           loadPostHogPeriod(
             period.hours,
             games.map((g) => g.slug),
-            30,
           ),
         )
       : null,
     connected ? settle(loadSurveys) : null,
   ])
   const names = new Map(games.map((g) => [g.slug, g.name]))
-  const hourly = period.hours <= 24
-  const labels = bucketsOf(period, at.getTime()).map((b) => (hourly ? `${HOUR.format(b.start)}–${HOUR.format(b.end)}` : DAY.format(b.end - 1)))
+  const buckets = bucketsOf(period, at.getTime(), CARD_DAYS)
+  const step = stepOf(buckets)
+  const labels = buckets.map((b) => (step === "hour" ? `${HOUR.format(b.start)}–${HOUR.format(b.end)}` : step === "week" ? `${SHORT.format(b.start)} – ${SHORT.format(b.end - 1)}` : DAY.format(b.end - 1)))
   const read = signals && !failed(signals) ? signals : null
   const played = failed(rows) ? [] : gamesOf(rows, period, at.getTime())
   const compared = failed(rows) ? [] : compareGames(rows.results, read, read?.search ?? null, at.getTime() - period.hours * 3600_000, at.getTime())
@@ -69,7 +70,7 @@ export async function GamesPage({ games, period }: { games: readonly GameEntry[]
           ) : (
             <>
               <Overview rows={played} compared={compared} scores={scores} names={names} />
-              <GameCards labels={labels} games={games} rows={played} compared={compared} scores={scores} views={new Map(pages && !failed(pages) ? pages.gamePages.map((g) => [g.game, g.views]) : [])} now={failed(now) ? null : now} />
+              <GameCards before={hasBefore(period)} labels={labels} games={games} rows={played} compared={compared} scores={scores} views={new Map(pages && !failed(pages) ? pages.gamePages.map((g) => [g.game, g.views]) : [])} now={failed(now) ? null : now} />
               <CompareSection rows={rows} signals={signals} at={at.getTime()} names={names} days={period.hours / 24} scores={scores} />
             </>
           )}
@@ -162,7 +163,7 @@ function Overview({ rows, compared, scores, names }: { rows: GameRow[]; compared
 const LEFT_HINT = `Tables that began and were left before the end. Green up to ${LEFT_WATCH}%, gold up to ${LEFT_BAD}%, red over it.`
 const MARK_HINT = `What players give at the end of a game. Green from ${MARK_GOOD}, gold from ${MARK_BAD}, red under it.`
 
-function GameCards({ labels, games, rows, compared, scores, views, now }: { labels: string[]; games: readonly GameEntry[]; rows: GameRow[]; compared: GameCompare[]; scores: Scores; views: ReadonlyMap<string, number>; now: Now | null }) {
+function GameCards({ before, labels, games, rows, compared, scores, views, now }: { /** Whether there is a period before to compare with */ before: boolean; labels: string[]; games: readonly GameEntry[]; rows: GameRow[]; compared: GameCompare[]; scores: Scores; views: ReadonlyMap<string, number>; now: Now | null }) {
   const row = new Map(rows.map((r) => [r.game, r]))
   const compare = new Map(compared.map((c) => [c.game, c]))
   const shown = games
@@ -172,13 +173,13 @@ function GameCards({ labels, games, rows, compared, scores, views, now }: { labe
   return (
     <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
       {shown.map(({ game, row }) => (
-        <GameCard key={game.slug} labels={labels} game={game} row={row} compare={compare.get(game.slug) ?? null} score={scores.get(game.slug) ?? null} views={views.get(game.slug) ?? null} now={now?.games[game.slug] ?? null} />
+        <GameCard key={game.slug} before={before} labels={labels} game={game} row={row} compare={compare.get(game.slug) ?? null} score={scores.get(game.slug) ?? null} views={views.get(game.slug) ?? null} now={now?.games[game.slug] ?? null} />
       ))}
     </div>
   )
 }
 
-function GameCard({ labels, game, row, compare, score, views, now }: { labels: string[]; game: GameEntry; row: GameRow | null; compare: GameCompare | null; score: Score | null; views: number | null; now: { playing: number; lobbies: number } | null }) {
+function GameCard({ before, labels, game, row, compare, score, views, now }: { before: boolean; labels: string[]; game: GameEntry; row: GameRow | null; compare: GameCompare | null; score: Score | null; views: number | null; now: { playing: number; lobbies: number } | null }) {
   const played = row?.finished ?? 0
   const players = compare?.players ?? 0
   const figures = [
@@ -221,7 +222,7 @@ function GameCard({ labels, game, row, compare, score, views, now }: { labels: s
               <span className="font-heading text-4xl leading-none">
                 <CountUp value={played} />
               </span>
-              <Delta value={change(played, row?.previous ?? 0)} previous={row?.previous ?? 0} />
+              {before && <Delta value={change(played, row?.previous ?? 0)} previous={row?.previous ?? 0} />}
             </span>
             <span className="text-xs text-muted-foreground">{played === 1 ? "game played" : "games played"}</span>
           </div>

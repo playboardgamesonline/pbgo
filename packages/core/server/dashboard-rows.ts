@@ -3,15 +3,16 @@ import { withoutTests, type ResultIn, type Rows, type SignupIn, type StartIn } f
 import { playerKey, type RecapGame } from "../lib/game-compare"
 import { isTestTable } from "../lib/gamemaster-stats"
 import { hiddenMembers } from "./dashboard"
+import { everyRow } from "./every-row"
 import { supabaseAdmin } from "./supabase"
 
 /**
  * The rows the platform's dashboard works its figures out of (`lib/gamemaster-analytics.ts`): the games that ended, the tables that
- * began and the sign-ups of the last nine weeks, without the owner's own accounts and tests. Nine weeks hold the longest period and the
- * one before it (30 days twice) and the eight weeks of sign-ups the dashboard follows. Read with the service role.
+ * began and the sign-ups, without the owner's own accounts and tests: of the period and the one before it, nine weeks at the least for
+ * the eight weeks of sign-ups the dashboard follows. Read whole on each request (`everyRow`) with the service role.
  */
 
-export const ROWS_DAYS = 63
+const LEAST_HOURS = 63 * 24
 
 type ResultRow = {
   game: string
@@ -24,24 +25,28 @@ type ResultRow = {
   game_participants: { user_id: string | null; display_name: string | null }[] | null
 }
 
-export async function loadRows(now = new Date()): Promise<Rows> {
+export async function loadRows(now: Date, hours: number): Promise<Rows> {
   const db = supabaseAdmin()
-  const since = new Date(now.getTime() - ROWS_DAYS * 24 * 3600_000).toISOString()
+  const since = new Date(now.getTime() - Math.max(LEAST_HOURS, 2 * hours) * 3600_000).toISOString()
   const [results, starts, signups] = await Promise.all([
-    db
-      .from("game_results")
-      .select("game, finished_at, duration_s, player_count, ranked, pace, end_reason, game_participants(user_id, display_name)")
-      // The games played to their end: one that was given up is in the history of its players alone
-      .neq("end_reason", "abandoned")
-      .gte("finished_at", since)
-      .order("finished_at", { ascending: true })
-      .limit(20000),
-    db.from("games").select("game, started_at, member_ids").gte("started_at", since).limit(20000),
-    db.from("profiles").select("user_id, created_at").gte("created_at", since).limit(20000),
+    everyRow<ResultRow>((from, to) =>
+      db
+        .from("game_results")
+        .select("game, finished_at, duration_s, player_count, ranked, pace, end_reason, game_participants(user_id, display_name)")
+        // The games played to their end: one that was given up is in the history of its players alone
+        .neq("end_reason", "abandoned")
+        .gte("finished_at", since)
+        .order("finished_at")
+        .order("id")
+        .range(from, to),
+    ),
+    everyRow<{ game: string; started_at: string; member_ids: Record<string, string> | null }>((from, to) =>
+      db.from("games").select("game, started_at, member_ids").gte("started_at", since).order("game").order("code").range(from, to),
+    ),
+    everyRow<{ user_id: string; created_at: string }>((from, to) => db.from("profiles").select("user_id, created_at").gte("created_at", since).order("user_id").range(from, to)),
   ])
-  for (const r of [results, starts, signups]) if (r.error) throw r.error
   const rows: Rows = {
-    results: ((results.data ?? []) as ResultRow[]).map(
+    results: results.map(
       (r): ResultIn => ({
         game: r.game,
         finishedAt: r.finished_at,
@@ -54,10 +59,10 @@ export async function loadRows(now = new Date()): Promise<Rows> {
         who: (r.game_participants ?? []).map((p) => playerKey(p.user_id, p.display_name)),
       }),
     ),
-    starts: ((starts.data ?? []) as { game: string; started_at: string; member_ids: Record<string, string> | null }[]).map(
+    starts: starts.map(
       (s): StartIn => ({ game: s.game, startedAt: s.started_at, memberIds: Object.values(s.member_ids ?? {}) }),
     ),
-    signups: ((signups.data ?? []) as { user_id: string; created_at: string }[]).map((s): SignupIn => ({ userId: s.user_id, createdAt: s.created_at })),
+    signups: signups.map((s): SignupIn => ({ userId: s.user_id, createdAt: s.created_at })),
   }
   return withoutTests(rows, hiddenMembers())
 }

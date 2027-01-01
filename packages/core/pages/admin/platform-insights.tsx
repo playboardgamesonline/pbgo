@@ -25,8 +25,6 @@ import { failed, GameName, NUM, Section, Unavailable } from "./platform"
 
 type Read<T> = T | { error: string } | null
 
-/** The hours of the search need more than a day to show: they are read over this many days, whatever the period. */
-export const COMPARE_DAYS = 30
 const DAY = 24 * 3600_000
 
 const Source = () => (
@@ -126,7 +124,7 @@ export function FunnelsSection({ funnels, rows, at, period }: { funnels: Read<Fu
 // ---------------------------------------------------------------- The hours of the search
 
 /** The searches of each hour of the day in Paris: the bar is how many, its green foot the ones that found a table. */
-export function SearchHours({ hours }: { hours: SearchOf[] }) {
+export function SearchHours({ hours, period }: { period: Period; hours: SearchOf[] }) {
   const max = Math.max(1, ...hours.map((h) => h.searches))
   const total = hours.reduce((n, h) => n + h.searches, 0)
   const matched = hours.reduce((n, h) => n + h.matched, 0)
@@ -135,7 +133,7 @@ export function SearchHours({ hours }: { hours: SearchOf[] }) {
       <CardHeader>
         <CardTitle>When people look for a table</CardTitle>
         <CardDescription>
-          Searches at each hour in Paris, last {COMPARE_DAYS} days, those that found a table in green{total ? `: ${NUM.format(matched)} of ${NUM.format(total)}, ${percent(matched, total)}%` : ""}
+          Searches at each hour in Paris, {period.long.toLowerCase()}, those that found a table in green{total ? `: ${NUM.format(matched)} of ${NUM.format(total)}, ${percent(matched, total)}%` : ""}
         </CardDescription>
         <Source />
       </CardHeader>

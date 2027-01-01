@@ -14,9 +14,13 @@ const HOUR_FMT = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Paris", ho
 const DAY_FMT = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Paris", day: "numeric", month: "short" })
 const LONG_FMT = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Paris", weekday: "short", day: "numeric", month: "short" })
 
-/** A time of a bucket, as its axis writes it: the hour for a day cut in hours, the day otherwise (the bucket's end, in Paris). */
-const tick = (at: number, hourly: boolean) => (hourly ? HOUR_FMT.format(at) : DAY_FMT.format(at - 1))
-const longTick = (at: number, hourly: boolean) => (hourly ? `${LONG_FMT.format(at)}, ${HOUR_FMT.format(at - 3600_000)}–${HOUR_FMT.format(at)}` : LONG_FMT.format(at - 1))
+/** How long each point of a chart is */
+export type ChartStep = "hour" | "day" | "week"
+
+/** A time of a bucket, as its axis writes it: the hour for a day cut in hours, the day (the last one of a week) otherwise (the bucket's end, in Paris). */
+const tick = (at: number, step: ChartStep) => (step === "hour" ? HOUR_FMT.format(at) : DAY_FMT.format(at - 1))
+const longTick = (at: number, step: ChartStep) =>
+  step === "hour" ? `${LONG_FMT.format(at)}, ${HOUR_FMT.format(at - 3600_000)}–${HOUR_FMT.format(at)}` : step === "week" ? `${DAY_FMT.format(at - 7 * 24 * 3600_000)} – ${DAY_FMT.format(at - 1)}` : LONG_FMT.format(at - 1)
 
 // ---------------------------------------------------------------- A small line
 
@@ -46,9 +50,9 @@ export type ActivityMetric = { key: string; label: string; total: string; values
 
 /**
  * The activity of the period, one measure at a time: a row of the measures with their totals over the chart, the one pressed drawn
- * as an area over the buckets of the period (hours for a day, days otherwise).
+ * as an area over the buckets of the period (hours for a day, then days, then weeks).
  */
-export function ActivityChart({ times, hourly, metrics }: { times: number[]; hourly: boolean; metrics: ActivityMetric[] }) {
+export function ActivityChart({ times, step, metrics }: { times: number[]; step: ChartStep; metrics: ActivityMetric[] }) {
   const [picked, setPicked] = React.useState(metrics[0]?.key ?? "")
   const motion = useChartMotion()
   const metric = metrics.find((m) => m.key === picked) ?? metrics[0]
@@ -82,9 +86,9 @@ export function ActivityChart({ times, hourly, metrics }: { times: number[]; hou
             </linearGradient>
           </defs>
           <CartesianGrid vertical={false} />
-          <XAxis dataKey="at" tickLine={false} axisLine={false} tickMargin={8} minTickGap={28} tickFormatter={(at: number) => tick(at, hourly)} />
+          <XAxis dataKey="at" tickLine={false} axisLine={false} tickMargin={8} minTickGap={28} tickFormatter={(at: number) => tick(at, step)} />
           <YAxis width={32} tickLine={false} axisLine={false} allowDecimals={false} tickMargin={4} />
-          <ChartTooltip cursor={false} content={<ChartTooltipContent indicator="line" labelFormatter={(_, payload) => longTick(Number(payload[0]?.payload?.at), hourly)} />} />
+          <ChartTooltip cursor={false} content={<ChartTooltipContent indicator="line" labelFormatter={(_, payload) => longTick(Number(payload[0]?.payload?.at), step)} />} />
           <Area dataKey="value" name={metric.label} type="monotone" stroke="var(--color-value)" strokeWidth={2} fill="url(#activity-fill)" {...motion} />
         </AreaChart>
       </ChartContainer>

@@ -3,18 +3,28 @@
  * game a page of the site belongs to, and which tables are the owner's own tests. No I/O, for the tests.
  */
 
-/** The periods of the dashboard, each a rolling window that ends now (24 h is the last 24 hours, not "today"). */
+/** The first day of the site's figures: PostHog has counted since then, and the first member and game of the database came after. */
+export const FIRST_DAY = "2026-10-20T00:00:00+02:00"
+
+/** The periods of the dashboard, each a rolling window that ends now (24 h is the last 24 hours, not "today"); All time goes back to `FIRST_DAY`, so its length is `periodOf`'s to say. */
 export const PERIODS = [
   { key: "24h", label: "24 h", long: "Last 24 hours", hours: 24 },
   { key: "7d", label: "7 days", long: "Last 7 days", hours: 7 * 24 },
   { key: "30d", label: "30 days", long: "Last 30 days", hours: 30 * 24 },
+  { key: "all", label: "All time", long: "All time", hours: null },
 ] as const
 
-export type Period = (typeof PERIODS)[number]
-export type PeriodKey = Period["key"]
+export type PeriodKey = (typeof PERIODS)[number]["key"]
+export type Period = { key: PeriodKey; label: string; long: string; hours: number }
+
+/** Whether there is a period before this one to compare with: none came before all time. */
+export const hasBefore = (period: Pick<Period, "key">) => period.key !== "all"
 
 /** The period of `?period=`, the page's own (`fallback`, 24 h) when it names none of them. */
-export const periodOf = (value: unknown, fallback: PeriodKey = "24h"): Period => PERIODS.find((p) => p.key === value) ?? PERIODS.find((p) => p.key === fallback)!
+export function periodOf(value: unknown, fallback: PeriodKey = "24h", now = new Date()): Period {
+  const p = PERIODS.find((p) => p.key === value) ?? PERIODS.find((p) => p.key === fallback)!
+  return { ...p, hours: p.hours ?? Math.ceil((now.getTime() - Date.parse(FIRST_DAY)) / 3600_000) }
+}
 
 const PARIS_DAY = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" })
 

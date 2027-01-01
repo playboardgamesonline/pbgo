@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { activityOf, bucketsOf, change, cohortsOf, countIn, gamesOf, heatmapOf, loyaltyOf, overviewOf, parisHour, parisWeekday, tableSizesOf, withoutTests, type ResultIn, type Rows } from "./gamemaster-analytics"
+import { activityOf, bucketsOf, cohortWeeks, stepOf, change, cohortsOf, countIn, gamesOf, heatmapOf, loyaltyOf, overviewOf, parisHour, parisWeekday, tableSizesOf, withoutTests, type ResultIn, type Rows } from "./gamemaster-analytics"
 
 const NOW = Date.parse("2026-12-13T12:00:00Z")
 const H = 3600_000
@@ -45,6 +45,18 @@ describe("buckets", () => {
     expect(bucketsOf(day, NOW)).toHaveLength(24)
     expect(bucketsOf({ hours: 7 * 24 }, NOW)).toHaveLength(7)
     expect(bucketsOf(day, NOW).at(-1)!.end).toBe(NOW)
+  })
+  it("cuts a period longer than the chart draws by day into weeks, its first hours in", () => {
+    const hours = 73 * 24 + 5
+    expect(bucketsOf({ hours }, NOW)).toHaveLength(74)
+    const weeks = bucketsOf({ hours }, NOW, 31)
+    expect([stepOf(bucketsOf(day, NOW)), stepOf(bucketsOf({ hours }, NOW)), stepOf(weeks)]).toEqual(["hour", "day", "week"])
+    expect(weeks).toHaveLength(11)
+    expect(weeks[0]!.start).toBeLessThanOrEqual(NOW - hours * H)
+  })
+  it("follows every week of sign-ups of a long period, eight at the least", () => {
+    expect(cohortWeeks(NOW - D, NOW)).toBe(8)
+    expect(cohortWeeks(NOW - 73 * D, NOW)).toBe(12)
   })
   it("counts a time in the bucket it ends in", () => {
     const b = bucketsOf(day, NOW)
