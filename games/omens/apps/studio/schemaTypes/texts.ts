@@ -18,7 +18,6 @@ export const texts = createTexts(
     word("higher", "Table · higher"),
     word("show", "Table · show"),
     word("ask", "Table · ask"),
-    word("deal", "Table · deal"),
     word("play", "Table · play"),
     word("playBefore", "Table · play before ({name})"),
     word("takeCard", "Table · take card ({name})"),

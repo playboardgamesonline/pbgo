@@ -15,7 +15,6 @@ export type ClientAction =
   | { type: "secret"; target: string; way: SecretWay }
   | { type: "absolute"; target: string }
   | { type: "choose"; card: number }
-  | { type: "deal" }
 
 /** Where a card picked goes: the place in front of a player (`front`), a player (`player`), or the discard */
 export type Goal = { kind: "front" | "player"; id: string } | { kind: "discard" }
@@ -30,14 +29,13 @@ export type Step =
   | { kind: "take"; players: string[] }
   /** One of these players to press: an exchange is asked at once, the Secret then asks who shows */
   | { kind: "player"; players: string[]; picked: string | null; ways: boolean }
-  | { kind: "deal" }
 
 /** What the viewer can do now, with what they have picked */
 export function stepOf(view: PlayerView, choice: Choice): Step {
   const { me, phase } = view
   if (!me) return { kind: "none" }
-  if (phase.kind === "between") return phase.dealer === me.id && !phase.clock ? { kind: "deal" } : { kind: "none" }
-  if (phase.kind === "over") return { kind: "none" }
+  // The next round starts by itself, when the clock of the break ends: nobody has a button to press (the owner, 2027-01-01)
+  if (phase.kind === "between" || phase.kind === "over") return { kind: "none" }
   if (phase.kind === "exchange" ? !phase.players.includes(me.id) || me.giving !== null : phase.player !== me.id) return { kind: "none" }
   const playable = me.hand.filter(({ id }) => me.playable.includes(id)).map(({ type }) => type)
   const card = choice.card && playable.includes(choice.card) ? choice.card : null
@@ -89,7 +87,7 @@ const PROMPTS = {
 
 /** What the viewer has to do now, for a visitor who does not see the screen: the ticker reads it out and never draws it */
 export function promptOf(view: PlayerView, step: Step, words: Words, nickname: (id: string) => string): string | null {
-  if (step.kind === "none" || step.kind === "deal") return null
+  if (step.kind === "none") return null
   const { phase, me } = view
   if (phase.kind === "between" || phase.kind === "over") return null
   if (phase.kind === "play") return phase.front === me?.id ? words.promptPlay : fill(words.promptDreamAnswer, { name: nickname(phase.front) })

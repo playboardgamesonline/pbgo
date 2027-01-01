@@ -5,28 +5,24 @@ import { missing } from "@pbgo/core/lib/missing"
 import { type CardSize, cardPicture, loadEach, pictureLoader, standIn } from "@pbgo/table"
 import { use } from "react"
 import type { Texture } from "three"
-import type { ClientCatalog, TeamMark } from "../../lib/catalog"
+import type { ClientCatalog, TeamCard } from "../../lib/catalog"
 import { CARD } from "./layout"
 
 /** The size of a card of the game in world units: the same for every card */
 export const CARD_SIZE: CardSize = CARD
 
-/** The mark of a team is painted on a square, whatever the size it is laid at */
-const MARK: CardSize = { width: 1, height: 1 }
-
-/** Pixels across a face and the back (the width of the pictures), and across a mark */
+/** Pixels across a face, a back and the card of a team: the width of the pictures of the cards */
 const ACROSS = 500
-const MARK_ACROSS = 256
 
-type Pictures = { faces: ClientCatalog["faces"]; back: string | null; teams: readonly TeamMark[] }
+type Pictures = { faces: ClientCatalog["faces"]; back: string | null; teams: readonly TeamCard[] }
 
 const pictures = pictureLoader(async ({ faces, back, teams }: Pictures) => {
-  const mark = (url: string | null) => cardPicture(url, MARK, MARK_ACROSS)
+  const side = (url: string | null) => cardPicture(url, CARD_SIZE, ACROSS)
   const [facePictures, backPicture, plain, laurels] = await Promise.all([
     loadEach(CARD_KEYS, (key) => cardPicture(faces[key], CARD_SIZE, ACROSS)),
     cardPicture(back, CARD_SIZE, ACROSS),
-    Promise.all(teams.map((team) => mark(team.plain))),
-    Promise.all(teams.map((team) => mark(team.laurels))),
+    Promise.all(teams.map((team) => side(team.plain))),
+    Promise.all(teams.map((team) => side(team.laurels))),
   ])
   return { faces: facePictures, back: backPicture, plain, laurels }
 })
@@ -36,7 +32,7 @@ export type Faces = {
   face: (key: CardKey) => Texture
   /** The back of every card, or a stand-in that says `[missing: cardBack]` */
   back: Texture
-  /** The disc of a team (`symbolOf`), plain, or in its laurels once the team has won a round: the two sides of its aid cards */
+  /** A side of the card of a team (`symbolOf`): the plain one, or the one in its laurels, which is turned up once the team has won a round */
   team: (symbol: number, laurels: boolean) => Texture
 }
 
@@ -46,6 +42,6 @@ export function useFaces(catalog: ClientCatalog): Faces {
   return {
     face: (key) => faces[key] ?? standIn(`card-${key}`, CARD_SIZE, { label: missing(`card-${key}`) }),
     back: back ?? standIn("back", CARD_SIZE, { label: missing("cardBack") }),
-    team: (symbol, won) => (won ? laurels : plain)[symbol] ?? standIn(`team-${symbol}-${won}`, MARK, { label: missing("team") }),
+    team: (symbol, won) => (won ? laurels : plain)[symbol] ?? standIn(`team-${symbol}-${won}`, CARD_SIZE, { label: missing("team") }),
   }
 }

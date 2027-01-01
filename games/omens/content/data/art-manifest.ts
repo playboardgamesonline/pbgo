@@ -1,6 +1,6 @@
 import { setField } from "@pbgo/content-kit"
 import type { ArtSlot } from "@pbgo/content-kit"
-import { CARDS, TEAM_MARKS } from "../../apps/studio/schemaTypes/constants.ts"
+import { CARDS, TEAM_CARDS } from "../../apps/studio/schemaTypes/constants.ts"
 
 // Every picture the content needs, and where it goes. A file that fills a slot is named after the slot (`card-life.webp`). The art folder is outside the repo and is passed with an absolute `--art-dir`. Only the publisher's pictures, and
 // the motif, which is cut out of them.
@@ -19,9 +19,9 @@ const SQUARE: [number, number] = [1, 1]
 
 const cardSlots: ArtSlot[] = CARDS.map(({ title, value }) => ({ name: cardId(value), label: `Face of ${title}`, ratio: CARD_RATIO, maxSize: 1400, docId: cardId(value), place: setField("image") }))
 
-const teamSlots: ArtSlot[] = TEAM_MARKS.flatMap(({ title, field, laurels }) => [
-  { name: `team-${title.toLowerCase()}`, label: `Mark of the team ${title}`, ratio: SQUARE, maxSize: 512, docId: GAME_ID, place: setField(field) },
-  { name: `team-${title.toLowerCase()}-laurels`, label: `Mark of the team ${title}, in its laurels`, ratio: SQUARE, maxSize: 512, docId: GAME_ID, place: setField(laurels) },
+const teamSlots: ArtSlot[] = TEAM_CARDS.flatMap(({ title, field, laurels }) => [
+  { name: `team-${title.toLowerCase()}-card`, label: `Card of the team ${title}`, ratio: CARD_RATIO, maxSize: 1410, docId: GAME_ID, place: setField(field) },
+  { name: `team-${title.toLowerCase()}-card-laurels`, label: `Card of the team ${title}, the side in its laurels`, ratio: CARD_RATIO, maxSize: 1410, docId: GAME_ID, place: setField(laurels) },
 ])
 
 export const ART_SLOTS: ArtSlot[] = [

@@ -26,6 +26,9 @@ describe("the pace of a move", () => {
       me: { hand: [{ id: 7, type: "life" }, { id: 8, type: "hope" }] },
       players: [{ id: "a", cards: 2, front: null }, { id: "b", cards: 3, front: null }, { id: "c", cards: 3, front: null }],
       discard: [{ id: 1, type: "summer" }, { id: 2, type: "winter" }, { id: 3, type: "lie" }],
+      phase: { kind: "between" },
+      sharedScores: [{ score: 1 }, { score: 1 }],
+      sheet: [{ team: 1 }, { team: 0 }],
     } as unknown as PlayerView
     const held = shownOf(view, bout, false)
     expect([...held.fronts.values()].sort()).toEqual(["lie", "life", "winter"])
@@ -33,6 +36,9 @@ describe("the pace of a move", () => {
     expect(held.counts.get("a")).toBe(1)
     expect(held.fates.size).toBe(0)
     expect(shownOf(view, bout, true).fates.get("b")?.wins).toBe(true)
+    // the card of the team that has just won its first round turns once the bout has been read
+    expect([...held.laurels]).toEqual([1])
+    expect([...shownOf(view, null, false).laurels]).toEqual([0, 1])
     expect(shownOf(view, null, false)).toMatchObject({ hand: ["life", "hope"], discard: ["summer", "winter", "lie"] })
   })
 })
