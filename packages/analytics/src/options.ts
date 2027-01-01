@@ -1,6 +1,7 @@
 import type { BeforeSendFn, PostHogConfig } from "posthog-js"
 import { INGEST_PATH, type AnalyticsConfig, type AppEnv } from "./config"
 import { currentDisplayMode, type DisplayMode } from "./display-mode"
+import { replayLabel, replayPicture, replayRegions, replayText } from "./replay"
 import { scrubCapture, scrubText } from "./scrub"
 
 /**
@@ -66,14 +67,17 @@ export function buildOptions(config: AnalyticsConfig, accepted: boolean): Partia
       // The boards are WebGL canvases and are not recorded: their frames went through our own `/ingest` and made nearly all of the site's
       // traffic (36 GB on 2026-12-25 alone, up to 5 GB sent by one player's browser). A replay of a table keeps the interface around the board.
       captureCanvas: { recordCanvas: false },
+      // For the day they are: the names and the pictures of the players on the table are painted black before a frame is encoded, and the frames of a canvas that does not say where it shows them are left out (`replay.ts`).
+      canvasCapture: { maskRegionsFn: replayRegions },
       // The recorder asks this function to mask the address of the page it records (the `href` of its first event): the
       // table code is removed at the source, the compressed chunks are not something `before_send` can read.
       maskCapturedNetworkRequestFn: (request) => ({ ...request, name: scrubText(request.name) }),
-      // Same for the links and sources of the page it snapshots.
-      maskAttributeFn: (_name, value) => scrubText(value),
-      // And for the title of the tab, which spells the code of a table (« … · Table #4XV-XA1 »). Stars, not `maskTextFn`: that
-      // one would also replace the stars of the nicknames (`ph-mask`).
-      maskTextSelector: "title",
+      // Same for the links and sources of the page it snapshots, where the names and the pictures of people are hidden too.
+      maskAttributeFn: (name, value, element) => scrubText(replayPicture(name, replayLabel(name, value, element), window.location.origin)),
+      // Every text of the page goes through `replayText`: stars for what is marked `ph-mask` and for the title of the tab, which spells the code of a table (« … · Table #4XV-XA1 »), and for the names of the players in any
+      // sentence of a game (`hideNames`), which a game does not have to mark.
+      maskTextSelector: "*",
+      maskTextFn: replayText,
     },
 
     // The events leave together every five seconds, the longest the SDK allows, rather than three: each batch is a request of the site (`/ingest`). What waits when the page closes is sent then.

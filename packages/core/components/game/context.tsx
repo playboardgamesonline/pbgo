@@ -1,9 +1,11 @@
 "use client"
 
 import { createContext, useContext, useMemo } from "react"
+import { useHiddenNames } from "@pbgo/analytics/client"
 import type { CoreView } from "../../lib/binding"
 import type { LogLine, PublicGame } from "../../lib/game-types"
 import { seatColor } from "../../lib/seat-avatar"
+import { shortName } from "../../lib/short-name"
 import { useSkin } from "../skin-provider"
 
 export type GameContextValue<V extends CoreView = CoreView> = {
@@ -19,6 +21,8 @@ const GameContext = createContext<GameContextValue | null>(null)
 
 export function GameProvider<V extends CoreView>({ game, view, children }: { game: PublicGame; view: V; children: React.ReactNode }) {
   const { playerColors } = useSkin()
+  // The replays hide the players wherever a board names them: its log, its announcements, the labels of what can be pressed. A long name is also written cut
+  useHiddenNames(useMemo(() => game.players.flatMap(({ nickname }) => [nickname, shortName(nickname)]), [game.players]))
   const value = useMemo<GameContextValue>(
     () => ({
       game,

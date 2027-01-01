@@ -4,6 +4,7 @@ import { useCursor } from "@react-three/drei"
 import { type ThreeEvent, useFrame } from "@react-three/fiber"
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react"
 import { CanvasTexture, type MeshBasicMaterial, SRGBColorSpace } from "three"
+import { NOT_PERSONAL, PERSONAL } from "../table/replay-regions"
 import { fitScale, LINE_PITCH, TEXT_PX } from "./text-px"
 import { widest, wrapText } from "./text-wrap"
 
@@ -192,6 +193,7 @@ export function TableText({
   layer = 0,
   maxWidth,
   capsCentred = false,
+  personal = false,
   children,
   trailing,
 }: {
@@ -211,6 +213,8 @@ export function TableText({
   maxWidth?: number
   /** The capital letters are centred on `position` instead of the middle of the font's own box, which sits higher or lower from one font to the next: lettering beside an avatar, or lines of lettering one under the other, stand level whichever font draws them. Off by default: the text is anchored on the font's middle */
   capsCentred?: boolean
+  /** The lettering says who somebody is (a nickname): the session replays paint it black (`ReplayMask`) */
+  personal?: boolean
   /** What sits before the text, in a frame whose origin is the text's left edge (x grows to the right: `-0.2` is just left of the first letter) */
   children?: ReactNode
   /** What sits after the text, in a frame whose origin is the text's right edge (`0.2` is just right of the last letter) */
@@ -243,6 +247,7 @@ export function TableText({
         position-z={capsCentred ? (-capShift * shown) / TEXT_PX : 0}
         rotation-x={-Math.PI / 2}
         renderOrder={layer}
+        userData={personal ? PERSONAL : NOT_PERSONAL}
         {...(onClick || onHover ? {} : { raycast: () => null })}
         onClick={
           onClick &&

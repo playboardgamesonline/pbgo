@@ -1,5 +1,5 @@
 import type { CaptureResult } from "posthog-js"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import { resolveConfig } from "./config"
 import { beforeSend, buildOptions, REPLAY_SAMPLE_RATE } from "./options"
 
@@ -8,6 +8,8 @@ const config = resolveConfig({ key: "phc_abc123", host: "https://eu.i.posthog.co
 function capture(event: string, properties: Record<string, unknown>): CaptureResult {
   return { uuid: "u", event, properties }
 }
+
+vi.stubGlobal("window", { location: { origin: "https://x.app" } })
 
 describe("buildOptions", () => {
   it("stores nothing and records nothing before the visitor accepted", () => {
@@ -66,13 +68,18 @@ describe("buildOptions", () => {
     expect(maskAttributeFn?.("alt", "A card")).toBe("A card")
   })
 
-  it("asks the recorder to mask the tab title, which spells the code of a table, and nothing that would replace the stars", () => {
+  it("asks the recorder to go through every text, with stars for the tab title, which spells the code of a table, and for the nicknames", () => {
     for (const accepted of [false, true]) {
       const { maskTextSelector, maskTextFn } = buildOptions(config, accepted).session_recording!
-      expect(maskTextSelector).toBe("title")
-      // A `maskTextFn` would also be called for the nicknames (`ph-mask`) and let their text through
-      expect(maskTextFn).toBeUndefined()
+      expect(maskTextSelector).toBe("*")
+      const marked = { closest: (selector: string) => (selector.includes(".ph-mask") && selector.includes("title") ? {} : null) } as unknown as HTMLElement
+      expect(maskTextFn?.("Table #4XV-XA1", marked)).toBe("***** ********")
+      expect(maskTextFn?.("Your turn", { closest: () => null } as unknown as HTMLElement)).toBe("Your turn")
     }
+  })
+
+  it("is ready to hide the players on a canvas, and leaves out the frames of one it knows nothing of", () => {
+    expect(buildOptions(config, true).session_recording?.canvasCapture?.maskRegionsFn?.({} as HTMLCanvasElement)).toBeNull()
   })
 })
 

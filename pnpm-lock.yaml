@@ -238,7 +238,7 @@ catalogs:
       version: 8.14.1
     '@sanity/icons':
       specifier: ^5.2.3
-      version: 5.4.1
+      version: 5.2.3
     '@sanity/image-url':
       specifier: ^2.1.1
       version: 2.1.1
@@ -4030,6 +4030,9 @@ importers:
       '@dimforge/rapier3d-deterministic-compat':
         specifier: 'catalog:'
         version: 0.21.0
+      '@pbgo/analytics':
+        specifier: workspace:*
+        version: link:../analytics
       '@pbgo/core':
         specifier: workspace:*
         version: link:../core

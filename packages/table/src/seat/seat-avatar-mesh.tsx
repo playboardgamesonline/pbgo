@@ -6,6 +6,7 @@ import { seatAvatar } from "@pbgo/core/lib/seat-avatar"
 import { AVATAR_FILL } from "@pbgo/core/lib/seat-avatar-canvas"
 import type { SeatTheme } from "@pbgo/core/lib/ui-theme"
 import { useSeatAvatarCanvas } from "@pbgo/core/lib/use-seat-avatar-canvas"
+import { PERSONAL } from "../table/replay-regions"
 
 /**
  * A player's avatar lying on the table next to their nickname: the picture of the shared seat label (`SeatLabel` of @pbgo/core), painted
@@ -45,7 +46,7 @@ export function SeatAvatarMesh({
   if (!texture) return null
   const side = size / AVATAR_FILL
   return (
-    <mesh position={position} rotation-x={-Math.PI / 2} renderOrder={layer} raycast={() => null}>
+    <mesh position={position} rotation-x={-Math.PI / 2} renderOrder={layer} userData={PERSONAL} raycast={() => null}>
       <planeGeometry args={[side, side]} />
       <meshBasicMaterial map={texture} transparent opacity={opacity} depthWrite={false} toneMapped={false} />
     </mesh>

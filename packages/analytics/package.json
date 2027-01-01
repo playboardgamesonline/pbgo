@@ -10,7 +10,8 @@
     "./server": "./src/server.ts",
     "./client": "./src/client.tsx",
     "./session-header": "./src/session-header.ts",
-    "./privacy": "./src/privacy.ts"
+    "./privacy": "./src/privacy.ts",
+    "./replay": "./src/replay.ts"
   },
   "scripts": {
     "test": "vitest run",

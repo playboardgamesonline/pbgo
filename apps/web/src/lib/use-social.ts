@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react"
 import type { Account } from "@pbgo/accounts"
 import { DEMO_ACCOUNT } from "@pbgo/accounts/demo"
+import { useHiddenNames } from "@pbgo/analytics/client"
 import type { SocialState } from "@pbgo/core/lib/friends"
 import { panelOf } from "@pbgo/core/lib/friends-view"
 import type { Friend } from "@pbgo/ui/friends"
@@ -41,5 +42,8 @@ export function useSocial(account: Pick<Account, "id"> | null, initial?: SocialS
     }
   }, [isDemo])
 
-  return isDemo ? (demo ?? NOBODY) : real
+  const social = isDemo ? (demo ?? NOBODY) : real
+  // The names of the friends are in the labels of their buttons too, which `ph-mask` does not reach: the replays hide them everywhere
+  useHiddenNames(useMemo(() => [...social.friends, ...social.requests, ...social.invitations, ...social.conversations.map(({ friend }) => friend)].map(({ nickname }) => nickname), [social]))
+  return social
 }
