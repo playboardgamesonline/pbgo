@@ -15,7 +15,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ lan
   const { lang } = await params
   const locale = isSiteLocale(lang) ? lang : "en"
   const now = new Date()
-  const { entries } = await getTrendingCatalog()
+  const { entries } = await getTrendingCatalog(locale)
   const games: SuggestedGame[] = entries.map((entry) => ({ ...indexEntry(entry), credits: indexCredits(entry), ...suggestionProps(entry, now, locale) }))
   return Response.json({ games })
 }

@@ -54,7 +54,10 @@ export type GameMode = GameHelper & { names: Partial<Record<Locale, string>>; de
  */
 export type CatalogGame = {
   slug: string
+  /** What it is called: the English name, or the one of the language the catalog was read in (`getCatalog(locale)`, `entryIn`). */
   name: string
+  /** Every name it has, by language, English included: only for a game that is called otherwise in some language. The search finds the game by any of them. */
+  names?: Partial<Record<Locale, string>>
   /** A description per language, only the languages the game has one in: each of the four languages of the games the Studio has a text in. Pick one with `pickLocalized`. */
   descriptions: Partial<Record<Locale, string>>
   /** `max: null` is "N or more". */
@@ -335,6 +338,12 @@ export type CatalogOptions = {
   alsoPlayed?: AlsoPlayed
 }
 
+/** An entry of the catalog as a page in this language says it: its game under the name it has there, else its English one. */
+export const entryIn = (entry: CatalogEntry, locale: string): CatalogEntry => {
+  const name = entry.game.names?.[locale as Locale] ?? entry.game.name
+  return name === entry.game.name ? entry : { ...entry, game: { ...entry.game, name } }
+}
+
 /** Games of the registry that are not in the catalog: the template is the demo of the shared base, not a game. */
 export const UNLISTED_SLUGS: ReadonlySet<string> = new Set(["template"])
 
@@ -348,6 +357,7 @@ export function registryRow(game: GameEntry): CatalogGame {
   return {
     slug: game.slug,
     name: game.name,
+    ...(game.names ? { names: { en: game.name, ...game.names } } : {}),
     descriptions: {},
     players: players ? { min: players.min, max: players.max } : null,
     duration: duration && duration.min === duration.max ? duration.min : null,

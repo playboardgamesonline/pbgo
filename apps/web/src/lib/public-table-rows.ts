@@ -34,10 +34,10 @@ export type PublicTableRow = {
 /**
  * The public tables of every game that can be played, the newest first, as rows (PLT-21). A row says which game it is before anything else, then what the table asks and is played with, and leads to the table's page (`/game/<slug>/<code>`), where the
  * table is picked in the game's list and the visitor sits down. `exclude` leaves out tables by their id (`<slug>:<code>`): the home lists the member's own apart. A game can be played where its page lets a table be opened: a live game, and, outside production,
- * any game that has an engine. The lobbies that one search of several games opened are one row (`groupTables`), and `limit` counts the rows. The words of a row (its age, its speed) are in `locale`. A project where migration 0014 is not applied yet has none.
+ * any game that has an engine. The lobbies that one search of several games opened are one row (`groupTables`), and `limit` counts the rows. The words of a row (its game, its age, its speed) are in `locale`. A project where migration 0014 is not applied yet has none.
  */
 export async function publicTableRows({ limit, exclude = new Set<string>(), locale = "en" }: { limit?: number; exclude?: ReadonlySet<string>; locale?: SiteLocale } = {}): Promise<PublicTableRow[]> {
-  const { entries } = await getCatalog()
+  const { entries } = await getCatalog(locale)
   const playable = new Map<string, (typeof entries)[number]>()
   for (const entry of entries) {
     if (entry.live || (process.env.VERCEL_ENV !== "production" && (await getPlayableGame(entry.slug)) !== null)) playable.set(entry.slug, entry)

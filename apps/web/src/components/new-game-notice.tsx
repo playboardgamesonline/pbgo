@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react"
 import { ArrowRight01Icon, Cancel01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { trackClient } from "@pbgo/analytics/client"
+import { gameNameIn } from "@pbgo/core/lib/game-name"
 import { isBetaGame, recentLaunches } from "@pbgo/games/registry"
 import { Button } from "@pbgo/ui/platform/button"
 import { LAUNCH_TEXTS } from "@/lib/i18n/launch"
@@ -81,7 +82,7 @@ export function HomeGameNotice({ locale }: { locale: SiteLocale }) {
       <div className="flex max-w-full items-center gap-1 rounded-full border bg-popover/80 py-1 pr-1 pl-4 text-sm text-popover-foreground shadow-lg backdrop-blur-md">
         <span className="truncate">
           <span className="font-medium">{t.isNew}</span>
-          <span className="text-muted-foreground"> · {(isBetaGame(launch.slug) ? t.liveInBeta : t.live)(launch.name)}</span>
+          <span className="text-muted-foreground"> · {(isBetaGame(launch.slug) ? t.liveInBeta : t.live)(gameNameIn(launch, locale))}</span>
         </span>
         <Button size="sm" variant="ghost" className="rounded-full" asChild>
           <a href={hrefIn(`/game/${launch.slug}`, locale)} onClick={() => trackClient("launch_notice_opened", { game: launch.slug })}>
@@ -89,7 +90,7 @@ export function HomeGameNotice({ locale }: { locale: SiteLocale }) {
             <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={2} data-icon="inline-end" aria-hidden="true" />
           </a>
         </Button>
-        <Button size="icon-sm" variant="ghost" className="rounded-full" aria-label={t.close(launch.name)} onClick={close}>
+        <Button size="icon-sm" variant="ghost" className="rounded-full" aria-label={t.close(gameNameIn(launch, locale))} onClick={close}>
           <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} aria-hidden="true" />
         </Button>
       </div>

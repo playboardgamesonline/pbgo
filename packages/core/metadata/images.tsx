@@ -3,6 +3,7 @@ import "server-only"
 import { ImageResponse } from "next/og"
 import sharp from "sharp"
 import { LINK_PREVIEW } from "../server/link-preview"
+import { gameTitleIn } from "../lib/game-name"
 import type { GameModule } from "../lib/binding"
 import { DEFAULT_LOCALE } from "../lib/i18n"
 import { mediaUrl } from "../lib/settings"
@@ -133,7 +134,7 @@ export async function renderShareImage(game: GameModule, preview: () => Promise<
           {logo ? (
             <img src={logo.src} width={logo.width} height={logo.height} alt="" />
           ) : (
-            <div style={{ fontSize: 96, fontWeight: 900, letterSpacing: -2, textAlign: "center", maxWidth: 1000 }}>{settings.title}</div>
+            <div style={{ fontSize: 96, fontWeight: 900, letterSpacing: -2, textAlign: "center", maxWidth: 1000 }}>{gameTitleIn(game, settings.title, DEFAULT_LOCALE)}</div>
           )}
         </div>
       </div>

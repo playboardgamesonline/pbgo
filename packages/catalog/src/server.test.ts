@@ -44,6 +44,18 @@ afterEach(() => {
 const logged = () => warn.mock.calls.map((call) => call.join(" ")).join("\n")
 
 describe("when the platform's Sanity project answers", () => {
+  it("names a game in the language asked, and in English where the game has no name of its own", async () => {
+    vi.stubGlobal("fetch", fakeSanity([sanityGame("omen", { name: "Omens", nameRows: [{ language: "fr", value: "Présages" }, { language: "es", value: " " }] }), sanityGame("bang", { name: "Bang" })]).fetch)
+    const { getCatalog, catalogGameNames } = await load()
+    const nameOf = async (slug: string, locale?: string) => (await getCatalog(locale)).entries.find((entry) => entry.slug === slug)?.game.name
+    expect(await nameOf("omen")).toBe("Omens")
+    expect(await nameOf("omen", "fr")).toBe("Présages")
+    expect(await nameOf("omen", "es")).toBe("Omens")
+    expect(await nameOf("omen", "ja")).toBe("Omens")
+    expect(await nameOf("bang", "fr")).toBe("Bang")
+    expect((await catalogGameNames(["omen"], "fr")).get("omen")?.name).toBe("Présages")
+  })
+
   it("carries the expansions of the Studio apart from the games: they have no page", async () => {
     const { catalog } = await catalogOf([sanityGame("bang", { name: "Bang" }), sanityExpansion("bang-more", { name: "Bang: More", baseGame: "bang", cover: cdn("cover-1200x800.jpg") })])
     expect(catalog.expansions).toEqual([{ slug: "bang-more", name: "Bang: More", base: "bang", names: {}, descriptions: {}, playersMin: null, playersMax: null, duration: null, age: null, complexity: null, categories: [], pictures: { cover: cdn("cover-1200x800.jpg"), boxFront: null } }])

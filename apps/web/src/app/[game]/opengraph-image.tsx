@@ -1,3 +1,4 @@
+import { gameTitleIn } from "@pbgo/core/lib/game-name"
 import { siteTitle } from "@pbgo/core/lib/settings"
 import { SHARE_IMAGE_ID } from "@pbgo/core/lib/site-url"
 import { renderShareImage } from "@pbgo/core/metadata/images"
@@ -11,7 +12,7 @@ export const revalidate = 300
 
 export async function generateImageMetadata({ params }: { params: { game: string } }) {
   const game = await getGame(params.game)
-  return game ? [{ id: SHARE_IMAGE_ID, size: LINK_PREVIEW, alt: siteTitle(game.binding.NAME), contentType: "image/jpeg" }] : []
+  return game ? [{ id: SHARE_IMAGE_ID, size: LINK_PREVIEW, alt: siteTitle(gameTitleIn(game, game.binding.NAME, "en")), contentType: "image/jpeg" }] : []
 }
 
 export default async function OpengraphImage({ params }: { params: Promise<{ game: string }>; id: Promise<string> }) {

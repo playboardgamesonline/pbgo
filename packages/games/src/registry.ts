@@ -23,7 +23,8 @@ export const GAMES = [
   },
   {
     slug: "6-nimmt",
-    name: "6 qui prend !",
+    name: "6 nimmt!",
+    names: { fr: "6 qui prend !" },
     tagline: "The bullheads card game, online.",
     players: { min: 2, max: 10 },
     sanityProjectId: "t5dwtve1",
@@ -107,7 +108,8 @@ export const GAMES = [
   },
   {
     slug: "omens",
-    name: "Présages",
+    name: "Omens",
+    names: { fr: "Présages" },
     tagline: "The card game of omens, online.",
     sanityProjectId: "093zdodk",
     players: { min: 4, max: 6 },
@@ -272,8 +274,8 @@ export const listedGames = (): readonly GameEntry[] => GAMES.filter((g) => g.liv
 /** How many days a game that went live is told as new on the front page of the hub (`HomeGameNotice`). */
 export const LAUNCH_NOTICE_DAYS = 14
 
-/** A game told as new: its slug, its name and the day it went live. */
-export type Launch = { slug: string; name: string; at: string }
+/** A game told as new: its slug, its name (and the ones it has in other languages: `gameNameIn`) and the day it went live. */
+export type Launch = Pick<GameEntry, "slug" | "name" | "names"> & { at: string }
 
 /**
  * The games that went live in the last `LAUNCH_NOTICE_DAYS` days (their `launchedAt`), the latest first: what the notice of the hub offers to close. A day that is not a date, or in the future, tells nothing. Pure, so that the notice and the
@@ -286,7 +288,7 @@ export function recentLaunches(now: Date, games: readonly GameEntry[] = GAMES, d
       if (!game.live || !game.launchedAt || !/^\d{4}-\d{2}-\d{2}$/.test(game.launchedAt)) return []
       const at = Date.parse(`${game.launchedAt}T00:00:00Z`)
       const age = (today - at) / 86_400_000
-      return Number.isFinite(at) && age >= 0 && age < days ? [{ slug: game.slug, name: game.name, at: game.launchedAt }] : []
+      return Number.isFinite(at) && age >= 0 && age < days ? [{ slug: game.slug, name: game.name, ...(game.names ? { names: game.names } : {}), at: game.launchedAt }] : []
     })
     .sort((a, b) => b.at.localeCompare(a.at))
 }

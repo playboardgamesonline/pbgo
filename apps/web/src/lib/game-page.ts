@@ -1,6 +1,6 @@
 import "server-only"
 import { cache } from "react"
-import { bggIconUrl, bggUrl, creditLines, pickLocalized, pictureRatio, registryRow, sizedPictureUrl, releaseYear, type CatalogEntry, type CreditLine, type GameMode, type Tint } from "@pbgo/catalog"
+import { bggIconUrl, bggUrl, creditLines, entryIn, pickLocalized, pictureRatio, registryRow, sizedPictureUrl, releaseYear, type CatalogEntry, type CreditLine, type GameMode, type Tint } from "@pbgo/catalog"
 import { gameSeo, type GameSeo, type PageLocale } from "@pbgo/catalog/seo"
 import { getCatalog } from "@pbgo/catalog/server"
 import { LOCALES, type Locale } from "@pbgo/core/lib/i18n"
@@ -161,9 +161,9 @@ function gamePage(entry: CatalogEntry, entries: CatalogEntry[], locale: Locale, 
  * In development every game of the registry has a page, the demo template and a game under construction included: `pnpm dev` opens a game at `/<slug>` (which shows this page), and a game that was just made has no game in the Studio
  * yet, and the template never has one. It is the registry's row, with nothing but a name and the figures it knows. A deployment lists only what the catalog announces.
  */
-function developmentEntry(slug: string): CatalogEntry | null {
+function developmentEntry(slug: string, page: PageLocale): CatalogEntry | null {
   const game = process.env.NODE_ENV === "development" ? findGame(slug) : null
-  return game ? { slug, live: game.live, indexable: false, game: registryRow(game), related: [] } : null
+  return game ? entryIn({ slug, live: game.live, indexable: false, game: registryRow(game), related: [] }, page) : null
 }
 
 /**
@@ -173,8 +173,8 @@ function developmentEntry(slug: string): CatalogEntry | null {
  * (their cookie) only orders the rulebooks, and reading it makes the page dynamic.
  */
 export const getGamePage = cache(async (slug: string, page: PageLocale = "en"): Promise<GamePage | null> => {
-  const { entries } = await getCatalog()
-  const entry = entries.find((candidate) => candidate.slug === slug) ?? developmentEntry(slug)
+  const { entries } = await getCatalog(page)
+  const entry = entries.find((candidate) => candidate.slug === slug) ?? developmentEntry(slug, page)
   if (!entry) return null
   return gamePage(entry, entries, await getLocale(), page)
 })

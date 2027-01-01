@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { buildCatalog } from "./catalog"
+import { buildCatalog, entryIn } from "./catalog"
 import {
   AGE_LIMITS,
   ANY_AGE,
@@ -1002,6 +1002,17 @@ describe("a filter in a link", () => {
       expect(new URLSearchParams(link).has("q")).toBe(false)
       expect(filterFromParams(new URLSearchParams(link), offered)).toEqual(filter)
     }
+  })
+})
+
+describe("a game with a name in another language", () => {
+  const omens = catalogGame("omen", { name: "Omens", names: { en: "Omens", fr: "Présages" } })
+  const index = [catalogGame("other", { name: "Another", creators: [{ name: "Omens Fan", roles: [] }] }), omens].map((game) => indexEntry(entryIn({ slug: game.slug, live: false, indexable: false, game, related: [] }, "fr")))
+
+  it("is found by each of its names, and comes first for them", () => {
+    expect(index[1]?.name).toBe("Présages")
+    expect(slugs(suggestGames(index, "presa"))).toEqual(["omen"])
+    expect(slugs(suggestGames(index, "omens"))).toEqual(["omen", "other"])
   })
 })
 

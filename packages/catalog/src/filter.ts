@@ -89,8 +89,10 @@ export function agePick(age: number): number | null {
  */
 export type GameIndex = {
   slug: string
-  /** The name of the game as the Studio has it: what the A–Z sort compares (`sortGames`). */
+  /** The name of the game in the language of the page: what the A–Z sort compares (`sortGames`). */
   name: string
+  /** The names it has in the other languages, English included, when it has any: the search finds and ranks the game by each of them ("omens" on the French pages, where it is "Présages"). */
+  names?: string[]
   /** A game to play now or a game to come: no filter asks for it, but the list marks the games to play (`data-game`). */
   live: boolean
   /** ISO date and time the game was added (created in the Studio): what the Newest sort reads. Null when the game does not say. */
@@ -135,20 +137,21 @@ export function words(query: string): string[] {
 }
 
 /**
- * The part of a catalog entry the filter reads, the same for every game, a live one included: its name, the people credited on it, whatever
+ * The part of a catalog entry the filter reads, the same for every game, a live one included: its name in every language it has one in, the people credited on it, whatever
  * they did, and its publishers (never its descriptions: a word of a sentence is not what a visitor looks a game up by), then the
  * players, the duration, the complexity, the minimum age and the categories, which are the ones of its game in the Studio (of the
  * registry for the players and the duration of a live game with none). Beside them, what the sort reads: its name, the day it was added and its `order`.
  */
 export function indexEntry(entry: CatalogEntry): GameIndex {
-  const { name, creators, publishers, players, duration, complexity, age, categories, addedAt, order } = entry.game
+  const { name, names, creators, publishers, players, duration, complexity, age, categories, addedAt, order } = entry.game
   return {
     slug: entry.slug,
     name,
+    ...(names ? { names: Object.values(names) } : {}),
     live: entry.live,
     addedAt,
     order,
-    text: normalize([name, ...creators.map((creator) => creator.name), ...publishers.map((publisher) => publisher.name)].join(" ")),
+    text: normalize([name, ...Object.values(names ?? {}), ...creators.map((creator) => creator.name), ...publishers.map((publisher) => publisher.name)].join(" ")),
     players,
     duration,
     complexity,
@@ -241,14 +244,14 @@ function suggestionRank(name: string, query: string): number {
 
 /**
  * The games a search field suggests while a visitor types, before they send the search: the games whose text holds every word of the query
- * (the rule of `filterGames`, so a suggestion is always one of the results), the ones whose name starts with the query first, then the ones a
+ * (the rule of `filterGames`, so a suggestion is always one of the results), the ones whose name (in any language) starts with the query first, then the ones a
  * word of whose name does, then the others; in the order they came in within each (Trending, for the hub). `limit` at most, and none for a query with no word.
  */
 export function suggestGames<T extends GameIndex>(games: readonly T[], query: string, limit: number = SUGGESTION_COUNT): T[] {
   if (words(query).length === 0) return []
   const typed = normalize(query.trim())
   return filterGames(games, { ...NO_FILTER, query })
-    .map((game, index) => ({ game, index, rank: suggestionRank(game.name, typed) }))
+    .map((game, index) => ({ game, index, rank: Math.min(...[game.name, ...(game.names ?? [])].map((name) => suggestionRank(name, typed))) }))
     .sort((a, b) => a.rank - b.rank || a.index - b.index)
     .slice(0, limit)
     .map(({ game }) => game)

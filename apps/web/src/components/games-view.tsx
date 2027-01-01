@@ -36,7 +36,7 @@ const TABLE_COVERS = 3
  */
 export async function GamesView({ locale }: { locale: SiteLocale }) {
   const t = HUB_TEXTS[locale]
-  const { entries, recentPlayers } = await getTrendingCatalog()
+  const { entries, recentPlayers } = await getTrendingCatalog(locale)
   const games = entries.map((entry) => ({ ...indexEntry(entry), props: catalogCardProps(entry, locale) }))
   const now = new Date()
 

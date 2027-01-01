@@ -3,7 +3,7 @@ import "server-only"
 import { cache } from "react"
 import type { AgeRules } from "@pbgo/core/lib/age-rules"
 import { GAMES } from "@pbgo/games/registry"
-import { ageRulesFor, buildCatalog, type Catalog } from "./catalog"
+import { ageRulesFor, buildCatalog, entryIn, type Catalog } from "./catalog"
 import { readChangelog, type ChangelogEntry } from "./changelog"
 import { readEditorial, type Editorial } from "./editorial"
 import { readSanityGames } from "./sanity"
@@ -30,7 +30,7 @@ export function reportOnce(message: string) {
  * development the other games of the registry are listed too, as "Coming soon", so the hub can be seen whole). Read once per request;
  * the Sanity call itself is cached by Next for `CATALOG_REVALIDATE_SECONDS`.
  */
-export const getCatalog = cache(async (): Promise<Catalog> => {
+const readCatalog = cache(async (): Promise<Catalog> => {
   // When the project cannot be read, a developer's hub also lists the other games of the registry, by name, so that its grid is whole; a deployment never does
   const registryGames = process.env.NODE_ENV === "development"
   try {
@@ -42,6 +42,15 @@ export const getCatalog = cache(async (): Promise<Catalog> => {
     reportOnce(`The platform's Sanity project is unavailable, only the live games are listed, from the registry: ${error instanceof Error ? error.message : "unknown error"}`)
     return { entries: buildCatalog(GAMES, [], { registryGames }), expansions: [], source: "unavailable" }
   }
+})
+
+/**
+ * The hub catalog (`readCatalog`), each game under the name it has in `locale` (its "Name in other languages" of the Studio: Omens is "Présages" in French), else its English one. Whatever prints a name gives the language of its page; what only looks a
+ * game up by its slug needs none.
+ */
+export const getCatalog = cache(async (locale: string = "en"): Promise<Catalog> => {
+  const catalog = await readCatalog()
+  return { ...catalog, entries: catalog.entries.map((entry) => entryIn(entry, locale)) }
 })
 
 /**
@@ -67,11 +76,11 @@ export async function checkCatalogSlugs(slugs: readonly string[]): Promise<{ unk
 
 /**
  * The name of each of these slugs that is a game of the hub's catalog, and whether it is live: what the route of the e-mail of a launch asks (`GameNames` of `@pbgo/core/routes/api/hub/game-alerts/route`), which keeps the game's name in the words the member
- * agrees to and takes a request only for a game to come. A slug the catalog does not list is not in the map.
+ * agrees to and takes a request only for a game to come. A slug the catalog does not list is not in the map. The names are in `locale`, English by default.
  */
-export async function catalogGameNames(slugs: readonly string[]): Promise<Map<string, { name: string; live: boolean }>> {
+export async function catalogGameNames(slugs: readonly string[], locale?: string): Promise<Map<string, { name: string; live: boolean }>> {
   const wanted = new Set(slugs)
-  const catalog = await getCatalog()
+  const catalog = await getCatalog(locale)
   return new Map(catalog.entries.filter((entry) => wanted.has(entry.slug)).map((entry) => [entry.slug, { name: entry.game.name, live: entry.live }]))
 }
 

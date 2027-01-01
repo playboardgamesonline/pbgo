@@ -23,7 +23,7 @@ import { getTrendingCatalog } from "@/lib/trending-catalog"
 async function shelfOf(theme: string, locale: SiteLocale) {
   const shelf = shelfOfSlug(theme)
   if (!shelf) return null
-  const { entries } = await getTrendingCatalog()
+  const { entries } = await getTrendingCatalog(locale)
   const games = shelfGames(
     entries.map((entry) => ({ ...indexEntry(entry), entry })),
     shelf.id,

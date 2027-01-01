@@ -44,7 +44,7 @@ export function GamesOpenTables({ games, covers }: { games: readonly ComboboxOpt
     const read = async () => {
       if (document.visibilityState !== "visible") return
       try {
-        const response = await fetch("/api/hub/tables", { cache: "no-store" })
+        const response = await fetch(`/api/hub/tables?lang=${locale}`, { cache: "no-store" })
         if (!response.ok) return
         const body = (await response.json()) as { tables: HomeTable[] }
         if (live) setTables(body.tables)
@@ -58,7 +58,7 @@ export function GamesOpenTables({ games, covers }: { games: readonly ComboboxOpt
       live = false
       window.clearInterval(timer)
     }
-  }, [])
+  }, [locale])
 
   const open = tables.filter((table) => table.joinable).slice(0, SHOWN)
   return (
