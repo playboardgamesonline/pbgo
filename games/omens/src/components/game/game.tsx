@@ -221,6 +221,7 @@ function Board({ data, onUpdate, onLeave, held = false, deadlineAt = null, onLoa
   return (
     <GameHud
       onLeave={onLeave}
+      scorePictures={view.teams.map((_, team) => catalog.teams[symbolOf(team, view.players.length)]?.mark ?? null)}
       ticker={
         <Ticker
           activePlayerId={active}

@@ -30,9 +30,9 @@ export async function getClientCatalog({ game: module, locale, sanity }: LoaderC
       faces,
       backUrl: url(game?.cardBack),
       teams: [
-        { plain: url(game?.teamStarCard), laurels: url(game?.teamStarCardLaurels) },
-        { plain: url(game?.teamMoonCard), laurels: url(game?.teamMoonCardLaurels) },
-        { plain: url(game?.teamDiamondCard), laurels: url(game?.teamDiamondCardLaurels) },
+        { plain: url(game?.teamStarCard), laurels: url(game?.teamStarCardLaurels), mark: url(game?.teamStar) },
+        { plain: url(game?.teamMoonCard), laurels: url(game?.teamMoonCardLaurels), mark: url(game?.teamMoon) },
+        { plain: url(game?.teamDiamondCard), laurels: url(game?.teamDiamondCardLaurels), mark: url(game?.teamDiamond) },
       ],
       motifUrl: url(game?.tableMotif),
       words: { ...vocabulary, cards: named },

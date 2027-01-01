@@ -42,11 +42,11 @@ export const CARDS: { title: string; value: string }[] = [
   { title: "35 · The Absolute", value: "absolute-35" },
 ]
 
-/** The cards of the teams, in the order of the engine's symbols (`symbolOf`): the field of the `game` document that holds the plain side, and the one of the side in its laurels, turned up once the team has won a round */
+/** The cards of the teams, in the order of the engine's symbols (`symbolOf`): the field of the `game` document that holds the plain side, and the one of the side in its laurels, turned up once the team has won a round, and the one of its symbol alone */
 export const TEAM_CARDS = [
-  { title: "Star", field: "teamStarCard", laurels: "teamStarCardLaurels" },
-  { title: "Moon", field: "teamMoonCard", laurels: "teamMoonCardLaurels" },
-  { title: "Diamond", field: "teamDiamondCard", laurels: "teamDiamondCardLaurels" },
+  { title: "Star", field: "teamStarCard", laurels: "teamStarCardLaurels", mark: "teamStar" },
+  { title: "Moon", field: "teamMoonCard", laurels: "teamMoonCardLaurels", mark: "teamMoon" },
+  { title: "Diamond", field: "teamDiamondCard", laurels: "teamDiamondCardLaurels", mark: "teamDiamond" },
 ] as const
 
 export const titleOf = (value: unknown) => CARDS.find((card) => card.value === value)?.title

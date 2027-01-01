@@ -11,11 +11,11 @@ Play it: `pnpm dev`, then `http://localhost:3100/omens/preview/play?players=4` (
 - `src/components/board`: `scene.tsx` (the table), `layout.ts` (every measure), `turn.ts` (a card is selected, then its zone is pressed), `pacing.ts` (how long a bout stays to be read), `textures.ts` (the pictures of the catalog on the cards)
 - `src/components/game/game.tsx`: the HUD, the moments, the history and the end screen
 - `src/sanity`, `src/lib/catalog.ts`: what the board reads from Sanity. A picture that is not published shows as a stand-in with its key
-- `apps/studio`: the Studio of the project `093zdodk` (https://omens.sanity.studio): one `card` per face and the `game` document (back, the two sides of each team's card, motif of the table)
+- `apps/studio`: the Studio of the project `093zdodk` (https://omens.sanity.studio): one `card` per face and the `game` document (back, the two sides of each team's card and its symbol, motif of the table)
 - `content`: the seed, `pnpm --filter @pbgo-game/omens content:seed --dry-run --art-dir <folder>`, one file per slot of `content/data/art-manifest.ts`
 
 ## Art
-Every picture is in the Sanity project, none in the repo. The 35 faces, the back, the two sides of the three team cards and the logo are the files the owner supplied, as they are. The motif of the table is one square that repeats with no seam: Day and Night, each among the four seasons (Spring, Summer, Autumn, Winter), and the eye of the back between them. It is only cut-outs of the faces and the back in one colour, laid tone on tone under the light of a garden at night (`LIGHT` of `scene.tsx`). Drawings by Ben Renaut, Spiral Éditions. The French words are printed on the cards.
+Every picture is in the Sanity project, none in the repo. The 35 faces, the back, the two sides of the three team cards and the logo are the files the owner supplied, as they are; the symbol of a team is the disc of its card, cut out. The lettering is Alice, the font of the booklet and of the effects on the cards. The motif of the table is one square that repeats with no seam: Day and Night, each among the four seasons (Spring, Summer, Autumn, Winter), and the eye of the back between them. It is only cut-outs of the faces and the back in one colour, laid tone on tone under the light of a garden at night (`LIGHT` of `scene.tsx`). Drawings by Ben Renaut, Spiral Éditions. The French words are printed on the cards.
 
 ## Rules as coded
 - 4 to 6 players. Each gets one Absolute (30 to 35), which makes the teams: at 4 and 5 the highest and the lowest play together against the others, at 6 it is 30 with 35, 31 with 34 and 32 with 33. The highest starts

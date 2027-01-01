@@ -19,9 +19,10 @@ const SQUARE: [number, number] = [1, 1]
 
 const cardSlots: ArtSlot[] = CARDS.map(({ title, value }) => ({ name: cardId(value), label: `Face of ${title}`, ratio: CARD_RATIO, maxSize: 1400, docId: cardId(value), place: setField("image") }))
 
-const teamSlots: ArtSlot[] = TEAM_CARDS.flatMap(({ title, field, laurels }) => [
+const teamSlots: ArtSlot[] = TEAM_CARDS.flatMap(({ title, field, laurels, mark }) => [
   { name: `team-${title.toLowerCase()}-card`, label: `Card of the team ${title}`, ratio: CARD_RATIO, maxSize: 1410, docId: GAME_ID, place: setField(field) },
   { name: `team-${title.toLowerCase()}-card-laurels`, label: `Card of the team ${title}, the side in its laurels`, ratio: CARD_RATIO, maxSize: 1410, docId: GAME_ID, place: setField(laurels) },
+  { name: `team-${title.toLowerCase()}`, label: `Symbol of the team ${title}, cut out of its card`, ratio: SQUARE, maxSize: 512, docId: GAME_ID, place: setField(mark) },
 ])
 
 export const ART_SLOTS: ArtSlot[] = [
