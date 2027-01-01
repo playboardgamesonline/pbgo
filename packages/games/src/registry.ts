@@ -25,7 +25,7 @@ export const GAMES = [
   {
     slug: "6-nimmt",
     name: "6 nimmt!",
-    names: { fr: "6 qui prend !" },
+    names: { fr: "6 qui prend !", es: "¡Toma 6!", zh: "谁是牛头王", ja: "ニムト", ru: "Корова 006", pt: "Pega em 6!", ko: "젝스 님트!" },
     tagline: "The bullheads card game, online.",
     players: { min: 2, max: 10 },
     sanityProjectId: "t5dwtve1",
@@ -35,6 +35,7 @@ export const GAMES = [
   {
     slug: "7-wonders",
     name: "7 Wonders",
+    names: { zh: "七大奇迹", ja: "世界の七不思議", ru: "7 Чудес", ko: "7 원더스" },
     tagline: "Build a wonder of the ancient world, online.",
     players: { min: 3, max: 7 },
     sanityProjectId: "xpof03pw",
@@ -44,6 +45,7 @@ export const GAMES = [
   {
     slug: "cry-baby",
     name: "Cry Baby",
+    names: { fr: "Chouineurs", es: "Lloricas", ja: "クライ・ベイビィ" },
     tagline: "The card game, online.",
     sanityProjectId: "o2gqqcvf",
     live: false,
@@ -52,6 +54,7 @@ export const GAMES = [
   {
     slug: "dracula-vs-van-helsing",
     name: "Dracula vs Van Helsing",
+    names: { ru: "Дракула против Ван Хельсинга" },
     tagline: "The card duel between the vampire and the hunter, online.",
     players: { min: 2, max: 2 },
     sanityProjectId: "8kl9j1dh",
@@ -61,6 +64,7 @@ export const GAMES = [
   {
     slug: "exploding-kittens",
     name: "Exploding Kittens",
+    names: { zh: "爆炸猫", ja: "こねこばくはつ", ru: "Взрывные котята", ko: "익스플로딩 키튼" },
     tagline: "The kitty-powered card game, online.",
     players: { min: 2, max: 5 },
     sanityProjectId: "iz9kkgyd",
@@ -139,6 +143,7 @@ export const GAMES = [
   {
     slug: "sky-team",
     name: "Sky Team",
+    names: { zh: "天合小队", ja: "スカイチーム", ru: "Крутое пике", ko: "스카이 팀" },
     tagline: "The cooperative two-player landing game, online.",
     players: { min: 2, max: 2 },
     sanityProjectId: "3hw190ly",
@@ -177,6 +182,7 @@ export const GAMES = [
   {
     slug: "welcome-to",
     name: "Welcome To",
+    names: { zh: "欢迎来到", ru: "Бумажные кварталы", pt: "Welcome to... Seu Lar Perfeito", ko: "웰컴 투..." },
     tagline: "The dream-neighbourhood flip & write, online.",
     players: { min: 1, max: 100 },
     sanityProjectId: "ljyif8yt",
@@ -236,6 +242,7 @@ export const GAMES = [
   {
     slug: "schadenfreude",
     name: "Schadenfreude",
+    names: { ja: "シャーデンフロイデ" },
     tagline: "Schadenfreude, online with friends.",
     players: { min: 3, max: 5 },
     sanityProjectId: "cd3ps8i8",
