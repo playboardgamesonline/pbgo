@@ -7,153 +7,172 @@ importers:
     configDependencies: {}
     packageManagerDependencies:
       pnpm:
-        specifier: 12.10.1
-        version: 12.10.1
+        specifier: 12.30.1
+        version: 12.30.1
 
 packages:
 
-  '@pnpm/exe.android-arm64@12.10.1':
-    resolution: {integrity: sha512-CVTlHPwNvadQCJD9bGSMzWIhFX8QpjtqC2c27dhdnn/9iKzEjZ3qL62o3gHpKbIuo6qn4WxTKRoaokgNdReBig==}
+  '@pnpm/exe.android-arm64@12.30.1':
+    resolution: {integrity: sha512-vP//qLNR13NEMyt2k7IugSKuo0J8txrborD8n81V5TToAIprkJl59xlsgTVwWHAop5sF9PjnqPa2+Gzkrzl8/A==}
     cpu: [arm64]
     os: [android]
 
-  '@pnpm/exe.android-x64@12.10.1':
-    resolution: {integrity: sha512-NFiYLIaodY7da0XIebwcU3JoP7IK/lzF7zgKSSP+9H+QcFnQ1GDfBkuBKCYJzZ+Xu0WH54neIPLBBCaOjaaauA==}
+  '@pnpm/exe.android-x64@12.30.1':
+    resolution: {integrity: sha512-h25bPUH/RcVOcL4btwGCSmoVqlh39zMemquDYoV6qvlg7G8JPywgr4BDwZO4mbOrrbUtjQ3huRaxXFgbJhYeFg==}
     cpu: [x64]
     os: [android]
 
-  '@pnpm/exe.darwin-arm64@12.10.1':
-    resolution: {integrity: sha512-0O8tdQ8ijlPJudXspLMTcitMkdBEz6uUflazL5uQE0WMs85oQIp0U+5hfEktMFB64QqEhjqlvvujTwbzdr9oMg==}
+  '@pnpm/exe.darwin-arm64@12.30.1':
+    resolution: {integrity: sha512-rnNTOxN6qZ+RfaJ6Dzz9DYBJ+RAL5vsnpOQMhUMZEreDoi1HRQrGKTQkPSFh9heSIOpsDEULIe0pejVuWx1kBA==}
     cpu: [arm64]
     os: [darwin]
 
-  '@pnpm/exe.darwin-x64@12.10.1':
-    resolution: {integrity: sha512-ud+1/uZOKEo8P/AsPynOJc/LNwfI0j6WwCElibj71rU9l4nIBnsSn+wWTIPZPkZ4BBSH5+82azSnAARMyJ1lNA==}
+  '@pnpm/exe.darwin-x64@12.30.1':
+    resolution: {integrity: sha512-Fo0assAvE6GwhIs1T5G85y66SEpJnZlSxKMvE1FhF7HZK8SI+jP17iZZ1iBSJerhrG3sRbmXAdxPADRWVfXDzg==}
     cpu: [x64]
     os: [darwin]
 
-  '@pnpm/exe.freebsd-x64@12.10.1':
-    resolution: {integrity: sha512-mj9PE5rf8uAfQQ2K66HSATMSut+lNiB4eSqFd5+azFVCMnxNSy/32xpZQJT21PhnN3Y4qbK+iKHe5nWAxSuRhw==}
+  '@pnpm/exe.freebsd-x64@12.30.1':
+    resolution: {integrity: sha512-xX1uIi8cOgrqXD+FG7se+7L/cXh2rQxRxnfOEZWe1T6FF0bS46q5lfzK846UoQVsKIHtBn02hpWX8X263hulLQ==}
     cpu: [x64]
     os: [freebsd]
 
-  '@pnpm/exe.linux-arm64-musl@12.10.1':
-    resolution: {integrity: sha512-xba+00wZJ8Um6rBJJjWl88uJj0tydB8dtomvjlCLvi0uL32vpa9CRP8Vv26FIXvbiZ1bo2RCzYt/eChxJVV52w==}
+  '@pnpm/exe.linux-arm64-musl@12.30.1':
+    resolution: {integrity: sha512-ekXoLYK9QA8SNjtjGbO88qP5o8foZOVIM/EvgaZZ2UwEKA83Ww9HWlJ4CP7fQgJnh77KoXD6T+z7xESlzmvbaQ==}
     cpu: [arm64]
     os: [linux]
     libc: [musl]
 
-  '@pnpm/exe.linux-arm64@12.10.1':
-    resolution: {integrity: sha512-oBdMp69ScC9UnniG4qZAQVr2fBDSXjm4yk/72vkEVyrlwS23yMxcRQl7Qdo3sgXPAygY6TWnPRKm4rXzjoyW7w==}
+  '@pnpm/exe.linux-arm64@12.30.1':
+    resolution: {integrity: sha512-3SiAKy6D4+Fs7jy3xNIdL1bt1Ag9DD8K5FGBhEV5ouMZXJ8XBcBEdqZrdypwoU3r58m/nd9qy9pRkaMwnapeRg==}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  '@pnpm/exe.linux-ppc64@12.10.1':
-    resolution: {integrity: sha512-Yyb3wu09h3c7mLme270uHFiVaAIUHC411Ru9LIU2BKUIstrGlXa9OqqVWoXaRgYRdFdOFknkwG7GNn6ygwLbnw==}
+  '@pnpm/exe.linux-loong64@12.30.1':
+    resolution: {integrity: sha512-l3gd+nA85+MrVu/2xKQ86vUhDNQiBUhWv8oSpUAoBopdub1+W3DxQnCkmqmHLcoH8RH9qWdCxKeNFI5VOGlELw==}
+    cpu: [loong64]
+    os: [linux]
+    libc: [glibc]
+
+  '@pnpm/exe.linux-ppc64@12.30.1':
+    resolution: {integrity: sha512-xU0tWYGWKV6StXo4dnbXpfkz16Pa0XFnt2FoN25TNUSEXJE81GtOIfypy0B9rM0uYHCG+h0M0pHZhSm/5AFeTw==}
     cpu: [ppc64]
     os: [linux]
     libc: [glibc]
 
-  '@pnpm/exe.linux-riscv64@12.10.1':
-    resolution: {integrity: sha512-PdkeUFFkybknnGkWP0H22eMpIiS4OZXL5BcQzF4lh+vmrW3IaC2HOkbANKgot/PKO0Kl77pzA/6PKFxgbgfXIQ==}
+  '@pnpm/exe.linux-riscv64@12.30.1':
+    resolution: {integrity: sha512-V7OxFl3FBtXDrpNtPTltfBDRDqmhZyWOavQ5N8egcJPKeFSp4KFan1cXHDIG9yTJVviL1YttlX2joJPL1ZEfIw==}
     cpu: [riscv64]
     os: [linux]
     libc: [glibc]
 
-  '@pnpm/exe.linux-s390x@12.10.1':
-    resolution: {integrity: sha512-1okKuHKJwJPAbofDxfhZWAUxEWtee4ZSf7Pah8kcvocaJkf2WxFJ5KVTiNIvDml5GLidDQsgf7Pcf/WHbCak7Q==}
+  '@pnpm/exe.linux-s390x@12.30.1':
+    resolution: {integrity: sha512-CXyJcKULCOWckdJGFV2zukres45JigcZo6eCY2pNNRfDqO9nvUGKCFxdigLinkINAXtfZJyvO+Zb9AEZaE4Vmw==}
     cpu: [s390x]
     os: [linux]
     libc: [glibc]
 
-  '@pnpm/exe.linux-x64-musl@12.10.1':
-    resolution: {integrity: sha512-e6IqzVNkPa7srFKJKnY23uWJ+qz0LaRWiTUo/sHfFXRRMRzB5uNOr6qWWip/jqhdGwU91n9J7LrEYZ6e0tRczw==}
+  '@pnpm/exe.linux-x64-musl@12.30.1':
+    resolution: {integrity: sha512-LscuMHK2bXLBdDZFRmuNz6oNxFXtbdCxRZ4A5r0gEkhAhRa289H0addQWcWS55QrRA/scZ4sa/iFFfxqLmjwjw==}
     cpu: [x64]
     os: [linux]
     libc: [musl]
 
-  '@pnpm/exe.linux-x64@12.10.1':
-    resolution: {integrity: sha512-ZByV0DRgWzGaDSjT5ddRBASdwz+r/qPMYh7o6RGmPQjtRGNFbSl94xY2DcAM8mqCOZJUUDtAXQ+wpBXcdpKlkg==}
+  '@pnpm/exe.linux-x64@12.30.1':
+    resolution: {integrity: sha512-WMPwIwsKex7d1yHcJt+cbaDV3cgqG26kVf3+0D4lk0UbjdPwi2OpTh2lj7XaeC9yLvcY4ymwwDaK6P+TLrP5aQ==}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  '@pnpm/exe.win32-arm64@12.10.1':
-    resolution: {integrity: sha512-I7QZHcjioG7orFeCRUFUHByJ1G0zFPnAlaGGyrUvb6MGkv5oeNwNPl7t+Gp+7zHfnMcgLGJ1a+Wfim0IDw3lOw==}
+  '@pnpm/exe.netbsd-x64@12.30.1':
+    resolution: {integrity: sha512-YAT0Yzlg6zDy11sbHtIcsgWU7NX8kkLfldk2P8s7wKoD9StrTh6QKJ4Rhzobcb83T2takEBNaw5GdnmzlqsA+g==}
+    cpu: [x64]
+    os: [netbsd]
+
+  '@pnpm/exe.win32-arm64@12.30.1':
+    resolution: {integrity: sha512-1/3NrPc+MHdlyX3G4O5bwLEduGW70XL60bEO3MROFg6mfbPoL68MewkRKFpgTQHvAjWdDhQB0Q+meGgTlee3Qg==}
     cpu: [arm64]
     os: [win32]
 
-  '@pnpm/exe.win32-x64@12.10.1':
-    resolution: {integrity: sha512-4WJFdp58EKlCj0zLobrXU0vpszSZIr4X/3y/uNbAQqGW0zE+VdruZB0gFc3L2kzsUzVwTYbaCn+XEhnCYSAlTg==}
+  '@pnpm/exe.win32-x64@12.30.1':
+    resolution: {integrity: sha512-Hbt0eh8yhs+cVO++47lpDbIa37CzlNEWWl+eS9UZh1BNpwdxtF33S0A905EoIbDGq+h773UYqAHBjdiHm2RE1Q==}
     cpu: [x64]
     os: [win32]
 
-  pnpm@12.10.1:
-    resolution: {integrity: sha512-ukCjfrGjcNYP6oxM8dNkwTvMzvUY6YrSvO6VT1OdONo3RY5YJho/pV4GUjRQ6g//+fSXsTW+QfLBXBZCusrObA==}
-    engines: {node: '>=18.*'}
+  pnpm@12.30.1:
+    resolution: {integrity: sha512-0JdxXTt7A5M0KP4GdNvOvY/rpz0IoF2eAoATiEa0rv7PVti/gJ/KDNfnNi8o4Wy1/dX82e/9W0QmnamJXUrHqQ==}
+    engines: {node: '>=18'}
     hasBin: true
 
 snapshots:
 
-  '@pnpm/exe.android-arm64@12.10.1':
+  '@pnpm/exe.android-arm64@12.30.1':
     optional: true
 
-  '@pnpm/exe.android-x64@12.10.1':
+  '@pnpm/exe.android-x64@12.30.1':
     optional: true
 
-  '@pnpm/exe.darwin-arm64@12.10.1':
+  '@pnpm/exe.darwin-arm64@12.30.1':
     optional: true
 
-  '@pnpm/exe.darwin-x64@12.10.1':
+  '@pnpm/exe.darwin-x64@12.30.1':
     optional: true
 
-  '@pnpm/exe.freebsd-x64@12.10.1':
+  '@pnpm/exe.freebsd-x64@12.30.1':
     optional: true
 
-  '@pnpm/exe.linux-arm64-musl@12.10.1':
+  '@pnpm/exe.linux-arm64-musl@12.30.1':
     optional: true
 
-  '@pnpm/exe.linux-arm64@12.10.1':
+  '@pnpm/exe.linux-arm64@12.30.1':
     optional: true
 
-  '@pnpm/exe.linux-ppc64@12.10.1':
+  '@pnpm/exe.linux-loong64@12.30.1':
     optional: true
 
-  '@pnpm/exe.linux-riscv64@12.10.1':
+  '@pnpm/exe.linux-ppc64@12.30.1':
     optional: true
 
-  '@pnpm/exe.linux-s390x@12.10.1':
+  '@pnpm/exe.linux-riscv64@12.30.1':
     optional: true
 
-  '@pnpm/exe.linux-x64-musl@12.10.1':
+  '@pnpm/exe.linux-s390x@12.30.1':
     optional: true
 
-  '@pnpm/exe.linux-x64@12.10.1':
+  '@pnpm/exe.linux-x64-musl@12.30.1':
     optional: true
 
-  '@pnpm/exe.win32-arm64@12.10.1':
+  '@pnpm/exe.linux-x64@12.30.1':
     optional: true
 
-  '@pnpm/exe.win32-x64@12.10.1':
+  '@pnpm/exe.netbsd-x64@12.30.1':
     optional: true
 
-  pnpm@12.10.1:
+  '@pnpm/exe.win32-arm64@12.30.1':
+    optional: true
+
+  '@pnpm/exe.win32-x64@12.30.1':
+    optional: true
+
+  pnpm@12.30.1:
     optionalDependencies:
-      '@pnpm/exe.android-arm64': 12.10.1
-      '@pnpm/exe.android-x64': 12.10.1
-      '@pnpm/exe.darwin-arm64': 12.10.1
-      '@pnpm/exe.darwin-x64': 12.10.1
-      '@pnpm/exe.freebsd-x64': 12.10.1
-      '@pnpm/exe.linux-arm64': 12.10.1
-      '@pnpm/exe.linux-arm64-musl': 12.10.1
-      '@pnpm/exe.linux-ppc64': 12.10.1
-      '@pnpm/exe.linux-riscv64': 12.10.1
-      '@pnpm/exe.linux-s390x': 12.10.1
-      '@pnpm/exe.linux-x64': 12.10.1
-      '@pnpm/exe.linux-x64-musl': 12.10.1
-      '@pnpm/exe.win32-arm64': 12.10.1
-      '@pnpm/exe.win32-x64': 12.10.1
+      '@pnpm/exe.android-arm64': 12.30.1
+      '@pnpm/exe.android-x64': 12.30.1
+      '@pnpm/exe.darwin-arm64': 12.30.1
+      '@pnpm/exe.darwin-x64': 12.30.1
+      '@pnpm/exe.freebsd-x64': 12.30.1
+      '@pnpm/exe.linux-arm64': 12.30.1
+      '@pnpm/exe.linux-arm64-musl': 12.30.1
+      '@pnpm/exe.linux-loong64': 12.30.1
+      '@pnpm/exe.linux-ppc64': 12.30.1
+      '@pnpm/exe.linux-riscv64': 12.30.1
+      '@pnpm/exe.linux-s390x': 12.30.1
+      '@pnpm/exe.linux-x64': 12.30.1
+      '@pnpm/exe.linux-x64-musl': 12.30.1
+      '@pnpm/exe.netbsd-x64': 12.30.1
+      '@pnpm/exe.win32-arm64': 12.30.1
+      '@pnpm/exe.win32-x64': 12.30.1
 
 ---
 lockfileVersion: '9.0'
@@ -2193,7 +2212,7 @@ importers:
         version: link:../../../../packages/studio-kit
       '@sanity/icons':
         specifier: 'catalog:'
-        version: 5.4.1(react@19.3.1)
+        version: 5.2.3(react@19.3.1)
       '@sanity/vision':
         specifier: 'catalog:'
         version: 7.1.0(7db3fdf97d57bbaa888d0398e7b9f790)
@@ -2267,7 +2286,7 @@ importers:
         version: 9.8.2(@types/react@19.3.0)(immer@11.2.14)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.187.0)
       '@sanity/client':
         specifier: 'catalog:'
-        version: 8.18.0(vitest@5.0.5(@types/node@26.6.6)(jsdom@29.1.1(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@26.6.6)(jiti@2.7.0)(yaml@2.9.1)))
+        version: 8.14.1(vitest@5.0.5(@types/node@26.6.6)(jsdom@29.1.1(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@26.6.6)(jiti@2.7.0)(yaml@2.9.1)))
       '@schadenfreude/engine':
         specifier: workspace:*
         version: link:packages/engine
@@ -2276,7 +2295,7 @@ importers:
         version: 0.10.8(@types/three@0.186.0)(three@0.187.0)
       next-sanity:
         specifier: 'catalog:'
-        version: 13.4.0(68082c7d8b91ffee3ed6e8b7fad458ff)
+        version: 13.4.0(9f76a9ca0c8bbc419144e8123965e212)
       server-only:
         specifier: 'catalog:'
         version: 0.0.1
@@ -2334,7 +2353,7 @@ importers:
         version: link:../../../../packages/studio-kit
       '@sanity/icons':
         specifier: 'catalog:'
-        version: 5.4.1(react@19.3.1)
+        version: 5.2.3(react@19.3.1)
       '@sanity/vision':
         specifier: 'catalog:'
         version: 7.1.0(7db3fdf97d57bbaa888d0398e7b9f790)
@@ -2607,7 +2626,7 @@ importers:
         version: link:../../../../packages/studio-kit
       '@sanity/icons':
         specifier: 'catalog:'
-        version: 5.4.1(react@19.3.1)
+        version: 5.2.3(react@19.3.1)
       '@sanity/vision':
         specifier: 'catalog:'
         version: 7.1.0(7db3fdf97d57bbaa888d0398e7b9f790)
@@ -2978,7 +2997,7 @@ importers:
         version: link:../../../../packages/studio-kit
       '@sanity/icons':
         specifier: 'catalog:'
-        version: 5.4.1(react@19.3.1)
+        version: 5.2.3(react@19.3.1)
       '@sanity/vision':
         specifier: 'catalog:'
         version: 7.1.0(7db3fdf97d57bbaa888d0398e7b9f790)
@@ -3116,7 +3135,7 @@ importers:
         version: link:../../../../packages/studio-kit
       '@sanity/icons':
         specifier: 'catalog:'
-        version: 5.4.1(react@19.3.1)
+        version: 5.2.3(react@19.3.1)
       '@sanity/vision':
         specifier: 'catalog:'
         version: 7.1.0(7db3fdf97d57bbaa888d0398e7b9f790)
@@ -12166,10 +12185,13 @@ packages:
     resolution: {integrity: sha512-bXQPHHWVSyNtLfCd8GM4yg4i5Cq+y7pDuj5gs/hm5+3vQ3G4QieAQ9QybKl4p1THR3qqEiDa/w4kqVDjZ/sO5Q==}
     engines: {node: '>= 16'}
     peerDependencies:
+      css-to-react-native: '>= 3.2.0'
       react: '>= 16.8.0'
       react-dom: '>= 16.8.0'
       react-native: '>= 0.68.0'
     peerDependenciesMeta:
+      css-to-react-native:
+        optional: true
       react-dom:
         optional: true
       react-native:
@@ -17148,15 +17170,6 @@ snapshots:
       - '@sanity/types'
       - typescript
 
-  '@sanity/visual-editing-csm@3.0.19(@sanity/client@8.18.0(vitest@5.0.5(@types/node@26.6.6)(jsdom@29.1.1(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@26.6.6)(jiti@2.7.0)(yaml@2.9.1))))(@sanity/types@6.20.0(@types/react@19.3.0)(vitest@5.0.5(@types/node@26.6.6)(jsdom@29.1.1(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@26.6.6)(jiti@2.7.0)(yaml@2.9.1))))(typescript@6.0.3)':
-    dependencies:
-      '@sanity/client': 8.18.0(vitest@5.0.5(@types/node@26.6.6)(jsdom@29.1.1(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@26.6.6)(jiti@2.7.0)(yaml@2.9.1)))
-      '@sanity/visual-editing-types': 2.1.1(@sanity/client@8.18.0(vitest@5.0.5(@types/node@26.6.6)(jsdom@29.1.1(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@26.6.6)(jiti@2.7.0)(yaml@2.9.1))))(@sanity/types@6.20.0(@types/react@19.3.0)(vitest@5.0.5(@types/node@26.6.6)(jsdom@29.1.1(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@26.6.6)(jiti@2.7.0)(yaml@2.9.1))))
-      valibot: 1.5.0(typescript@6.0.3)
-    transitivePeerDependencies:
-      - '@sanity/types'
-      - typescript
-
   '@sanity/visual-editing-types@2.1.1(@sanity/client@7.27.0)(@sanity/types@6.20.0(@types/react@19.3.0)(vitest@5.0.5(@types/node@26.6.6)(jsdom@29.1.1(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@26.6.6)(jiti@2.7.0)(yaml@2.9.1))))':
     dependencies:
       '@sanity/client': 7.27.0
@@ -17172,12 +17185,6 @@ snapshots:
   '@sanity/visual-editing-types@2.1.1(@sanity/client@8.14.1(vitest@5.0.5(@types/node@26.6.6)(jsdom@29.1.1(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@26.6.6)(jiti@2.7.0)(yaml@2.9.1))))(@sanity/types@6.20.0(@types/react@19.3.0)(vitest@5.0.5(@types/node@26.6.6)(jsdom@29.1.1(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@26.6.6)(jiti@2.7.0)(yaml@2.9.1))))':
     dependencies:
       '@sanity/client': 8.14.1(vitest@5.0.5(@types/node@26.6.6)(jsdom@29.1.1(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@26.6.6)(jiti@2.7.0)(yaml@2.9.1)))
-    optionalDependencies:
-      '@sanity/types': 6.20.0(@types/react@19.3.0)(vitest@5.0.5(@types/node@26.6.6)(jsdom@29.1.1(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@26.6.6)(jiti@2.7.0)(yaml@2.9.1)))
-
-  '@sanity/visual-editing-types@2.1.1(@sanity/client@8.18.0(vitest@5.0.5(@types/node@26.6.6)(jsdom@29.1.1(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@26.6.6)(jiti@2.7.0)(yaml@2.9.1))))(@sanity/types@6.20.0(@types/react@19.3.0)(vitest@5.0.5(@types/node@26.6.6)(jsdom@29.1.1(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@26.6.6)(jiti@2.7.0)(yaml@2.9.1))))':
-    dependencies:
-      '@sanity/client': 8.18.0(vitest@5.0.5(@types/node@26.6.6)(jsdom@29.1.1(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@26.6.6)(jiti@2.7.0)(yaml@2.9.1)))
     optionalDependencies:
       '@sanity/types': 6.20.0(@types/react@19.3.0)(vitest@5.0.5(@types/node@26.6.6)(jsdom@29.1.1(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@26.6.6)(jiti@2.7.0)(yaml@2.9.1)))
 
@@ -17204,36 +17211,6 @@ snapshots:
       xstate: 5.33.2
     optionalDependencies:
       '@sanity/client': 8.14.1(vitest@5.0.5(@types/node@26.6.6)(jsdom@29.1.1(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@26.6.6)(jiti@2.7.0)(yaml@2.9.1)))
-      next: 16.4.6(@babel/core@7.29.7(supports-color@8.1.1))(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-    transitivePeerDependencies:
-      - '@types/react'
-      - remix
-      - typescript
-      - vitest
-
-  '@sanity/visual-editing@6.2.0(@sanity/client@8.18.0(vitest@5.0.5(@types/node@26.6.6)(jsdom@29.1.1(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@26.6.6)(jiti@2.7.0)(yaml@2.9.1))))(@types/react@19.3.0)(next@16.4.6(@babel/core@7.29.7(supports-color@8.1.1))(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(styled-components@6.7.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(typescript@6.0.3)(vitest@5.0.5(@types/node@26.6.6)(jsdom@29.1.1(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@26.6.6)(jiti@2.7.0)(yaml@2.9.1)))':
-    dependencies:
-      '@sanity/comlink': 4.0.3
-      '@sanity/icons': 5.2.3(react@19.3.1)
-      '@sanity/mutate': 0.18.2(vitest@5.0.5(@types/node@26.6.6)(jsdom@29.1.1(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@26.6.6)(jiti@2.7.0)(yaml@2.9.1)))(xstate@5.33.2)
-      '@sanity/presentation-comlink': 2.2.3(@sanity/types@6.20.0(@types/react@19.3.0)(vitest@5.0.5(@types/node@26.6.6)(jsdom@29.1.1(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@26.6.6)(jiti@2.7.0)(yaml@2.9.1))))
-      '@sanity/preview-url-secret': 4.1.5(@sanity/client@8.18.0(vitest@5.0.5(@types/node@26.6.6)(jsdom@29.1.1(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@26.6.6)(jiti@2.7.0)(yaml@2.9.1))))
-      '@sanity/types': 6.20.0(@types/react@19.3.0)(vitest@5.0.5(@types/node@26.6.6)(jsdom@29.1.1(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@26.6.6)(jiti@2.7.0)(yaml@2.9.1)))
-      '@sanity/ui': 4.4.10(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(styled-components@6.7.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))
-      '@sanity/visual-editing-csm': 3.0.19(@sanity/client@8.18.0(vitest@5.0.5(@types/node@26.6.6)(jsdom@29.1.1(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@26.6.6)(jiti@2.7.0)(yaml@2.9.1))))(@sanity/types@6.20.0(@types/react@19.3.0)(vitest@5.0.5(@types/node@26.6.6)(jsdom@29.1.1(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@26.6.6)(jiti@2.7.0)(yaml@2.9.1))))(typescript@6.0.3)
-      '@sanity/visual-editing-types': 2.1.1(@sanity/client@8.18.0(vitest@5.0.5(@types/node@26.6.6)(jsdom@29.1.1(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@26.6.6)(jiti@2.7.0)(yaml@2.9.1))))(@sanity/types@6.20.0(@types/react@19.3.0)(vitest@5.0.5(@types/node@26.6.6)(jsdom@29.1.1(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@26.6.6)(jiti@2.7.0)(yaml@2.9.1))))
-      '@vercel/stega': 1.1.0
-      dequal: 2.0.3
-      lodash-es: 4.18.1
-      react: 19.3.1
-      react-dom: 19.3.1(react@19.3.1)
-      react-is: 19.3.1
-      rxjs: 7.8.2
-      scroll-into-view-if-needed: 3.1.0
-      styled-components: 6.7.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      xstate: 5.33.2
-    optionalDependencies:
-      '@sanity/client': 8.18.0(vitest@5.0.5(@types/node@26.6.6)(jsdom@29.1.1(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@26.6.6)(jiti@2.7.0)(yaml@2.9.1)))
       next: 16.4.6(@babel/core@7.29.7(supports-color@8.1.1))(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
     transitivePeerDependencies:
       - '@types/react'
@@ -20687,30 +20664,6 @@ snapshots:
     optional: true
 
   natural-compare@1.4.0: {}
-
-  next-sanity@13.4.0(68082c7d8b91ffee3ed6e8b7fad458ff):
-    dependencies:
-      '@portabletext/react': 7.0.1(react@19.3.1)
-      '@sanity/client': 8.18.0(vitest@5.0.5(@types/node@26.6.6)(jsdom@29.1.1(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@26.6.6)(jiti@2.7.0)(yaml@2.9.1)))
-      '@sanity/generate-help-url': 4.0.0
-      '@sanity/preview-url-secret': 4.1.5(@sanity/client@8.18.0(vitest@5.0.5(@types/node@26.6.6)(jsdom@29.1.1(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@26.6.6)(jiti@2.7.0)(yaml@2.9.1))))
-      '@sanity/visual-editing': 6.2.0(@sanity/client@8.18.0(vitest@5.0.5(@types/node@26.6.6)(jsdom@29.1.1(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@26.6.6)(jiti@2.7.0)(yaml@2.9.1))))(@types/react@19.3.0)(next@16.4.6(@babel/core@7.29.7(supports-color@8.1.1))(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(styled-components@6.7.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(typescript@6.0.3)(vitest@5.0.5(@types/node@26.6.6)(jsdom@29.1.1(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@26.6.6)(jiti@2.7.0)(yaml@2.9.1)))
-      '@sanity/webhook': 4.0.4
-      groq: 6.17.0
-      history: 5.3.0
-      next: 16.4.6(@babel/core@7.29.7(supports-color@8.1.1))(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      react: 19.3.1
-      react-dom: 19.3.1(react@19.3.1)
-      sanity: 7.1.0(@babel/core@7.29.7(supports-color@8.1.1))(@babel/runtime@7.29.7)(@noble/hashes@2.4.0)(@rolldown/plugin-babel@0.3.2(@babel/core@7.29.7(supports-color@8.1.1))(@babel/runtime@7.29.7)(rolldown@1.5.0)(vite@8.4.4(@types/node@26.6.6)(jiti@2.7.0)(yaml@2.9.1)))(@types/node@26.6.6)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(immer@11.2.14)(jiti@2.7.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.5.0)(styled-components@6.7.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(supports-color@8.1.1)(typescript@6.0.3)(vitest@5.0.5(@types/node@26.6.6)(jsdom@29.1.1(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@26.6.6)(jiti@2.7.0)(yaml@2.9.1)))
-      styled-components: 6.7.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-    transitivePeerDependencies:
-      - '@sveltejs/kit'
-      - '@types/react'
-      - react-router
-      - remix
-      - svelte
-      - typescript
-      - vitest
 
   next-sanity@13.4.0(9f76a9ca0c8bbc419144e8123965e212):
     dependencies:
