@@ -1,5 +1,5 @@
 import "server-only"
-import { GROUP_IDLE_DAYS, abandonedTableCutoff, feedbackCutoff, finishedStateCutoff, friendRequestCutoff, invitationCutoff, messageCutoff, presenceCutoff, sharePictureCutoff, tableCutoff, unrankedSeatCutoff } from "../lib/retention"
+import { GROUP_IDLE_DAYS, abandonedTableCutoff, feedbackCutoff, finishedStateCutoff, friendRequestCutoff, invitationCutoff, messageCutoff, presenceCutoff, searchCutoff, sharePictureCutoff, tableCutoff, unrankedSeatCutoff } from "../lib/retention"
 import { dueAccounts, eraseAccount } from "./account-deletion"
 import { isMissingFunction, isMissingTable } from "./db-error"
 import { FEEDBACK_BATCH_SIZE, removeFeedbackRows, type FeedbackRow } from "./feedback-removal"
@@ -32,8 +32,8 @@ export type CloseAbandoned = (table: AbandonedTable) => Promise<boolean>
 export type PurgeReport = {
   /** Nothing was deleted: the counts are what a real run would delete now */
   dryRun: boolean
-  /** A table last written before the first, a feedback received before the second, a member last seen before the third, the state of a table that is over before the fourth, the seats of an unranked game that ended before the fifth, a friend request sent before the sixth, an invitation to a table sent before the seventh, a message written before the eighth, a picture shared before the ninth, is old enough (`lib/retention.ts`) */
-  cutoffs: { tables: string; abandoned: string; feedback: string; presence: string; states: string; seats: string; friendRequests: string; invitations: string; messages: string; shares: string }
+  /** A table last written before the first, a feedback received before the second, a member last seen before the third, the state of a table that is over before the fourth, the seats of an unranked game that ended before the fifth, a friend request sent before the sixth, an invitation to a table sent before the seventh, a message written before the eighth, a picture shared before the ninth, a wish or a search before the tenth, is old enough (`lib/retention.ts`) */
+  cutoffs: { tables: string; abandoned: string; feedback: string; presence: string; states: string; seats: string; friendRequests: string; invitations: string; messages: string; shares: string; searches: string }
   tables: number
   /** The tables whose game never ended and that nobody wrote to or was seen at for `ABANDONED_TABLE_HOURS` */
   abandoned: number
@@ -54,6 +54,10 @@ export type PurgeReport = {
   messages: number
   /** The pictures of finished games that players shared, a month after they were sent, files included (`share_pictures`) */
   shares: number
+  /** The games of BoardGameGeek that people would like, a year after they said it (`game_wishes`) */
+  wishes: number
+  /** The words of the searches of a day, a year after it (`search_terms`) */
+  searches: number
   /** The states of tables that are over, whose game is written down (`games.state`) */
   states: number
   /** The seats of unranked games, folded into the totals of their players (`game_participants`) */
@@ -89,8 +93,9 @@ export async function purgeExpired({ now = new Date(), dryRun = false, closeAban
     invitations: invitationCutoff(now).toISOString(),
     messages: messageCutoff(now).toISOString(),
     shares: sharePictureCutoff(now).toISOString(),
+    searches: searchCutoff(now).toISOString(),
   }
-  const report: PurgeReport = { dryRun, cutoffs, tables: 0, abandoned: 0, paused: 0, expired: 0, feedback: 0, presence: 0, friendRequests: 0, invitations: 0, groups: 0, messages: 0, shares: 0, states: 0, seats: 0, screenshots: 0, accounts: 0, accountFeedback: 0, errors: [] }
+  const report: PurgeReport = { dryRun, cutoffs, tables: 0, abandoned: 0, paused: 0, expired: 0, feedback: 0, presence: 0, friendRequests: 0, invitations: 0, groups: 0, messages: 0, shares: 0, wishes: 0, searches: 0, states: 0, seats: 0, screenshots: 0, accounts: 0, accountFeedback: 0, errors: [] }
   // Before the tables of that age go: a paused game is written down as its table does
   try {
     report.expired = await closeExpired(cutoffs.tables, dryRun, closeAbandoned)
@@ -136,6 +141,12 @@ export async function purgeExpired({ now = new Date(), dryRun = false, closeAban
     report.shares = await purgeSharePictures(cutoffs.shares, dryRun)
   } catch (error) {
     report.errors.push(`shares: ${messageOf(error)}`)
+  }
+  try {
+    report.wishes = await purgeOld("game_wishes", "created_at", cutoffs.searches, dryRun)
+    report.searches = await purgeOld("search_terms", "day", cutoffs.searches.slice(0, 10), dryRun)
+  } catch (error) {
+    report.errors.push(`searches: ${messageOf(error)}`)
   }
   try {
     report.states = await sweep("drop_finished_states", cutoffs.states, dryRun, STATE_BATCH_SIZE)
@@ -318,6 +329,17 @@ async function purgeMessages(cutoff: string, dryRun: boolean): Promise<number> {
   const { count, error } = dryRun
     ? await messages.select("id", { count: "exact", head: true }).lt("created_at", cutoff)
     : await messages.delete({ count: "exact" }).lt("created_at", cutoff)
+  if (error) {
+    if (isMissingTable(error)) return 0
+    throw error
+  }
+  return count ?? 0
+}
+
+/** The rows of what visitors look for that are older than `cutoff`, in one statement. A project where migration 0044 is not applied yet has none. */
+async function purgeOld(table: "game_wishes" | "search_terms", column: string, cutoff: string, dryRun: boolean): Promise<number> {
+  const rows = supabaseAdmin().from(table)
+  const { count, error } = dryRun ? await rows.select(column, { count: "exact", head: true }).lt(column, cutoff) : await rows.delete({ count: "exact" }).lt(column, cutoff)
   if (error) {
     if (isMissingTable(error)) return 0
     throw error

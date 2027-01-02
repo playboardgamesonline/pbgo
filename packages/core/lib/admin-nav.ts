@@ -2,6 +2,8 @@ import { profilePath, type Handle } from "@pbgo/accounts"
 import {
   Activity01Icon,
   Activity03Icon,
+  Cards01Icon,
+  Search01Icon,
   PieChart01Icon,
   DashboardSquare01Icon,
   UserGroupIcon,
@@ -9,7 +11,6 @@ import {
   Bug01Icon,
   DiceIcon,
   Globe02Icon,
-  GameController01Icon,
   IdIcon,
   Message01Icon,
   MusicNote01Icon,
@@ -61,7 +62,7 @@ export const ADMIN_NAV: { group: string; items: NavItem[] }[] = [
   {
     group: "Monitoring",
     items: [
-      { path: "monitoring/games", label: "Games", description: "Games played, players and completion.", icon: GameController01Icon },
+      { path: "monitoring/games", label: "Games", description: "Games played, players and completion.", icon: Cards01Icon },
       { path: "monitoring/audience", label: "Audience", description: "Visitors, pages and countries (Vercel Web Analytics).", icon: Analytics01Icon },
       { path: "monitoring/health", label: "Health", description: "Services, deployment and the other PBGO games.", icon: Activity01Icon },
     ],
@@ -91,8 +92,9 @@ export type PlatformItem = { key: string; href?: string; label: string; descript
 export const PLATFORM_NAV: PlatformItem[] = [
   { key: "dashboard", href: GAMEMASTER_PATH, label: "Dashboard", description: "What was played, by whom and what needs a look, for every game together.", icon: DashboardSquare01Icon },
   { key: "live", href: LIVE_PATH, label: "Live", description: "Players online and every open table, now.", icon: Activity03Icon },
-  { key: "games", href: `${GAMEMASTER_PATH}/games`, label: "Games", description: "A card for each game: how much it is played, by how many people, and whether they come back to it.", icon: GameController01Icon },
+  { key: "games", href: `${GAMEMASTER_PATH}/games`, label: "Games", description: "A card for each game: how much it is played, by how many people, and whether they come back to it.", icon: Cards01Icon },
   { key: "feedback", href: `${GAMEMASTER_PATH}/feedback`, label: "Feedback & bugs", description: "What players sent and the bugs still open, every game together.", icon: Message01Icon, count: "feedback" },
+  { key: "searches", href: `${GAMEMASTER_PATH}/searches`, label: "Searches", description: "The games people would like to play here and the platform does not have, and the words they type in the search.", icon: Search01Icon },
   { key: "players", href: `${GAMEMASTER_PATH}/players`, label: "Players", description: "Every player by name: the members, the guests, their groups and who comes back.", icon: UserGroupIcon },
   { key: "audience", href: `${GAMEMASTER_PATH}/audience`, label: "Audience", description: "Who the players are as a whole: where they come from, what they say of themselves and what they keep private.", icon: Globe02Icon },
   { key: "health", href: `${GAMEMASTER_PATH}/health`, label: "Health", description: "Errors in the browser, stuck tables, services and every game of the registry.", icon: Activity01Icon },

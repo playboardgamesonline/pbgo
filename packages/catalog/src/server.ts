@@ -84,6 +84,12 @@ export async function catalogGameNames(slugs: readonly string[], locale?: string
   return new Map(catalog.entries.filter((entry) => wanted.has(entry.slug)).map((entry) => [entry.slug, { name: entry.game.name, live: entry.live }]))
 }
 
+/** The ids at BoardGameGeek of the games of the hub's catalog, live or to come: the ones that its search does not list a second time (`KnownGames` of `@pbgo/core/routes/api/hub/bgg/route`). */
+export async function catalogBggIds(): Promise<ReadonlySet<number>> {
+  const { entries } = await getCatalog()
+  return new Set(entries.flatMap(({ game }) => (game.bggId === null ? [] : [game.bggId])))
+}
+
 /** Tag of the cached read of the editorial: `revalidateTag(EDITORIAL_TAG, { expire: 0 })` makes the next read ask Sanity again. */
 export const EDITORIAL_TAG = "editorial"
 

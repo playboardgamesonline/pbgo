@@ -7,6 +7,7 @@ import {
   INVITATION_RETENTION_DAYS,
   MESSAGE_RETENTION_DAYS,
   PRESENCE_RETENTION_DAYS,
+  SEARCH_RETENTION_MONTHS,
   SHARE_PICTURE_RETENTION_DAYS,
   SIGNUP_NOTICE_RETENTION_DAYS,
   TABLE_RETENTION_DAYS,
@@ -54,6 +55,9 @@ export const PRIVACY_FR: LegalDoc = {
             joueurs de votre table et n&apos;est pas enregistré. Si vous partagez l&apos;image d&apos;une partie terminée sur un réseau social, l&apos;image, avec les noms de la table, est gardée sur une page que toute
             personne qui a le lien peut voir.
           </P>
+
+          <Sub>Quand vous cherchez un jeu</Sub>
+          <P>Les mots que vous tapez dans la recherche, comptés par jour sans votre nom, votre compte ni votre adresse IP, pour choisir les prochains jeux (notre intérêt légitime). Si vous indiquez qu&apos;un jeu que nous n&apos;avons pas encore vous intéresse, nous gardons ce jeu avec votre compte ou, en invité, avec un code aléatoire de votre appareil.</P>
 
           <Sub>Quand vous avez un compte</Sub>
           <Bullets
@@ -163,6 +167,7 @@ export const PRIVACY_FR: LegalDoc = {
               ["Google Drive", "Garde quelques vidéos de parties, sans aucun nom", "États-Unis"],
               ["Sanity", "Stocke les textes, images et vidéos des jeux", "Réseau mondial"],
               ["Geoapify", "Trouve les villes du profil, à partir des lettres que notre serveur envoie", "Chypre"],
+              ["BoardGameGeek", "Trouve des jeux dans la recherche, à partir des mots que notre serveur envoie", "États-Unis"],
               ["Google, Discord, Steam (Valve), Twitch", "Connexion et comptes liés, seulement si vous les utilisez", "Les leurs"],
             ]}
           />
@@ -190,6 +195,7 @@ export const PRIVACY_FR: LegalDoc = {
               ["Retenir votre réponse au bandeau des cookies", "13 mois"],
               ["Garder votre recherche de table", "Jusqu'à la fermeture de l'onglet"],
               ["Garder la table que vous ouvrez ou rejoignez pendant votre connexion, ou votre choix de continuer en invité", "Jusqu'à la fermeture de l'onglet"],
+              ["Retenir les jeux qui vous intéressent", "Jusqu'à ce que vous vidiez votre navigateur"],
             ]}
           />
           <Sub>Vos choix sur cet appareil</Sub>
@@ -244,6 +250,7 @@ export const PRIVACY_FR: LegalDoc = {
               ["Les invitations", jours(INVITATION_RETENTION_DAYS)],
               ["Les groupes", `${jours(GROUP_IDLE_DAYS)} sans activité au plus`],
               ["Votre dernière présence en ligne", jours(PRESENCE_RETENTION_DAYS)],
+              ["Les mots recherchés et les jeux qui vous intéressent", `${SEARCH_RETENTION_MONTHS} mois`],
               ["Les retours et captures d'écran", `${FEEDBACK_RETENTION_MONTHS} mois`],
               ...(ANALYTICS_ENABLED ? [["Les statistiques", "12 mois ; les enregistrements de session 30 jours. Quelques vidéos de parties, sans aucun nom, peuvent être gardées plus longtemps pour l'histoire du site."]] : []),
               ["L'avis que nous recevons quand vous créez un compte", jours(SIGNUP_NOTICE_RETENTION_DAYS)],

@@ -265,7 +265,17 @@ describe("tables", () => {
 
   it("tells the moments it measured against", async () => {
     const report = await purgeExpired({ now: NOW })
-    expect(report.cutoffs).toEqual({ tables: daysAgo(30), abandoned: hoursAgo(6), feedback: YEAR_AGO, presence: daysAgo(1), states: daysAgo(1), seats: YEAR_AGO, friendRequests: daysAgo(30), invitations: daysAgo(1), messages: daysAgo(30), shares: daysAgo(30) })
+    expect(report.cutoffs).toEqual({ tables: daysAgo(30), abandoned: hoursAgo(6), feedback: YEAR_AGO, presence: daysAgo(1), states: daysAgo(1), seats: YEAR_AGO, friendRequests: daysAgo(30), invitations: daysAgo(1), messages: daysAgo(30), shares: daysAgo(30), searches: YEAR_AGO })
+  })
+})
+
+describe("what visitors look for", () => {
+  it("goes a year after", async () => {
+    h.tables.game_wishes = [{ bgg_id: 1, created_at: daysAgo(400) }, { bgg_id: 2, created_at: daysAgo(10) }]
+    h.tables.search_terms = [{ term: "old", day: daysAgo(400).slice(0, 10) }, { term: "new", day: daysAgo(1).slice(0, 10) }]
+    const report = await purgeExpired({ now: NOW })
+    expect([report.wishes, report.searches]).toEqual([1, 1])
+    expect(h.tables.search_terms!.map((row) => row.term)).toEqual(["new"])
   })
 })
 

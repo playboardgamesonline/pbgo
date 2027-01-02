@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { ArrowRight01Icon, Cancel01Icon, Search01Icon } from "@hugeicons/core-free-icons"
+import { ArrowRight01Icon, Cancel01Icon, FavouriteIcon, Search01Icon, Tick02Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
 import { motion } from "motion/react"
 
@@ -285,5 +285,33 @@ function SearchKindSuggestion({ className, icon, title, active = false, ...props
   )
 }
 
-export { SearchCoverSuggestion, SearchField, SearchKindSuggestion, SearchNameSuggestion, SearchSuggestion, SearchSuggestionColumns, SearchSuggestionGroup, SearchSuggestions, SearchSuggestionsAll }
+/**
+ * A game the platform does not have, found elsewhere (BoardGameGeek): the row of a game's suggestion whose press says the visitor would like to play it here. What the press does is written at its end, and it says so once it is done
+ * (`wanted`); a second press takes it back. The word is drawn as a button, the whole row is the target.
+ */
+function SearchWishSuggestion({ className, picture, title, typed = "", detail, wanted, askLabel, doneLabel, active = false, ...props }: { picture?: string; title: string; typed?: string; detail?: string; wanted: boolean; askLabel: string; doneLabel: string; active?: boolean } & Omit<React.ComponentProps<"button">, "children" | "role" | "title">) {
+  return (
+    <button type="button" data-slot="search-wish-suggestion" role="option" aria-selected={active} className={cn(option, "flex w-full items-center gap-3.5 p-2", className)} {...props}>
+      {active && <ActiveFill />}
+      <span aria-hidden="true" className="flex aspect-4/3 w-18 shrink-0 items-center justify-center overflow-hidden rounded-tile bg-foreground/10">
+        {picture && (
+          // eslint-disable-next-line @next/next/no-img-element -- a small picture, already at its size
+          <img src={picture} alt="" className="size-full object-cover" />
+        )}
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col items-start gap-0.5">
+        <span className="flex max-w-full">
+          <TypedTitle title={title} typed={typed} />
+        </span>
+        {detail && <span className="max-w-full truncate text-sm text-muted-foreground">{detail}</span>}
+      </span>
+      <span aria-live="polite" className={cn("me-1 flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full text-sm transition-colors max-sm:w-9 sm:px-3.5", wanted ? "text-muted-foreground max-sm:bg-foreground max-sm:text-background" : "bg-foreground/10 text-foreground")}>
+        <HugeiconsIcon icon={wanted ? Tick02Icon : FavouriteIcon} strokeWidth={2} className="size-4" aria-hidden="true" />
+        <span className="max-sm:sr-only">{wanted ? doneLabel : askLabel}</span>
+      </span>
+    </button>
+  )
+}
+
+export { SearchCoverSuggestion, SearchField, SearchKindSuggestion, SearchNameSuggestion, SearchSuggestion, SearchSuggestionColumns, SearchSuggestionGroup, SearchSuggestions, SearchSuggestionsAll, SearchWishSuggestion }
 export type { SearchFieldProps, SearchNameSuggestionProps, SearchSuggestionProps }

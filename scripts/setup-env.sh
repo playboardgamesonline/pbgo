@@ -494,12 +494,12 @@ elif [[ "$HIDDEN_MEMBERS" =~ ^[0-9a-fA-F-]{36}([,\ ][0-9a-fA-F-]{36})*$ ]]; then
 else err "GAMEMASTER_HIDDEN_MEMBERS: member ids (uuids) separated by commas are expected; neither written nor pushed"; fi
 
 # ---------- BoardGameGeek (optional) ----------
-# The token of the application registered at BoardGameGeek: what `content:bgg` of @pbgo/platform reads its API with (the figures of the games, PLT-78). It stays on this machine,
-# in .env.local, and is not in the list of what is pushed to Vercel below, since the hub never calls BoardGameGeek. Its value is never printed, not even in the message of a refusal
+# The token of the application registered at BoardGameGeek: what `content:bgg` of @pbgo/platform reads its API with (the figures of the games, PLT-78), and what the
+# search of the hub asks it with for the games the platform does not have (`/api/hub/bgg`): pushed to Vercel, where without it the search shows the platform's games alone. Its value is never printed, not even in the message of a refusal
 title "BoardGameGeek (optional)"
-BGG_TOKEN="$(setting BGG_API_TOKEN)"
-if [ -z "$BGG_TOKEN" ]; then warn "BGG_API_TOKEN not set: content:bgg cannot read BoardGameGeek"
-elif safe "$BGG_TOKEN"; then envset "$ENV_FILE" BGG_API_TOKEN "$BGG_TOKEN"; ok "BGG_API_TOKEN (.env.local only, not pushed)"
+BGG_TOKEN="$(setting BGG_API_TOKEN)"; BGG_OK=0
+if [ -z "$BGG_TOKEN" ]; then warn "BGG_API_TOKEN not set: content:bgg cannot read BoardGameGeek, and the search of the hub does not list its games"
+elif safe "$BGG_TOKEN"; then envset "$ENV_FILE" BGG_API_TOKEN "$BGG_TOKEN"; BGG_OK=1; ok "BGG_API_TOKEN"
 else err "BGG_API_TOKEN: the token has a character that cannot be written to .env.local; it is not written"; fi
 
 # ---------- Vercel project ----------
@@ -694,7 +694,7 @@ if [ "$PUSH" = 1 ] && [ -n "$VID" ]; then
   while read -r k; do
     [[ "$FROM_VERCEL" == *"|$k|"* ]] && continue
     v="$(envget "$ENV_FILE" "$k")"; [ -n "$v" ] && push "$k" "$v" "$ALL"
-  done < <(printf "%s\n" ADMIN_LOGIN ADMIN_PASSWORD ADMIN_SESSION_SECRET CRON_SECRET VERCEL_TOKEN VERCEL_TEAM_ID SANITY_API_WRITE_TOKEN_PLATFORM; [ "$PH_OK" = 1 ] && printf "%s\n" NEXT_PUBLIC_POSTHOG_KEY NEXT_PUBLIC_POSTHOG_HOST; [ "$STEAM_OK" = 1 ] && printf "%s\n" STEAM_WEB_API_KEY; [ "$GEO_OK" = 1 ] && printf "%s\n" GEOAPIFY_API_KEY; [ "$PH_READ_OK" = 1 ] && printf "%s\n" POSTHOG_PERSONAL_API_KEY POSTHOG_PROJECT_ID; [ "$HIDDEN_OK" = 1 ] && printf "%s\n" GAMEMASTER_HIDDEN_MEMBERS; registry 'GAMES.map((g) => g.slug)' | while read -r s; do token_name "$s"; echo; done)
+  done < <(printf "%s\n" ADMIN_LOGIN ADMIN_PASSWORD ADMIN_SESSION_SECRET CRON_SECRET VERCEL_TOKEN VERCEL_TEAM_ID SANITY_API_WRITE_TOKEN_PLATFORM; [ "$PH_OK" = 1 ] && printf "%s\n" NEXT_PUBLIC_POSTHOG_KEY NEXT_PUBLIC_POSTHOG_HOST; [ "$STEAM_OK" = 1 ] && printf "%s\n" STEAM_WEB_API_KEY; [ "$GEO_OK" = 1 ] && printf "%s\n" GEOAPIFY_API_KEY; [ "$BGG_OK" = 1 ] && printf "%s\n" BGG_API_TOKEN; [ "$PH_READ_OK" = 1 ] && printf "%s\n" POSTHOG_PERSONAL_API_KEY POSTHOG_PROJECT_ID; [ "$HIDDEN_OK" = 1 ] && printf "%s\n" GAMEMASTER_HIDDEN_MEMBERS; registry 'GAMES.map((g) => g.slug)' | while read -r s; do token_name "$s"; echo; done)
   [ -z "$(envget "$ENV_FILE" VERCEL_ANALYTICS_PROJECT_ID)" ] && envset "$ENV_FILE" VERCEL_ANALYTICS_PROJECT_ID "$VID"
   PUSHED=1
 fi

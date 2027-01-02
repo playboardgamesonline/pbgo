@@ -78,6 +78,15 @@ export const RATE_LIMITS = {
   favorite: { limit: 120, windowMs: 10 * 60_000, by: "ip" },
   /** The games a member starred (`GET /api/hub/favorites`): once per page that draws a star, per IP */
   favoriteRead: { limit: 120, windowMs: 60_000, by: "ip" },
+  /** The games of BoardGameGeek for the words a visitor types (`GET /api/hub/bgg`): about one each time they stop typing, per IP, since each one the edge does not hold may ask BoardGameGeek */
+  bggSearch: { limit: 60, windowMs: 60_000, by: "ip" },
+  /** The pictures of those games (`GET /api/hub/bgg/<id>/picture`): four a search */
+  bggPicture: { limit: 240, windowMs: 60_000, by: "ip" },
+  /** A visitor saying they would like to play one of those games, or taking it back (`POST /api/hub/wishes`), and the list of what a member said (`GET`) */
+  wish: { limit: 60, windowMs: 10 * 60_000, by: "ip" },
+  wishRead: { limit: 120, windowMs: 60_000, by: "ip" },
+  /** The words of a search, counted once the visitor is done with them (`POST /api/hub/search-terms`) */
+  searchTerm: { limit: 60, windowMs: 10 * 60_000, by: "ip" },
   /** A guest asking for the e-mail of a launch (`POST /api/hub/game-alerts/guest`): it goes to the form of Loops, which limits each address of ours too, so a few in ten minutes per IP: a person asks for a game or two */
   gameAlertGuest: { limit: 5, windowMs: 10 * 60_000, by: "ip" },
   /** A member turning the newsletter on or off (`POST /api/hub/newsletter`): a press of a switch, per IP, with room for a few members behind one address */

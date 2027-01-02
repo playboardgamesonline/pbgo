@@ -40,6 +40,12 @@ export const MESSAGE_RETENTION_DAYS = 30
 /** The picture of a finished game that a player shared on a social network (`share_pictures`) goes this many days after it was sent, and the page of its link with it: chosen by the owner on 25 December 2026. */
 export const SHARE_PICTURE_RETENTION_DAYS = 30
 
+/**
+ * A game of BoardGameGeek that somebody would like to play here (`game_wishes`) and the words typed in the search (`search_terms`, which name nobody) go this many calendar months after: what people wanted a year ago says little of what to add next. A member's wish goes with
+ * their account too, and at once when it is taken back.
+ */
+export const SEARCH_RETENTION_MONTHS = 12
+
 /** The notice of a sign-up in the owner's Slack goes after this many days. No job of ours deletes it: it is the retention set in the Slack workspace (docs/legal.md, "Settings outside the repository"), said here for the Privacy Policy. */
 export const SIGNUP_NOTICE_RETENTION_DAYS = 90
 
@@ -116,6 +122,11 @@ function monthsBefore(now: Date, months: number): Date {
 /** A feedback whose `created_at` is strictly before this instant is old enough to delete: the same moment `FEEDBACK_RETENTION_MONTHS` calendar months earlier, in UTC. */
 export function feedbackCutoff(now: Date = new Date()): Date {
   return monthsBefore(now, FEEDBACK_RETENTION_MONTHS)
+}
+
+/** A wish or a day of searches strictly before this instant is old enough to delete: the same moment `SEARCH_RETENTION_MONTHS` calendar months earlier, in UTC. */
+export function searchCutoff(now: Date = new Date()): Date {
+  return monthsBefore(now, SEARCH_RETENTION_MONTHS)
 }
 
 /** The state of a table that is over and was last written strictly before this instant is old enough to delete, if its game is written down. */

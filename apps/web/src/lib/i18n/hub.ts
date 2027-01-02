@@ -30,7 +30,7 @@ export type HubTexts = {
   empty: Record<"tables" | "tournaments" | "whatsNew", { heading: string; description: string }>
   figures: { online: (count: number) => string; members: (count: number) => string; games: (count: number) => string }
   /** `short` is the word of the navbar's button, `people` and `publishers` head the names suggested beside the games, `move` and `open` say what the arrow keys and Enter do. */
-  search: { label: string; short: string; placeholder: string; suggested: string; people: string; publishers: string; move: string; open: string; clear: string }
+  search: { label: string; short: string; placeholder: string; suggested: string; people: string; publishers: string; move: string; open: string; clear: string; /** Over the games of BoardGameGeek that the platform does not have */ elsewhere: string; /** The press of one of them, once pressed, and the press that takes it back */ want: string; wanted: string; unwant: string }
   filters: {
     category: string
     categories: string
@@ -112,7 +112,7 @@ const en: HubTexts = {
     members: (n) => (n === 1 ? "member" : "members"),
     games: (n) => (n === 1 ? "game" : "games"),
   },
-  search: { label: "Search games", short: "Search", placeholder: "Search games, designers, publishers...", suggested: "Suggested games", people: "Designers & artists", publishers: "Publishers", move: "Move", open: "Open", clear: "Clear the search" },
+  search: { label: "Search games", short: "Search", placeholder: "Search games, designers, publishers...", suggested: "Suggested games", people: "Designers & artists", publishers: "Publishers", move: "Move", open: "Open", clear: "Clear the search", elsewhere: "Not on the platform yet", want: "I'm interested", wanted: "Noted", unwant: "Take it back" },
   filters: {
     category: "Category",
     categories: "Categories",
@@ -244,7 +244,7 @@ const fr: HubTexts = {
     members: (n) => (n <= 1 ? "membre" : "membres"),
     games: (n) => (n <= 1 ? "jeu" : "jeux"),
   },
-  search: { label: "Rechercher des jeux", short: "Rechercher", placeholder: "Jeux, auteurs, éditeurs...", suggested: "Jeux suggérés", people: "Auteurs et artistes", publishers: "Éditeurs", move: "Naviguer", open: "Ouvrir", clear: "Effacer la recherche" },
+  search: { label: "Rechercher des jeux", short: "Rechercher", placeholder: "Jeux, auteurs, éditeurs...", suggested: "Jeux suggérés", people: "Auteurs et artistes", publishers: "Éditeurs", move: "Naviguer", open: "Ouvrir", clear: "Effacer la recherche", elsewhere: "Pas encore sur la plateforme", want: "Ça m'intéresse", wanted: "C'est noté", unwant: "Retirer" },
   filters: {
     category: "Catégorie",
     categories: "Catégories",
@@ -398,7 +398,7 @@ const es: HubTexts = {
     members: (n) => (n === 1 ? "miembro" : "miembros"),
     games: (n) => (n === 1 ? "juego" : "juegos"),
   },
-  search: { label: "Buscar juegos", short: "Buscar", placeholder: "Juegos, autores, editoriales...", suggested: "Juegos sugeridos", people: "Autores y artistas", publishers: "Editoriales", move: "Moverse", open: "Abrir", clear: "Borrar la búsqueda" },
+  search: { label: "Buscar juegos", short: "Buscar", placeholder: "Juegos, autores, editoriales...", suggested: "Juegos sugeridos", people: "Autores y artistas", publishers: "Editoriales", move: "Moverse", open: "Abrir", clear: "Borrar la búsqueda", elsewhere: "Aún no están en la plataforma", want: "Me interesa", wanted: "Anotado", unwant: "Quitar" },
   filters: {
     category: "Categoría",
     categories: "Categorías",
@@ -552,7 +552,7 @@ const de: HubTexts = {
     members: (n) => (n === 1 ? "Mitglied" : "Mitglieder"),
     games: (n) => (n === 1 ? "Spiel" : "Spiele"),
   },
-  search: { label: "Spiele suchen", short: "Suchen", placeholder: "Spiele, Autoren, Verlage...", suggested: "Vorgeschlagene Spiele", people: "Autoren und Künstler", publishers: "Verlage", move: "Bewegen", open: "Öffnen", clear: "Suche löschen" },
+  search: { label: "Spiele suchen", short: "Suchen", placeholder: "Spiele, Autoren, Verlage...", suggested: "Vorgeschlagene Spiele", people: "Autoren und Künstler", publishers: "Verlage", move: "Bewegen", open: "Öffnen", clear: "Suche löschen", elsewhere: "Noch nicht auf der Plattform", want: "Interessiert mich", wanted: "Notiert", unwant: "Zurücknehmen" },
   filters: {
     category: "Kategorie",
     categories: "Kategorien",
@@ -698,7 +698,7 @@ const zh: HubTexts = {
     whatsNew: { heading: "暂时没有内容", description: "新游戏和每个版本的更新说明会发布在这里。" },
   },
   figures: { online: () => "位玩家在线", members: () => "位会员", games: () => "款游戏" },
-  search: { label: "搜索游戏", short: "搜索", placeholder: "搜索游戏、设计师、出版商...", suggested: "推荐游戏", people: "设计师与美术", publishers: "出版商", move: "移动", open: "打开", clear: "清除搜索" },
+  search: { label: "搜索游戏", short: "搜索", placeholder: "搜索游戏、设计师、出版商...", suggested: "推荐游戏", people: "设计师与美术", publishers: "出版商", move: "移动", open: "打开", clear: "清除搜索", elsewhere: "平台上还没有", want: "我感兴趣", wanted: "已记下", unwant: "取消" },
   filters: {
     category: "类别",
     categories: "类别",
@@ -800,7 +800,7 @@ const ja: HubTexts = {
     whatsNew: { heading: "まだ読むものはありません", description: "新しいゲームや各リリースのお知らせはここに掲載されます。" },
   },
   figures: { online: () => "人がオンライン", members: () => "人のメンバー", games: () => "個のゲーム" },
-  search: { label: "ゲームを検索", short: "検索", placeholder: "ゲーム、デザイナー、出版社を検索...", suggested: "おすすめのゲーム", people: "デザイナーとアーティスト", publishers: "出版社", move: "移動", open: "開く", clear: "検索をクリア" },
+  search: { label: "ゲームを検索", short: "検索", placeholder: "ゲーム、デザイナー、出版社を検索...", suggested: "おすすめのゲーム", people: "デザイナーとアーティスト", publishers: "出版社", move: "移動", open: "開く", clear: "検索をクリア", elsewhere: "まだ未対応のゲーム", want: "興味があります", wanted: "記録しました", unwant: "取り消す" },
   filters: {
     category: "カテゴリー",
     categories: "カテゴリー",
@@ -950,7 +950,7 @@ const ru: HubTexts = {
     members: (n) => plural("ru", n, { one: "участник", few: "участника", many: "участников", other: "участника" }),
     games: (n) => plural("ru", n, { one: "игра", few: "игры", many: "игр", other: "игры" }),
   },
-  search: { label: "Поиск игр", short: "Поиск", placeholder: "Игры, авторы, издатели...", suggested: "Предлагаемые игры", people: "Авторы и художники", publishers: "Издатели", move: "Перейти", open: "Открыть", clear: "Очистить поиск" },
+  search: { label: "Поиск игр", short: "Поиск", placeholder: "Игры, авторы, издатели...", suggested: "Предлагаемые игры", people: "Авторы и художники", publishers: "Издатели", move: "Перейти", open: "Открыть", clear: "Очистить поиск", elsewhere: "Пока нет на платформе", want: "Мне интересно", wanted: "Записано", unwant: "Убрать" },
   filters: {
     category: "Категория",
     categories: "Категории",
@@ -1107,7 +1107,7 @@ const ar: HubTexts = {
     members: (n) => plural("ar", n, { one: "عضو", two: "عضوان", few: "أعضاء", many: "عضوًا", other: "عضو" }),
     games: (n) => plural("ar", n, { one: "لعبة", two: "لعبتان", few: "ألعاب", many: "لعبة", other: "لعبة" }),
   },
-  search: { label: "ابحث عن الألعاب", short: "بحث", placeholder: "ألعاب، مصممون، ناشرون...", suggested: "ألعاب مقترحة", people: "المصممون والرسامون", publishers: "الناشرون", move: "تنقّل", open: "فتح", clear: "مسح البحث" },
+  search: { label: "ابحث عن الألعاب", short: "بحث", placeholder: "ألعاب، مصممون، ناشرون...", suggested: "ألعاب مقترحة", people: "المصممون والرسامون", publishers: "الناشرون", move: "تنقّل", open: "فتح", clear: "مسح البحث", elsewhere: "ليست على المنصة بعد", want: "يهمّني ذلك", wanted: "تم التسجيل", unwant: "إزالة" },
   filters: {
     category: "الفئة",
     categories: "الفئات",
@@ -1253,7 +1253,7 @@ const bn: HubTexts = {
     whatsNew: { heading: "এখনো পড়ার মতো কিছু নেই", description: "নতুন গেম আর প্রতিটি রিলিজের খবর এখানে প্রকাশিত হবে।" },
   },
   figures: { online: () => "জন খেলোয়াড় অনলাইনে", members: () => "জন সদস্য", games: () => "টি গেম" },
-  search: { label: "গেম খুঁজুন", short: "খুঁজুন", placeholder: "গেম, ডিজাইনার, প্রকাশক খুঁজুন...", suggested: "প্রস্তাবিত গেম", people: "ডিজাইনার ও শিল্পী", publishers: "প্রকাশক", move: "সরান", open: "খুলুন", clear: "খোঁজা মুছুন" },
+  search: { label: "গেম খুঁজুন", short: "খুঁজুন", placeholder: "গেম, ডিজাইনার, প্রকাশক খুঁজুন...", suggested: "প্রস্তাবিত গেম", people: "ডিজাইনার ও শিল্পী", publishers: "প্রকাশক", move: "সরান", open: "খুলুন", clear: "খোঁজা মুছুন", elsewhere: "এখনও প্ল্যাটফর্মে নেই", want: "আমি আগ্রহী", wanted: "নোট করা হয়েছে", unwant: "সরিয়ে নিন" },
   filters: {
     category: "বিভাগ",
     categories: "বিভাগ",
@@ -1403,7 +1403,7 @@ const hi: HubTexts = {
     whatsNew: { heading: "अभी पढ़ने के लिए कुछ नहीं", description: "नए गेम और हर रिलीज़ की जानकारी यहाँ प्रकाशित होगी।" },
   },
   figures: { online: () => "खिलाड़ी ऑनलाइन", members: () => "सदस्य", games: () => "गेम" },
-  search: { label: "गेम खोजें", short: "खोजें", placeholder: "गेम, डिज़ाइनर, प्रकाशक खोजें...", suggested: "सुझाए गए गेम", people: "डिज़ाइनर और कलाकार", publishers: "प्रकाशक", move: "चुनें", open: "खोलें", clear: "खोज साफ़ करें" },
+  search: { label: "गेम खोजें", short: "खोजें", placeholder: "गेम, डिज़ाइनर, प्रकाशक खोजें...", suggested: "सुझाए गए गेम", people: "डिज़ाइनर और कलाकार", publishers: "प्रकाशक", move: "चुनें", open: "खोलें", clear: "खोज साफ़ करें", elsewhere: "अभी प्लेटफ़ॉर्म पर नहीं", want: "मुझे दिलचस्पी है", wanted: "नोट हो गया", unwant: "हटाएँ" },
   filters: {
     category: "श्रेणी",
     categories: "श्रेणियाँ",
@@ -1557,7 +1557,7 @@ const pt: HubTexts = {
     members: (n) => (n === 1 ? "membro" : "membros"),
     games: (n) => (n === 1 ? "jogo" : "jogos"),
   },
-  search: { label: "Buscar jogos", short: "Buscar", placeholder: "Jogos, autores, editoras...", suggested: "Jogos sugeridos", people: "Autores e artistas", publishers: "Editoras", move: "Navegar", open: "Abrir", clear: "Limpar a busca" },
+  search: { label: "Buscar jogos", short: "Buscar", placeholder: "Jogos, autores, editoras...", suggested: "Jogos sugeridos", people: "Autores e artistas", publishers: "Editoras", move: "Navegar", open: "Abrir", clear: "Limpar a busca", elsewhere: "Ainda não estão na plataforma", want: "Tenho interesse", wanted: "Anotado", unwant: "Remover" },
   filters: {
     category: "Categoria",
     categories: "Categorias",
@@ -1706,7 +1706,7 @@ const ko: HubTexts = {
     whatsNew: { heading: "아직 읽을 소식이 없어요", description: "새 게임과 업데이트 소식이 여기에 올라와요." },
   },
   figures: { online: () => "명 접속 중", members: () => "명의 회원", games: () => "개의 게임" },
-  search: { label: "게임 검색", short: "검색", placeholder: "게임, 디자이너, 출판사 검색...", suggested: "추천 게임", people: "디자이너와 아티스트", publishers: "출판사", move: "이동", open: "열기", clear: "검색어 지우기" },
+  search: { label: "게임 검색", short: "검색", placeholder: "게임, 디자이너, 출판사 검색...", suggested: "추천 게임", people: "디자이너와 아티스트", publishers: "출판사", move: "이동", open: "열기", clear: "검색어 지우기", elsewhere: "아직 플랫폼에 없는 게임", want: "관심 있어요", wanted: "기록했어요", unwant: "취소" },
   filters: {
     category: "카테고리",
     categories: "카테고리",
