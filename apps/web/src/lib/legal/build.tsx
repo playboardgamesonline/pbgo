@@ -81,7 +81,7 @@ export type PrivacyWords = {
     items: readonly string[]
     processors: string
     head: readonly [string, string, string]
-    /** What each service does and where, in the order of the English table: Vercel, Supabase, Loops, Slack, PostHog, Sanity, Geoapify, the sign-in providers. */
+    /** What each service does and where, in the order of the English table: Vercel, Supabase, Loops, Slack, PostHog, Google Drive, Sanity, Geoapify, the sign-in providers. */
     rows: readonly (readonly [string, string])[]
     providers: string
     noSale: string
@@ -134,7 +134,7 @@ export function privacyDoc(locale: LegalLocale, t: PrivacyWords, units: Units, u
   const r = (text: string, n?: number) => rich(text, locale, n)
   const days = (text: string, n: number) => text.replace("{n}", units.days(n))
   const months = (text: string, n: number) => text.replace("{n}", units.months(n))
-  const services = ["Vercel", "Supabase", "Loops", "Slack", "PostHog", "Sanity", "Geoapify", t.who.providers]
+  const services = ["Vercel", "Supabase", "Loops", "Slack", "PostHog", "Google Drive", "Sanity", "Geoapify", t.who.providers]
   const processors = services
     .map((name, index) => [name, ...t.who.rows[index]!] as const)
     .filter(([name]) => ANALYTICS_ENABLED || name !== "PostHog")

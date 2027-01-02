@@ -69,6 +69,7 @@ export const PRIVACY_DE = privacyDoc(
         ["Versendet die E-Mails der Website und den Newsletter", "Vereinigte Staaten"],
         ["Benachrichtigt die Person, die die Website betreibt, über ein neues Konto (Name, E-Mail-Adresse, Seite, von der aus es erstellt wurde) und eine beginnende Partie", "Vereinigte Staaten"],
         ["Statistiken", "Europäische Union"],
+        ["Bewahrt einige Videos von Partien ohne jeden Namen auf", "Vereinigte Staaten"],
         ["Speichert die Texte, Bilder und Videos der Spiele", "Weltweites Netz"],
         ["Findet die Städte des Profils anhand der Buchstaben, die unser Server sendet", "Zypern"],
         ["Anmeldung und verknüpfte Konten, nur wenn Sie sie nutzen", "Eigene"],
@@ -118,7 +119,7 @@ export const PRIVACY_DE = privacyDoc(
       groups: ["Gruppen", "Höchstens {n} ohne Aktivität"],
       presence: "Wann Sie zuletzt online waren",
       feedback: ["Feedback und Screenshots", "{n}"],
-      stats: ["Statistiken", "12 Monate; Sitzungsaufzeichnungen 30 Tage"],
+      stats: ["Statistiken", "12 Monate; Sitzungsaufzeichnungen 30 Tage. Einige Videos von Partien, ohne jeden Namen, können als Erinnerung an die Geschichte der Website länger aufbewahrt werden."],
       signupNotice: "Die Benachrichtigung, die wir erhalten, wenn Sie ein Konto erstellen",
       sessions: ["Sitzungen", "Bis Sie sich abmelden"],
     },
@@ -151,7 +152,7 @@ export const PRIVACY_DE = privacyDoc(
     contact: { title: "Kontakt", text: "Bei Fragen zu dieser Erklärung oder zu Ihren Daten schreiben Sie an [[mail]]. Wir antworten innerhalb eines Monats." },
   },
   units,
-  "2026-12-30",
+  "2027-01-02",
 )
 
 export const TERMS_DE = termsDoc(
