@@ -24,6 +24,13 @@ export function beforeSend(env: AppEnv, displayMode: () => DisplayMode = current
 export const REPLAY_SAMPLE_RATE = 0.25
 
 /**
+ * How light the picture of a board is in a replay: pictures a second, size against the one on the screen (a side) and WebP quality. The
+ * frames are nearly all of what a replay weighs, and they go through our own `/ingest`, so through the site's data transfer (36 GB on
+ * 2026-12-25 with PostHog's own 4, 1 and 0.4, which weigh about six times more). The cards stay readable; the interface around the board is not a picture and stays sharp.
+ */
+export const REPLAY_BOARD = { fps: 2, scale: 0.5, quality: 0.3 }
+
+/**
  * The options of `posthog.init`. Before the visitor accepted, nothing is stored on the device (`persistence: "memory"`) and no
  * session is recorded; accepting switches both on later (`browser.ts`, `grant`), refusing never does.
  *
@@ -64,11 +71,9 @@ export function buildOptions(config: AnalyticsConfig, accepted: boolean): Partia
       maskAllInputs: true,
       recordHeaders: false,
       recordBody: false,
-      // The boards are WebGL canvases and are not recorded: their frames went through our own `/ingest` and made nearly all of the site's
-      // traffic (36 GB on 2026-12-25 alone, up to 5 GB sent by one player's browser). A replay of a table keeps the interface around the board.
-      captureCanvas: { recordCanvas: false },
-      // For the day they are: the names and the pictures of the players on the table are painted black before a frame is encoded, and the frames of a canvas that does not say where it shows them are left out (`replay.ts`).
-      canvasCapture: { maskRegionsFn: replayRegions },
+      captureCanvas: { recordCanvas: true, canvasFps: REPLAY_BOARD.fps, canvasQuality: String(REPLAY_BOARD.quality) },
+      // The names and the pictures of the players on the table are painted black before a frame is encoded, and the frames of a canvas that does not say where it shows them are left out (`replay.ts`).
+      canvasCapture: { resolutionScale: REPLAY_BOARD.scale, maskRegionsFn: replayRegions },
       // The recorder asks this function to mask the address of the page it records (the `href` of its first event): the
       // table code is removed at the source, the compressed chunks are not something `before_send` can read.
       maskCapturedNetworkRequestFn: (request) => ({ ...request, name: scrubText(request.name) }),

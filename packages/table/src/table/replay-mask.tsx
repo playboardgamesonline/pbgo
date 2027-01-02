@@ -6,7 +6,7 @@ import { useEffect } from "react"
 import { personalRegions } from "./replay-regions"
 
 /**
- * Tells the session replays where the table shows who the players are, so that their names and their pictures are painted black before a frame leaves the browser. It costs nothing while the boards are not recorded: it is only asked for a frame that is (`captureCanvas` of `@pbgo/analytics`).
+ * Tells the session replays where the table shows who the players are, so that their names and their pictures are painted black before a frame leaves the browser. It is only asked for a frame that is recorded (`captureCanvas` of `@pbgo/analytics`).
  */
 export function ReplayMask() {
   const canvas = useThree((state) => state.gl.domElement)
