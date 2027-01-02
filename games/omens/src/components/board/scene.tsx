@@ -55,7 +55,7 @@ import type { ClientCatalog } from "../../lib/catalog"
 import { symbolOf } from "../../lib/teams"
 import { cardWords, fill } from "../../lib/words"
 import { cameraFor } from "./camera"
-import { cardScaleOf, dealtFrom, discardBox, discardPoses, frontInWorld, frontPose, teamPose, HAND_SETTINGS, handSettingsFor, heldFrom, heldSeat, heldShadowOf, heldSlots, LAYOUT_FIELDS, joinPose, LAYOUT_SETTINGS, lawZ, lines, MIDDLE, playMiddle, personBox, plateSettingsOf, RINGS } from "./layout"
+import { cardScaleOf, dealtFrom, discardBox, discardPoses, frontInWorld, frontPose, teamPose, HAND_SETTINGS, handSettingsFor, heldFrom, heldLayout, heldShadowOf, LAYOUT_FIELDS, joinPose, LAYOUT_SETTINGS, lawZ, lines, MIDDLE, playMiddle, personBox, plateSettingsOf, RINGS } from "./layout"
 import { PACE_FIELDS, PACE_SETTINGS, type Reveal, type Shown, type Timeline, type Travel } from "./pacing"
 import { CARD_SIZE, useFaces } from "./textures"
 import { type Choice, type ClientAction, type Goal, layCard, NO_CHOICE, type Step } from "./turn"
@@ -305,8 +305,8 @@ function World({ hand: handSettings, catalog, view, shown, onAction, busy, step,
               <CardLook states={HELD_LIGHT} body={CARD_BODY} motion={CARD_MOTION}>
                 <HeldHand
                   count={countOf(player.id)}
-                  frame={heldSeat(line.seat, chairs)}
-                  layout={(n) => heldSlots(n, line.seat, chairs)}
+                  frame={line.seat}
+                  layout={(n) => heldLayout(n, line.seat, chairs)}
                   size={CARD_SIZE}
                   back={faces.back}
                   enter={entering ?? enterOf(player.id)}
