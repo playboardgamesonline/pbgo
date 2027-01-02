@@ -13,7 +13,7 @@ It is not for an empty state, which has a drawing ([Illustrations](10-illustrati
 - **Real objects, simple shapes.** Something one could hold: varnished wood, metal, velvet, card. Edges are round and catch the light. No clay, no glass, no cartoon outline.
 - **Night.** The ground fades into a black sky with a breath of navy at the horizon, so that a picture sits on the black of the site and of the e-mails with no visible frame.
 - **Warm against cold.** A warm key light from the left, moonlight from the right and from behind that draws the edges. One warm spot (a star, a string of lights) is where the eye goes.
-- **A low camera, a long lens.** At the height of the pieces, never from above. The background is a little out of focus.
+- **A low camera, a long lens.** At the height of the pieces, never from above, but for ten-sided dice, whose numbers are read on top. The background is a little out of focus.
 - **Nothing floats.** Every piece touches the ground, and sinks in a little when the ground is soft.
 
 ## The colours
@@ -33,6 +33,7 @@ visual-table
 | Piece | Rule |
 | --- | --- |
 | Die | Round edges, small carved pips. Opposite sides add up to seven |
+| Ten-sided die | Where a number is to be read, as on the 404. Numbers from 0 to 9, carved, in the figures of our titles, their tops toward a tip. Their paint is matt: a flat number that shines goes white when it turns to the lamp. Opposite sides add up to nine, the even ones are round one tip and the odd ones round the other, and 6 and 9 are underlined |
 | Card | The suit alone, in the middle and in two corners: no court figure. Seen close, an ace has an A over its small suit. The back is a panel of small diamonds in a white border, with no logo |
 | Pawn | The classic one, with a collar and a ball. Never a meeple |
 | Token | Plain, stacked or lying about |
@@ -108,6 +109,15 @@ visual-title-pieces
 - What is thrown is thrown for real: `scripts/visuals/throw.py` drops hundreds of dice with Blender's physics and keeps the best throw. A fall, a bounce or a roll drawn by hand looks wrong.
 - The site plays a sheet of pictures and not a video file: no one video format keeps its transparency in Chrome, Safari and Firefox alike. The script also writes each clip as a WebM and a MOV with transparency, for a montage.
 - `title-clips.ts` says how many pictures a sheet has and their size. `title-clips.test.ts` fails when the files do not match it, or are too heavy for a front page.
+
+### A scene that moves
+
+The throw of the 404, three ten-sided dice that stop on 4, 0 and 4, is too large and too long for a sheet: it is a film.
+
+- It is an MP4 drawn on black, 60 pictures a second. The page takes its light alone (`mix-blend-lighten`), so its own black shows round the table and the film has no edge, with no transparency to ask of a browser.
+- Under it is the picture of its first moment, until it plays, and over it, once it is over, a sharper picture of its last one (`not-found-dice.tsx`). The film is only loaded to be played, and the last picture is all there is with less motion.
+- `scripts/visuals/cast.py` throws the dice, each one alone, and casts three that stop where they are wanted: two that bounce and one that turns on its tip like a top. What it found is `cast.json`. `scripts/visuals/notfound.py` draws it, and `scripts/visuals/notfound.sh` draws it all and packs it. `not-found-dice.test.ts` fails when the files do not match the page, or are too heavy.
+- The numbers of the dice are `figures.json`, the figures of Geist at the weight of our titles, as outlines: Blender needs no font.
 
 ## Before it ships
 

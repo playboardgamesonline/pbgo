@@ -5,13 +5,15 @@ calls `start()`, places pieces, then `light()`, `camera()` and `render()`: `tabl
 One unit is the side of a die. Every piece is made standing on z = 0, facing the camera, which looks along +y.
 """
 
+import json
 import math
 import random
 import re
 from pathlib import Path
 
+import bmesh
 import bpy
-from mathutils import Euler, Matrix, Vector, noise
+from mathutils import Euler, Matrix, Vector, geometry, noise
 
 REPO = Path(__file__).resolve().parents[2]
 
@@ -26,6 +28,7 @@ PALETTE = {
     "gold": ("#f3c969", 0.30, 0.85, 0.3),
     "silver": ("#cfd6de", 0.28, 0.85, 0.3),
     "ink": ("#101014", 0.30, 0.0, 0.6),
+    "paint": ("#101014", 0.75, 0.0, 0.0),
     "milk": ("#f6efe0", 0.30, 0.0, 0.6),
     "cord": ("#e7d4ad", 0.60, 0.0, 0.0),
     "logo-black": ("#121316", 0.38, 0.0, 0.25),
@@ -79,6 +82,8 @@ def material(name):
         slots = made.node_tree.nodes["Principled BSDF"].inputs
         slots["Subsurface Weight"].default_value = 0.2
         slots["Subsurface Radius"].default_value = (0.09, 0.06, 0.04)
+    if name == "paint":
+        made.node_tree.nodes["Principled BSDF"].inputs["Specular IOR Level"].default_value = 0.25
     if name == "logo-white":
         slots = made.node_tree.nodes["Principled BSDF"].inputs
         slots["Emission Color"].default_value = _linear(PALETTE[name][0])
@@ -299,28 +304,140 @@ def _die_mesh(colour):
             where = normal * (0.5 + radius * 0.45) + across * a * 0.23 + along * b * 0.23
             bpy.ops.mesh.primitive_uv_sphere_add(segments=40, ring_count=20, radius=radius, location=where)
             cutter = bpy.context.object
-            cutter.data.materials.append(body)
-            cutter.data.materials.append(pip)
-            for face in cutter.data.polygons:
-                face.material_index = 1
             cutters.append(cutter)
+    return _carved(cube, cutters, f"die {colour}")
+
+
+def _carved(shape, cutters, name):
+    """The mesh of a die: a shape that has the materials of its body and of its marks, with the cutters taken off it."""
+    for cutter in cutters:
+        for made_of in shape.data.materials:
+            cutter.data.materials.append(made_of)
+        for face in cutter.data.polygons:
+            face.material_index = 1
     bpy.ops.object.select_all(action="DESELECT")
     for cutter in cutters:
         cutter.select_set(True)
     bpy.context.view_layer.objects.active = cutters[0]
     bpy.ops.object.join()
     cutter = bpy.context.object
-    carve = cube.modifiers.new("carve", "BOOLEAN")
+    carve = shape.modifiers.new("carve", "BOOLEAN")
     # The EXACT solver gives an empty mesh with the `bpy` of pip.
     carve.operation, carve.object, carve.solver = "DIFFERENCE", cutter, "MANIFOLD"
-    mesh = bpy.data.meshes.new_from_object(cube.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    mesh = bpy.data.meshes.new_from_object(shape.evaluated_get(bpy.context.evaluated_depsgraph_get()))
     bpy.data.objects.remove(cutter)
-    bpy.data.objects.remove(cube)
+    bpy.data.objects.remove(shape)
     for face in mesh.polygons:
         face.use_smooth = True
     mesh.set_sharp_from_angle(angle=math.radians(35))
-    mesh.name = f"die {colour}"
+    mesh.name = name
     return mesh
+
+
+# The numbers of a ten-sided die round one of its tips, clockwise for who looks at it. The side opposite to a number has nine less it, so the odd ones are round the other tip.
+_ROUND = (0, 8, 2, 6, 4)
+# Its shape for a girth of radius 1: how high its tips are and how far the zigzag of its girth goes up and down. Its corners all lie on one sphere, as on a real one: the sides meet at right angles along the girth.
+_ZIGZAG = 1 / math.sqrt(((1 + math.cos(math.pi / 5)) / (1 - math.cos(math.pi / 5))) ** 2 - 1)
+_TIP = math.sqrt(1 + _ZIGZAG**2)
+# How far its sides lean from its girth, and what makes it 1 high when it lies on one.
+_LEAN = math.atan(_TIP + _ZIGZAG)
+_TEN = 1 / (2 * _TIP * math.cos(_LEAN))
+
+
+def d10(colour="red", top=None):
+    """A ten-sided die with round edges and carved numbers, from 0 to 9, that lies on a side. `top` is the number it shows, upright for the reader, any number without it."""
+    made = _link(f"d10 {colour}", d10_mesh(colour))
+    made.matrix_basis = Matrix.Translation((0, 0, 0.5)) @ lying(random.randrange(10) if top is None else top).to_matrix().to_4x4()
+    return _group("d10", [made])
+
+
+def _side(number):
+    """A side of a ten-sided die: to the right of its number, up for it (toward a tip) and out of the die, as the rows of a matrix."""
+    even = number if number in _ROUND else 9 - number
+    round_ = -2 * math.pi * _ROUND.index(even) / 5
+    lean, ahead = Vector((math.cos(round_), math.sin(round_), 0)), Vector((0, 0, 1))
+    out, up = math.sin(_LEAN) * lean + math.cos(_LEAN) * ahead, math.sin(_LEAN) * ahead - math.cos(_LEAN) * lean
+    return Matrix((up.cross(out), up, out) if even == number else (up.cross(out), -up, -out))
+
+
+def lying(number):
+    """How a ten-sided die is turned when it lies with a number on top, upright for the reader."""
+    return _side(number).to_quaternion()
+
+
+def d10_solid(rounded=12):
+    """A ten-sided die with no number on it, round its middle, its tips up and down: an object whose edges are rounded in so many steps."""
+    corners = [(0, 0, _TIP), (0, 0, -_TIP)] + [(math.cos(i * math.pi / 5), math.sin(i * math.pi / 5), _ZIGZAG if i % 2 else -_ZIGZAG) for i in range(10)]
+    faces = [(0, 2 + (i - 1) % 10, 2 + i, 2 + (i + 1) % 10) if i % 2 == 0 else (1, 2 + (i + 1) % 10, 2 + i, 2 + (i - 1) % 10) for i in range(10)]
+    solid = bpy.data.meshes.new("d10")
+    solid.from_pydata([_TEN * Vector(corner) for corner in corners], [], faces)
+    # As round an edge everywhere: two sides that meet at a tip are less turned from one another than two that meet along the girth, which are at right angles
+    bend = _side(0).row[2].angle(_side(8).row[2])
+    weights = solid.attributes.new("bevel_weight_edge", "FLOAT", "EDGE")
+    for line in solid.edges:
+        weights.data[line.index].value = math.tan(bend / 2) if min(line.vertices) < 2 else 1
+    shape = _link("d10", solid)
+    edge = shape.modifiers.new("edge", "BEVEL")
+    edge.width, edge.segments, edge.profile, edge.limit_method = 0.13, rounded, 0.5, "WEIGHT"
+    return shape
+
+
+def d10_mesh(colour):
+    """The shape of a ten-sided die and of its numbers, as `d10_solid` holds it. Made once."""
+    found = bpy.data.meshes.get(f"d10 {colour}")
+    if found:
+        return found
+    shape = d10_solid()
+    shape.data.materials.append(material(colour))
+    # A number has a flat foot, which mirrors a lamp whole: in ink it would go as white as the die when it turns to it
+    shape.data.materials.append(material("paint" if MARK[colour] == "ink" else MARK[colour]))
+    cutters = []
+    for number, outline in json.loads((Path(__file__).resolve().parent / "figures.json").read_text()).items():
+        underlined = number in "69"
+        cutter = _figure(outline, 0.45, underlined)
+        # The number is where its side is the widest, nearer the girth than the tip, and a little higher with its line
+        cutter.matrix_basis = _side(int(number)).transposed().to_4x4() @ Matrix.Translation((0, -0.08 if underlined else -0.155, 0.5))
+        cutters.append(cutter)
+    carved = _link("d10", _carved(shape, cutters, "d10"))
+    # Its sides are flat to the light up to their edges, whatever the shape of the numbers cut in them
+    carved.modifiers.new("even", "WEIGHTED_NORMAL").keep_sharp = True
+    mesh = bpy.data.meshes.new_from_object(carved.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    bpy.data.objects.remove(carved)
+    mesh.name = f"d10 {colour}"
+    return mesh
+
+
+def _figure(outline, height, underlined=False, deep=0.04):
+    """A figure of the site's titles, `height` high, as a solid to carve with: its middle on the origin, and as `deep` under it."""
+    rings, at = [], Vector((0, 0))
+    for step, numbers in re.findall(r"([MLC])([^A-Z]*)", outline):
+        points = [Vector(pair) for pair in zip(*[map(float, numbers.split())] * 2)]
+        if step == "M":
+            rings.append([])
+        if step == "C":
+            rings[-1] += geometry.interpolate_bezier(at, *points, 9)[1:-1]
+        at = points[-1]
+        # An outline comes back to where it begins
+        if not rings[-1] or at != rings[-1][0]:
+            rings[-1].append(at)
+    # `figures.json` has them in Geist at the weight of the titles, 710 high from the foot of the line
+    wide = [point.x for ring in rings for point in ring]
+    middle = Vector(((min(wide) + max(wide)) / 2, 355))
+    if underlined:
+        rings.append([middle + Vector(corner) for corner in ((-170, -475), (170, -475), (170, -410), (-170, -410))])
+    shape = _flat("figure", [[(point - middle) * height / 710 for point in ring] for ring in rings], None, 0.06)
+    solid = bpy.data.meshes.new_from_object(shape.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    solid.materials.clear()
+    bpy.data.objects.remove(shape)
+    solid.transform(Matrix.Translation((0, 0, 0.06 - deep)))
+    # Blender gives its two faces and its sides apart from one another, some inside out
+    whole = bmesh.new()
+    whole.from_mesh(solid)
+    bmesh.ops.remove_doubles(whole, verts=whole.verts, dist=1e-5)
+    bmesh.ops.recalc_face_normals(whole, faces=whole.faces)
+    whole.to_mesh(solid)
+    whole.free()
+    return _link("figure", solid)
 
 
 def card(suit="heart", size=1.0, lean=18):
@@ -493,6 +610,27 @@ def snow_ground():
     _ground(snow_material(), drift)
 
 
+def felt_table(half, fade, colour="#55565c"):
+    """A table of dark grey felt with no edge, a long oval: it fades out round the pieces, so that the picture sits on any ground. `half` is half its length and half its depth, `fade` between which shares of them it fades out."""
+    felt = _principled("felt", colour, 0.95)
+    _grain(felt, 60, 0.25)
+    tree = felt.node_tree
+    where, size, fading, clear, mix = (tree.nodes.new(f"ShaderNode{kind}") for kind in ("TexCoord", "VectorMath", "MapRange", "BsdfTransparent", "MixShader"))
+    size.operation = "LENGTH"
+    fading.interpolation_type = "SMOOTHERSTEP"
+    fading.inputs["From Min"].default_value, fading.inputs["From Max"].default_value = fade
+    fading.inputs["To Min"].default_value, fading.inputs["To Max"].default_value = 0, 1
+    tree.links.new(where.outputs["Object"], size.inputs[0])
+    tree.links.new(size.outputs["Value"], fading.inputs["Value"])
+    tree.links.new(fading.outputs[0], mix.inputs[0])
+    tree.links.new(tree.nodes["Principled BSDF"].outputs[0], mix.inputs[1])
+    tree.links.new(clear.outputs[0], mix.inputs[2])
+    tree.links.new(mix.outputs[0], tree.nodes["Material Output"].inputs[0])
+    top = _flat("table", [_disc(0, 0, 1)], felt, 0.02)
+    top.scale = (*half, 1)
+    top.location.z = -0.02
+
+
 def place(piece, x, y, turn=0, tilt=(0, 0), sink=0.0, on=0.0):
     """Puts a piece on the ground: `turn` and `tilt` in degrees, `sink` how deep it goes in (snow), `on` what it stands on.
 
@@ -558,6 +696,17 @@ def daylight():
     # Keeps a white white and a blue blue, where the look of the scenes would turn them grey
     view = bpy.context.scene.view_settings
     view.look, view.view_transform = "None", "Khronos PBR Neutral"
+
+
+def black_ground():
+    """Has the camera see black where the room is: the room still lights the pieces."""
+    tree = bpy.context.scene.world.node_tree
+    ray, dark, mix = (tree.nodes.new(f"ShaderNode{kind}") for kind in ("LightPath", "Background", "MixShader"))
+    dark.inputs["Color"].default_value = (0, 0, 0, 1)
+    tree.links.new(ray.outputs["Is Camera Ray"], mix.inputs[0])
+    tree.links.new(tree.nodes["Background"].outputs[0], mix.inputs[1])
+    tree.links.new(dark.outputs[0], mix.inputs[2])
+    tree.links.new(mix.outputs[0], tree.nodes["World Output"].inputs[0])
 
 
 def studio():
@@ -632,15 +781,16 @@ def render(out, width=1440, height=720, samples=48, keep=None):
     bpy.ops.render.render(write_still=True)
 
 
-def frames(folder, first, last, size=400, samples=48, shutter=0.5):
-    """Draws a move, one transparent PNG a frame, blurred by its own speed as a film is, in the shape that `cutout` gave.
+def frames(folder, first, last, size=400, samples=48, shutter=0.5, clear=True):
+    """Draws a move, one PNG a frame, blurred by its own speed as a film is, in the shape that `cutout` gave.
 
     `size` is the longest side of a picture, in pixels.
     `shutter` is how much of a frame the blur lasts.
+    `clear` is for a transparent ground. Without it the camera sees the world behind the pieces, for a move that is made into a film: its ground is black with `black_ground`.
     """
     scene = _prepare(samples)
-    scene.render.film_transparent = True
-    scene.render.image_settings.color_mode = "RGBA"
+    scene.render.film_transparent = clear
+    scene.render.image_settings.color_mode = "RGBA" if clear else "RGB"
     longest = max(scene.render.resolution_x, scene.render.resolution_y)
     scene.render.resolution_x, scene.render.resolution_y = (round(v * size / longest) for v in (scene.render.resolution_x, scene.render.resolution_y))
     scene.render.use_motion_blur, scene.render.motion_blur_shutter = True, shutter

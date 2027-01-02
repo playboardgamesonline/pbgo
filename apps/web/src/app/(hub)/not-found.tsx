@@ -9,5 +9,5 @@ export const metadata: Metadata = { ...siteNotFoundMetadata, title: "Page not fo
  * hub layout (`global-not-found.tsx` answers the URLs that match no route, `[game]/not-found.tsx` the pages of `/<slug>/...`).
  */
 export default function NotFound() {
-  return <SiteNotFound />
+  return <SiteNotFound bar />
 }
