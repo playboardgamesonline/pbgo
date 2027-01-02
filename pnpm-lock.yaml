@@ -191,6 +191,9 @@ catalogs:
     '@fontsource-variable/overpass':
       specifier: ^5.3.0
       version: 5.3.1
+    '@fontsource/alice':
+      specifier: ^5.3.0
+      version: 5.3.1
     '@fontsource/birthstone-bounce':
       specifier: ^5.3.0
       version: 5.3.0
@@ -1974,6 +1977,9 @@ importers:
 
   games/omens:
     dependencies:
+      '@fontsource/alice':
+        specifier: 'catalog:'
+        version: 5.3.1
       '@omens/engine':
         specifier: workspace:*
         version: link:packages/engine
@@ -5294,6 +5300,9 @@ packages:
 
   '@fontsource-variable/overpass@5.3.1':
     resolution: {integrity: sha512-U3b+g98S8J5mNzrl/NhHfZSQTUiExVGJX1Qb8RGjVGWwbEHk0/YwOLioZiXCmBP1qGRqtY4l09lUye4LHPv6nw==}
+
+  '@fontsource/alice@5.3.1':
+    resolution: {integrity: sha512-EDtRBQnZy4QBBQz9zB5Pv3LcmFl9swg1VGw5YtFAXr1dA9PjKCDWBiJzq6pw196dJbUPBGXF0GzCU7gIOyE8Zw==}
 
   '@fontsource/birthstone-bounce@5.3.0':
     resolution: {integrity: sha512-DWJc8DWsge7yq6ir80ZSmEdTJglNzYCiSQ1GMkTJHe+OKgSJ9lE2pPRpkmirgIXmbiH6vlenRCwCs32G+wWY5A==}
@@ -14190,6 +14199,8 @@ snapshots:
   '@fontsource-variable/nunito-sans@5.3.1': {}
 
   '@fontsource-variable/overpass@5.3.1': {}
+
+  '@fontsource/alice@5.3.1': {}
 
   '@fontsource/birthstone-bounce@5.3.0': {}
 

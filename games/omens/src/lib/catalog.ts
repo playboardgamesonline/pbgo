@@ -2,8 +2,8 @@ import { CARD_KEYS, type CardKey } from "@omens/engine"
 import { missing } from "@pbgo/core/lib/missing"
 import { type Vocabulary, WORD_FIELDS, type Words } from "./words"
 
-/** The card of a team, both sides: plain, and in its laurels, turned up once the team has won a round */
-export type TeamCard = { plain: string | null; laurels: string | null }
+/** The card of a team, both sides: plain, and in its laurels, turned up once the team has won a round; and its symbol alone, which stands beside its score */
+export type TeamCard = { plain: string | null; laurels: string | null; mark: string | null }
 
 /**
  * What the board shows from Sanity: no picture and no word comes from the code. A word Sanity does not have reads `[missing: <key>]`; a picture Sanity does not have is `null` and the table draws a stand-in with the missing key on it, so the gap stays in sight. The game reads the published documents only:
@@ -22,7 +22,7 @@ export type ClientCatalog = {
   words: Words
 }
 
-const NO_CARD: TeamCard = { plain: null, laurels: null }
+const NO_CARD: TeamCard = { plain: null, laurels: null, mark: null }
 
 /** The catalog when Sanity has not answered: no picture, and every word a visible marker. */
 export const MISSING_CATALOG: ClientCatalog = {

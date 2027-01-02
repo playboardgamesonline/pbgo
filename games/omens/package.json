@@ -19,6 +19,7 @@
     "content:seed": "node --disable-warning=ExperimentalWarning content/seed.ts"
   },
   "dependencies": {
+    "@fontsource/alice": "catalog:",
     "@omens/engine": "workspace:*",
     "@pbgo/core": "workspace:*",
     "@pbgo/table": "workspace:*",

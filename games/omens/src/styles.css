@@ -1,3 +1,16 @@
 /* The game's styles: core's shared styles (theme tokens, admin preset), then the game's own tokens and fonts. */
 @import "@pbgo/core/styles/game.css";
 @source ".";
+
+/* The lettering of Présages: Alice (Cyreal, SIL Open Font License), the font of the rulebook and of the effects written on the cards, for the titles and the text. It has one weight, so its bold is thickened, as the rulebook prints it. A font uploaded in the gamemaster (Visual) wins. */
+@font-face {
+  font-family: "Omens";
+  font-weight: 400;
+  font-display: swap;
+  src: url("@fontsource/alice/files/alice-latin-400-normal.woff2") format("woff2");
+}
+
+:root {
+  --font-body: "Omens", Georgia, serif;
+  --font-title: "Omens", Georgia, serif;
+}

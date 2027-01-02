@@ -25,10 +25,11 @@ import { useTurnHeld } from "./turn-held"
  * in the dock's look). A score that several players have together (`view.sharedScores`: the whole table in a game played on one side, or a team) is written once, larger, at the right of their rows, which a thin brace holds together (`scoreGroups`).
  * A score stands 2rem at least from the longest name (1.5rem on a phone), so that the two are read as two columns.
  * A large table stands in two columns, three at the most (`playerColumns`), filled one after the other in seat order: the score then goes under the name and the crown on the picture, so that a column is as narrow as its names.
+ * `scorePictures` are the pictures of the sides that share a score, in the order of `view.sharedScores` (the symbol of a team): each stands at the left of its score.
  * `turns` is false in a game that has none, where anybody may play at any time (`GameHud`): no row has a crown and none fades but for a player who is away.
  * The air between two rows is the padding of the rows, so that the pointer never crosses a gap between them; and a little air is left at the right of the section.
  */
-export function TablePlayers({ className, turns = true }: { className?: string; turns?: boolean }) {
+export function TablePlayers({ className, turns = true, scorePictures }: { className?: string; turns?: boolean; scorePictures?: readonly (string | null)[] }) {
   const t = useText()
   const { game, view } = useGame()
   const titleId = useId()
@@ -52,7 +53,7 @@ export function TablePlayers({ className, turns = true }: { className?: string; 
               </ul>
               {group.shared && <span aria-hidden className="my-2 w-1.5 shrink-0 rounded-r-md border-y border-r border-foreground/40" />}
             </div>
-            {group.shared && <SharedScoreValue score={group.shared.score} of={group.shared.of} />}
+            {group.shared && <SharedScoreValue score={group.shared.score} of={group.shared.of} picture={scorePictures?.[view.sharedScores?.indexOf(group.shared) ?? -1]} />}
           </div>
         ))}
       </div>
@@ -60,13 +61,21 @@ export function TablePlayers({ className, turns = true }: { className?: string; 
   )
 }
 
-/** The one score of the players a brace holds together, in the game's display font: the number in its accent, and the most it can reach small under it */
-function SharedScoreValue({ score, of }: { score: number; of?: number }) {
-  return (
+/** The one score of the players a brace holds together, in the game's display font: the number in its accent, the most it can reach small under it, and the picture of their side at its left */
+function SharedScoreValue({ score, of, picture }: { score: number; of?: number; picture?: string | null }) {
+  const value = (
     <p className="flex min-w-7 shrink-0 flex-col items-center justify-center gap-1 self-center font-display leading-none tabular-nums">
       <span className="text-[length:calc(1.75rem*var(--display-scale,1))] text-[color-mix(in_oklab,var(--accent-game)_75%,var(--foreground))] short:text-[length:calc(1.375rem*var(--display-scale,1))]">{score}</span>
       {of !== undefined && <span className="text-[length:calc(0.875rem*var(--display-scale,1))] text-foreground/70 short:text-[length:calc(0.75rem*var(--display-scale,1))]">/{of}</span>}
     </p>
+  )
+  if (!picture) return value
+  return (
+    <div className="flex items-center gap-2 self-center short:gap-1.5">
+      {/* eslint-disable-next-line @next/next/no-img-element -- a picture of the game's Sanity project, drawn as the board draws it, in no size that next/image would make */}
+      <img src={picture} alt="" className="size-7 shrink-0 short:size-5" />
+      {value}
+    </div>
   )
 }
 

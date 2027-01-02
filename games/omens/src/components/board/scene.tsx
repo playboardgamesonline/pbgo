@@ -290,7 +290,7 @@ function World({ hand: handSettings, catalog, view, shown, onAction, busy, step,
             <PlayerSeat
               id={player.id}
               frame={line.seat}
-              above={line.hand}
+              above={line.team}
               plate={line.plate}
               settings={plates}
               {...(status ? { status } : {})}

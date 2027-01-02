@@ -7,6 +7,9 @@ export const CAMERA: CameraSettings = { tilt: VIEW_TILT, yaw: 0, distance: 24, f
 /** How near the camera may stand, in the kit's units of distance (the kit's own is 13): as near as keeps the whole table in the window, so the cards are as big as it allows */
 export const NEAREST = 6
 
+/** The air kept round the table in a window with the column of information, as a share of its smaller side and of its height: less than the kit's near camera, for larger cards (the owner, 2027-01-02) */
+const MARGIN = { gap: 0.03, air: 0.055 }
+
 /** The teams of a table, each with one score in the list of the players, which takes that much more room on a phone */
 const teamsOf = (players: number) => (players === 6 ? 3 : 2)
 
@@ -17,7 +20,7 @@ const teamsOf = (players: number) => (players === 6 ? 3 : 2)
  */
 export function fitFor(players: number, viewport: Viewport, base: CameraSettings = CAMERA, seated = true): Fit {
   const near = nearFit(viewport, players, teamsOf(players))
-  return fitCamera(viewport, base, { seen: seenQuads(players, seated), nearest: NEAREST, ...near, coverage: 0.12, avoid: [...(near.avoid ?? []), ...(seated ? [handBox(viewport)] : [])] })
+  return fitCamera(viewport, base, { seen: seenQuads(players, seated), nearest: NEAREST, ...near, ...(viewport.rail && { gap: MARGIN.gap * Math.min(viewport.width, viewport.height), air: MARGIN.air }), coverage: 0.12, avoid: [...(near.avoid ?? []), ...(seated ? [handBox(viewport)] : [])] })
 }
 
 /** What the viewer's hand covers of the window, which the camera keeps the table clear of: the corner at the bottom left, as wide as the hand may grow (`room`) and as high as a card and what the fan leaves under it */
