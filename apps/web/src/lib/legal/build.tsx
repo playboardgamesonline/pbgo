@@ -8,6 +8,7 @@ import {
   INVITATION_RETENTION_DAYS,
   MESSAGE_RETENTION_DAYS,
   PRESENCE_RETENTION_DAYS,
+  SEARCH_RETENTION_MONTHS,
   SHARE_PICTURE_RETENTION_DAYS,
   SIGNUP_NOTICE_RETENTION_DAYS,
   TABLE_RETENTION_DAYS,
@@ -60,6 +61,7 @@ export type PrivacyWords = {
     title: string
     visit: [sub: string, text: string]
     play: [sub: string, text: string]
+    search: readonly [string, string]
     account: { sub: string; items: readonly string[] }
     emails: [sub: string, text: string]
     feedback: [sub: string, text: string]
@@ -116,6 +118,7 @@ export type PrivacyWords = {
     invitations: string
     groups: readonly [string, Period]
     presence: string
+    searches: string
     feedback: readonly [string, Period]
     stats: readonly [string, string]
     signupNotice: string
@@ -134,7 +137,7 @@ export function privacyDoc(locale: LegalLocale, t: PrivacyWords, units: Units, u
   const r = (text: string, n?: number) => rich(text, locale, n)
   const days = (text: string, n: number) => text.replace("{n}", units.days(n))
   const months = (text: string, n: number) => text.replace("{n}", units.months(n))
-  const services = ["Vercel", "Supabase", "Loops", "Slack", "PostHog", "Google Drive", "Sanity", "Geoapify", t.who.providers]
+  const services = ["Vercel", "Supabase", "Loops", "Slack", "PostHog", "Google Drive", "Sanity", "Geoapify", "BoardGameGeek", t.who.providers]
   const processors = services
     .map((name, index) => [name, ...t.who.rows[index]!] as const)
     .filter(([name]) => ANALYTICS_ENABLED || name !== "PostHog")
@@ -156,6 +159,8 @@ export function privacyDoc(locale: LegalLocale, t: PrivacyWords, units: Units, u
             <P>{r(c.visit[1])}</P>
             <Sub>{c.play[0]}</Sub>
             <P>{r(c.play[1])}</P>
+            <Sub>{c.search[0]}</Sub>
+            <P>{r(c.search[1])}</P>
             <Sub>{c.account.sub}</Sub>
             <Bullets items={c.account.items.map((item) => r(item))} />
             <Sub>{c.emails[0]}</Sub>
@@ -228,6 +233,7 @@ export function privacyDoc(locale: LegalLocale, t: PrivacyWords, units: Units, u
               [t.howLong.invitations, units.days(INVITATION_RETENTION_DAYS)],
               [t.howLong.groups[0], days(t.howLong.groups[1], GROUP_IDLE_DAYS)],
               [t.howLong.presence, units.days(PRESENCE_RETENTION_DAYS)],
+              [t.howLong.searches, units.months(SEARCH_RETENTION_MONTHS)],
               [t.howLong.feedback[0], months(t.howLong.feedback[1], FEEDBACK_RETENTION_MONTHS)],
               ...(ANALYTICS_ENABLED ? [t.howLong.stats] : []),
               [t.howLong.signupNotice, units.days(SIGNUP_NOTICE_RETENTION_DAYS)],

@@ -7,6 +7,7 @@ import {
   INVITATION_RETENTION_DAYS,
   MESSAGE_RETENTION_DAYS,
   PRESENCE_RETENTION_DAYS,
+  SEARCH_RETENTION_MONTHS,
   SHARE_PICTURE_RETENTION_DAYS,
   SIGNUP_NOTICE_RETENTION_DAYS,
   TABLE_RETENTION_DAYS,
@@ -58,6 +59,9 @@ export const PRIVACY_EN: LegalDoc = {
             The name and picture you play under, the tables you sit at and what happens there (moves, scores, results), and a cookie that recognises you at your table. The chat goes to the players at your
             table and is not stored. If you share the picture of a finished game on a social network, the picture, with the names at the table, is kept on a page that anyone with its link can see.
           </P>
+
+          <Sub>When you search for a game</Sub>
+          <P>The words you type in the search, counted by day without your name, your account or your IP address, to choose the next games (our legitimate interest). If you say that a game we do not have yet interests you, we keep that game with your account or, as a guest, with a random code of your device.</P>
 
           <Sub>When you have an account</Sub>
           <Bullets
@@ -165,6 +169,7 @@ export const PRIVACY_EN: LegalDoc = {
               ["Google Drive", "Keeps a few videos of games, without any name", "United States"],
               ["Sanity", "Stores the texts, pictures and videos of the games", "Worldwide network"],
               ["Geoapify", "Finds the cities of the profile, from the letters our server sends", "Cyprus"],
+              ["BoardGameGeek", "Finds games in the search, from the words our server sends", "United States"],
               ["Google, Discord, Steam (Valve), Twitch", "Sign-in and linked accounts, only if you use them", "Their own"],
             ]}
           />
@@ -192,6 +197,7 @@ export const PRIVACY_EN: LegalDoc = {
               ["Remembering your answer to the cookie banner", "13 months"],
               ["Keeping your search for a table", "Until you close the tab"],
               ["Keeping the table you are opening or joining while you sign in, or your choice to go on as a guest", "Until you close the tab"],
+              ["Remembering the games that interest you", "Until you clear your browser"],
             ]}
           />
           <Sub>Your choices on this device</Sub>
@@ -243,6 +249,7 @@ export const PRIVACY_EN: LegalDoc = {
               ["Invitations", `${days(INVITATION_RETENTION_DAYS)}`],
               ["Groups", `${days(GROUP_IDLE_DAYS)} without activity at most`],
               ["When you were last online", `${days(PRESENCE_RETENTION_DAYS)}`],
+              ["The words searched and the games that interest you", `${SEARCH_RETENTION_MONTHS} months`],
               ["Feedback and screenshots", `${FEEDBACK_RETENTION_MONTHS} months`],
               ...(ANALYTICS_ENABLED ? [["Statistics", "12 months; session replays 30 days. A few videos of games, without any name, may be kept longer for the history of the site."]] : []),
               ["The notice we receive when you create an account", days(SIGNUP_NOTICE_RETENTION_DAYS)],

@@ -22,6 +22,10 @@ export const PRIVACY_DE = privacyDoc(
         "Wenn Sie spielen",
         "Der Name und das Bild, unter denen Sie spielen, die Tische, an denen Sie sitzen, und was dort geschieht (Züge, Punkte, Ergebnisse), sowie ein Cookie, das Sie an Ihrem Tisch wiedererkennt. Der Chat geht an die Spieler an Ihrem Tisch und wird nicht gespeichert. Wenn Sie das Bild einer beendeten Partie in einem sozialen Netzwerk teilen, wird das Bild mit den Namen am Tisch auf einer Seite aufbewahrt, die jeder mit dem Link sehen kann.",
       ],
+      search: [
+        "Wenn Sie ein Spiel suchen",
+        "Die Wörter, die Sie in die Suche eingeben, pro Tag gezählt, ohne Ihren Namen, Ihr Konto oder Ihre IP-Adresse, um die nächsten Spiele auszuwählen (unser berechtigtes Interesse). Wenn Sie angeben, dass Sie ein Spiel interessiert, das wir noch nicht haben, speichern wir dieses Spiel mit Ihrem Konto oder, als Gast, mit einem zufälligen Code Ihres Geräts.",
+      ],
       account: {
         sub: "Wenn Sie ein Konto haben",
         items: [
@@ -72,6 +76,7 @@ export const PRIVACY_DE = privacyDoc(
         ["Bewahrt einige Videos von Partien ohne jeden Namen auf", "Vereinigte Staaten"],
         ["Speichert die Texte, Bilder und Videos der Spiele", "Weltweites Netz"],
         ["Findet die Städte des Profils anhand der Buchstaben, die unser Server sendet", "Zypern"],
+        ["Findet Spiele in der Suche anhand der Wörter, die unser Server sendet", "Vereinigte Staaten"],
         ["Anmeldung und verknüpfte Konten, nur wenn Sie sie nutzen", "Eigene"],
       ],
       providers: "Google, Discord, Steam (Valve), Twitch",
@@ -91,6 +96,7 @@ export const PRIVACY_DE = privacyDoc(
         ["Ihre Antwort auf den Cookie-Hinweis speichern", "13 Monate"],
         ["Ihre Tischsuche behalten", "Bis Sie den Tab schließen"],
         ["Den Tisch, den Sie eröffnen oder dem Sie beitreten, während der Anmeldung behalten, oder Ihre Wahl, als Gast fortzufahren", "Bis Sie den Tab schließen"],
+        ["Sich die Spiele merken, die Sie interessieren", "Bis Sie die Daten Ihres Browsers löschen"],
       ],
       choicesSub: "Ihre Auswahl auf diesem Gerät",
       choicesText: "Sie merken sich Ihre Vorlieben (Ihre Sprache, Ihren Namen und Ihr Bild als Gast, Ihre Anzeigeeinstellungen, Ihren Ton, die geschlossenen Hinweise) ein Jahr lang oder bis Sie Ihre Browserdaten löschen.",
@@ -118,6 +124,7 @@ export const PRIVACY_DE = privacyDoc(
       invitations: "Einladungen",
       groups: ["Gruppen", "Höchstens {n} ohne Aktivität"],
       presence: "Wann Sie zuletzt online waren",
+      searches: "Die gesuchten Wörter und die Spiele, die Sie interessieren",
       feedback: ["Feedback und Screenshots", "{n}"],
       stats: ["Statistiken", "12 Monate; Sitzungsaufzeichnungen 30 Tage. Einige Videos von Partien, ohne jeden Namen, können als Erinnerung an die Geschichte der Website länger aufbewahrt werden."],
       signupNotice: "Die Benachrichtigung, die wir erhalten, wenn Sie ein Konto erstellen",

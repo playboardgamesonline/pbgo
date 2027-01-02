@@ -22,6 +22,10 @@ export const PRIVACY_ES = privacyDoc(
         "Cuando juega",
         "El nombre y la foto con los que juega, las mesas en las que se sienta y lo que ocurre en ellas (jugadas, puntuaciones, resultados), y una cookie que le reconoce en su mesa. El chat llega a los jugadores de su mesa y no se guarda. Si comparte la imagen de una partida terminada en una red social, la imagen, con los nombres de la mesa, se guarda en una página que puede ver cualquiera que tenga su enlace.",
       ],
+      search: [
+        "Cuando busca un juego",
+        "Las palabras que escribe en la búsqueda, contadas por día sin su nombre, su cuenta ni su dirección IP, para elegir los próximos juegos (nuestro interés legítimo). Si indica que le interesa un juego que aún no tenemos, guardamos ese juego con su cuenta o, como invitado, con un código aleatorio de su dispositivo.",
+      ],
       account: {
         sub: "Cuando tiene una cuenta",
         items: [
@@ -72,6 +76,7 @@ export const PRIVACY_ES = privacyDoc(
         ["Guarda algunos vídeos de partidas, sin ningún nombre", "Estados Unidos"],
         ["Almacena los textos, imágenes y vídeos de los juegos", "Red mundial"],
         ["Encuentra las ciudades del perfil, a partir de las letras que envía nuestro servidor", "Chipre"],
+        ["Encuentra juegos en la búsqueda, a partir de las palabras que envía nuestro servidor", "Estados Unidos"],
         ["Inicio de sesión y cuentas vinculadas, solo si los usa", "Los suyos"],
       ],
       providers: "Google, Discord, Steam (Valve), Twitch",
@@ -91,6 +96,7 @@ export const PRIVACY_ES = privacyDoc(
         ["Recordar su respuesta al aviso de cookies", "13 meses"],
         ["Conservar su búsqueda de mesa", "Hasta que cierre la pestaña"],
         ["Conservar la mesa que abre o a la que se une mientras inicia sesión, o su elección de continuar como invitado", "Hasta que cierre la pestaña"],
+        ["Recordar los juegos que le interesan", "Hasta que borre los datos de su navegador"],
       ],
       choicesSub: "Sus preferencias en este dispositivo",
       choicesText: "Recuerdan sus preferencias (su idioma, su nombre y su avatar de invitado, sus ajustes de visualización, su sonido, los avisos que ha cerrado) durante un año, o hasta que borre los datos de su navegador.",
@@ -118,6 +124,7 @@ export const PRIVACY_ES = privacyDoc(
       invitations: "Invitaciones",
       groups: ["Grupos", "{n} sin actividad como máximo"],
       presence: "Su última conexión",
+      searches: "Las palabras buscadas y los juegos que le interesan",
       feedback: ["Comentarios y capturas de pantalla", "{n}"],
       stats: ["Estadísticas", "12 meses; grabaciones de sesiones, 30 días. Algunos vídeos de partidas, sin ningún nombre, pueden conservarse más tiempo como parte de la historia del sitio."],
       signupNotice: "El aviso que recibimos cuando crea una cuenta",

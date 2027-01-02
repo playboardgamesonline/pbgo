@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { BalloonIcon, ChessKnightIcon, HandshakeIcon, MaskIcon, PartyPopperIcon, Search01Icon, SpadesIcon, Sword01Icon, Timer01Icon, UserIcon, UserMultipleIcon } from "@hugeicons/core-free-icons"
 import { AnimatePresence } from "motion/react"
 
+import { bggPictureUrl, type BggGame, type SearchFind } from "@pbgo/core/lib/game-wishes"
 import { suggestCredits } from "@pbgo/catalog/credits"
 import { categoriesOf, countFilters, filterGames, MAX_QUERY_LENGTH, NO_FILTER, normalize, searchAsCategory, suggestGames, type GameFilter } from "@pbgo/catalog/filter"
 import { shelvesWithPages, type ShelfId } from "@pbgo/catalog/shelves"
@@ -18,11 +19,14 @@ import { Skeleton } from "@pbgo/ui/platform/skeleton"
 import { GameFilters } from "@/components/game-filters"
 import { searchedPage, searchParamsOf, shelfOfSearch } from "@/components/game-search"
 import { nameSearch, SearchCredits } from "@/components/search-credits"
+import { useBggGames } from "@/lib/bgg-search"
+import { durationLabel, playersLabel } from "@/lib/game-card-props"
+import { useGameWishes } from "@/lib/game-wishes"
 import { CHROME_TEXTS } from "@/lib/i18n/chrome"
 import { directionOf } from "@/lib/i18n/locales"
 import { useHrefIn, useHubTexts, useSiteLocale } from "@/lib/i18n/site-locale"
 import { useSearchIndex, type SuggestedGame } from "@/lib/search-index"
-import { bggGames } from "@/lib/bgg-mock"
+import { useSearchCount } from "@/lib/search-count"
 import { closeSiteSearch, leaveSiteSearch, openSiteSearch, siteSearchLeft, useSiteSearchOpen } from "@/lib/site-search-state"
 
 const NO_GAMES: readonly SuggestedGame[] = []
@@ -62,7 +66,7 @@ export function SiteSearch() {
 /**
  * The window while it is open. It holds a search and changes nothing on the page until the visitor sends it: its results are `/games` (the page the visitor is on, or the one they are taken to), or the page of a shelf when the text alone names one
  * (`shelfOfSearch`). On `/games` it opens on the search the page shows. Before anything is typed it shows the first games of the catalog as covers, and the kinds of games that have a page. While the visitor types it suggests the games the text finds, and beside them
- * the designers and artists, then the publishers (`suggestCredits`). Enter follows the active row: the first game as soon as the text starts its name, or the one the arrow keys or the pointer are on; with none, it sends the search, as the button beside the heading of the games does.
+ * the designers and artists, then the publishers (`suggestCredits`). Under all of it, always, come the games of BoardGameGeek that the platform does not have (`useBggGames`), whose press says the visitor would like to play one here and goes nowhere. Enter follows the active row: the first game as soon as the text starts its name, or the one the arrow keys or the pointer are on; with none, it sends the search, as the button beside the heading of the games does.
  */
 function OpenSearch() {
   const router = useRouter()
@@ -88,10 +92,13 @@ function OpenSearch() {
   const credits = [...text].length >= NAMES_FROM ? suggestCredits(games, filter.query) : { people: [], publishers: [] }
   // The arrow keys go down the games, then the kinds of games, or the people, then the publishers
   const names = [...credits.people, ...credits.publishers]
-  // MOCK-UP: the games of BoardGameGeek that the platform does not have, always after everything of the platform
-  const elsewhere = bggGames(text)
-  const [wanted, setWanted] = useState<readonly number[]>([])
   const before = found.length + shelves.length + names.length
+  // The games of BoardGameGeek that the platform does not have: always after everything of the platform
+  const { games: elsewhere, asking } = useBggGames(text)
+  const { wanted, press } = useGameWishes(elsewhere.length > 0)
+  const mine = [...found, ...(typed ? filterGames(games, { ...NO_FILTER, query: filter.query }) : [])]
+  const finds: SearchFind | null = mine.some(({ live }) => live) ? "live" : mine.length > 0 ? "soon" : asking || index === null ? null : elsewhere.length > 0 ? "elsewhere" : "nothing"
+  const meant = useSearchCount(text, finds)
   const count = before + elsewhere.length
   const startsName = [...text].length >= NAMES_FROM && found.length > 0 && !shelfOfSearch(filter) && normalize(found[0].name).startsWith(normalize(text))
   const active = moved ?? (startsName ? 0 : -1)
@@ -99,6 +106,7 @@ function OpenSearch() {
   const showLabel = t.filters.show(t.list.games(matching.length))
 
   function send(search = filter) {
+    meant()
     const inPlace = leaveSiteSearch()
     const asked = searchAsCategory(search, categoriesOf(games))
     const shelf = shelfOfSearch(search)
@@ -112,12 +120,11 @@ function OpenSearch() {
   const goTo = (path: string) => router[leaveSiteSearch() ? "replace" : "push"](hrefIn(path))
 
   function follow(option: number) {
+    meant()
     const shelf = shelves[option - found.length]
     if (option < found.length) goTo(`/game/${found[option].slug}`)
-    else if (option >= before) {
-      const { id } = elsewhere[option - before]
-      setWanted(wanted.includes(id) ? wanted.filter((each) => each !== id) : [...wanted, id])
-    } else if (shelf) goTo(`/games/${shelf.slug}`)
+    else if (option >= before) void press(elsewhere[option - before].id)
+    else if (shelf) goTo(`/games/${shelf.slug}`)
     else send(nameSearch(names[option - found.length].name))
   }
 
@@ -167,6 +174,8 @@ function OpenSearch() {
   const gameProps = (game: SuggestedGame) =>
     ({ href: hrefIn(`/game/${game.slug}`), "data-game": game.live ? game.slug : undefined, picture: game.picture, pictureFit: game.pictureFills ? "cover" : "contain", title: game.name }) as const
 
+  /** "1–4 players · 60 min · 2020", as the platform's own rows say it, with the year, which tells two games of one name apart. */
+  const bggDetail = (game: BggGame) => [playersLabel(game.players, locale), durationLabel(game.duration, locale), game.year].filter(Boolean).join(" · ") || undefined
   const rows = found.map((game, option) => <SearchSuggestion key={game.slug} {...gameProps(game)} {...optionProps(option)} typed={filter.query} detail={game.detail} badge={game.badge} />)
   const all = (
     <SearchSuggestionsAll onMouseDown={(event) => event.preventDefault()} onClick={() => send()}>
@@ -176,13 +185,13 @@ function OpenSearch() {
 
   const bgg = elsewhere.length > 0 && (
     <SearchSuggestionGroup
-      heading="Pas encore sur la plateforme"
+      heading={t.search.elsewhere}
       end={<PoweredByBgg className="me-2 h-5" />}
       className={before > 0 ? "mt-2 border-t pt-2" : undefined}
     >
       {elsewhere.map((game, each) => {
         const { onClick: _, ...rest } = optionProps(before + each)
-        return <SearchWishSuggestion key={game.id} {...rest} onClick={() => follow(before + each)} picture={game.picture} title={game.name} typed={filter.query} detail={game.detail} wanted={wanted.includes(game.id)} askLabel="Ça m’intéresse" doneLabel="C’est noté" />
+        return <SearchWishSuggestion key={game.id} {...rest} onClick={() => follow(before + each)} picture={game.picture ? bggPictureUrl(game.id) : undefined} title={game.name} typed={filter.query} detail={bggDetail(game)} wanted={wanted.includes(game.id)} askLabel={t.search.want} doneLabel={t.search.wanted} />
       })}
     </SearchSuggestionGroup>
   )
@@ -241,7 +250,7 @@ function OpenSearch() {
               </span>
               <span className={matching.length === 0 && active < 0 ? "hidden!" : "tabular-nums"}>
                 <Kbd>↵</Kbd>
-                {active >= before ? (wanted.includes(elsewhere[active - before].id) ? "Retirer" : "Ça m’intéresse") : active >= 0 ? t.search.open : showLabel}
+                {active >= before ? (wanted.includes(elsewhere[active - before].id) ? t.search.unwant : t.search.want) : active >= 0 ? t.search.open : showLabel}
               </span>
             </SearchWindowKeys>
           )
@@ -257,6 +266,12 @@ function OpenSearch() {
       ) : filtering ? (
         <div id={filtersId} className="p-3">
           <GameFilters categories={categoriesOf(games)} filter={filter} onChange={setFilter} />
+        </div>
+      ) : count === 0 && asking ? (
+        <div aria-hidden="true" className="flex flex-col gap-3 p-2">
+          {Array.from({ length: 3 }, (_, each) => (
+            <Skeleton key={each} className="h-14 rounded-tile" />
+          ))}
         </div>
       ) : count === 0 ? (
         <div className="flex flex-col items-center gap-1 px-6 py-16 text-center">
@@ -284,12 +299,14 @@ function OpenSearch() {
         </SearchSuggestions>
       ) : (
         <SearchSuggestions id={listId} aria-label={t.search.suggested}>
-          {before > 0 && <SearchSuggestionColumns single={names.length === 0}>
-            <SearchSuggestionGroup heading={CHROME_TEXTS[locale].tabs.games} end={all}>
-              {rows}
-            </SearchSuggestionGroup>
-            {names.length > 0 && <SearchCredits {...credits} option={(name) => optionProps(found.length + name)} />}
-          </SearchSuggestionColumns>}
+          {before > 0 && (
+            <SearchSuggestionColumns single={names.length === 0}>
+              <SearchSuggestionGroup heading={CHROME_TEXTS[locale].tabs.games} end={all}>
+                {rows}
+              </SearchSuggestionGroup>
+              {names.length > 0 && <SearchCredits {...credits} option={(name) => optionProps(found.length + name)} />}
+            </SearchSuggestionColumns>
+          )}
           {bgg}
         </SearchSuggestions>
       )}
