@@ -16,8 +16,7 @@ export const texts = createTexts(
   [
     word("round", "Ticker · the round ({number}, {rounds})"),
     word("cutsLeft", "Ticker · the cuts left in the round ({count})"),
-    word("yourWires", "Ticker · the viewer's own wires, a label"),
-    word("wireCounts", "Ticker and history · how many wires of each kind ({safe}, {defusing}, {bomb})"),
+    word("wireCounts", "Table and history · how many wires of each kind ({safe}, {defusing}, {bomb})"),
     word("cutPrompt", "Ticker · the holder of the wire cutters cuts a wire"),
     word("defusingToFind", "Announcement · the defusing wires to find ({count})"),
     word("teamWins", "Announcement and end · a team wins ({team})"),

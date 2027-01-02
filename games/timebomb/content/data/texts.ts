@@ -15,7 +15,6 @@ export const TEXTS_ID = "texts"
 export const BOARD_WORDS: (Said & { key: string })[] = [
   { key: "round", fr: "Manche {number} sur {rounds}", en: "Round {number} of {rounds}" },
   { key: "cutsLeft", fr: "Coupes restantes : {count}", en: "Cuts left: {count}" },
-  { key: "yourWires", fr: "Tes Câbles", en: "Your wires" },
   { key: "wireCounts", fr: "Sécurisés {safe} · Désamorçage {defusing} · Bombe {bomb}", en: "Safe {safe} · Defusing {defusing} · Bomb {bomb}" },
   { key: "cutPrompt", fr: "Coupe un Câble chez un autre joueur", en: "Cut a wire of another player" },
   { key: "defusingToFind", fr: "{count} Câbles de Désamorçage à trouver", en: "{count} defusing wires to find" },

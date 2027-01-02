@@ -143,13 +143,13 @@ function World({ view, catalog, teamColors, onCut, sending, busy, cuts, roles, d
         const roleEntrance = dealing ? roles.get(player.id) : undefined
         return (
           <group key={player.id}>
-            {/* The plate stands on the middle's side of the cards, in the frame of the seat, turned as the name reads; once everything is turned face up it says the player's team, in the team's colour. The holder of the wire cutters (the player
+            {/* The plate stands on the middle's side of the cards, in the frame of the seat, turned as the name reads; under the viewer's name, for them alone, their own wires that still lie face down, by kind (what a player remembers of what they were dealt); once everything is turned face up it says the player's team, in the team's colour. The holder of the wire cutters (the player
                 of the turn) has the owner's picture of them over their avatar, facing the camera, in place of the crown; the crown until it is published */}
             <PlayerSeat
               id={player.id}
               frame={line.seat}
               above={line.cards}
-              status={team ? teams[team] : undefined}
+              status={team ? teams[team] : viewer && me && !onStartScreen ? fill(words.wireCounts, me.left) : undefined}
               font={lettering.display}
               turnMarker={faces.cutters}
               nameStyle={{ weight: lettering.weight }}
