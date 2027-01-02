@@ -2,7 +2,7 @@ import "server-only"
 import { AFTER_SIGN_IN, PROVIDER_NAMES, type Account } from "@pbgo/accounts"
 import { isDemoAccount } from "@pbgo/accounts/demo"
 import { createAdminClient } from "@pbgo/accounts/server"
-import { scrubText } from "@pbgo/analytics"
+import { CODE_PLACEHOLDER, scrubText } from "@pbgo/analytics"
 import { GAMEMASTER_PATH } from "@pbgo/core/lib/admin-nav"
 import { SITE_URL } from "@pbgo/core/lib/site-url"
 import { signupMessage } from "@pbgo/core/lib/slack-messages"
@@ -21,7 +21,11 @@ export const isNewAccount = (account: Pick<Account, "createdAt">, now: number): 
 /** The page a new member came from, out of the page they go on to: its path with no query, no table code and no handle (`scrubText`). Null for the default of the sign-in, which says that they came from no page. */
 export function signupPage(next: string): string | null {
   const path = next.split(/[?#]/)[0] ?? next
-  return path === AFTER_SIGN_IN ? null : scrubText(path)
+  if (path === AFTER_SIGN_IN) return null
+  // After `/game/` the hub has the slug of a game, never a code: `scrubText` would take one of six letters (`hanabi`) for the code of a table
+  const [, game, rest] = /^((?:\/[a-z]{2})?\/game\/[a-z0-9-]+)(\/.*)?$/.exec(path) ?? []
+  if (game === undefined) return scrubText(path)
+  return rest === undefined || rest === "/" || rest === "/new" ? path : `${game}/${CODE_PLACEHOLDER}`
 }
 
 /**

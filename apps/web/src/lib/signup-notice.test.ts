@@ -38,6 +38,15 @@ describe("signupPage", () => {
     expect(signupPage("/player/Alex-0042")).not.toContain("Alex")
     expect(signupPage("/me/profile")).toBeNull()
   })
+
+  it("names the game, one of six letters too, and never the code of its table", () => {
+    expect(signupPage("/game/hanabi")).toBe("/game/hanabi")
+    expect(signupPage("/fr/game/hanabi")).toBe("/fr/game/hanabi")
+    expect(signupPage("/game/hanabi/new")).toBe("/game/hanabi/new")
+    expect(signupPage("/game/hanabi/ABC123")).toBe("/game/hanabi/:code")
+    expect(signupPage("/game/skull-king/ABC123")).toBe("/game/skull-king/:code")
+    expect(signupPage("/hanabi/game/ABC123")).toBe("/hanabi/game/:code")
+  })
 })
 
 describe("announceSignup", () => {
