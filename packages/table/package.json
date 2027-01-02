@@ -20,6 +20,7 @@
   },
   "dependencies": {
     "@dimforge/rapier3d-deterministic-compat": "catalog:",
+    "@pbgo/analytics": "workspace:*",
     "@pbgo/core": "workspace:*",
     "@react-three/drei": "catalog:",
     "@react-three/fiber": "catalog:",

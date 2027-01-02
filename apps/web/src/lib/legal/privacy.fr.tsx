@@ -21,7 +21,7 @@ const jours = (n: number) => `${n} ${n === 1 ? "jour" : "jours"}`
 export const PRIVACY_FR: LegalDoc = {
   title: "Politique de confidentialité",
   description: `Les données personnelles que ${SITE_NAME} collecte, pourquoi, qui les voit, combien de temps elles sont gardées et ce que vous pouvez y faire.`,
-  updated: "2026-12-30",
+  updated: "2027-01-02",
   draft: false,
   intro: (
     <P>
@@ -160,6 +160,7 @@ export const PRIVACY_FR: LegalDoc = {
               ["Loops", "Envoie les e-mails du site et la newsletter", "États-Unis"],
               ["Slack", "Prévient la personne qui gère le site d'un nouveau compte (nom, adresse e-mail, page d'où il a été créé) et d'une partie qui commence", "États-Unis"],
               ...(ANALYTICS_ENABLED ? [["PostHog", "Statistiques", "Union européenne"]] : []),
+              ["Google Drive", "Garde quelques vidéos de parties, sans aucun nom", "États-Unis"],
               ["Sanity", "Stocke les textes, images et vidéos des jeux", "Réseau mondial"],
               ["Geoapify", "Trouve les villes du profil, à partir des lettres que notre serveur envoie", "Chypre"],
               ["Google, Discord, Steam (Valve), Twitch", "Connexion et comptes liés, seulement si vous les utilisez", "Les leurs"],
@@ -244,7 +245,7 @@ export const PRIVACY_FR: LegalDoc = {
               ["Les groupes", `${jours(GROUP_IDLE_DAYS)} sans activité au plus`],
               ["Votre dernière présence en ligne", jours(PRESENCE_RETENTION_DAYS)],
               ["Les retours et captures d'écran", `${FEEDBACK_RETENTION_MONTHS} mois`],
-              ...(ANALYTICS_ENABLED ? [["Les statistiques", "12 mois ; les enregistrements de session 30 jours"]] : []),
+              ...(ANALYTICS_ENABLED ? [["Les statistiques", "12 mois ; les enregistrements de session 30 jours. Quelques vidéos de parties, sans aucun nom, peuvent être gardées plus longtemps pour l'histoire du site."]] : []),
               ["L'avis que nous recevons quand vous créez un compte", jours(SIGNUP_NOTICE_RETENTION_DAYS)],
               ["Les sessions", "Jusqu'à votre déconnexion"],
             ]}

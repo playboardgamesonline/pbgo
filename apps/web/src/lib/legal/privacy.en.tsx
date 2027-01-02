@@ -26,7 +26,7 @@ const days = (n: number) => `${n} ${n === 1 ? "day" : "days"}`
 export const PRIVACY_EN: LegalDoc = {
   title: "Privacy Policy",
   description: `What personal data ${SITE_NAME} collects, why, who sees it, how long it is kept and what you can do about it.`,
-  updated: "2026-12-30",
+  updated: "2027-01-02",
   draft: false,
   intro: (
     <P>
@@ -162,6 +162,7 @@ export const PRIVACY_EN: LegalDoc = {
               ["Loops", "Sends the site's e-mails and the newsletter", "United States"],
               ["Slack", "Tells the person who runs the site about a new account (name, e-mail address, page it was made from) and a game that starts", "United States"],
               ...(ANALYTICS_ENABLED ? [["PostHog", "Statistics", "European Union"]] : []),
+              ["Google Drive", "Keeps a few videos of games, without any name", "United States"],
               ["Sanity", "Stores the texts, pictures and videos of the games", "Worldwide network"],
               ["Geoapify", "Finds the cities of the profile, from the letters our server sends", "Cyprus"],
               ["Google, Discord, Steam (Valve), Twitch", "Sign-in and linked accounts, only if you use them", "Their own"],
@@ -243,7 +244,7 @@ export const PRIVACY_EN: LegalDoc = {
               ["Groups", `${days(GROUP_IDLE_DAYS)} without activity at most`],
               ["When you were last online", `${days(PRESENCE_RETENTION_DAYS)}`],
               ["Feedback and screenshots", `${FEEDBACK_RETENTION_MONTHS} months`],
-              ...(ANALYTICS_ENABLED ? [["Statistics", "12 months; session replays 30 days"]] : []),
+              ...(ANALYTICS_ENABLED ? [["Statistics", "12 months; session replays 30 days. A few videos of games, without any name, may be kept longer for the history of the site."]] : []),
               ["The notice we receive when you create an account", days(SIGNUP_NOTICE_RETENTION_DAYS)],
               ["Sessions", "Until you sign out"],
             ]}

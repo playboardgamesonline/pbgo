@@ -9,6 +9,7 @@ import { FEATURE_FLAGS, flagFallback, type FeatureFlag } from "./flags"
 import { answerOf, type Answer } from "./consent"
 import { gamePageClickOf } from "./cta"
 import type { ClientEvents } from "./events"
+import { hideNames } from "./replay"
 import { consentStore } from "./store"
 
 export { trackClient, trackSurvey }
@@ -157,6 +158,11 @@ export function useIdentifyPlayer(id: string | null): void {
   React.useEffect(() => {
     if (id) identifyPlayer(id)
   }, [id])
+}
+
+/** The names of the people this part of the page shows, which the replays write as stars wherever they stand, in a sentence or in a label. Before the recorder reads what was just drawn: it looks once the page has changed, which is after a layout effect. */
+export function useHiddenNames(names: readonly string[]): void {
+  React.useLayoutEffect(() => hideNames(names), [names])
 }
 
 /**

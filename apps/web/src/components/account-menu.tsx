@@ -75,13 +75,13 @@ export function AccountMenu({ account, beside, game, onFriends, children }: { ac
           <DropdownMenuLabel className="flex flex-col items-start gap-3 px-2 pt-2 pb-1.5">
             <Avatar size="xl">
               {account.avatarUrl && <AvatarImage src={account.avatarUrl} alt="" referrerPolicy="no-referrer" />}
-              <AvatarFallback>{initialsOf(account.nickname)}</AvatarFallback>
+              <AvatarFallback className="ph-mask">{initialsOf(account.nickname)}</AvatarFallback>
               <PresenceDot status="online" />
             </Avatar>
             <span className="flex max-w-full flex-col gap-0.5">
               <OwnName account={account} className="text-base text-foreground" />
               <span className="truncate text-xs">{t.menu.online}</span>
-              <span className="truncate text-xs">{account.email ?? (account.provider ? t.menu.signedInWith(PROVIDER_NAMES[account.provider]) : t.menu.demo)}</span>
+              <span className="ph-mask truncate text-xs">{account.email ?? (account.provider ? t.menu.signedInWith(PROVIDER_NAMES[account.provider]) : t.menu.demo)}</span>
             </span>
           </DropdownMenuLabel>
           <DropdownMenuSeparator />

@@ -30,6 +30,7 @@ import { PoseMemoryContext } from "./memory-context"
 import { Sweep } from "./sweep"
 import { GameEnd, MomentsProvider, type TableCelebration } from "../transitions/moments"
 import type { Pose } from "../pose"
+import { ReplayMask } from "./replay-mask"
 import { SharePhoto } from "./share-photo"
 import { Surface, type SurfaceProps } from "./surface"
 import type { Vignette } from "./table-vignette"
@@ -192,6 +193,7 @@ export function Table({ id = TABLE_CANVAS_ID, camera, intro, playIntro, surface,
       <EmptyPress onPress={onEmptyPress} />
       <PlayGate />
       {ambience && <Ambience ambience={ambience} rays={density >= RAYS_DENSITY} />}
+      <ReplayMask />
       <GraphicsGuard onLost={redraw} onDensity={setDensity} />
       <MomentsProvider>
         <PoseMemoryContext.Provider value={memory}>

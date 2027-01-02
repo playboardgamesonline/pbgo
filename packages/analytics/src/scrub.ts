@@ -75,7 +75,7 @@ const SNAPSHOT_DATA = "$snapshot_data"
 /**
  * `before_send` of the browser client: the table code leaves every string of the event. The payload of a session recording is the
  * one exception, it is not walked: the recorder masks it where it is produced (`maskCapturedNetworkRequestFn` for the page
- * address, `maskAttributeFn` for the links, `maskTextSelector` for the tab title, see `options.ts`), while the page properties
+ * address, `maskAttributeFn` for the links, `maskTextFn` for the tab title, see `options.ts`), while the page properties
  * that `$snapshot` events carry, like any other event, are scrubbed here.
  */
 export function scrubCapture<T extends Capture>(capture: T | null): T | null {

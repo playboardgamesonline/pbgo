@@ -1,13 +1,15 @@
 import type { CaptureResult } from "posthog-js"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import { resolveConfig } from "./config"
-import { beforeSend, buildOptions, REPLAY_SAMPLE_RATE } from "./options"
+import { beforeSend, buildOptions, REPLAY_BOARD, REPLAY_SAMPLE_RATE } from "./options"
 
 const config = resolveConfig({ key: "phc_abc123", host: "https://eu.i.posthog.com", appEnv: "preview" })!
 
 function capture(event: string, properties: Record<string, unknown>): CaptureResult {
   return { uuid: "u", event, properties }
 }
+
+vi.stubGlobal("window", { location: { origin: "https://x.app" } })
 
 describe("buildOptions", () => {
   it("stores nothing and records nothing before the visitor accepted", () => {
@@ -28,6 +30,13 @@ describe("buildOptions", () => {
     expect(buildOptions(config, true).session_recording?.sampleRate).toBe(REPLAY_SAMPLE_RATE)
   })
 
+  it("records the boards lighter than PostHog does by itself (4 pictures a second, whole, at 0.4)", () => {
+    expect(REPLAY_BOARD.fps).toBeLessThan(4)
+    expect(REPLAY_BOARD.scale).toBeLessThan(1)
+    expect(REPLAY_BOARD.quality).toBeLessThan(0.4)
+    expect(buildOptions(config, true).session_recording?.canvasCapture?.resolutionScale).toBe(REPLAY_BOARD.scale)
+  })
+
   it("talks to the proxy of the site, not to PostHog", () => {
     const options = buildOptions(config, false)
     expect(options.api_host).toBe("/ingest")
@@ -45,7 +54,7 @@ describe("buildOptions", () => {
         maskAllInputs: true,
         recordHeaders: false,
         recordBody: false,
-        captureCanvas: { recordCanvas: false },
+        captureCanvas: { recordCanvas: true, canvasFps: REPLAY_BOARD.fps, canvasQuality: String(REPLAY_BOARD.quality) },
       })
       expect(options).toMatchObject({
         advanced_disable_feature_flags: false,
@@ -66,13 +75,18 @@ describe("buildOptions", () => {
     expect(maskAttributeFn?.("alt", "A card")).toBe("A card")
   })
 
-  it("asks the recorder to mask the tab title, which spells the code of a table, and nothing that would replace the stars", () => {
+  it("asks the recorder to go through every text, with stars for the tab title, which spells the code of a table, and for the nicknames", () => {
     for (const accepted of [false, true]) {
       const { maskTextSelector, maskTextFn } = buildOptions(config, accepted).session_recording!
-      expect(maskTextSelector).toBe("title")
-      // A `maskTextFn` would also be called for the nicknames (`ph-mask`) and let their text through
-      expect(maskTextFn).toBeUndefined()
+      expect(maskTextSelector).toBe("*")
+      const marked = { closest: (selector: string) => (selector.includes(".ph-mask") && selector.includes("title") ? {} : null) } as unknown as HTMLElement
+      expect(maskTextFn?.("Table #4XV-XA1", marked)).toBe("***** ********")
+      expect(maskTextFn?.("Your turn", { closest: () => null } as unknown as HTMLElement)).toBe("Your turn")
     }
+  })
+
+  it("is ready to hide the players on a canvas, and leaves out the frames of one it knows nothing of", () => {
+    expect(buildOptions(config, true).session_recording?.canvasCapture?.maskRegionsFn?.({} as HTMLCanvasElement)).toBeNull()
   })
 })
 
