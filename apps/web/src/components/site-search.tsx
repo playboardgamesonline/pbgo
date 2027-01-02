@@ -11,8 +11,9 @@ import { shelvesWithPages, type ShelfId } from "@pbgo/catalog/shelves"
 import { Button } from "@pbgo/ui/platform/button"
 import { FilterButton, FilterCount } from "@pbgo/ui/platform/filters"
 import { Kbd } from "@pbgo/ui/platform/kbd"
-import { SearchCoverSuggestion, SearchField, SearchKindSuggestion, SearchSuggestion, SearchSuggestionColumns, SearchSuggestionGroup, SearchSuggestions, SearchSuggestionsAll } from "@pbgo/ui/platform/search-field"
+import { SearchCoverSuggestion, SearchField, SearchKindSuggestion, SearchSuggestion, SearchSuggestionColumns, SearchSuggestionGroup, SearchSuggestions, SearchSuggestionsAll, SearchWishSuggestion } from "@pbgo/ui/platform/search-field"
 import { SearchWindow, SearchWindowFoot, SearchWindowKeys } from "@pbgo/ui/platform/search-window"
+import { PoweredByBgg } from "@pbgo/ui/brands"
 import { Skeleton } from "@pbgo/ui/platform/skeleton"
 import { GameFilters } from "@/components/game-filters"
 import { searchedPage, searchParamsOf, shelfOfSearch } from "@/components/game-search"
@@ -21,6 +22,7 @@ import { CHROME_TEXTS } from "@/lib/i18n/chrome"
 import { directionOf } from "@/lib/i18n/locales"
 import { useHrefIn, useHubTexts, useSiteLocale } from "@/lib/i18n/site-locale"
 import { useSearchIndex, type SuggestedGame } from "@/lib/search-index"
+import { bggGames } from "@/lib/bgg-mock"
 import { closeSiteSearch, leaveSiteSearch, openSiteSearch, siteSearchLeft, useSiteSearchOpen } from "@/lib/site-search-state"
 
 const NO_GAMES: readonly SuggestedGame[] = []
@@ -86,7 +88,11 @@ function OpenSearch() {
   const credits = [...text].length >= NAMES_FROM ? suggestCredits(games, filter.query) : { people: [], publishers: [] }
   // The arrow keys go down the games, then the kinds of games, or the people, then the publishers
   const names = [...credits.people, ...credits.publishers]
-  const count = found.length + shelves.length + names.length
+  // MOCK-UP: the games of BoardGameGeek that the platform does not have, always after everything of the platform
+  const elsewhere = bggGames(text)
+  const [wanted, setWanted] = useState<readonly number[]>([])
+  const before = found.length + shelves.length + names.length
+  const count = before + elsewhere.length
   const startsName = [...text].length >= NAMES_FROM && found.length > 0 && !shelfOfSearch(filter) && normalize(found[0].name).startsWith(normalize(text))
   const active = moved ?? (startsName ? 0 : -1)
   const optionId = (option: number) => `${listId}-${option}`
@@ -108,7 +114,10 @@ function OpenSearch() {
   function follow(option: number) {
     const shelf = shelves[option - found.length]
     if (option < found.length) goTo(`/game/${found[option].slug}`)
-    else if (shelf) goTo(`/games/${shelf.slug}`)
+    else if (option >= before) {
+      const { id } = elsewhere[option - before]
+      setWanted(wanted.includes(id) ? wanted.filter((each) => each !== id) : [...wanted, id])
+    } else if (shelf) goTo(`/games/${shelf.slug}`)
     else send(nameSearch(names[option - found.length].name))
   }
 
@@ -165,6 +174,19 @@ function OpenSearch() {
     </SearchSuggestionsAll>
   )
 
+  const bgg = elsewhere.length > 0 && (
+    <SearchSuggestionGroup
+      heading="Pas encore sur la plateforme"
+      end={<PoweredByBgg className="me-2 h-5" />}
+      className={before > 0 ? "mt-2 border-t pt-2" : undefined}
+    >
+      {elsewhere.map((game, each) => {
+        const { onClick: _, ...rest } = optionProps(before + each)
+        return <SearchWishSuggestion key={game.id} {...rest} onClick={() => follow(before + each)} picture={game.picture} title={game.name} typed={filter.query} detail={game.detail} wanted={wanted.includes(game.id)} askLabel="Ça m’intéresse" doneLabel="C’est noté" />
+      })}
+    </SearchSuggestionGroup>
+  )
+
   return (
     <SearchWindow
       onClose={closeSiteSearch}
@@ -217,9 +239,9 @@ function OpenSearch() {
                 <Kbd>{browsing ? "← ↑ ↓ →" : "↑ ↓"}</Kbd>
                 {t.search.move}
               </span>
-              <span className="tabular-nums">
+              <span className={matching.length === 0 && active < 0 ? "hidden!" : "tabular-nums"}>
                 <Kbd>↵</Kbd>
-                {active >= 0 ? t.search.open : showLabel}
+                {active >= before ? (wanted.includes(elsewhere[active - before].id) ? "Retirer" : "Ça m’intéresse") : active >= 0 ? t.search.open : showLabel}
               </span>
             </SearchWindowKeys>
           )
@@ -262,12 +284,13 @@ function OpenSearch() {
         </SearchSuggestions>
       ) : (
         <SearchSuggestions id={listId} aria-label={t.search.suggested}>
-          <SearchSuggestionColumns single={names.length === 0}>
+          {before > 0 && <SearchSuggestionColumns single={names.length === 0}>
             <SearchSuggestionGroup heading={CHROME_TEXTS[locale].tabs.games} end={all}>
               {rows}
             </SearchSuggestionGroup>
             {names.length > 0 && <SearchCredits {...credits} option={(name) => optionProps(found.length + name)} />}
-          </SearchSuggestionColumns>
+          </SearchSuggestionColumns>}
+          {bgg}
         </SearchSuggestions>
       )}
     </SearchWindow>
