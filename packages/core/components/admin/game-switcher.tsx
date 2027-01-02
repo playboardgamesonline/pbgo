@@ -13,11 +13,18 @@ import { switchHref } from "../../lib/admin-nav"
 /** A game as the gamemaster lists it: what the registry knows, without loading the game (the switcher lists all of them on every page). */
 export type SwitcherGame = { slug: string; name: string; live: boolean }
 
-/** The game's icon from the catalog (`/api/catalog/<slug>/icon`, a small picture of the platform's image CDN), the first letter of its name while it loads or when the catalog has none. */
+/**
+ * The game's icon from the catalog (`/api/catalog/<slug>/icon`, a small picture of the platform's image CDN), else the icon of its own tab (`/<slug>/icons/favicon`: a game that is not in the catalog, or has no
+ * icon there), and the first letter of its name while it loads or when neither has one.
+ */
 export function GameMark({ game, size = "sm", className }: { game: { name: string; slug?: string }; size?: "default" | "sm" | "lg"; className?: string }) {
+  const { slug } = game
+  // The game and not a boolean: a mark that turns to another game asks the catalog first again
+  const [absent, setAbsent] = useState<string>()
+  const src = absent === slug ? `/${slug}/icons/favicon` : `/api/catalog/${slug}/icon`
   return (
     <Avatar size={size} className={className}>
-      {game.slug && <AvatarImage src={`/api/catalog/${game.slug}/icon`} alt="" loading="lazy" />}
+      {slug && <AvatarImage src={src} alt="" loading="lazy" onLoadingStatusChange={(status) => status === "error" && setAbsent(slug)} />}
       <AvatarFallback>{([...game.name][0] ?? "").toUpperCase()}</AvatarFallback>
     </Avatar>
   )
