@@ -31,27 +31,6 @@ def drawn(make):
     return pieces
 
 
-def table():
-    """A table of dark grey felt with no edge: it fades out round the pieces, so that the picture sits on any ground."""
-    felt = kit._principled("felt", "#55565c", 0.95)
-    kit._grain(felt, 60, 0.25)
-    tree = felt.node_tree
-    where, size, fade, clear, mix = (tree.nodes.new(f"ShaderNode{kind}") for kind in ("TexCoord", "VectorMath", "MapRange", "BsdfTransparent", "MixShader"))
-    size.operation = "LENGTH"
-    fade.interpolation_type = "SMOOTHERSTEP"
-    fade.inputs["From Min"].default_value, fade.inputs["From Max"].default_value = FADE
-    fade.inputs["To Min"].default_value, fade.inputs["To Max"].default_value = 0, 1
-    tree.links.new(where.outputs["Object"], size.inputs[0])
-    tree.links.new(size.outputs["Value"], fade.inputs["Value"])
-    tree.links.new(fade.outputs[0], mix.inputs[0])
-    tree.links.new(tree.nodes["Principled BSDF"].outputs[0], mix.inputs[1])
-    tree.links.new(clear.outputs[0], mix.inputs[2])
-    tree.links.new(mix.outputs[0], tree.nodes["Material Output"].inputs[0])
-    top = kit._flat("table", [kit._disc(0, 0, 1)], felt, 0.02)
-    top.scale = (*TABLE, 1)
-    top.location.z = -0.02
-
-
 def put(piece, x, y, turn=0, size=1.0):
     """A piece on the table, turned (degrees) about its foot."""
     piece.location = (x, y, 0)
@@ -78,7 +57,7 @@ def light():
 
 def scene():
     kit.start()
-    table()
+    kit.felt_table(TABLE, FADE)
     face, back = drawn(title.cards)
     # A wider fan than in the title: the spade of the ace shows whole.
     face.location.x, back.location.x = face.location.x - 0.16, back.location.x + 0.16
